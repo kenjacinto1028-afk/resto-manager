@@ -25,6 +25,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Tested:** CoreCheck 691 passed (77 new: calendar maths, event lists and odds per season, showers per season, walkers/stop/drink multipliers, recipes and ordering by season, herb fries and peppermint cocoa in play, holidays on the right day each year, both holiday moments, year in review, saves, and a 120-day bot over 2+ years where each season sells its seasonal item and never outside it). Unity type check 0 errors. Asset check passes.
 - **Not done:** ground and tree colours per season (art pass); scrapbook page for the year (comes with B7).
 - **Not checked yet:** real Unity.
+- **Review (Haiku) fixes:** a holiday moment that could not open is no longer lost for the day; the +5% "seasonal item on sale" stop boost is now in the spec; Calendar marks berry tea and pumpkin lemonade as "a goal for next year". Kept: the gift moment only appears once you have met a regular.
 - **Models:** Opus wrote the spec and built it (one pass, the context was already loaded); Haiku reviewed.
 
 ## 2026-12-07 · Step 1.1 New suppliers (branch `claude/project-thread-ypkqkv`, on top of 0.4c)

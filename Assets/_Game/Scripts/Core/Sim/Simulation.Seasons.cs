@@ -185,8 +185,9 @@ namespace Cafe.Core
             if (h == null) return false;
             if (h.Id == Catalog.HolHarvest || (h.Id == Catalog.HolWinter && MetRegulars().Count > 0))
             {
-                _holidayMomentDone = true;
-                return OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : MomentIds.Gifts);
+                bool shown = OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : MomentIds.Gifts);
+                if (shown) _holidayMomentDone = true;
+                return shown;
             }
             return false;
         }

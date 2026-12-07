@@ -165,7 +165,6 @@ namespace Cafe.Core
         [JsonProperty("bestCrewHours")] public double BestCrewHours;
     }
 
-    /// <summary>Today's rain plan (Phase 0.3e). Null when it stays dry.</summary>
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>
     public sealed class YearSave
     {
@@ -175,6 +174,7 @@ namespace Cafe.Core
         [JsonProperty("bestDay")] public int BestDayNumber;
     }
 
+    /// <summary>Today's rain plan (Phase 0.3e). Null when it stays dry.</summary>
     public sealed class WeatherSave
     {
         [JsonProperty("start")] public double Start;
