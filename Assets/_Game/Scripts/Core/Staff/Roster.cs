@@ -81,13 +81,15 @@ namespace Cafe.Core
         /// </summary>
         public Crew CrewAt(int hour, bool hasFryer)
         {
-            Employee g = Find(Schedule.At(Stations.Grill, hour));
-            Employee c = Find(Schedule.At(Stations.Counter, hour));
-            Employee f = hasFryer ? Find(Schedule.At(Stations.Fryer, hour)) : null;
+            Employee g = Here(Find(Schedule.At(Stations.Grill, hour)));
+            Employee c = Here(Find(Schedule.At(Stations.Counter, hour)));
+            Employee f = hasFryer ? Here(Find(Schedule.At(Stations.Fryer, hour))) : null;
             Employee lead = g != null ? g : (c != null ? c : f);
             Crew crew = new Crew();
             if (lead == null)
             {
+                // everyone scheduled this hour is still on the way in (running late): nobody serves yet
+                for (int i = 0; i < Stations.All.Length; i++) if (Find(Schedule.At(Stations.All[i], hour)) != null) return crew;
                 if (People.Count > 0) crew.Lead = People[0];
                 return crew;
             }
@@ -95,6 +97,21 @@ namespace Cafe.Core
             if (c != null && c != lead) crew.Helper = c;
             if (f != null && f != lead) crew.Fry = f;
             return crew;
+        }
+
+        /// <summary>The person, or null while they are running late (RULES §15).</summary>
+        private static Employee Here(Employee e) { return e != null && !e.Away ? e : null; }
+
+        /// <summary>Mark who is still on their way in (running late) at this game minute.</summary>
+        internal void UpdateLate(double minute)
+        {
+            for (int i = 0; i < People.Count; i++) People[i].Away = People[i].LateUntil > minute;
+        }
+
+        /// <summary>A new morning: everyone on time and in a normal mood again.</summary>
+        internal void ResetDay()
+        {
+            for (int i = 0; i < People.Count; i++) { People[i].Away = false; People[i].LateUntil = 0; People[i].HappyToday = false; }
         }
 
         /// <summary>True when every station (grill, counter and the fryer if you own it) has somebody scheduled this hour.</summary>
@@ -117,7 +134,7 @@ namespace Cafe.Core
             {
                 string st = Stations.All[i];
                 if (st == Stations.Fryer && !hasFryer) continue;
-                Employee e = Find(Schedule.At(st, hour));
+                Employee e = Here(Find(Schedule.At(st, hour)));
                 if (e != null && !res.Contains(e)) res.Add(e);
             }
             return res;

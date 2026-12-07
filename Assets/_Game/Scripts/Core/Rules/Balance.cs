@@ -296,6 +296,75 @@ namespace Cafe.Core
             public const double WordOfMouthMultiplier = 1.05;
         }
 
+        /// <summary>RULES §11 rain showers and RULES §15 cozy systems (Phase 0.3e).</summary>
+        public static class Weather
+        {
+            public const int ForecastStartMinute = 9 * 60;       // RULES §11: rain forecast: rains from 09:00...
+            public const double ForecastEndMinHour = 16.0;       // ...until 16:00-20:30
+            public const double ForecastEndMaxHour = 20.5;
+            public const double ShowerChance = 0.10;             // RULES §11: 10% shower on other days
+            public const double ShowerStartMinHour = 11.0;       // starts between 11:00 and 16:30
+            public const double ShowerStartMaxHour = 16.5;
+            public const double ShowerMinMinutes = 60.0;         // lasts 60-140 game minutes
+            public const double ShowerMaxMinutes = 140.0;
+            public const double DuckMinutes = 25.0;              // first 25 min: people duck in
+            public const double DuckWalkers = 1.7;               // x1.7 walkers while ducking in
+            public const double DuckStopMultiplier = 1.6;        // x1.6 stop chance while ducking in
+            public const double AfterDuckWalkers = 0.7;          // after that x0.7 walkers
+            public const double UmbrellaChance = 0.65;           // 65% of walkers carry umbrellas
+            public const double RainStopsLingerMin = 2.0;        // rain stops: rain lingerers leave in 2-6 s
+            public const double RainStopsLingerMax = 6.0;
+        }
+        /// <summary>RULES §15 lingering, sing-along and moment effects (Phase 0.3e).</summary>
+        public static class Cozy
+        {
+            public const double LingerChance = 0.25;             // after eating at a seat: 25%...
+            public const double LingerChanceRain = 0.60;         // ...60% when raining
+            public const double LingerHappyBonus = 0.15;         // +15% if they rated 4+
+            public const double LingerChatBonus = 0.20;          // +20% for chat-loving regulars
+            public const double LingerMin = 14.0, LingerMax = 24.0;   // stay 14-24 s...
+            public const double LingerRainFactor = 1.6;          // ...x1.6 raining
+            public const double ExtraSodaChance = 0.40;          // partway through, 40% buy one more soda
+            public const double ExtraAtMin = 0.3, ExtraAtMax = 0.6;
+            public const string PaperReaderId = "okafor";        // Mrs. Okafor reads the paper...
+            public const int PaperBeforeMinute = 12 * 60 + 30;   // ...before 12:30...
+            public const double PaperMin = 30.0, PaperMax = 40.0;   // ...for 30-40 s
+            public const double YesterdayPerLingerer = 0.02;     // RULES §6: yesterday's lingerers +2% each...
+            public const double YesterdayMax = 0.15;             // ...max +15%
+            public const double NowPerLingerer = 0.06;           // guests lingering now +6% each...
+            public const double NowMax = 0.20;                   // ...max +20%
+            public const double SingFromHour = 19.3, SingToHour = 21.2;   // sing-along between ~19:18 and 21:12
+            public const double SingRetryMinutes = 15.0;         // nobody seated: try again in 15 min
+            public const int SingGiveUpMinute = 22 * 60 + 45;    // ...give up after 22:45
+            public const double SingMinutes = 45.0;              // lasts 45 game min
+            public const double SingStopMultiplier = 1.2;        // x1.2 stop chance
+            public const double SingRating = 0.4;                // +0.4 ratings
+            public const double SingStayExtraMin = 2.0, SingStayExtraMax = 6.0;
+            public const double MusicianStopMultiplier = 1.15;   // street musician playing x1.15
+            public const double MusicianMinutes = 120.0;         // plays 2 hours
+            public const double MusicianTip = 3.0;               // $3 tip...
+            public const double MusicianTipRating = 0.2;         // ...+0.2 ratings
+            public const double MusicianNeedsMinutesLeft = 90.0; // only offered with 90+ min before closing
+            public const double TidyCost = 3.0;                  // kid sweeps for $3...
+            public const double TidyRating = 0.3;                // ...+0.3 ratings the rest of the day
+            public const double TaxiCost = 6.0;                  // staff running late: taxi $6
+            public const double LateMinutes = 30.0;              // ...or they start 30 min late
+            public const double HappyDayRating = 0.3;            // ...and work happier (+0.3 ratings)
+            public const int ComplaintAfterServed = 3;           // a complaint needs 3+ served
+            public const int ButcherSausages = 8;                // butcher deal: 8 sausages...
+            public const double ButcherQuality = 5.0;            // ...best quality...
+            public const double ButcherPrice = 12.0;             // ...for $12
+            public const double FirstMomentHour = 10.4, FirstMomentSpread = 2.2;    // moments ~10:24-12:36
+            public const double SecondMomentHour = 14.2, SecondMomentSpread = 4.5;  // ...and ~14:12-18:42
+        }
+        /// <summary>RULES §16 Tutorial (Phase 0.3e).</summary>
+        public static class Tutorial
+        {
+            public const double Reward = 50.0;                   // finishing all steps gives $50
+            public const int RivalWaitsUntilDay = 5;             // the rival waits until day 5+ while it is on
+            public const int ServeSteps = 5;                     // step 2: serve 5 guests
+            public const int EveningMinute = 17 * 60 + 1;        // step 8: open with staff after 17:00
+        }
         /// <summary>RULES §13 Rival: Marco's Dogs (Phase 0.3).</summary>
         public static class Rival
         {

@@ -97,12 +97,32 @@ namespace CoreCheck
             Check("Mood stays 0-5", new Func<bool>(delegate { Rival m = new Rival(); m.ChangeMood(10); bool top = m.Mood == 5; m.ChangeMood(-10); return top && m.Mood == 0; })(), "");
         }
 
-        /// <summary>Run a day until Marco's visit pops up (or the day ends). Returns true if a moment appeared.</summary>
+        /// <summary>
+        /// Run a day until Marco's visit pops up (or the day ends). Returns true if his moment appeared.
+        /// Other manager moments (late staff, musician...) are answered with their last allowed choice.
+        /// </summary>
         private static bool RunUntilMoment(Simulation sim)
         {
             int ticks = 0;
-            while (sim.Phase == DayPhase.Open && sim.PendingMoment == null && ticks < 100000) { sim.Tick(0.1); ticks++; }
-            return sim.PendingMoment != null;
+            while (sim.Phase == DayPhase.Open && ticks < 100000)
+            {
+                Moment m = sim.PendingMoment;
+                if (m != null)
+                {
+                    if (m.Id == MomentIds.RivalVisit) return true;
+                    AnswerLastAllowed(sim);
+                }
+                sim.Tick(0.1);
+                ticks++;
+            }
+            return false;
+        }
+
+        private static void AnswerLastAllowed(Simulation sim)
+        {
+            Moment m = sim.PendingMoment;
+            if (m == null) return;
+            for (int i = m.Options.Count - 1; i >= 0; i--) if (m.Options[i].DisabledReason == null) { sim.ChooseMoment(i); return; }
         }
 
         private static void CheckRivalMoment()
@@ -243,6 +263,7 @@ namespace CoreCheck
 
             // announcement flow: end of day 3 -> day 4 he is open
             Simulation flow = Simulation.NewGame(933);
+            flow.EndTutorial();
             bool a1 = false, a2 = false, a3 = false;
             for (int d = 1; d <= 4; d++)
             {
@@ -255,6 +276,10 @@ namespace CoreCheck
                 flow.StartNextDay();
             }
             Check("The paper announces Marco at the end of day 3 (not day 1 or 2) and he is open on day 4", !a1 && !a2 && a3 && flow.State.Rival.Active && flow.Day == 5, "day " + flow.Day);
+
+            // while the tutorial is still on he waits until the end of day 5 (RULES §13)
+            Rival tut = new Rival();
+            Check("With the tutorial on, the paper waits until the end of day 5", !tut.MaybeAnnounce(3, true) && !tut.MaybeAnnounce(4, true) && tut.MaybeAnnounce(5, true) && tut.OpensDay == 6, "");
         }
 
         private static void CheckRivalSaves()

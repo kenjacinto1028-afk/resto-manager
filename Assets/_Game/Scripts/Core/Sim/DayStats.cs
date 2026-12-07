@@ -22,7 +22,12 @@ namespace Cafe.Core
         public int ServedCheap;          // served while the hot dog cost $3 or less
         public int ServedLunch;          // served 12:00-14:00 (RULES §18)
         public int ServedNight;          // served after 23:00
-        public int ServedRain;           // served on a rainy day
+        public int ServedRain;           // served while it was raining
+        public int Lingered;             // guests who stayed at the tables after eating (RULES §15)
+        public int ExtraSodas;           // "one more soda" bought while lingering
+        public int DuckedIn;             // passersby who ducked in from a shower (RULES §11)
+        public bool SingAlong;           // the evening sing-along happened today
+        public int MomentsShown;         // manager moments offered today
         public double FullCrewMinutes;   // game minutes (while open) with every station staffed
         public int WentToRival;          // interested passersby who crossed the road to Marco's
         public int Greetings;            // regulars greeted today
@@ -104,6 +109,12 @@ namespace Cafe.Core
         public int SavedForTomorrow;
         public int Greetings;
         public int UsualReady;
+        public int Lingered;
+        public int ExtraSodas;
+        public int DuckedIn;
+        public bool SingAlong;
+        public bool Rained;               // it rained at some point today
+        public bool ShowerTomorrow;       // the weather desk expects a passing shower tomorrow
         public double OtherSpending;
         public double Rewards;
         public List<string> GoalsReached = new List<string>();

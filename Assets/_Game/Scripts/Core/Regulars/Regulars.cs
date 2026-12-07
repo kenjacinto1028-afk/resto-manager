@@ -18,6 +18,7 @@ namespace Cafe.Core
         public int FavSeat;             // 0 = front-left, 1 = front-right, -1 = takes it to go
         public double Look;             // 0..1 colour pick, fixed so you can tell them apart
         public string[] Hello;          // things they say in line
+        public string Wish;             // their idea in the "Regular has an idea" moment (RULES §15)
     }
 
     /// <summary>The five regulars. Edit the numbers here to change who they are.</summary>
@@ -25,11 +26,11 @@ namespace Cafe.Core
     {
         public static readonly RegularDef[] All =
         {
-            new RegularDef { Id = "okafor", Name = "Mrs. Okafor", Blurb = "Retired teacher, walks her terrier every morning", ArriveMinute = 10 * 60 + 24, UsualDog = true, Cares = Cares.Chat, FavSeat = 0, Look = 0.10, Hello = new[] { "Morning, dear!", "Lovely day for it.", "My usual, please." } },
-            new RegularDef { Id = "dev", Name = "Dev", Blurb = "Office worker on a tight lunch break", ArriveMinute = 12 * 60 + 42, UsualDog = true, UsualFries = true, UsualSoda = true, Cares = Cares.FastService, FavSeat = -1, Look = 0.35, Hello = new[] { "Quick one today!", "Back again!", "Twenty minutes, go!" } },
-            new RegularDef { Id = "pip", Name = "Pip", Blurb = "Art student, always counting coins", ArriveMinute = 15 * 60 + 36, UsualFries = true, UsualSoda = true, Cares = Cares.LowPrices, FavSeat = 1, Look = 0.60, Hello = new[] { "Hiii!", "Payday is far away...", "Still cheap, right?" } },
-            new RegularDef { Id = "sal", Name = "Old Sal", Blurb = "Ran the diner on this street for 30 years", ArriveMinute = 18 * 60 + 12, UsualDog = true, UsualSoda = true, Cares = Cares.GoodIngredients, FavSeat = 0, Look = 0.80, Hello = new[] { "Let's see if it's still good.", "Evening, kid.", "Smells right tonight." } },
-            new RegularDef { Id = "nina", Name = "Nina", Blurb = "Night-shift nurse, grabs dinner on her way in", ArriveMinute = 21 * 60 + 36, UsualDog = true, UsualSoda = true, Cares = Cares.FastService, FavSeat = 1, Look = 0.95, Hello = new[] { "Shift starts soon!", "You're a lifesaver.", "Still open, thank goodness." } }
+            new RegularDef { Id = "okafor", Name = "Mrs. Okafor", Blurb = "Retired teacher, walks her terrier every morning", ArriveMinute = 10 * 60 + 24, UsualDog = true, Cares = Cares.Chat, FavSeat = 0, Look = 0.10, Hello = new[] { "Morning, dear!", "Lovely day for it.", "My usual, please." }, Wish = "a little breakfast menu" },
+            new RegularDef { Id = "dev", Name = "Dev", Blurb = "Office worker on a tight lunch break", ArriveMinute = 12 * 60 + 42, UsualDog = true, UsualFries = true, UsualSoda = true, Cares = Cares.FastService, FavSeat = -1, Look = 0.35, Hello = new[] { "Quick one today!", "Back again!", "Twenty minutes, go!" }, Wish = "a loyalty card" },
+            new RegularDef { Id = "pip", Name = "Pip", Blurb = "Art student, always counting coins", ArriveMinute = 15 * 60 + 36, UsualFries = true, UsualSoda = true, Cares = Cares.LowPrices, FavSeat = 1, Look = 0.60, Hello = new[] { "Hiii!", "Payday is far away...", "Still cheap, right?" }, Wish = "a student discount" },
+            new RegularDef { Id = "sal", Name = "Old Sal", Blurb = "Ran the diner on this street for 30 years", ArriveMinute = 18 * 60 + 12, UsualDog = true, UsualSoda = true, Cares = Cares.GoodIngredients, FavSeat = 0, Look = 0.80, Hello = new[] { "Let's see if it's still good.", "Evening, kid.", "Smells right tonight." }, Wish = "the butcher's sausages every day" },
+            new RegularDef { Id = "nina", Name = "Nina", Blurb = "Night-shift nurse, grabs dinner on her way in", ArriveMinute = 21 * 60 + 36, UsualDog = true, UsualSoda = true, Cares = Cares.FastService, FavSeat = 1, Look = 0.95, Hello = new[] { "Shift starts soon!", "You're a lifesaver.", "Still open, thank goodness." }, Wish = "staying open until midnight" }
         };
 
         public static RegularDef ById(string id)
@@ -62,6 +63,8 @@ namespace Cafe.Core
         public int Hearts { get; internal set; }
         public bool Met { get; internal set; }
         public int Visits { get; internal set; }
+        /// <summary>They already shared their idea with you (the moment comes once per regular).</summary>
+        public bool Wished { get; internal set; }
 
         // what they saw last time (to comment on changes). Null until they have seen the stand once.
         internal RegularSeenSave Seen;
@@ -136,7 +139,7 @@ namespace Cafe.Core
             for (int i = 0; i < All.Count; i++)
             {
                 Regular r = All[i];
-                rs.People.Add(new RegularSave { Id = r.Def.Id, Hearts = r.Hearts, Met = r.Met, Visits = r.Visits, Seen = r.Seen == null ? null : r.Seen.Copy() });
+                rs.People.Add(new RegularSave { Id = r.Def.Id, Hearts = r.Hearts, Met = r.Met, Visits = r.Visits, Wished = r.Wished, Seen = r.Seen == null ? null : r.Seen.Copy() });
             }
             s.Regulars = rs;
         }
@@ -154,6 +157,7 @@ namespace Cafe.Core
                 r.Hearts = Math.Max(0, Math.Min(Balance.Regulars.MaxHearts, rs.Hearts));
                 r.Met = rs.Met;
                 r.Visits = Math.Max(0, rs.Visits);
+                r.Wished = rs.Wished;
                 r.Seen = rs.Seen == null ? null : rs.Seen.Copy();
             }
         }

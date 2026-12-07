@@ -41,6 +41,8 @@ namespace Cafe.Core
                 g.PatienceLeft *= Balance.Regulars.PatienceMultiplier;
             }
             if (regular == null) _sim.TryMakeCritic(g);
+            g.MaxPatience = g.PatienceLeft;
+            _sim.MaybeUmbrella(g);
             g.State = GuestState.Walking;
             g.Path.Add(new Vec2(dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, z));
             _sim.GuestList.Add(g);
@@ -91,8 +93,13 @@ namespace Cafe.Core
                     if (g.EatTimer <= 0)
                     {
                         Rate(g);
+                        // after eating at a table some stay a while (RULES §15)
+                        if (g.State == GuestState.EatingAtSeat && _sim.TryLinger(g, g.RatingGiven)) break;
                         Leave(g);
                     }
+                    break;
+                case GuestState.Lingering:
+                    _sim.TickLinger(g, dt);
                     break;
                 case GuestState.AtRival:
                     g.EatTimer -= dt;
@@ -165,6 +172,7 @@ namespace Cafe.Core
                 {
                     if (reg != null) RegularArrives(g, reg);
                     if (g.IsCritic) _sim.Events.RaiseNotice("A food critic from The Daily Bite is in line. Their review runs in tonight's paper. Serve them fast and well!");
+                    _sim.MaybeDuckIn(g);
                     g.State = GuestState.ToQueue;
                     _sim.QueueList.Add(g);
                     g.Slot = _sim.QueueList.Count - 1;
@@ -302,7 +310,7 @@ namespace Cafe.Core
                 return;
             }
             int free = _sim.PickFreeSeat();
-            double seatChance = _sim.TodayEvent.Rain ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
+            double seatChance = _sim.Raining ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
             if (free >= 0 && Rng.Chance(seatChance))
             {
                 _sim.TakeSeat(free);
@@ -365,6 +373,8 @@ namespace Cafe.Core
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
             Regular reg = g.Regular;
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, ratio, g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
+            extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
+            if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;

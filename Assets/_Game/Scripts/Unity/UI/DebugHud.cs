@@ -47,6 +47,10 @@ namespace Cafe.Unity
         private bool _regSortDown;
         private int _slotsGeneration = -1;
         private int _lastGeneration = -1;
+        // tutorial card and guest card (step 0.3e)
+        private bool _tutEndArmed;
+        private float _tutEndArmedUntil;
+        private int _cardGuestId = -1;
 
         // drawing helpers
         private float _u = 1f;
@@ -83,6 +87,15 @@ namespace Cafe.Unity
                 _panel = Panel.None;
                 _armed = "";
                 _eodTab = EodTab.Report;
+                _cardGuestId = -1;
+                _tutEndArmed = false;
+            }
+            if (_runner.GoalsRequested)
+            {
+                // the tutorial just finished: show the goals (RULES §16)
+                _runner.GoalsRequested = false;
+                _panel = Panel.Goals;
+                _goalsTab = GoalsTab.Chapters;
             }
 
             float vw = Screen.width / _u;
@@ -99,14 +112,19 @@ namespace Cafe.Unity
             }
             else
             {
+                DrawRain(vw);
                 DrawToolbar();
                 DrawPanel();
                 DrawBubbles();
                 DrawRegularTags();
+                DrawTutorial();
+                DrawGuestCard(vw);
                 DrawMoment(vw);
             }
             DrawToasts(vw);
             DrawKeyHints();
+            // a left click that no button used: did it hit a guest? (opens the guest card)
+            if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && sim.PendingMoment == null) PickGuest(e.mousePosition);
         }
 
         private void HandleKeys(Event e)
@@ -236,6 +254,8 @@ namespace Cafe.Unity
                 string window = sl.Phase == ServicePhase.Idle ? "idle" : sl.Phase.ToString().ToLowerInvariant() + " (" + sl.TimeLeft.ToString("0.0") + "s): " + sl.CurrentOrderText;
                 int seats = sim.Seats.Count, taken = 0;
                 for (int i = 0; i < seats; i++) if (sim.IsSeatTaken(i)) taken++;
+                string cozy = CozyStatus(sim);
+                if (cozy.Length > 0) line2 += "   |   " + cozy;
                 line2 += "   |   Window: " + window + "   |   Line " + sim.Queue.Count + "/" + Balance.Guests.MaxQueue + "   |   Seats " + taken + "/" + seats + "   |   Served " + sim.Stats.Served;
             }
             LblStyle(10, 40, vw - 20, line2, _labelSmall);
@@ -1135,8 +1155,8 @@ namespace Cafe.Unity
             ly = Row(lx, ly, colW, "Sales", "+" + M(r.Sales), false);
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
-            if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (rival's hot dog)", "-" + M(r.OtherSpending), false);
-            if (r.Rewards > 0) ly = Row(lx, ly, colW, "Chapter reward", "+" + M(r.Rewards), false);
+            if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);
+            if (r.Rewards > 0) ly = Row(lx, ly, colW, "Rewards (chapters, tutorial)", "+" + M(r.Rewards), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);
             if (r.LoanPayment > 0) ly = Row(lx, ly, colW, "Loan payment", "-" + M(r.LoanPayment), false);
@@ -1179,7 +1199,11 @@ namespace Cafe.Unity
             if (loaded > 0) sold.Append("Loaded fries ").Append(loaded).Append("   ");
             Wrap(x, by, w, 24, sold.ToString()); by += 22;
             Wrap(x, by, w, 24, left.ToString()); by += 22;
-            Wrap(x, by, w, 24, "Kitchen: " + r.FromWarmer + " served from the warmer | " + r.Tossed + " thrown out (" + M(r.TossedCost) + ") | " + r.SavedForTomorrow + " saved for tomorrow's specials"); by += 28;
+            Wrap(x, by, w, 24, "Kitchen: " + r.FromWarmer + " served from the warmer | " + r.Tossed + " thrown out (" + M(r.TossedCost) + ") | " + r.SavedForTomorrow + " saved for tomorrow's specials"); by += 22;
+            string cozyLine = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
+            if (r.DuckedIn > 0) cozyLine += " | " + r.DuckedIn + " ducked in from the rain";
+            if (r.SingAlong) cozyLine += " | evening sing-along";
+            Wrap(x, by, w, 24, cozyLine); by += 28;
 
             if (r.RedWarning != null)
             {
@@ -1188,7 +1212,7 @@ namespace Cafe.Unity
                 by += 62;
             }
             LblStyle(x, by, w, "The Daily Bite: " + r.NextEventHeadline, _labelBold); by += 26;
-            Wrap(x, by, w, 40, "Tomorrow: " + r.NextEventText); by += 40;
+            Wrap(x, by, w, 40, "Tomorrow: " + r.NextEventText + (r.ShowerTomorrow ? " " + Newspaper.ShowerHint : "")); by += 40;
             for (int i = 0; i < r.ChaptersDone.Count; i++) { LblStyle(x, by, w, "Chapter complete: " + r.ChaptersDone[i] + "!", _labelBold); by += 22; }
             if (r.GoalsReached.Count > 0) { Small(x, by, w, "Goals reached today: " + string.Join("; ", r.GoalsReached.ToArray())); by += 20; }
             if (r.Achievements.Count > 0)
@@ -1340,6 +1364,122 @@ namespace Cafe.Unity
                 GUI.Label(R(sx - 62, sy - 12, 124, 22), tag, _labelSmall);
                 if (sim.GreetBlockReason(g.Id) == null && Btn(sx - 50, sy + 12, 100, 24, "Greet (+1)", true)) sim.Greet(g.Id);
             }
+        }
+
+        // ------------------------------------------------------------------ cozy (step 0.3e)
+
+        /// <summary>Short status for the top bar: rain, sing-along, musician, tidy tables.</summary>
+        private static string CozyStatus(Simulation sim)
+        {
+            List<string> parts = new List<string>();
+            if (sim.Raining) parts.Add(sim.Weather.Shower ? (sim.Weather.Ducking(sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining");
+            if (sim.SingAlongOn) parts.Add("Sing-along!");
+            if (sim.MusicianPlaying) parts.Add("Musician playing");
+            if (sim.TablesTidy) parts.Add("Tables tidy");
+            int lingering = sim.LingeringNow;
+            if (lingering > 0) parts.Add(lingering + " lingering");
+            return string.Join(", ", parts.ToArray());
+        }
+
+        /// <summary>Simple rain for the placeholder scene: a grey-blue tint and falling streaks (real rain comes with 0.4).</summary>
+        private void DrawRain(float vw)
+        {
+            double k = Sim.Weather.Intensity;
+            if (k < 0.02) return;
+            Fill(R(0, 0, vw, VH), new Color(0.35f, 0.42f, 0.52f, 0.18f * (float)k));
+            int drops = Mathf.RoundToInt(110 * (float)k);
+            float t = Time.unscaledTime;
+            Color c = new Color(0.78f, 0.86f, 0.95f, 0.45f * (float)k);
+            for (int i = 0; i < drops; i++)
+            {
+                float fx = Mathf.Repeat(i * 0.6180339f, 1f);
+                float speed = 380f + (i % 7) * 40f;
+                float y = Mathf.Repeat(t * speed + i * 97f, VH + 40f) - 40f;
+                float x = fx * vw + y * 0.12f;
+                Fill(R(Mathf.Repeat(x, vw), y, 1.6f, 22f), c);
+            }
+        }
+
+        /// <summary>The tutorial card (RULES §16): step, what to do, Skip step / End tutorial (asks twice) / Hide.</summary>
+        private void DrawTutorial()
+        {
+            Tutorial t = Sim.Tutorial;
+            TutorialStepDef step = t.Current;
+            if (step == null) return;
+            float w = 330, h = 190;
+            float x = Screen.width / _u - w - 10;
+            float y = VH - 32 - (t.Hidden ? 36 : h);   // bottom-right, above the key hints, clear of the panels
+            int n = Tutorial.Steps.Length;
+            if (t.Hidden)
+            {
+                Fill(R(x, y, w, 36), new Color(0.12f, 0.10f, 0.05f, 0.92f));
+                Small(x + 8, y + 7, w - 90, "Tutorial " + (t.Step + 1) + "/" + n + ": " + step.Title);
+                if (Btn(x + w - 74, y + 4, 66, 28, "Show", true)) t.Hidden = false;
+                return;
+            }
+            Fill(R(x, y, w, h), new Color(0.12f, 0.10f, 0.05f, 0.94f));
+            Small(x + 10, y + 6, w - 20, "Tutorial, step " + (t.Step + 1) + " of " + n);
+            LblStyle(x + 10, y + 28, w - 20, step.Title, _labelBold);
+            Wrap(x + 10, y + 56, w - 20, 70, step.Text + (step.Panel != null ? " (" + step.Panel + ")" : ""));
+            Fill(R(x + 10, y + 128, w - 20, 5), new Color(1f, 1f, 1f, 0.15f));
+            Fill(R(x + 10, y + 128, (w - 20) * t.Step / (float)n, 5), new Color(1f, 0.71f, 0.28f));
+            if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) _tutEndArmed = false;
+            if (Btn(x + 10, y + 144, 96, 30, "Skip step", true)) Sim.SkipTutorialStep();
+            if (Btn(x + 112, y + 144, 130, 30, _tutEndArmed ? "Sure?" : "End tutorial", true, _tutEndArmed))
+            {
+                if (_tutEndArmed) { Sim.EndTutorial(); _tutEndArmed = false; }
+                else { _tutEndArmed = true; _tutEndArmedUntil = Time.unscaledTime + 3f; }
+            }
+            if (Btn(x + 248, y + 144, 72, 30, "Hide", true)) t.Hidden = true;
+        }
+
+        /// <summary>Find the guest nearest to a click (within about 40 pixels of their body) and open their card.</summary>
+        private void PickGuest(Vector2 mouse)
+        {
+            if (_cam == null) _cam = Camera.main;
+            if (_cam == null) return;
+            if (_panel != Panel.None)
+            {
+                float pw = _panel == Panel.Hours ? 780f : 500f;
+                if (R(10, 118, pw, 590).Contains(mouse)) return;   // the click was on an open panel
+            }
+            if (mouse.y < 116f * _u) return;                       // top bar and toolbar
+            IReadOnlyList<Guest> guests = Sim.Guests;
+            int best = -1;
+            float bestD = 40f * _u;
+            for (int i = 0; i < guests.Count; i++)
+            {
+                Guest g = guests[i];
+                Vector3 sp = _cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 0.9f, (float)g.Pos.Z));
+                if (sp.z <= 0f) continue;
+                float d = Vector2.Distance(mouse, new Vector2(sp.x, Screen.height - sp.y));
+                if (d < bestD) { bestD = d; best = g.Id; }
+            }
+            if (best >= 0) _cardGuestId = best;
+        }
+
+        /// <summary>The card of the guest you clicked: who they are, what they are doing, patience, order, rating.</summary>
+        private void DrawGuestCard(float vw)
+        {
+            if (_cardGuestId < 0) return;
+            GuestCard c = Sim.InspectGuest(_cardGuestId);
+            if (c == null) { _cardGuestId = -1; return; }
+            float w = 300, x = vw - w - 10, y = 120, h = 150;
+            Fill(R(x, y, w, h), PanelColor);
+            LblStyle(x + 10, y + 6, w - 60, c.Title, _labelBold);
+            if (Btn(x + w - 40, y + 6, 30, 26, "x", true)) { _cardGuestId = -1; return; }
+            Small(x + 10, y + 36, w - 20, c.Doing);
+            float ly = y + 58;
+            if (c.Patience >= 0)
+            {
+                Small(x + 10, ly, 80, "Patience");
+                Fill(R(x + 90, ly + 7, w - 110, 8), new Color(1f, 1f, 1f, 0.15f));
+                Fill(R(x + 90, ly + 7, (w - 110) * (float)c.Patience, 8), c.Patience > 0.35 ? Good : Bad);
+                ly += 22;
+            }
+            if (c.Order != null) { Small(x + 10, ly, w - 20, "Order: " + c.Order); ly += 22; }
+            if (c.Stars > 0) { Small(x + 10, ly, w - 20, "Rated the visit " + c.Stars + " of 5"); ly += 22; }
+            if (c.Note != null) Wrap(x + 10, ly, w - 20, y + h - ly, c.Note);
         }
 
         private void DrawKeyHints()

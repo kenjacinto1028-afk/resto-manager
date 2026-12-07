@@ -31,6 +31,8 @@ namespace Cafe.Unity
         public int SpeedIndex = 1;
         public bool Paused;
         public readonly List<Toast> Toasts = new List<Toast>();
+        /// <summary>Set when the tutorial is finished: the HUD opens the Goals window once and clears it.</summary>
+        public bool GoalsRequested;
 
         /// <summary>Simulation seconds per real second right now (0 when paused).</summary>
         public double SpeedMultiplier
@@ -66,6 +68,7 @@ namespace Cafe.Unity
         {
             SpeedIndex = Mathf.Clamp(index, 1, Balance.Time.SpeedSteps.Length - 1);
             Paused = false;
+            if (SpeedIndex > 1 && Sim != null) Sim.NoteSpeedUsed();   // tutorial step "Speed up time"
         }
 
         public void TogglePause() { Paused = !Paused; }
@@ -122,14 +125,18 @@ namespace Cafe.Unity
             {
                 Sim.Events.DayStarted -= OnDayStarted;
                 Sim.Events.Notice -= AddToast;
+                Sim.Events.TutorialFinished -= OnTutorialFinished;
             }
             Sim = sim;
+            Sim.Events.TutorialFinished += OnTutorialFinished;
             Generation++;
             Sim.Events.DayStarted += OnDayStarted;
             Sim.Events.Notice += AddToast;
             Paused = false;
             if (autosaveNow) Saves.Save(Balance.Save.AutoSlot, Sim);
         }
+
+        private void OnTutorialFinished() { GoalsRequested = true; }
 
         private void OnDayStarted(int day)
         {
@@ -150,6 +157,7 @@ namespace Cafe.Unity
             {
                 Sim.Events.DayStarted -= OnDayStarted;
                 Sim.Events.Notice -= AddToast;
+                Sim.Events.TutorialFinished -= OnTutorialFinished;
             }
         }
     }

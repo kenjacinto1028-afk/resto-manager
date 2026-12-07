@@ -114,6 +114,8 @@ namespace Cafe.Core
         [JsonProperty("met")] public bool Met;
         [JsonProperty("visits")] public int Visits;
         [JsonProperty("seen")] public RegularSeenSave Seen;
+        /// <summary>They already shared their idea (the "Regular has an idea" moment comes once per regular).</summary>
+        [JsonProperty("wished")] public bool Wished;
     }
 
     /// <summary>The regulars block (Phase 0.3): the five people plus lifetime counters.</summary>
@@ -158,6 +160,24 @@ namespace Cafe.Core
         [JsonProperty("midStreak")] public int MidStreak;
         [JsonProperty("star45")] public bool Star45;
         [JsonProperty("bestCrewHours")] public double BestCrewHours;
+    }
+
+    /// <summary>Today's rain plan (Phase 0.3e). Null when it stays dry.</summary>
+    public sealed class WeatherSave
+    {
+        [JsonProperty("start")] public double Start;
+        [JsonProperty("end")] public double End;
+        [JsonProperty("shower")] public bool Shower;
+    }
+
+    /// <summary>The tutorial (Phase 0.3e). Null in older saves: on for day 1, off otherwise.</summary>
+    public sealed class TutorialSave
+    {
+        [JsonProperty("on")] public bool On = true;
+        [JsonProperty("step")] public int Step;
+        [JsonProperty("hidden")] public bool Hidden;
+        [JsonProperty("doneDay")] public int DoneDay;
+        [JsonProperty("flags")] public List<string> Flags = new List<string>();
     }
 
     /// <summary>
@@ -205,6 +225,15 @@ namespace Cafe.Core
 
         /// <summary>Goals and achievements (Phase 0.3). Null in older saves: nothing ticked.</summary>
         [JsonProperty("progress")] public ProgressSave Progress;
+
+        /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
+        [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;
+
+        /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
+        [JsonProperty("lingeredYesterday")] public int LingeredYesterday;
+
+        /// <summary>The tutorial (Phase 0.3e). Null in older saves.</summary>
+        [JsonProperty("tutorial")] public TutorialSave Tutorial;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();

@@ -344,7 +344,7 @@ namespace Cafe.Core
             if (hr >= 12 && hr < 14) st.ServedLunch++;
             if (pr.Get(Catalog.HotDog) <= 3.0 + 1e-9) st.ServedCheap++;
             if (hr >= 23) st.ServedNight++;
-            if (_sim.TodayEvent.Rain) st.ServedRain++;
+            if (_sim.Raining) st.ServedRain++;
 
             _sim.RemoveFromQueue(g);
             Current = null;
