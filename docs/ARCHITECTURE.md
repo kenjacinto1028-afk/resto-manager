@@ -30,6 +30,8 @@ resto-manager/                     ← the Unity project folder (open this in Un
       Sim/GameState.cs             ← the one root object that holds everything a save needs
       Sim/Simulation.cs            ← Tick(simSeconds), the day loop, midnight, StartNextDay
       Sim/Simulation.Clean.cs      ← cleanliness score, spills and messes, idle cleaning, closing clean-up (step 1.3)
+      Sim/Simulation.Scrapbook.cs  ← story unlocks, clippings from the night's paper, photo records (step 1.4)
+      Scrapbook/Scrapbook.cs       ← the five stories + keepsakes (StoryCatalog), Clipping, PhotoRecord, ScrapbookState (step 1.4)
       Sim/Rng.cs                   ← seeded random (state saved, so loads replay the same)
       Sim/GameEvents.cs            ← simple C# events the view listens to (GuestSpawned, Served, DayEnded…)
       Time/GameClock.cs            ← game minutes, speed, open/close, fast-forward
@@ -52,7 +54,10 @@ resto-manager/                     ← the Unity project folder (open this in Un
       GameRunner.cs                ← owns Simulation, real time → sim time, speed keys
       Views/PlaceholderFactory.cs  ← boxes/capsules/colours; one place to swap in real models later
       Views/StandView.cs, GuestView.cs, StreetView.cs
-      Camera/IsoCameraRig.cs       ← fixed isometric angle, zoom, pan, rotate 90°
+      Camera/IsoCameraRig.cs       ← fixed isometric angle, zoom, pan, rotate 90°; free camera in photo mode (step 1.4)
+      Photo/PhotoMode.cs           ← photo mode: pause, free camera, filters, screen capture, PNG files (step 1.4)
+      Photo/PhotoFilters.cs        ← filter pixel code, PhotoStore (Photos folder, thumbnails, delete)
+      Views/KeepsakeView.cs        ← the five keepsake props at the stand (step 1.4)
       UI/UiRoot.cs                 ← the window UI (UI Toolkit, built in code; step 0.4b), see §8
       UI/Kit/                      ← UI building blocks: Ui, UiCtx (live bindings), DataTable, Tooltip, Windows
       UI/Views/                    ← one file per window subject (GameWindows lists every window and tab)
@@ -119,6 +124,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - The rival (0.3) adds the optional block `rival` (announced, open, price, rating, signature dish, mood, record, last day for the paper). No version bump. Today's dice (signature-dish day, "stops by") are rolled each morning from the seed and day, like the regulars. Manager moments (`Simulation.PendingMoment` / `ChooseMoment`) are not saved: a save is always a morning.
 - Goals and achievements (0.3) add the optional block `progress` (ticked goal ids, achievements with the day earned, best profit, midnight streak, best crew hours, 4.5-star day). Finished chapters stay in the top-level `chaptersCompleted` (the bank and the venue read it). Old saves load with nothing ticked.
 - Cleanliness (1.3) adds the optional block `clean` (score 0-100, messes 0-4 as a count, spotlessStreak). No version bump; it is left out while everything is at the defaults (90, none, 0). Which seat a mess is on is not saved: loaded messes go on the first seats. The rules live in `Sim/Simulation.Clean.cs`; `CleanView` draws puddles, scraps and the litter bin.
+- Scrapbook (1.4) adds the optional block `scrapbook` (`stories`: regular id to highest hearts ever 0-5, `clips`: day/section/headline/text, latest 200, `photos`: file/day/minute/filter/pinnedTo, up to 500). No version bump; it is left out while empty. A save without it gives each met regular storyLevel = hearts. The pictures are PNG files in `<persistentDataPath>/Photos`; the save only holds the records. Rules in `Sim/Simulation.Scrapbook.cs`; `PhotoMode` and the Scrapbook window (`UI/Views/ScrapbookViews.cs`) are Unity-only.
 - Later systems (tutorial, weather…) each add their own block under `state`.
 
 ## 5. Phase 0 split (each ends with something Kenneth can press Play on)
