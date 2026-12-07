@@ -30,7 +30,7 @@ namespace Cafe.Core
         // ---------- hours (RULES §1) ----------
 
         /// <summary>The latest hour the stand can stay open (set by who is scheduled; 17 for the relative).</summary>
-        public int MaxCloseHour { get { return State.Staff.CoverEndHour(State.Clock.OpenMinute / 60); } }
+        public int MaxCloseHour { get { return State.Staff.CoverEndHour(State.Clock.OpenMinute / 60, HasFryer); } }
 
         /// <summary>
         /// Ask for a closing hour. Allowed from 12:00 (or the next full hour) up to the last hour
@@ -48,6 +48,161 @@ namespace Cafe.Core
                 int h = Math.Min(MaxCloseHour, Math.Max(minClose, wanted));
                 c.CloseMinute = h * 60;
             }
+        }
+
+        /// <summary>Choose when the stand opens (0-11, RULES §1). Applies from the next morning.</summary>
+        public void SetOpenHour(int hour)
+        {
+            if (Phase == DayPhase.GameOver) return;
+            State.Clock.PlannedOpenMinute = Math.Max(0, Math.Min(11, hour)) * 60;
+        }
+
+        // ---------- staff, hiring and the schedule (RULES §10) ----------
+
+        /// <summary>Planned open hours (opening time to the closing time you asked for), used for the team limit.</summary>
+        public double PlannedHours
+        {
+            get
+            {
+                GameClock c = State.Clock;
+                double asked = (c.WantedCloseMinute - c.PlannedOpenMinute) / 60.0;
+                double today = (c.CloseMinute - c.OpenMinute) / 60.0;
+                return Math.Max(1.0, Math.Max(asked, today));
+            }
+        }
+
+        public int Shifts { get { return Roster.ShiftsNeeded(PlannedHours); } }
+        /// <summary>The most people you can have: 1 per piece of equipment per shift (your relative counts).</summary>
+        public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer); } }
+        public int TeamCount { get { return State.Staff.People.Count; } }
+        public Roster Staff { get { return State.Staff; } }
+
+        /// <summary>Why a job ad cannot be run now, or null when it can.</summary>
+        public string AdBlockReason(string adId)
+        {
+            AdDef ad = StaffCatalog.Ad(adId);
+            if (ad == null) return "Unknown ad.";
+            if (Phase != DayPhase.Open) return "You can only place an ad during the day.";
+            if (State.Staff.PendingAdId != "") return "An ad is already running. Applicants arrive tomorrow morning.";
+            if (ad.Cost > 0 && (State.Wallet.Cash < 0 || !State.Wallet.CanAfford(ad.Cost))) return "Not enough cash.";
+            return null;
+        }
+
+        /// <summary>Run a job ad (one at a time). Applicants show up next morning.</summary>
+        public bool RunAd(string adId)
+        {
+            if (AdBlockReason(adId) != null) return false;
+            AdDef ad = StaffCatalog.Ad(adId);
+            if (ad.Cost > 0)
+            {
+                State.Wallet.Spend(ad.Cost);
+                State.Ledger.Equipment += ad.Cost;
+            }
+            State.Staff.PendingAdId = adId;
+            Events.RaiseNotice(ad.Name + " placed. Applicants will show up tomorrow morning.");
+            return true;
+        }
+
+        /// <summary>Why this applicant cannot be hired now, or null when they can.</summary>
+        public string HireBlockReason(string applicantId)
+        {
+            if (State.Staff.FindApplicant(applicantId) == null) return "That applicant is gone.";
+            if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (TeamCount >= TeamMax)
+                return "Team is full (" + TeamMax + "): 1 person per equipment per shift. Plan longer hours, buy equipment or move to a bigger venue for more.";
+            return null;
+        }
+
+        public bool Hire(string applicantId)
+        {
+            if (HireBlockReason(applicantId) != null) return false;
+            Employee e = State.Staff.Hire(applicantId);
+            if (e == null) return false;
+            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Hours.");
+            return true;
+        }
+
+        /// <summary>Why this person cannot be let go, or null when they can.</summary>
+        public string LetGoBlockReason(string empId)
+        {
+            Employee e = State.Staff.Find(empId);
+            if (e == null) return "Unknown person.";
+            if (e.IsRelative) return "Your relative is family: they stay.";
+            if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            return null;
+        }
+
+        public bool LetGo(string empId)
+        {
+            if (LetGoBlockReason(empId) != null) return false;
+            Employee e = State.Staff.Find(empId);
+            string name = e.Name;
+            bool ok = State.Staff.LetGo(empId);
+            if (ok) { AfterScheduleChange(); Events.RaiseNotice(name + " packs up and leaves. They look pretty sad about it."); }
+            return ok;
+        }
+
+        /// <summary>Why this person cannot go on this station at this hour, or null when it is fine.</summary>
+        public string ShiftBlockReason(string station, int hour, string empId)
+        {
+            if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            return State.Staff.AssignBlockReason(station, hour, empId, HasFryer);
+        }
+
+        /// <summary>Put a person on a station for one hour.</summary>
+        public bool SetShift(string station, int hour, string empId)
+        {
+            if (ShiftBlockReason(station, hour, empId) != null) return false;
+            State.Staff.Assign(station, hour, empId, HasFryer);
+            AfterScheduleChange();
+            return true;
+        }
+
+        /// <summary>Put a person on a station for several hours in a row (stops at the first thing that blocks them). Returns hours added.</summary>
+        public int SetShiftRun(string station, int fromHour, int toHourExclusive, string empId)
+        {
+            if (Phase == DayPhase.GameOver) return 0;
+            int n = State.Staff.AssignRun(station, fromHour, toHourExclusive, empId, HasFryer);
+            if (n > 0) AfterScheduleChange();
+            return n;
+        }
+
+        /// <summary>Empty one hour of one station.</summary>
+        public void ClearShift(string station, int hour)
+        {
+            if (Phase == DayPhase.GameOver) return;
+            State.Staff.ClearHour(station, hour);
+            AfterScheduleChange();
+        }
+
+        /// <summary>Take one person off the whole schedule (they stay on the team).</summary>
+        public void ClearShiftsOf(string empId)
+        {
+            if (Phase == DayPhase.GameOver) return;
+            State.Staff.Schedule.Remove(empId);
+            AfterScheduleChange();
+        }
+
+        /// <summary>Fill the empty hours (grill first, then counter, then fryer).</summary>
+        public void AutoFillSchedule()
+        {
+            if (Phase == DayPhase.GameOver) return;
+            State.Staff.AutoFill(State.Clock.PlannedOpenMinute / 60, HasFryer);
+            AfterScheduleChange();
+        }
+
+        /// <summary>
+        /// You can only be open while someone is scheduled: if a change to the grid leaves today's
+        /// closing time beyond the staffed hours, the stand closes at the end of the current hour.
+        /// </summary>
+        private void AfterScheduleChange()
+        {
+            GameClock c = State.Clock;
+            if (Phase != DayPhase.Open || c.Closed) return;
+            int cover = State.Staff.CoverEndHour(c.OpenMinute / 60, HasFryer) * 60;
+            int minClose = ((int)Math.Floor(c.Minute / 60.0) + 1) * 60;
+            int limit = Math.Max(cover, minClose);
+            if (c.CloseMinute > limit) c.CloseMinute = limit;
         }
 
         // ---------- upgrades and recipes (RULES §5) ----------

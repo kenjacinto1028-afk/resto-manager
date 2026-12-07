@@ -19,8 +19,9 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        private enum Panel { None, Menu, Restock, Rush, Upgrades, Bank, Game }
-        private enum EodTab { Report, Restock, Bank }
+        private enum Panel { None, Menu, Staff, Hours, Restock, Rush, Upgrades, Bank, Game }
+        private enum EodTab { Report, Restock, Staff, Hours, Bank }
+        private enum StaffTab { Team, Hire }
 
         private GameRunner _runner;
         private StandView _stand;
@@ -29,6 +30,12 @@ namespace Cafe.Unity
         private Panel _panel = Panel.None;
         private EodTab _eodTab = EodTab.Report;
         private string _armed = "";
+        // staff window state
+        private StaffTab _staffTab = StaffTab.Team;
+        private int _staffSort;            // 0 name, 1 cook, 2 service, 3 charm, 4 wage
+        private bool _staffSortDown;
+        private string _brush = "";        // the person whose name is "painted" into the schedule grid
+        private string _hoursHint = "";
         private List<SlotInfo> _slots = new List<SlotInfo>();
         private int _slotsGeneration = -1;
         private int _lastGeneration = -1;
@@ -228,8 +235,8 @@ namespace Cafe.Unity
 
         private void DrawToolbar()
         {
-            string[] names = { "Menu", "Restock", "Rush", "Upgrades", "Bank", "Game" };
-            Panel[] panels = { Panel.Menu, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Game };
+            string[] names = { "Menu", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Game" };
+            Panel[] panels = { Panel.Menu, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Game };
             for (int i = 0; i < names.Length; i++)
             {
                 if (Btn(10 + i * 106, 78, 100, 34, names[i], true, _panel == panels[i]))
@@ -240,18 +247,21 @@ namespace Cafe.Unity
                 }
             }
             string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + 6 * 106, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            if (Btn(10 + 8 * 106, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
         }
 
         private void DrawPanel()
         {
             if (_panel == Panel.None) return;
-            Rect box = R(10, 118, 500, 590);
+            float pw = _panel == Panel.Hours ? 780f : 500f;
+            Rect box = R(10, 118, pw, 590);
             Fill(box, PanelColor);
-            float x = 22, w = 476, y = 126;
+            float x = 22, w = pw - 24, y = 126;
             switch (_panel)
             {
                 case Panel.Menu: DrawMenuPanel(x, y, w); break;
+                case Panel.Staff: DrawStaffPanel(x, y, w); break;
+                case Panel.Hours: DrawHoursPanel(x, y, w); break;
                 case Panel.Restock: DrawStockInfo(x, y, w, true); break;
                 case Panel.Rush: DrawRushPanel(x, y, w); break;
                 case Panel.Upgrades: DrawUpgradesPanel(x, y, w); break;
@@ -477,6 +487,264 @@ namespace Cafe.Unity
             }
         }
 
+
+        // ------------------------------------------------------------------ staff and hours
+
+        // lowest y a list may reach: the panels end at 708, the end-of-day window keeps room for its buttons
+        private float _maxListY = 600f;
+
+        private static string[] SortNames = { "Name", "Cook", "Service", "Charm", "Wage" };
+
+        private static double SortKey(Employee e, int sort)
+        {
+            switch (sort)
+            {
+                case 1: return e.Cook;
+                case 2: return e.Service;
+                case 3: return e.Charm;
+                case 4: return e.Wage;
+                default: return 0;
+            }
+        }
+
+        private List<Employee> Sorted(List<Employee> src)
+        {
+            List<Employee> l = new List<Employee>(src);
+            int sort = _staffSort;
+            bool down = _staffSortDown;
+            l.Sort((a, b) =>
+            {
+                int c = sort == 0 ? string.CompareOrdinal(a.Name, b.Name) : SortKey(a, sort).CompareTo(SortKey(b, sort));
+                if (c == 0) c = string.CompareOrdinal(a.Name, b.Name);
+                return down ? -c : c;
+            });
+            return l;
+        }
+
+        private void DrawSortButtons(float x, float y)
+        {
+            Small(x, y + 4, 40, "Sort");
+            for (int i = 0; i < SortNames.Length; i++)
+            {
+                string t = SortNames[i] + (_staffSort == i ? (_staffSortDown ? " v" : " ^") : "");
+                if (Btn(x + 44 + i * 86, y, 82, 26, t, true, _staffSort == i))
+                {
+                    if (_staffSort == i) _staffSortDown = !_staffSortDown;
+                    else { _staffSort = i; _staffSortDown = false; }
+                }
+            }
+        }
+
+        private void DrawStaffPanel(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            LblStyle(x, y, 260, "Staff", _title);
+            Lbl(x + 260, y, w - 260, sim.TeamCount + " / " + sim.TeamMax + " on the team");
+            y += 34;
+            if (Btn(x, y, 130, 28, "Team", true, _staffTab == StaffTab.Team)) _staffTab = StaffTab.Team;
+            if (Btn(x + 136, y, 170, 28, "Available to hire" + (sim.Staff.Applicants.Count > 0 ? " (" + sim.Staff.Applicants.Count + ")" : ""), true, _staffTab == StaffTab.Hire)) _staffTab = StaffTab.Hire;
+            y += 34;
+            DrawSortButtons(x, y);
+            y += 34;
+            _maxListY = sim.Phase == DayPhase.Midnight ? 560f : 640f;
+            if (_staffTab == StaffTab.Team) DrawTeamList(x, y, w);
+            else DrawHireList(x, y, w);
+        }
+
+        private string StatusText(Employee e)
+        {
+            Simulation sim = Sim;
+            int hour = Mathf.Min(23, (int)Math.Floor(sim.Clock.Hour));
+            if (sim.Phase == DayPhase.Open && sim.Staff.IsOnDuty(e, hour, sim.HasFryer)) return e.Tired ? "On duty, tired" : "On duty";
+            return "Off";
+        }
+
+        private void DrawTeamList(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            List<Employee> list = Sorted(sim.Staff.People);
+            float rowH = 62;
+            int maxRows = Mathf.Max(2, (int)((_maxListY - y) / rowH));
+            if (list.Count > maxRows) Small(x, _maxListY, w, "and " + (list.Count - maxRows) + " more (sort or let someone go to see them)");
+            for (int i = 0; i < list.Count && i < maxRows; i++)
+            {
+                Employee e = list[i];
+                int hrs = sim.Staff.Schedule.HoursOf(e.Id);
+                LblStyle(x, y, w - 110, e.Name + "  -  " + e.Role, _labelBold);
+                Small(x, y + 22, w, "Cook " + e.Cook + "  Service " + e.Service + "  Charm " + e.Charm + "  |  " + StaffCatalog.QuirkName(e.Quirk));
+                Small(x, y + 40, w, (e.Wage > 0 ? M(e.Wage) + "/h" : "Unpaid") + "  |  " + hrs + "/" + Balance.Staff.MaxHoursPerDay + " h  |  " + StatusText(e));
+                string reason = sim.LetGoBlockReason(e.Id);
+                if (!e.IsRelative && Btn(x + w - 100, y + 6, 96, 30, "Let go", reason == null)) sim.LetGo(e.Id);
+                y += rowH;
+            }
+            y += 6;
+            Wrap(x, y, w, 120, "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
+                + Roster.StationCount(sim.HasFryer) + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
+                + " open hours). Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.");
+        }
+
+        private void DrawHireList(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            // job ads
+            Small(x, y, w, "Reputation " + sim.Reputation.ToString("0.0") + " (last 3 days): better ratings bring better applicants.");
+            y += 24;
+            for (int i = 0; i < StaffCatalog.Ads.Length; i++)
+            {
+                AdDef ad = StaffCatalog.Ads[i];
+                string reason = sim.AdBlockReason(ad.Id);
+                if (Btn(x + i * 200, y, 194, 30, ad.Name + (ad.Cost > 0 ? " " + M(ad.Cost) : " (free)"), reason == null)) sim.RunAd(ad.Id);
+            }
+            y += 34;
+            if (sim.Staff.PendingAdId != "") Small(x, y, w, StaffCatalog.Ad(sim.Staff.PendingAdId).Name + " is running. Applicants arrive tomorrow morning.");
+            else Small(x, y, w, "One ad at a time. Applicants arrive the next morning and leave after 3 days.");
+            y += 28;
+
+            List<Employee> list = Sorted(sim.Staff.Applicants);
+            if (list.Count == 0)
+            {
+                Wrap(x, y, w, 60, "No applicants right now. Run a job ad above.");
+                return;
+            }
+            int maxHire = Mathf.Max(1, (int)((_maxListY - y) / 62f));
+            if (list.Count > maxHire) Small(x, _maxListY, w, "and " + (list.Count - maxHire) + " more (sort to see them)");
+            for (int i = 0; i < list.Count && i < maxHire; i++)
+            {
+                Employee e = list[i];
+                LblStyle(x, y, w - 110, e.Name + "  -  " + e.Role + "  (" + e.Personality + ")", _labelBold);
+                Small(x, y + 22, w, "Cook " + e.Cook + "  Service " + e.Service + "  Charm " + e.Charm + "  |  " + StaffCatalog.QuirkName(e.Quirk));
+                Small(x, y + 40, w, M(e.Wage) + "/h (" + M(e.Wage * 8) + " for 8h)  |  leaves in " + e.DaysLeft + "d");
+                string reason = sim.HireBlockReason(e.Id);
+                if (Btn(x + w - 100, y + 6, 96, 30, "Hire", reason == null, reason == null)) { sim.Hire(e.Id); break; }
+                y += 62;
+            }
+            if (sim.TeamCount >= sim.TeamMax) Wrap(x, y + 4, w, 60, "Team is full (" + sim.TeamMax + "): plan longer hours, buy equipment or move to a bigger venue for more.");
+        }
+
+        private static Color PersonColor(string id)
+        {
+            int h = 17;
+            for (int i = 0; i < id.Length; i++) h = h * 31 + id[i];
+            float hue = ((h & 0x7fffffff) % 360) / 360f;
+            return Color.HSVToRGB(hue, 0.45f, 0.75f);
+        }
+
+        private void DrawHoursPanel(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            Roster roster = sim.Staff;
+            LblStyle(x, y, 260, "Hours and schedule", _title);
+            y += 34;
+
+            // opening / closing
+            Lbl(x, y, 70, "Opens");
+            LblStyle(x + 70, y, 70, GameClock.Format(sim.Clock.PlannedOpenMinute), _labelBold);
+            int op = sim.Clock.PlannedOpenMinute / 60;
+            if (Btn(x + 140, y, 36, 26, "-", op > 0)) sim.SetOpenHour(op - 1);
+            if (Btn(x + 180, y, 36, 26, "+", op < 11)) sim.SetOpenHour(op + 1);
+            Lbl(x + 240, y, 80, "Closes");
+            LblStyle(x + 320, y, 70, GameClock.Format(sim.Clock.WantedCloseMinute), _labelBold);
+            int cl = sim.Clock.WantedCloseMinute / 60;
+            if (Btn(x + 390, y, 36, 26, "-", cl > Balance.Time.EarliestCloseHour)) sim.SetCloseHour(cl - 1);
+            if (Btn(x + 430, y, 36, 26, "+", cl < 24)) sim.SetCloseHour(cl + 1);
+            Small(x + 480, y + 2, w - 480, "staff until " + GameClock.Format(sim.MaxCloseHour * 60));
+            y += 30;
+            Small(x, y, w, "Opening time changes apply tomorrow. Closing is cut back each morning to the hours someone is scheduled.");
+            y += 26;
+
+            // who to paint
+            Small(x, y + 4, 110, "Pick a person:");
+            float bx = x + 112;
+            if (_brush != "" && roster.Find(_brush) == null) _brush = "";
+            for (int i = 0; i < roster.People.Count; i++)
+            {
+                Employee e = roster.People[i];
+                if (Btn(bx, y, 100, 28, e.Name + " " + roster.Schedule.HoursOf(e.Id) + "h", true, _brush == e.Id)) _brush = _brush == e.Id ? "" : e.Id;
+                bx += 104;
+                if (bx + 100 > x + w && i < roster.People.Count - 1) { bx = x + 112; y += 32; }
+            }
+            y += 36;
+            if (Btn(x, y, 150, 28, "Auto-fill", true)) { sim.AutoFillSchedule(); _hoursHint = "Filled the empty hours: grill first, then counter, then fryer."; }
+            if (Btn(x + 156, y, 200, 28, "Clear picked person", _brush != "")) { sim.ClearShiftsOf(_brush); _hoursHint = ""; }
+            y += 38;
+
+            // the grid
+            float labelW = 74f;
+            float cell = (w - labelW) / Schedule.Hours;
+            int now = sim.Phase == DayPhase.Open ? Mathf.Min(23, (int)Math.Floor(sim.Clock.Hour)) : -1;
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                Rect hr = R(x + labelW + h * cell, y, cell, 20f);
+                GUI.Label(hr, h.ToString("00"), _bubbleWhite());
+            }
+            y += 22;
+            int openH = sim.Clock.OpenMinute / 60, closeH = sim.Clock.CloseMinute / 60;
+            Lbl(x, y, labelW, "Open");
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                bool isOpen = h >= openH && h < closeH;
+                Fill(R(x + labelW + h * cell + 1, y + 3, cell - 2, 18f), isOpen ? new Color(0.35f, 0.75f, 0.45f, 0.9f) : new Color(0.2f, 0.2f, 0.22f, 0.9f));
+            }
+            y += 28;
+            for (int s = 0; s < Stations.All.Length; s++)
+            {
+                string st = Stations.All[s];
+                bool exists = st != Stations.Fryer || sim.HasFryer;
+                LblStyle(x, y, labelW, Stations.Label(st) + (exists ? "" : " (locked)"), exists ? _label : _labelSmall);
+                for (int h = 0; h < Schedule.Hours; h++)
+                {
+                    Rect r = R(x + labelW + h * cell + 1, y + 1, cell - 2, 30f);
+                    string id = roster.Schedule.At(st, h);
+                    Employee occ = id == "" ? null : roster.Find(id);
+                    Color c = occ != null ? PersonColor(occ.Id) : new Color(0.17f, 0.18f, 0.2f, 1f);
+                    if (!exists) c = new Color(0.1f, 0.1f, 0.1f, 1f);
+                    Color prevBg = GUI.backgroundColor;
+                    GUI.backgroundColor = h == now ? Color.Lerp(c, Color.white, 0.4f) : c;
+                    string label = occ == null ? "" : (occ.Name.Length > 2 ? occ.Name.Substring(0, 2) : occ.Name);
+                    bool clicked = GUI.Button(r, label, _bubble);
+                    GUI.backgroundColor = prevBg;
+                    if (clicked && exists) ClickCell(sim, st, h, id);
+                }
+                y += 34;
+            }
+            // wages per hour
+            Lbl(x, y, labelW, "Wages/h");
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                double wg = roster.WagesPerHour(h, sim.HasFryer);
+                if (wg > 0) GUI.Label(R(x + labelW + h * cell - 2, y, cell + 4, 22f), wg.ToString(wg % 1 == 0 ? "0" : "0.##"), _bubbleWhite());
+            }
+            y += 30;
+            if (_hoursHint != "") Wrap(x, y, w, 50, _hoursHint);
+            else Wrap(x, y, w, 70, "Pick a person, then click an hour to put them on that station. Click a filled hour to empty it. Max 8 hours a day each; after 6 hours people get tired (15% slower). Night hours (00:00-06:00) pay 1.5x and everyone except Night owls works 10% slower. Your relative only works 09:00-17:00 and is unpaid.");
+        }
+
+        private GUIStyle _bubbleWhiteStyle;
+        private GUIStyle _bubbleWhite()
+        {
+            if (_bubbleWhiteStyle == null || _bubbleWhiteStyle.fontSize != _bubble.fontSize)
+            {
+                _bubbleWhiteStyle = new GUIStyle(_bubble);
+                _bubbleWhiteStyle.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
+            }
+            return _bubbleWhiteStyle;
+        }
+
+        private void ClickCell(Simulation sim, string station, int hour, string current)
+        {
+            if (current != "" && current == _brush) { sim.ClearShift(station, hour); _hoursHint = ""; return; }
+            if (_brush == "")
+            {
+                if (current != "") { sim.ClearShift(station, hour); _hoursHint = ""; }
+                else _hoursHint = "Pick a person first.";
+                return;
+            }
+            string reason = sim.ShiftBlockReason(station, hour, _brush);
+            if (reason != null) { _hoursHint = reason; return; }
+            sim.SetShift(station, hour, _brush);
+            _hoursHint = "";
+        }
+
         // ------------------------------------------------------------------ end of day
 
         private void DrawEndOfDay(float vw)
@@ -490,7 +758,7 @@ namespace Cafe.Unity
             LblStyle(wx + 16, wy + 8, ww - 32, "Day " + r.Day + " is over", _title);
 
             // tabs
-            string[] tabs = { "Report", "Restock", "Bank" };
+            string[] tabs = { "Report", "Restock", "Staff", "Hours", "Bank" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 if (Btn(wx + 16 + i * 130, wy + 46, 124, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
@@ -501,6 +769,8 @@ namespace Cafe.Unity
             {
                 case EodTab.Report: DrawReport(r, cx, cy, cw); break;
                 case EodTab.Restock: DrawOrderTab(cx, cy, cw); break;
+                case EodTab.Staff: DrawStaffPanel(cx, cy, cw); break;
+                case EodTab.Hours: DrawHoursPanel(cx, cy, cw); break;
                 case EodTab.Bank: DrawBankPanel(cx, cy, cw); break;
             }
 
