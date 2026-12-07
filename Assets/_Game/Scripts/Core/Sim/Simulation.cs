@@ -118,8 +118,14 @@ namespace Cafe.Core
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>
         public bool FoodLeft()
         {
-            Inventory s = State.Stock;
-            return s.Qty(Catalog.HotDog) > 0 || (HasFryer && s.Qty(Catalog.Fries) > 0) || (HasBurger && s.Qty(Catalog.Burger) > 0);
+            return Avail(Catalog.HotDog) > 0 || (HasFryer && Avail(Catalog.Fries) > 0) || (HasBurger && Avail(Catalog.Burger) > 0);
+        }
+
+        /// <summary>Portions that can be served right now: on the shelf plus waiting in the warmer.</summary>
+        public int Avail(string itemId)
+        {
+            Tray t = State.Warmer.Get(itemId);
+            return State.Stock.Qty(itemId) + (t == null ? 0 : t.Count);
         }
 
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
@@ -235,6 +241,8 @@ namespace Cafe.Core
                     State.Ledger.Wages += pay;
                 }
             }
+            TickWarmer(minutesAdded);
+            if (clock.FastForward) CloseDrain();
             if (clock.Minute >= Balance.Time.MidnightMinute)
             {
                 clock.Minute = Balance.Time.MidnightMinute;
@@ -305,6 +313,7 @@ namespace Cafe.Core
             clock.Closed = true;
             clock.FastForward = false;
             clock.Midnight = true;
+            CloseDrain();
 
             // guests still eating give their rating now
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
@@ -374,6 +383,11 @@ namespace Cafe.Core
             r.InTheRed = State.Wallet.Cash < 0;
             r.GameOver = over;
             r.LoanOwed = State.Bank.PrincipalLeft;
+            r.FromWarmer = Stats.FromWarmer;
+            r.SpecialsSold = Stats.SpecialsSold;
+            r.Tossed = Stats.Tossed;
+            r.TossedCost = Stats.TossedCost;
+            r.SavedForTomorrow = Stats.SavedForTomorrow;
             if (r.InTheRed && !over)
             {
                 r.RedWarning = "You are " + Wallet.Money(-State.Wallet.Cash) + " in the red. Get back above $0 by tomorrow at midnight, or the stand goes bankrupt and the game is over. "
@@ -420,6 +434,7 @@ namespace Cafe.Core
 
             State.Day++;
             State.TodayEventId = State.NextEventId;
+            State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
@@ -449,6 +464,8 @@ namespace Cafe.Core
             QueueList.Clear();
             _removals.Clear();
             Service.Reset();
+            State.Warmer.ClearFood();
+            _drained = false;
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();

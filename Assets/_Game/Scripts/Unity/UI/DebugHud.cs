@@ -19,8 +19,8 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        private enum Panel { None, Menu, Staff, Hours, Restock, Rush, Upgrades, Bank, Game }
-        private enum EodTab { Report, Restock, Staff, Hours, Bank }
+        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Game }
+        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank }
         private enum StaffTab { Team, Hire }
 
         private GameRunner _runner;
@@ -235,8 +235,8 @@ namespace Cafe.Unity
 
         private void DrawToolbar()
         {
-            string[] names = { "Menu", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Game" };
-            Panel[] panels = { Panel.Menu, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Game };
+            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Game" };
+            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Game };
             for (int i = 0; i < names.Length; i++)
             {
                 if (Btn(10 + i * 106, 78, 100, 34, names[i], true, _panel == panels[i]))
@@ -247,7 +247,7 @@ namespace Cafe.Unity
                 }
             }
             string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + 8 * 106, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            if (Btn(10 + 9 * 106, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
         }
 
         private void DrawPanel()
@@ -260,6 +260,7 @@ namespace Cafe.Unity
             switch (_panel)
             {
                 case Panel.Menu: DrawMenuPanel(x, y, w); break;
+                case Panel.Kitchen: DrawKitchenPanel(x, y, w); break;
                 case Panel.Staff: DrawStaffPanel(x, y, w); break;
                 case Panel.Hours: DrawHoursPanel(x, y, w); break;
                 case Panel.Restock: DrawStockInfo(x, y, w, true); break;
@@ -305,6 +306,66 @@ namespace Cafe.Unity
             if (Btn(x + 310, y, 44, 28, "+", true)) sim.SetCloseHour(cur + 1);
             y += 34;
             Wrap(x, y, w, 80, "Closing time can be from 12:00 up to the last hour someone is scheduled (" + GameClock.Format(sim.MaxCloseHour * 60) + " for your relative). After closing, the line is still served, then the clock fast-forwards to midnight.");
+        }
+
+        // ---- kitchen: warmer (prep ahead) and day-old specials
+
+        private void DrawKitchenPanel(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            LblStyle(x, y, w, "Kitchen: prep ahead", _title); y += 32;
+            for (int i = 0; i < Warmer.ItemIds.Length; i++)
+            {
+                string id = Warmer.ItemIds[i];
+                if (!sim.OwnsItem(id)) continue;
+                Tray t = sim.Warmer.Get(id);
+                MenuItemDef d = Catalog.Item(id);
+                LblStyle(x, y, 150, d.Name, _labelBold);
+                if (Btn(x + 150, y, 120, 26, "Cook to order", true, !t.PrepAhead)) sim.SetPrepAhead(id, false);
+                if (Btn(x + 276, y, 110, 26, "Prep ahead", true, t.PrepAhead)) sim.SetPrepAhead(id, true);
+                y += 30;
+                if (t.PrepAhead)
+                {
+                    Lbl(x + 12, y, 150, "Keep in warmer");
+                    if (Btn(x + 150, y, 36, 26, "-", t.Target > Balance.Warmer.TargetMin)) sim.StepPrepTarget(id, -1);
+                    LblStyle(x + 190, y, 30, t.Target.ToString(), _labelBold);
+                    if (Btn(x + 218, y, 36, 26, "+", t.Target < Balance.Warmer.TargetMax)) sim.StepPrepTarget(id, 1);
+                    y += 30;
+                    Lbl(x + 12, y, 150, "Refill");
+                    if (Btn(x + 150, y, 150, 26, "When empty", true, t.Refill == Tray.RefillWhenEmpty)) sim.SetPrepRefill(id, Tray.RefillWhenEmpty);
+                    if (Btn(x + 306, y, 150, 26, "Keep topped up", true, t.Refill == Tray.RefillTopUp)) sim.SetPrepRefill(id, Tray.RefillTopUp);
+                    y += 30;
+                }
+                int fresh = 0;
+                double fl = sim.FreshLimit(id);
+                for (int k = 0; k < t.Items.Count; k++) if (t.Items[k].Age < fl) fresh++;
+                string state = t.Count == 0 ? "empty" : (t.Count + " in the warmer: " + fresh + " fresh, " + (t.Count - fresh) + " getting old");
+                Small(x + 12, y, w - 12, "Now: " + state + (t.Busy ? "  (cooking one...)" : "") + "  | fresh " + (int)fl + " min");
+                y += 26;
+            }
+            Small(x, y, w, "Prepped food is served at once. Old food tastes worse and is thrown out. No prepping in the last 30 min.");
+            y += 28;
+
+            Specials sp = sim.Specials;
+            LblStyle(x, y, w, "Specials board", _title); y += 32;
+            if (Btn(x, y, 220, 26, "Leftovers become specials", true, sp.On)) sim.SetSpecialsOn(true);
+            if (Btn(x + 226, y, 180, 26, "Throw leftovers out", true, !sp.On)) sim.SetSpecialsOn(false);
+            y += 32;
+            string[] ids = { Catalog.SpecialDog, Catalog.SpecialFries };
+            string[] names = { "Chili dog", "Loaded fries" };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (ids[i] == Catalog.SpecialFries && !sim.HasFryer) continue;
+                int left = ids[i] == Catalog.SpecialFries ? sp.Fries : sp.Dog;
+                double price = sp.PriceOf(ids[i]);
+                Lbl(x, y, 150, names[i]);
+                LblStyle(x + 150, y, 70, M(price), _labelBold);
+                if (Btn(x + 224, y, 36, 26, "-", price > Balance.Specials.MinPrice + 1e-9)) sim.StepSpecialPrice(ids[i], -1);
+                if (Btn(x + 264, y, 36, 26, "+", price < Balance.Specials.MaxPrice - 1e-9)) sim.StepSpecialPrice(ids[i], 1);
+                Small(x + 310, y + 2, w - 310, left + " on the board today");
+                y += 30;
+            }
+            Wrap(x, y, w, 70, "Hot dogs and fries still in the warmer at closing are kept and sold tomorrow as cheap specials (about 4 in 10 guests pick one). Unsold specials are thrown out at the next closing. Burgers are always thrown out.");
         }
 
         // ---- restock: on hand
@@ -758,10 +819,10 @@ namespace Cafe.Unity
             LblStyle(wx + 16, wy + 8, ww - 32, "Day " + r.Day + " is over", _title);
 
             // tabs
-            string[] tabs = { "Report", "Restock", "Staff", "Hours", "Bank" };
+            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank" };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (Btn(wx + 16 + i * 130, wy + 46, 124, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
+                if (Btn(wx + 16 + i * 124, wy + 46, 118, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
             }
 
             float cx = wx + 16, cy = wy + 90, cw = ww - 32;
@@ -769,6 +830,7 @@ namespace Cafe.Unity
             {
                 case EodTab.Report: DrawReport(r, cx, cy, cw); break;
                 case EodTab.Restock: DrawOrderTab(cx, cy, cw); break;
+                case EodTab.Kitchen: DrawKitchenPanel(cx, cy, cw); break;
                 case EodTab.Staff: DrawStaffPanel(cx, cy, cw); break;
                 case EodTab.Hours: DrawHoursPanel(cx, cy, cw); break;
                 case EodTab.Bank: DrawBankPanel(cx, cy, cw); break;
@@ -830,8 +892,14 @@ namespace Cafe.Unity
                 sold.Append(d.Name).Append(" ").Append(n).Append("   ");
                 left.Append(d.Name).Append(" ").Append(r.StockLeft[d.Id]).Append("   ");
             }
+            int chili, loaded;
+            r.SoldByItem.TryGetValue(Catalog.SpecialDog, out chili);
+            r.SoldByItem.TryGetValue(Catalog.SpecialFries, out loaded);
+            if (chili > 0) sold.Append("Chili dog ").Append(chili).Append("   ");
+            if (loaded > 0) sold.Append("Loaded fries ").Append(loaded).Append("   ");
             Wrap(x, by, w, 24, sold.ToString()); by += 22;
-            Wrap(x, by, w, 24, left.ToString()); by += 28;
+            Wrap(x, by, w, 24, left.ToString()); by += 22;
+            Wrap(x, by, w, 24, "Kitchen: " + r.FromWarmer + " served from the warmer | " + r.Tossed + " thrown out (" + M(r.TossedCost) + ") | " + r.SavedForTomorrow + " saved for tomorrow's specials"); by += 28;
 
             if (r.RedWarning != null)
             {

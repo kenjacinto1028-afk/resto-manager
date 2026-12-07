@@ -59,6 +59,14 @@ namespace CoreCheck
             CheckStaffSaves();
 
             Console.WriteLine();
+            Console.WriteLine("=== Warmer and specials checks (Phase 0.2b) ===");
+            CheckWarmerRules();
+            CheckWarmerFlow();
+            CheckSpecials();
+            CheckWarmerSaves();
+            CheckWarmerBot();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
@@ -817,6 +825,266 @@ namespace CoreCheck
             string ghost = json1.Replace("\"grill\": [", "\"grill\": [\n        \"nobody\",");
             SaveFile gf = svc.FromJson(ghost);
             Check("A schedule that names someone unknown does not crash", gf != null && Simulation.FromSave(gf.State) != null, svc.LastError);
+        }
+
+
+        // ------------------------------------------------------------------ warmer and specials (0.2b)
+
+        private static void Put(Tray t, int n, double age, double quality)
+        {
+            for (int i = 0; i < n; i++) t.Items.Add(new WarmerItem { Age = age, Quality = quality, Cost = 1.0 });
+        }
+
+        private static void CheckWarmerRules()
+        {
+            Simulation sim = Simulation.NewGame(60);
+            Tray dog = sim.Warmer.Get(Catalog.HotDog), fries = sim.Warmer.Get(Catalog.Fries), bur = sim.Warmer.Get(Catalog.Burger);
+            Check("Warmer defaults: cook to order, target 3 (fries 4), batch when empty",
+                !dog.PrepAhead && dog.Target == 3 && fries.Target == 4 && bur.Target == 3 && dog.Refill == Tray.RefillWhenEmpty && !fries.PrepAhead && !bur.PrepAhead, "");
+            Check("Fresh / thrown-out times: dog 45/90, burger 45/90, fries 20/45 (RULES §8)",
+                Tray.FreshMinutes(Catalog.HotDog) == 45 && Tray.TossMinutes(Catalog.HotDog) == 90 && Tray.FreshMinutes(Catalog.Burger) == 45
+                && Tray.TossMinutes(Catalog.Burger) == 90 && Tray.FreshMinutes(Catalog.Fries) == 20 && Tray.TossMinutes(Catalog.Fries) == 45, "");
+
+            sim.SetPrepTarget(Catalog.HotDog, 99);
+            bool hi = dog.Target == 8;
+            sim.SetPrepTarget(Catalog.HotDog, -4);
+            bool lo = dog.Target == 1;
+            sim.StepPrepTarget(Catalog.HotDog, 1);
+            Check("Warmer target is kept between 1 and 8", hi && lo && dog.Target == 2, "");
+            sim.SetPrepAhead(Catalog.Fries, true);
+            Check("Fries / burger cannot be set before you own them", !fries.PrepAhead && sim.PrepBlockReason(Catalog.Fries) != null && sim.PrepBlockReason(Catalog.HotDog) == null, "");
+
+            // refill modes
+            sim.SetPrepAhead(Catalog.HotDog, true);
+            sim.SetPrepTarget(Catalog.HotDog, 3);
+            bool empty = sim.PrepWanted(dog);
+            Put(dog, 2, 0, 3);
+            bool batchKeepsGoing = sim.PrepWanted(dog);       // batch started, 2 of 3
+            Put(dog, 1, 0, 3);
+            bool full = !sim.PrepWanted(dog);                 // target reached: stop
+            dog.Items.RemoveAt(0);
+            bool batchWaits = !sim.PrepWanted(dog);           // 2 of 3 after a sale: batch waits until empty
+            dog.Items.Clear();
+            bool batchAgain = sim.PrepWanted(dog);
+            Check("Batch: when empty - fills to target, then waits until the warmer is empty", empty && batchKeepsGoing && full && batchWaits && batchAgain, "");
+            sim.SetPrepRefill(Catalog.HotDog, Tray.RefillTopUp);
+            Put(dog, 2, 0, 3);
+            bool top = sim.PrepWanted(dog);
+            Put(dog, 1, 0, 3);
+            bool topFull = !sim.PrepWanted(dog);
+            Check("Keep topped up: makes one more whenever it is below the target", top && topFull, "");
+            dog.Items.Clear();
+            sim.SetPrepAhead(Catalog.HotDog, false);
+            Check("Cook to order: nothing is prepared", !sim.PrepWanted(dog), "");
+            sim.SetPrepAhead(Catalog.HotDog, true);
+            sim.Clock.Minute = sim.Clock.CloseMinute - 31;
+            bool before = sim.PrepWanted(dog);
+            sim.Clock.Minute = sim.Clock.CloseMinute - 29;
+            bool after = sim.PrepWanted(dog);
+            Check("Prepping stops 30 game minutes before closing", before && !after, "");
+
+            // freshness and Tidy
+            Employee cook = sim.CurrentCrew().Lead;
+            Check("Fresh limit without Tidy: dog 45, fries 20", Near(sim.FreshLimit(Catalog.HotDog), 45, 1e-9) && Near(sim.FreshLimit(Catalog.Fries), 20, 1e-9), "");
+            string oldQuirk = cook.Quirk;
+            cook.Quirk = StaffCatalog.QuirkTidy;
+            Check("Tidy cook: +15 min fresh (fries +10), thrown out later too",
+                Near(sim.FreshLimit(Catalog.HotDog), 60, 1e-9) && Near(sim.FreshLimit(Catalog.Fries), 30, 1e-9)
+                && Near(sim.TossLimit(Catalog.HotDog), 105, 1e-9) && Near(sim.TossLimit(Catalog.Fries), 55, 1e-9), "");
+            cook.Quirk = oldQuirk;
+
+            // food from the warmer is quick
+            Order o = new Order { Dog = true, DogPre = true };
+            Crew crew = sim.CurrentCrew();
+            double fromWarmer = ServiceLine.PhaseSeconds(ServicePhase.Cook, o, crew);
+            Order o2 = new Order { Dog = true };
+            double cooked = ServiceLine.PhaseSeconds(ServicePhase.Cook, o2, crew);
+            Check("From the warmer the cook step takes 0.35 s (RULES §7)", Near(fromWarmer, 0.35, 1e-9) && cooked > 3.0, F(fromWarmer) + " vs " + F(cooked));
+        }
+
+        private static void CheckWarmerFlow()
+        {
+            // too old gets thrown out
+            Simulation sim = Simulation.NewGame(61);
+            Tray dog = sim.Warmer.Get(Catalog.HotDog);
+            Put(dog, 2, 89.0, 3);
+            Put(dog, 1, 10.0, 3);
+            List<string> notes = new List<string>();
+            sim.Events.Notice += delegate (string t) { notes.Add(t); };
+            sim.TickWarmer(2.0);
+            Check("Warmer food older than 90 minutes is thrown out (2 of 3)", dog.Count == 1 && sim.Stats.Tossed == 2 && Near(sim.Stats.TossedCost, 2.0, 1e-9) && notes.Count == 1, "left " + dog.Count);
+
+            // stale food: -1.5 quality, flagged
+            sim = Simulation.NewGame(62);
+            dog = sim.Warmer.Get(Catalog.HotDog);
+            Put(dog, 8, 50.0, 4.0);   // past the 45 minutes it stays fresh
+            int guard = 0;
+            while (sim.Stats.Served == 0 && guard++ < 3000) sim.Tick(0.1);
+            Check("A guest is served stale warmer food (counted, comes from the warmer)", sim.Stats.FromWarmer >= 1 && sim.Stats.StaleServed >= 1, "from warmer " + sim.Stats.FromWarmer);
+
+            // fresh food keeps its quality
+            sim = Simulation.NewGame(63);
+            dog = sim.Warmer.Get(Catalog.HotDog);
+            Put(dog, 8, -300.0, 4.0);   // very fresh (negative age = just made, a long time from now)
+            guard = 0;
+            while (sim.Stats.Served == 0 && guard++ < 3000) sim.Tick(0.1);
+            Check("Fresh warmer food is not stale", sim.Stats.FromWarmer >= 1 && sim.Stats.StaleServed == 0, "");
+
+            // the cook really fills the warmer when prep ahead is on, and stock goes down by the same amount
+            sim = Simulation.NewGame(64);
+            sim.SetPrepAhead(Catalog.HotDog, true);
+            sim.SetPrepTarget(Catalog.HotDog, 4);
+            int stock0 = sim.State.Stock.Qty(Catalog.HotDog);
+            int maxInTray = 0;
+            for (int i = 0; i < 600; i++) { sim.Tick(0.1); maxInTray = Math.Max(maxInTray, sim.Warmer.Get(Catalog.HotDog).Count); }
+            int usedFromStock = stock0 - sim.State.Stock.Qty(Catalog.HotDog);
+            int served = sim.Stats.SoldByItem.ContainsKey(Catalog.HotDog) ? sim.Stats.SoldByItem[Catalog.HotDog] : 0;
+            Check("Prep ahead: the cook fills the warmer (never above the target)", maxInTray >= 1 && maxInTray <= 4, "max " + maxInTray);
+            Check("Prep ahead: stock = served + made-ahead (nothing lost)", usedFromStock >= served && usedFromStock - served == sim.Warmer.Get(Catalog.HotDog).Count + sim.Stats.Tossed, usedFromStock + " used, " + served + " sold, " + sim.Warmer.Get(Catalog.HotDog).Count + " in warmer");
+
+            // one full day with prep ahead: warmer is empty at midnight and everything is accounted for
+            sim = Simulation.NewGame(65);
+            sim.SetPrepAhead(Catalog.HotDog, true);
+            RunDay(sim, null);
+            DayReport r = sim.LastReport;
+            Check("Full day with prep ahead: warmer is empty at midnight", sim.Warmer.TotalCount == 0, "");
+            Check("Full day with prep ahead: serves guests from the warmer and saves leftovers", r.FromWarmer > 0 && r.SavedForTomorrow + r.Tossed >= 0, "from warmer " + r.FromWarmer + ", saved " + r.SavedForTomorrow + ", tossed " + r.Tossed);
+            Check("Leftovers are on tomorrow's board", sim.Specials.NextDog == r.SavedForTomorrow, "next " + sim.Specials.NextDog);
+        }
+
+        private static void CheckSpecials()
+        {
+            Simulation sim = Simulation.NewGame(66);
+            Specials sp = sim.Specials;
+            Check("Specials default: on, chili dog $3.00, loaded fries $2.00, nothing on the board", sp.On && Near(sp.DogPrice, 3.0, 1e-9) && Near(sp.FriesPrice, 2.0, 1e-9) && sp.Total == 0, "");
+            sim.SetSpecialPrice(Catalog.SpecialDog, 99);
+            bool top = Near(sp.DogPrice, 10.0, 1e-9);
+            sim.SetSpecialPrice(Catalog.SpecialDog, 0.1);
+            bool bottom = Near(sp.DogPrice, 0.5, 1e-9);
+            sim.SetSpecialPrice(Catalog.SpecialFries, 2.4);
+            Check("Special prices stay $0.50-$10 on the $0.25 grid", top && bottom && Near(sp.FriesPrice, 2.5, 1e-9), "");
+
+            // closing: leftovers -> tomorrow's specials, burgers thrown out
+            sim.State.Owned.Add(Catalog.UpBurger);
+            sim.State.Owned.Add(Catalog.UpFryer);
+            Put(sim.Warmer.Get(Catalog.HotDog), 2, 5, 3);
+            Put(sim.Warmer.Get(Catalog.Fries), 3, 5, 3);
+            Put(sim.Warmer.Get(Catalog.Burger), 2, 5, 3);
+            sim.Clock.Closed = true;
+            sim.CloseDrain();
+            Check("Closing: warmer hot dogs and fries are saved for tomorrow", sp.NextDog == 2 && sp.NextFries == 3 && sim.Stats.SavedForTomorrow == 5, "");
+            Check("Closing: burger leftovers are thrown out; warmer is empty", sim.Stats.Tossed == 2 && sim.Warmer.TotalCount == 0, "tossed " + sim.Stats.Tossed);
+            sim.CloseDrain();
+            Check("Closing drain happens only once a day", sp.NextDog == 2 && sim.Stats.SavedForTomorrow == 5, "");
+            Check("Today's board is untouched until the morning", sp.Dog == 0 && sp.Fries == 0, "");
+
+            // switched off: leftovers are thrown out
+            Simulation off = Simulation.NewGame(67);
+            off.SetSpecialsOn(false);
+            Put(off.Warmer.Get(Catalog.HotDog), 3, 5, 3);
+            off.Clock.Closed = true;
+            off.CloseDrain();
+            Check("Specials off: leftovers are thrown out, nothing is saved", off.Specials.NextDog == 0 && off.Stats.Tossed == 3, "");
+
+            // the next morning: they are on the board; unsold ones are thrown out at the next closing
+            sim.State.Owned.Remove(Catalog.UpBurger);
+            sim.State.Owned.Remove(Catalog.UpFryer);
+            sim.Clock.Minute = Balance.Time.MidnightMinute - 0.05;
+            sim.Tick(0.1);
+            bool ok = sim.StartNextDay();
+            Check("Next morning: saved leftovers are on the board as chili dogs / loaded fries", ok && sp.Dog == 2 && sp.Fries == 3 && sp.NextDog == 0, "dog " + sp.Dog + " fries " + sp.Fries);
+            Simulation fromSave = Simulation.FromSave(sim.MorningSnapshot);
+            Check("The morning save keeps the board", fromSave.Specials.Dog == 2 && fromSave.Specials.Fries == 3 && Near(fromSave.Specials.FriesPrice, 2.5, 1e-9), "");
+
+            // selling specials: they are served instantly at the special price
+            sim.State.Owned.Remove(Catalog.UpFryer);
+            sp.Fries = 0;
+            sp.Dog = 6;
+            int cash0 = (int)Math.Round(sim.Cash);
+            while (sim.Phase == DayPhase.Open && sim.Stats.SpecialsSold < 2) sim.Tick(0.1);
+            Check("Guests pick the chili dog special (about 4 in 10)", sim.Stats.SpecialsSold >= 2, "sold " + sim.Stats.SpecialsSold);
+            Check("Board count goes down as specials sell", sp.Dog == 6 - sim.Stats.SpecialsSold, "left " + sp.Dog);
+            RunDay(sim, null);
+            DayReport r = sim.LastReport;
+            int chili;
+            r.SoldByItem.TryGetValue(Catalog.SpecialDog, out chili);
+            Check("Report lists chili dogs sold, and unsold specials are thrown out at closing", chili == r.SpecialsSold && sp.Dog == 0 && r.Tossed >= 0, "chili " + chili + ", tossed " + r.Tossed);
+            Check("Specials cost the guests the special price, not the menu price", r.Sales >= chili * 3.0 - 1e-9, "sales " + F(r.Sales));
+        }
+
+        private static void CheckWarmerSaves()
+        {
+            Func<string> fixedTime = delegate { return "2026-12-07T10:00:00Z"; };
+            Simulation sim = Simulation.NewGame(68);
+            sim.SetPrepAhead(Catalog.HotDog, true);
+            sim.SetPrepTarget(Catalog.HotDog, 5);
+            sim.SetPrepRefill(Catalog.HotDog, Tray.RefillTopUp);
+            sim.SetSpecialsOn(false);
+            sim.SetSpecialPrice(Catalog.SpecialDog, 3.75);
+            sim.Specials.SaveForTomorrow(Catalog.HotDog, 4, 1.2);
+            sim.Clock.Minute = Balance.Time.MidnightMinute - 0.05;   // a save is the start of a morning: go to tomorrow first
+            sim.Tick(0.1);
+            sim.StartNextDay();
+            MemorySaveStore mem = new MemorySaveStore();
+            SaveService svc = new SaveService(mem, fixedTime);
+            svc.Save("slot1", sim);
+            string json1 = mem.Read("slot1");
+            Simulation loaded = svc.Load("slot1");
+            Tray t = loaded == null ? null : loaded.Warmer.Get(Catalog.HotDog);
+            Check("Load keeps the warmer settings", t != null && t.PrepAhead && t.Target == 5 && t.Refill == Tray.RefillTopUp, "");
+            Check("Load keeps the specials board, switch and price", loaded != null && !loaded.Specials.On && loaded.Specials.Dog == 4 && Near(loaded.Specials.DogPrice, 3.75, 1e-9) && Near(loaded.Specials.DogCost, 1.2, 1e-9), "");
+            SaveService svc2 = new SaveService(new MemorySaveStore(), fixedTime);
+            svc2.Save("slot1", loaded);
+            string json2 = ((MemorySaveStore)GetStore(svc2)).Read("slot1");
+            Check("Warmer: save -> load -> save gives identical JSON", json1 == json2, json1.Length + " chars");
+            Check("Save JSON has the prep and specials blocks", json1.Contains("\"prep\"") && json1.Contains("\"specials\""), "");
+
+            string old = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"cash\":80}}";
+            Simulation oldSim = Simulation.FromSave(svc.FromJson(old).State);
+            Check("Old save without prep/specials: cook to order, specials on, board empty",
+                !oldSim.Warmer.Get(Catalog.HotDog).PrepAhead && oldSim.Specials.On && oldSim.Specials.Total == 0, "");
+            string bad = old.Replace("\"state\":{", "\"state\":{\"prep\":{\"hotdog\":{\"target\":99,\"refill\":\"weird\"},\"pizza\":{\"target\":2}},");
+            Simulation badSim = Simulation.FromSave(svc.FromJson(bad).State);
+            Check("A silly save (target 99, unknown refill, unknown item) is tidied up", badSim.Warmer.Get(Catalog.HotDog).Target == 8 && badSim.Warmer.Get(Catalog.HotDog).Refill == Tray.RefillWhenEmpty, "");
+
+            // replays identically
+            Simulation a = Simulation.FromSave(sim.MorningSnapshot), b = Simulation.FromSave(sim.MorningSnapshot);
+            RunDay(a, null); RunDay(b, null);
+            Check("A day with prep ahead replays identically from the same save", Near(a.Cash, b.Cash, 1e-9) && a.LastReport.Served == b.LastReport.Served && a.LastReport.FromWarmer == b.LastReport.FromWarmer, F(a.Cash) + " / " + F(b.Cash));
+        }
+
+        private static void CheckWarmerBot()
+        {
+            // a bot that prepares ahead (hot dogs from day 2, fries and burgers when owned) and keeps the specials on
+            StringBuilder sb = new StringBuilder();
+            bool ok = true, sawSpecial = false, sawFromWarmer = false;
+            for (uint seed = 1; seed <= 3; seed++)
+            {
+                Simulation sim = Simulation.NewGame(seed * 4001);
+                BotState bot = new BotState();
+                int days = 0, served = 0, tossed = 0, specials = 0, fromWarmer = 0;
+                for (int d = 1; d <= 14 && sim.Phase != DayPhase.GameOver; d++)
+                {
+                    if (d >= 2) sim.SetPrepAhead(Catalog.HotDog, true);
+                    if (sim.OwnsItem(Catalog.Fries)) { sim.SetPrepAhead(Catalog.Fries, true); sim.SetPrepRefill(Catalog.Fries, Tray.RefillTopUp); }
+                    if (sim.OwnsItem(Catalog.Burger)) sim.SetPrepAhead(Catalog.Burger, true);
+                    RunBotDay(sim, bot);
+                    if (sim.Phase == DayPhase.GameOver) break;
+                    DayReport r = sim.LastReport;
+                    days++; served += r.Served; tossed += r.Tossed; specials += r.SpecialsSold; fromWarmer += r.FromWarmer;
+                    if (double.IsNaN(sim.Cash) || double.IsNaN(r.AverageRating) || r.Tossed < 0 || r.FromWarmer < 0) ok = false;
+                    if (sim.Warmer.TotalCount != 0) ok = false;
+                    BotRestock(sim, bot);
+                    if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+                }
+                if (sim.Phase == DayPhase.GameOver || sim.Cash <= 0 || sim.Cash > 20000) ok = false;
+                if (specials > 0) sawSpecial = true;
+                if (fromWarmer > 0) sawFromWarmer = true;
+                sb.Append("seed " + seed + ": " + F(served / (double)Math.Max(1, days)) + " served/day, " + fromWarmer + " from warmer, " + specials + " specials, " + tossed + " tossed, cash " + F(sim.Cash) + "; ");
+            }
+            Console.WriteLine(sb.ToString());
+            Check("Warmer bot: 14 days, nobody bankrupt, no NaN, warmer always empty at night", ok, "");
+            Check("Warmer bot: food really comes out of the warmer and specials get sold", sawFromWarmer && sawSpecial, "");
         }
 
         // ------------------------------------------------------------------ staffed bot

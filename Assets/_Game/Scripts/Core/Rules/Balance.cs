@@ -194,6 +194,37 @@ namespace Cafe.Core
             public const double BluntOrderFactor = 0.8;           // RULES §10 quirk: orders 0.8x time
         }
 
+        /// <summary>RULES §8 Prep ahead (the warmer) and RULES §15 day-old specials.</summary>
+        public static class Warmer
+        {
+            public const int TargetMin = 1;                       // RULES §8: warmer target 1-8
+            public const int TargetMax = 8;
+            public const int TargetDefault = 3;                   // RULES §8: default 3 ...
+            public const int TargetDefaultFries = 4;              // ... fries 4
+            public const double FreshDogMinutes = 45.0;           // RULES §8: hot dog fresh for 45 game min
+            public const double TossDogMinutes = 90.0;            // ... thrown out at 90
+            public const double FreshBurgerMinutes = 45.0;        // burger fresh 45
+            public const double TossBurgerMinutes = 90.0;         // ... thrown out at 90
+            public const double FreshFriesMinutes = 20.0;         // fries fresh 20
+            public const double TossFriesMinutes = 45.0;          // ... thrown out at 45
+            public const double TidyExtraMinutes = 15.0;          // RULES §10 Tidy: +15 min fresh (and before tossing)
+            public const double TidyExtraFriesMinutes = 10.0;     // ... fries +10
+            public const double StalePenalty = 1.5;               // RULES §8: stale = quality -1.5
+            public const double StopBeforeCloseMinutes = 30.0;    // RULES §8: prepping stops 30 min before closing
+            public const double FromWarmerSeconds = 0.35;         // RULES §7: from the warmer 0.35 s
+        }
+
+        /// <summary>RULES §15 Specials (leftovers sold the next day).</summary>
+        public static class Specials
+        {
+            public const double DogPrice = 3.00;                  // RULES §3: chili dog $3.00
+            public const double FriesPrice = 2.00;                // RULES §3: loaded fries $2.00
+            public const double MinPrice = 0.50;                  // RULES §3: $0.50-$10
+            public const double MaxPrice = 10.0;
+            public const double PickChance = 0.40;                // RULES §6: 40% pick the special
+            public const double Quality = 3.8;                    // RULES §9: specials count as quality 3.8
+        }
+
         /// <summary>RULES §9 Ratings.</summary>
         public static class Rating
         {

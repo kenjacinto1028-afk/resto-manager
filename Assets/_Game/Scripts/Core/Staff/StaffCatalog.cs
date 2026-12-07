@@ -43,7 +43,7 @@ namespace Cafe.Core
             new QuirkDef { Id = QuirkMultitasker, Name = "Multitasker", Description = "At the counter, drinks add almost no wait." },
             new QuirkDef { Id = QuirkChatterbox, Name = "Chatterbox", Description = "Guests love the chat (better ratings), but orders take longer." },
             new QuirkDef { Id = QuirkNoSmallTalk, Name = "No small talk", Description = "Quick at the counter, but guests rate a little lower." },
-            new QuirkDef { Id = QuirkTidy, Name = "Tidy", Description = "Prepped food stays fresh longer (the warmer comes in a later step)." },
+            new QuirkDef { Id = QuirkTidy, Name = "Tidy", Description = "Food in the warmer stays fresh longer (+15 minutes, fries +10)." },
         };
 
         /// <summary>Quirks a random applicant can have (everything except Family).</summary>

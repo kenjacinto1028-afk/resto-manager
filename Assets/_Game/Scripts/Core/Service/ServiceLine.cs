@@ -75,9 +75,12 @@ namespace Cafe.Core
                     return Balance.Service.OrderSeconds * sm * (help != null ? Balance.Service.OrderHelperFactor : 1.0);
                 case ServicePhase.Cook:
                 {
-                    double dT = ((o.Dog ? GrillSeconds(lead.Cook) : 0.0) + (o.Burger ? BurgerSeconds(lead.Cook) : 0.0)) * lead.CookMult;
+                    // food that comes out of the warmer only needs plating (RULES §7: 0.35 s)
+                    double warm = Balance.Warmer.FromWarmerSeconds;
+                    double dT = (o.Dog ? (o.DogPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult) : 0.0)
+                              + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult) : 0.0);
                     Employee fryer = crew.Fry != null ? crew.Fry : lead;
-                    double fT = o.Fries ? FrySeconds(fryer.Cook) * fryer.CookMult : 0.0;
+                    double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult) : 0.0;
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
                     return Math.Max(Balance.Service.MinCookSeconds, cook);
                 }
@@ -115,6 +118,7 @@ namespace Cafe.Core
             }
 
             if (Current == null) TryStart(crew);
+            _sim.RunPrep(crew, dt);   // free moments: make food ahead for the warmer (RULES §8)
             if (Current == null) return;
 
             TimeLeft -= dt;
@@ -181,16 +185,21 @@ namespace Cafe.Core
                 wFr = fo && (!wDog || rng.Chance(friesP));
             }
 
+            // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one.
+            Specials sp = _sim.State.Specials;
+            bool spD = sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance);
+            bool spF = sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
+
             string sub = null;
             bool declined = false;
             if (bo)
             {
-                if (wDog && stock.Qty(Catalog.HotDog) <= 0 && stock.Qty(Catalog.Burger) > 0)
+                if (wDog && _sim.Avail(Catalog.HotDog) <= 0 && !spD && _sim.Avail(Catalog.Burger) > 0)
                 {
                     if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wDog = false; wBur = true; sub = "dog"; }
                     else declined = true;
                 }
-                else if (wBur && stock.Qty(Catalog.Burger) <= 0 && stock.Qty(Catalog.HotDog) > 0)
+                else if (wBur && _sim.Avail(Catalog.Burger) <= 0 && _sim.Avail(Catalog.HotDog) > 0)
                 {
                     if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wBur = false; wDog = true; sub = "burger"; }
                     else declined = true;
@@ -206,22 +215,27 @@ namespace Cafe.Core
                 return;
             }
 
-            bool dog = wDog && stock.Qty(Catalog.HotDog) > 0;
-            bool bur = wBur && stock.Qty(Catalog.Burger) > 0;
-            bool fr = wFr && stock.Qty(Catalog.Fries) > 0;
+            bool dog = wDog && (_sim.Avail(Catalog.HotDog) > 0 || spD);
+            bool bur = wBur && _sim.Avail(Catalog.Burger) > 0;
+            bool fr = wFr && (_sim.Avail(Catalog.Fries) > 0 || spF);
             if (!dog && !bur && !fr)
             {
-                if (stock.Qty(Catalog.HotDog) > 0) dog = true;
-                else if (bo && stock.Qty(Catalog.Burger) > 0) bur = true;
+                if (_sim.Avail(Catalog.HotDog) > 0) dog = true;
+                else if (bo && _sim.Avail(Catalog.Burger) > 0) bur = true;
                 else fr = true;
             }
 
             Order od = new Order { Dog = dog, Burger = bur, Fries = fr };
             double qSum = 0;
-            if (dog) qSum += TakeFood(Catalog.HotDog);
-            if (bur) qSum += TakeFood(Catalog.Burger);
-            if (fr) qSum += TakeFood(Catalog.Fries);
+            bool stale = false;
+            if (dog && spD && sp.Dog > 0) { sp.Dog--; od.Chili = true; od.DogPre = true; qSum += Balance.Specials.Quality; _sim.Stats.SpecialsSold++; }
+            else if (dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
+            if (bur) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
+            if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += Balance.Specials.Quality; _sim.Stats.SpecialsSold++; }
+            else if (fr) qSum += TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
             double quality = qSum / Math.Max(1, od.FoodCount);
+            f.Stale = stale;
+            if (stale) _sim.Stats.StaleServed++;
 
             // drink
             if (rng.Chance(Demand.DrinkChance(pr.Get(Catalog.Soda), _sim.TodayEvent)))
@@ -254,8 +268,25 @@ namespace Cafe.Core
             _sim.Say(f, od.Text + ", please", 2.2);
         }
 
-        private double TakeFood(string itemId)
+        /// <summary>
+        /// One portion for an order: the oldest from the warmer if there is one (it may have gone
+        /// stale: quality -1.5, RULES §8), otherwise cooked to order from the shelf.
+        /// </summary>
+        private double TakeFood(string itemId, out bool fromWarmer, ref bool stale)
         {
+            Tray t = _sim.State.Warmer.Get(itemId);
+            if (t != null && t.Count > 0)
+            {
+                WarmerItem w = t.Items[0];
+                t.Items.RemoveAt(0);
+                t.CookTimer = 0;
+                fromWarmer = true;
+                _sim.Stats.FromWarmer++;
+                bool old = w.Age >= _sim.FreshLimit(itemId);
+                if (old) stale = true;
+                return Math.Max(1.0, w.Quality - (old ? Balance.Warmer.StalePenalty : 0.0));
+            }
+            fromWarmer = false;
             _sim.State.Ledger.StockUsedCost += _sim.State.Stock.AvgCost(itemId);
             return _sim.State.Stock.TakeOne(itemId);
         }
@@ -266,9 +297,10 @@ namespace Cafe.Core
             Pricing pr = _sim.State.Prices;
             Order o = g.Order;
             double food = 0, fair = 0;
-            if (o.Dog) { food += pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
+            Specials sp = _sim.State.Specials;
+            if (o.Dog) { food += o.Chili ? sp.DogPrice : pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
             if (o.Burger) { food += pr.Get(Catalog.Burger); fair += Pricing.Fair(Catalog.Burger); }
-            if (o.Fries) { food += pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
+            if (o.Fries) { food += o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
             double bill = food + (o.Soda ? pr.Get(Catalog.Soda) : 0.0) + (o.Lemon ? pr.Get(Catalog.Lemonade) : 0.0);
             g.FoodPaid = food;
             g.FoodFair = fair;
@@ -277,9 +309,9 @@ namespace Cafe.Core
             _sim.State.Ledger.Sales += bill;
             DayStats st = _sim.Stats;
             st.Served++;
-            if (o.Dog) st.CountItem(Catalog.HotDog);
+            if (o.Dog) st.CountItem(o.Chili ? Catalog.SpecialDog : Catalog.HotDog);
             if (o.Burger) st.CountItem(Catalog.Burger);
-            if (o.Fries) st.CountItem(Catalog.Fries);
+            if (o.Fries) st.CountItem(o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
             if (o.Soda) st.CountItem(Catalog.Soda);
             if (o.Lemon) st.CountItem(Catalog.Lemonade);
             BandDef band = Catalog.BandAt(_sim.State.Clock.Hour);
