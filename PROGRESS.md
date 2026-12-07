@@ -28,7 +28,9 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Differences from the spec:** the top-bar stat uses the sun icon and a plain number instead of the "✦" glyph (the font may not have it). The snow-day mud is applied when "Open tomorrow" is pressed, so loading a saved morning cannot add it twice.
 - **Not done:** the dedicated cleaner role and the dishwasher (restaurant tier), the health inspector (Phase 2).
 - **Not checked yet:** real Unity.
-- **Models:** Opus wrote the spec, Sonnet built it.
+- **Review (Haiku) fixes:** a cook filling the warmer no longer counts as idle for cleaning; wiping a spill gives back only what the spill took (1.5), not 3. Left as is: snow-day mud is counted before the opening score (small, report-only).
+- **Heads-up:** at the stand dirt is gentle on purpose (plan: x0.5). With one helper the bot never dropped below 90, so cleanliness mostly matters on solo, rainy or very busy days until the restaurant and the inspector arrive.
+- **Models:** Opus wrote the spec, Sonnet built it, Haiku reviewed.
 
 ## 2026-12-07 · Step 1.2 Seasons, seasonal menu and holidays (branch `claude/project-thread-1t81tn`, on top of 1.1)
 - **Why:** Phase 1 "Living stand", part 2 (UNITY-PLAN B6). Spec: `docs/specs/1.2-seasons-holidays.md`.

@@ -174,6 +174,9 @@ namespace Cafe.Core
                     if (crew.Fry != null) busy.Add(crew.Fry);
                     break;
             }
+            // Filling the warmer in a free moment counts as busy too.
+            if (State.Warmer.Get(Catalog.HotDog).Busy || State.Warmer.Get(Catalog.Burger).Busy) busy.Add(crew.Lead);
+            if (State.Warmer.Get(Catalog.Fries).Busy) busy.Add(crew.Fry != null ? crew.Fry : crew.Lead);
             int idle = 0;
             for (int i = 0; i < duty.Count; i++) if (!busy.Contains(duty[i])) idle++;
             return idle;
@@ -201,7 +204,7 @@ namespace Cafe.Core
                     c.MessSeats.RemoveAt(0);
                     _messWork = 0;
                     Stats.MessesWiped++;
-                    AddClean(Balance.Clean.MessWork);   // the wipe gives the spill's points back
+                    AddClean(Balance.Clean.SpillDirt * Balance.Clean.StandDirtFactor);   // the wipe gives back what the spill took
                 }
             }
             if (points > 1e-12) AddClean(points);

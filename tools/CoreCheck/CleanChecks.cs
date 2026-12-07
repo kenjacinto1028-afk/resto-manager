@@ -166,16 +166,16 @@ namespace CoreCheck
             nobody.TickClean(dt);
             Check("Nobody cleans when nobody is on duty", Near(nobody.Cleanliness, 50, 1e-12) && nobody.IdleStaff() == 0, "");
 
-            // messes first: 3 points wipes the oldest, which gives its 3 points back
+            // messes first: 3 points wipes the oldest, which gives back the 1.5 the spill took
             Simulation m = CleanSim(9326, 80);
             m.State.Clean.MessSeats.Add(0);
             m.State.Clean.MessSeats.Add(1);
             m.CleanBy(2.9);
             Check("A mess needs 3 points of cleaning: after 2.9 it is still there and the score has not moved", m.MessCount == 2 && Near(m.Cleanliness, 80, 1e-9), "");
             m.CleanBy(0.6);
-            Check("After 3 points the oldest mess is wiped (+3 back); the spare 0.5 starts on the next mess", m.MessCount == 1 && !m.SeatMessy(0) && m.SeatMessy(1) && Near(m.Cleanliness, 83, 1e-9) && m.Stats.MessesWiped == 1, F(m.Cleanliness));
+            Check("After 3 points the oldest mess is wiped (+1.5 back); the spare 0.5 starts on the next mess", m.MessCount == 1 && !m.SeatMessy(0) && m.SeatMessy(1) && Near(m.Cleanliness, 81.5, 1e-9) && m.Stats.MessesWiped == 1, F(m.Cleanliness));
             m.CleanBy(3.0);
-            Check("...then that one is wiped too and the leftover goes to the score", m.MessCount == 0 && m.Stats.MessesWiped == 2 && Near(m.Cleanliness, 83 + 3 + 0.5, 1e-9), F(m.Cleanliness));
+            Check("...then that one is wiped too and the leftover goes to the score", m.MessCount == 0 && m.Stats.MessesWiped == 2 && Near(m.Cleanliness, 81.5 + 1.5 + 0.5, 1e-9), F(m.Cleanliness));
 
             // the kid with the broom
             Simulation k = CleanSim(9327, 60);
