@@ -176,6 +176,7 @@ namespace Cafe.Core
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
                 * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
+                * CleanStopMultiplier()   // step 1.3: x0.8 when the stand is a mess (under 40)
                 * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
         }
 
@@ -341,10 +342,12 @@ namespace Cafe.Core
             {
                 clock.Closed = true;
                 Events.RaiseNotice("Closing time. No new guests are admitted. The last orders will be finished.");
+                CleanClosing();   // step 1.3: closing clean-up
                 Events.RaiseClosingTime();
             }
 
             TickCozy(dt);
+            TickClean(dt);
             _spawnTimer -= dt;
             if (_spawnTimer <= 0)
             {
@@ -503,6 +506,7 @@ namespace Cafe.Core
                 rivalWon = State.Rival.LastWon;
             }
             bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
+            CleanMidnight();   // step 1.3: closing score and the spotless streak
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
@@ -570,6 +574,8 @@ namespace Cafe.Core
             r.Greetings = Stats.Greetings;
             r.UsualReady = Stats.UsualReady;
             r.Lingered = Stats.Lingered;
+            r.CleanOpen = Stats.CleanOpen; r.CleanClose = Stats.CleanClose; r.CleanLowest = Stats.CleanLowest;
+            r.Spills = Stats.Spills; r.MessesWiped = Stats.MessesWiped; r.ClosingCleanUp = Stats.ClosingCleanUp;
             r.ExtraSodas = Stats.ExtraSodas;
             r.DuckedIn = Stats.DuckedIn;
             r.SingAlong = Stats.SingAlong;
@@ -635,6 +641,7 @@ namespace Cafe.Core
             State.Day++;
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);
+            if (State.TodayEvent.Snow) RainMudAtOpening();
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
             BeginMorning();
@@ -677,6 +684,7 @@ namespace Cafe.Core
             PlanMoments();
             CozyMorning();
             SeasonMorning();
+            CleanMorning();
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;

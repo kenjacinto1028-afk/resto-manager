@@ -115,6 +115,7 @@ namespace Cafe.Core
             if (on && !w.On)
             {
                 w.On = true;
+                RainMud();   // step 1.3: mud, once a day
                 if (w.Shower && !State.Clock.Closed)
                 {
                     w.DuckUntil = minute + Balance.Weather.DuckMinutes;
@@ -257,6 +258,7 @@ namespace Cafe.Core
             g.LingerText = null;
             g.ReadingPaper = false;
             Say(g, "What a nice spot.", 2.0);
+            DirtSeated();   // step 1.3
             Ai.Leave(g);
         }
 

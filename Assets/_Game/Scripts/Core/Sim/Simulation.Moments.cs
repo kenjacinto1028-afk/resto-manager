@@ -223,6 +223,7 @@ namespace Cafe.Core
                     {
                         Spend(Balance.Cozy.TidyCost);
                         _tidyUntil = Balance.Time.MidnightMinute;
+                        SweepClean();   // step 1.3: +15 cleanliness, messes wiped
                         Events.RaiseNotice("Spotless tables. Guests notice.");
                     }
                     else Events.RaiseNotice("The kid runs off to try the bakery.");

@@ -41,6 +41,8 @@ namespace Cafe.Core
         public int LingeredYesterday;
         /// <summary>This year's running totals (step 1.2), printed on New Year's Eve.</summary>
         public readonly YearTotals Year = new YearTotals();
+        /// <summary>Cleanliness score, messes and the spotless streak (step 1.3).</summary>
+        public readonly CleanState Clean = new CleanState();
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -112,6 +114,7 @@ namespace Cafe.Core
             Tutorial.Save(s);
             s.LingeredYesterday = LingeredYesterday;
             s.Year = Year.Served > 0 || Year.Sales > 0 ? new YearSave { Served = Year.Served, Sales = Year.Sales, BestDay = Year.BestDay, BestDayNumber = Year.BestDayNumber } : null;
+            s.Clean = Clean.IsDefault ? null : new CleanSave { Score = Clean.Score, Messes = Clean.MessSeats.Count, SpotlessStreak = Clean.SpotlessStreak };
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -157,6 +160,7 @@ namespace Cafe.Core
                 g.Year.BestDay = Math.Max(0, s.Year.BestDay);
                 g.Year.BestDayNumber = Math.Max(0, s.Year.BestDayNumber);
             }
+            g.Clean.Load(s.Clean);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

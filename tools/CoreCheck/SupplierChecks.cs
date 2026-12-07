@@ -369,7 +369,7 @@ namespace CoreCheck
             for (int i = 0; i < ss2.Count; i++) if (ss2[i].Chili) { c2++; if (!Near(ss2[i].Quality, Balance.Specials.Quality, 1e-9)) chili38 = false; }
             Check("No cheese: specials stay at 3.8", c2 >= 2 && chili38 && sp2.Stats.ExtrasUsed.Count == 0, c2 + " chili dogs");
 
-            Simulation lf = FreshSim(5141);
+            Simulation lf = FreshSim(5145);
             lf.State.Owned.Add(Catalog.UpFryer);
             lf.State.Stock.Receive(Catalog.HotDog, 60, 3.0, 75);
             lf.State.Stock.Receive(Catalog.Fries, 60, 3.0, 30);
@@ -495,12 +495,12 @@ namespace CoreCheck
             cocoaOnly.Clock.Minute = 7 * 60; baseSim.Clock.Minute = 7 * 60;
             Check("The cocoa pot does not change the stop chance", Near(cocoaOnly.StopChance(), baseSim.StopChance(), 1e-12), "");
 
-            // old behaviour: exactly the same random numbers and results as step 1.0 when no new drink is owned
+            // old behaviour: the same results as step 1.0 when no new drink is owned (re-baselined in step 1.3: the spill roll for every seated meal uses the main dice, so the random sequence moved)
             string[] golden =
             {
-                "42 1 15 200 1151640803 4.266666666666667", "42 2 24 276 2311525117 4.083333333333333", "42 3 24 342 3436488662 3.4583333333333335",
-                "77 1 15 190 2700748666 3.8", "77 2 24 276 1693141420 3.7083333333333335", "77 3 24 342 4119618912 4",
-                "2024 1 15 202 2792174312 3.466666666666667", "2024 2 22 268 2260119224 4.2727272727272725", "2024 3 22 326 2362934974 4.136363636363637"
+                "42 1 15 192 2940098959 4.133333333333334", "42 2 14 236 1999184753 4.5", "42 3 29 322 2602283320 4",
+                "77 1 15 198 1116720069 3.7333333333333334", "77 2 24 276 3839050819 3.8333333333333335", "77 3 24 342 2906380166 4.041666666666667",
+                "2024 1 15 194 1208145715 4", "2024 2 24 276 2228346953 3.8333333333333335", "2024 3 24 342 368100702 3.75"
             };
             uint[] seeds = { 42, 77, 2024 };
             List<string> got = new List<string>();

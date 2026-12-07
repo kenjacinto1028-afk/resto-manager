@@ -31,6 +31,12 @@ namespace Cafe.Core
         public double FullCrewMinutes;   // game minutes (while open) with every station staffed
         public int WentToRival;          // interested passersby who crossed the road to Marco's
         public int Greetings;            // regulars greeted today
+        public double CleanOpen;         // cleanliness at opening (step 1.3)
+        public double CleanClose;        // cleanliness at closing time / midnight
+        public double CleanLowest = 100; // lowest today
+        public int Spills;               // spills today
+        public int MessesWiped;          // messes wiped today
+        public bool ClosingCleanUp;      // the closing clean-up happened
         public int UsualReady;           // regulars whose whole usual came from the warmer
         public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
@@ -115,6 +121,20 @@ namespace Cafe.Core
         public int Greetings;
         public int UsualReady;
         public int Lingered;
+        public double CleanOpen, CleanClose, CleanLowest;   // step 1.3
+        public int Spills, MessesWiped;
+        public bool ClosingCleanUp;
+        /// <summary>The one-line cleanliness report: "Cleanliness 88 -> 93 (lowest 74), 1 spill, closing clean-up +30."</summary>
+        public string CleanLine
+        {
+            get
+            {
+                string s = "Cleanliness " + (int)Math.Round(CleanOpen) + " \u2192 " + (int)Math.Round(CleanClose) + " (lowest " + (int)Math.Round(CleanLowest) + ")";
+                s += ", " + Spills + (Spills == 1 ? " spill" : " spills");
+                s += ClosingCleanUp ? ", closing clean-up +" + (int)Balance.Clean.ClosingBonus + "." : ", no closing clean-up.";
+                return s;
+            }
+        }
         public int ExtraSodas;
         public int DuckedIn;
         public bool SingAlong;

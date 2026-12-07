@@ -174,6 +174,14 @@ namespace Cafe.Core
         [JsonProperty("bestDay")] public int BestDayNumber;
     }
 
+    /// <summary>Step 1.3: the cleanliness score, how many messes there are (which seats is not saved) and the spotless-days streak.</summary>
+    public sealed class CleanSave
+    {
+        [JsonProperty("score")] public double Score = Balance.Clean.Start;
+        [JsonProperty("messes")] public int Messes;
+        [JsonProperty("spotlessStreak")] public int SpotlessStreak;
+    }
+
     /// <summary>Today's rain plan (Phase 0.3e). Null when it stays dry.</summary>
     public sealed class WeatherSave
     {
@@ -241,6 +249,8 @@ namespace Cafe.Core
         /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
         [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;
         [JsonProperty("year", NullValueHandling = NullValueHandling.Ignore)] public YearSave Year;
+        /// <summary>Step 1.3: cleanliness. Null in older saves: score 90, no messes, streak 0.</summary>
+        [JsonProperty("clean", NullValueHandling = NullValueHandling.Ignore)] public CleanSave Clean;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

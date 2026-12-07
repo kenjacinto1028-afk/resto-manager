@@ -94,7 +94,9 @@ namespace Cafe.Core
                     {
                         Rate(g);
                         // after eating at a table some stay a while (RULES §15)
-                        if (g.State == GuestState.EatingAtSeat && _sim.TryLinger(g, g.RatingGiven)) break;
+                        bool seated = g.State == GuestState.EatingAtSeat;
+                        if (seated && _sim.TryLinger(g, g.RatingGiven)) break;
+                        if (seated) _sim.DirtSeated(); else _sim.DirtToGo();   // step 1.3
                         Leave(g);
                     }
                     break;
@@ -116,7 +118,7 @@ namespace Cafe.Core
                     if (g.EatTimer > 0)
                     {
                         g.EatTimer -= dt;
-                        if (g.EatTimer <= 0) Rate(g);
+                        if (g.EatTimer <= 0) { Rate(g); if (g.ToGo && g.Order != null) _sim.DirtToGo(); }
                     }
                     break;
             }
@@ -271,6 +273,7 @@ namespace Cafe.Core
                 case GuestState.ToSeat:
                     g.State = GuestState.EatingAtSeat;
                     g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
+                    _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
                     break;
                 case GuestState.ToRival:
                     g.State = GuestState.AtRival;
@@ -376,12 +379,14 @@ namespace Cafe.Core
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, ratio, g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
             extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
             if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
+            string cleanNote;
+            extra += _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             _sim.Say(g, stars.ToString() + "/5", 2.4);
-            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio) });
+            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote) });
             if (reg != null) AfterRegularRating(g, reg, stars);
             if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }
