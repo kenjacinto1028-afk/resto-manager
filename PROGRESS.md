@@ -2,10 +2,18 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Haiku reviews.
 
-## Next up
+## Next up (0.3 in progress: regulars done, then rival, goals + achievements, newspaper)
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors.
 - **0.3 Cozy + story** (Sonnet): regulars, rain, moments, rival, critic, goals, achievements, tutorial.
 - **0.4 Look + sound** (Opus style guide → Sonnet): bring in the KayKit models (Unity "fbx (unity)" versions), premium window UI, sound.
+
+## 2026-12-07 · Step 0.3a Regulars (branch `claude/project-thread-aag1rz`, on top of 0.2b)
+- **Built (Sonnet):** five named locals (Mrs. Okafor, Dev, Pip, Old Sal, Nina). Each day each comes with a 50% chance (+8% per heart) at their time, give or take 36 minutes. They always stop, wait 1.5x longer, and order their usual (Pip's fries become a hot dog without a fryer). Hearts 0-5: a visit rated 4+ gives +1, 2 or less takes 1 away; greeting them in line gives +1 once per visit. Each one cares about something (chat, fast service, low prices, good ingredients) which moves their rating. Extra rating: +0.3 at 3+ hearts, +0.3 greeted, +0.6 **usual ready** (their whole order came from the warmer), +0.2 own seat. Favourite seats: Okafor/Sal front-left, Pip/Nina front-right, Dev takes it to go. Regulars at 4+ hearts add +4% each to the stop chance. They comment when you add fries/burgers/lemonade/sign/table, change the hot dog price by $0.40+, or put a specials board out.
+- **Also done (left over from 0.2b):** guests now leave a short comment after rating, including **"Tasted like it sat in a warmer"** for stale food; the usual-ready bonus.
+- **Save:** new optional block `regulars`; no version bump. Who comes today is rolled from the seed + day, so loading a morning gives the same plan.
+- **Screens (temporary):** new **Regulars** button (sortable list: time, name, hearts, visits; unmet people show as ???) and a Regulars tab in the end-of-day window with the day's guest comments. Over each regular in the street: name tag (question mark until met) and a **Greet (+1)** button while they wait in line.
+- **Tested:** `dotnet run --project tools/CoreCheck` passes (296 checks, up from 254): likes and bonuses, come chance by hearts, plan repeatable, greeting once, own seat, Dev to go, usual ready with prep ahead, closed note, save round trip, old and silly saves, 20-day bot on 4 seeds. Unity screens are not compiled in real Unity.
+- **Not done / next:** "Regular has an idea" moment and lingering need the moments and rain systems (later in 0.3). The rival is next: regulars at 1 heart or less may switch to him then.
 
 ## 2026-12-07 · Step 0.2b Warmer + day-old specials (branch `claude/project-thread-wbi6t1`, on top of 0.2)
 - **Built (Sonnet):** for hot dog, burger and fries you can choose **Cook to order** (default) or **Prep ahead**. With prep ahead the cook uses free moments (nobody being served) to fill the warmer: hot dog first, then burger, then fries (fries by the fryer person if there is one). Target 1-8 (fries default 4, others 3). Refill **When empty** (fills to the target, then waits until empty) or **Keep topped up**. Food from the warmer is served in 0.35 s. It stays fresh 45 game min (fries 20); older = stale (quality -1.5, counted in stats); thrown out at 90 min (fries 45). Prepping stops 30 min before closing. **Tidy** cooks add +15 min (fries +10) to both.

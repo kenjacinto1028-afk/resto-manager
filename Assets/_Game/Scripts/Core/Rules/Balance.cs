@@ -249,6 +249,39 @@ namespace Cafe.Core
             public const double FoodQualityFallback = 3.0;        // demo: q || 3
         }
 
+        /// <summary>RULES §12 Regulars (Phase 0.3).</summary>
+        public static class Regulars
+        {
+            public const double ComeBase = 0.50;                  // RULES §12: each day each comes with chance 50%...
+            public const double ComePerHeart = 0.08;              // ...+ 8% per heart
+            public const int ArriveJitterMinutes = 36;            // RULES §12: at their time +-36 min
+            public const int LastArriveMinute = 24 * 60 - 30;     // demo: nobody walks up in the last half hour before midnight
+            public const int MaxHearts = 5;                       // RULES §12: hearts 0-5
+            public const int HappyRating = 4;                     // rating 4+ = +1 heart
+            public const int UnhappyRating = 2;                   // rating 2 or less = -1 heart
+            public const double PatienceMultiplier = 1.5;         // RULES §6: regulars x1.5
+            public const double StopBoostPerFriend = 0.04;        // RULES §6: each regular at 4+ hearts +4% stop chance
+            public const int FriendHearts = 4;
+            // rating bonuses (RULES §9 / §12)
+            public const int HeartsBonusFrom = 3;                 // +0.3 if 3+ hearts
+            public const double HeartsBonus = 0.3;
+            public const double GreetedBonus = 0.3;
+            public const double UsualReadyBonus = 0.6;
+            public const double OwnSeatBonus = 0.2;
+            // "likes" bonuses (RULES §12)
+            public const double FastBelowSeconds = 10.0;          // waited < 10 s: +1
+            public const double FastAboveSeconds = 20.0;          // waited > 20 s: -1
+            public const int ChatCharm = 4;                       // server Charm 4+ (or Chatterbox) = +1
+            public const double ValueOkRatio = 1.0;               // price ratio <= 1: +0.6
+            public const double ValueOkBonus = 0.6;
+            public const double ValueBadRatio = 1.2;              // price ratio > 1.2: -1.2
+            public const double ValueBadPenalty = 1.2;
+            public const double QualityGood = 4.0;                // quality >= 4: +1
+            public const double QualityBad = 3.2;                 // quality < 3.2: -1
+            public const double DogChangeNotice = 0.40;           // they notice a hot dog price change of $0.40 or more
+            public const int GreetingsForAchievement = 10;        // RULES §18 Good neighbour
+        }
+
         /// <summary>RULES §10 Staff and hiring (Phase 0.2).</summary>
         public static class Staff
         {

@@ -19,6 +19,9 @@ namespace Cafe.Core
         public int Tossed;               // portions thrown in the bin (too old, unsold specials, burgers at closing)
         public double TossedCost;        // what those portions cost
         public int SavedForTomorrow;     // leftovers kept as tomorrow's specials
+        public int Greetings;            // regulars greeted today
+        public int UsualReady;           // regulars whose whole usual came from the warmer
+        public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
         public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
@@ -46,6 +49,16 @@ namespace Cafe.Core
     /// The end-of-day report shown at midnight (RULES §21 report rows plus guests and ratings).
     /// It is a snapshot: later changes to the game do not alter it.
     /// </summary>
+    /// <summary>How one regular's day went, for the report.</summary>
+    public sealed class RegularDayInfo
+    {
+        public string Id;
+        public string Name;
+        public bool Met;
+        public int Hearts;
+        public string Note;       // "Came, 4 stars", "Found you closed", "Expected" ... or "" for "not today"
+    }
+
     public sealed class DayReport
     {
         public int Day;
@@ -83,5 +96,9 @@ namespace Cafe.Core
         public int Tossed;
         public double TossedCost;
         public int SavedForTomorrow;
+        public int Greetings;
+        public int UsualReady;
+        public List<RegularDayInfo> Regulars = new List<RegularDayInfo>();
+        public List<GuestComment> Comments = new List<GuestComment>();
     }
 }

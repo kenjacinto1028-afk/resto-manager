@@ -72,6 +72,19 @@ namespace Cafe.Core
         /// <summary>1-5 once the guest has rated the visit, else 0.</summary>
         public int RatingGiven { get; internal set; }
 
+        /// <summary>Set when this guest is one of the five regulars (RULES §12), else null.</summary>
+        public Regular Regular { get; internal set; }
+        /// <summary>True for a regular (met or not). The view can show a wave button over them.</summary>
+        public bool IsRegular { get { return Regular != null; } }
+        /// <summary>The name to show above the guest: a regular's name once you have met them, otherwise null.</summary>
+        public string Name { get { return Regular != null && Regular.Met ? Regular.Name : null; } }
+        /// <summary>The player has greeted this regular during this visit.</summary>
+        public bool Greeted { get; internal set; }
+        /// <summary>The whole usual came out of the warmer (RULES §12, +0.6 rating).</summary>
+        public bool UsualReady { get; internal set; }
+        /// <summary>The regular is sitting in their favourite seat (+0.2 rating).</summary>
+        public bool OwnSeat { get; internal set; }
+
         internal int Dir;                 // +1 walking east, -1 west
         internal double Speed;
         internal List<Vec2> Path = new List<Vec2>();

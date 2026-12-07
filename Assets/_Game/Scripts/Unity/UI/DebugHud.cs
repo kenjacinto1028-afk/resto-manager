@@ -19,8 +19,8 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Game }
-        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank }
+        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Game }
+        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars }
         private enum StaffTab { Team, Hire }
 
         private GameRunner _runner;
@@ -37,6 +37,8 @@ namespace Cafe.Unity
         private string _brush = "";        // the person whose name is "painted" into the schedule grid
         private string _hoursHint = "";
         private List<SlotInfo> _slots = new List<SlotInfo>();
+        private int _regSort;             // 0 time, 1 name, 2 hearts, 3 visits
+        private bool _regSortDown;
         private int _slotsGeneration = -1;
         private int _lastGeneration = -1;
 
@@ -94,6 +96,7 @@ namespace Cafe.Unity
                 DrawToolbar();
                 DrawPanel();
                 DrawBubbles();
+                DrawRegularTags();
             }
             DrawToasts(vw);
             DrawKeyHints();
@@ -235,11 +238,11 @@ namespace Cafe.Unity
 
         private void DrawToolbar()
         {
-            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Game" };
-            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Game };
+            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Regulars", "Game" };
+            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Regulars, Panel.Game };
             for (int i = 0; i < names.Length; i++)
             {
-                if (Btn(10 + i * 106, 78, 100, 34, names[i], true, _panel == panels[i]))
+                if (Btn(10 + i * 96, 78, 92, 34, names[i], true, _panel == panels[i]))
                 {
                     _panel = _panel == panels[i] ? Panel.None : panels[i];
                     _armed = "";
@@ -247,7 +250,7 @@ namespace Cafe.Unity
                 }
             }
             string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + 9 * 106, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            if (Btn(10 + names.Length * 96, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
         }
 
         private void DrawPanel()
@@ -267,6 +270,7 @@ namespace Cafe.Unity
                 case Panel.Rush: DrawRushPanel(x, y, w); break;
                 case Panel.Upgrades: DrawUpgradesPanel(x, y, w); break;
                 case Panel.Bank: DrawBankPanel(x, y, w); break;
+                case Panel.Regulars: DrawRegularsPanel(x, y, w, false); break;
                 case Panel.Game: DrawGamePanel(x, y, w); break;
             }
         }
@@ -596,6 +600,86 @@ namespace Cafe.Unity
             }
         }
 
+        // ---- regulars (RULES §12): sortable list of the five locals + the day's guest comments
+
+        private static readonly string[] RegSortNames = { "Time", "Name", "Hearts", "Visits" };
+
+        private string HeartsText(int n) { return new string('*', n) + new string('-', Balance.Regulars.MaxHearts - n); }
+
+        private void DrawRegularsPanel(float x, float y, float w, bool endOfDay)
+        {
+            Simulation sim = Sim;
+            RegularBook book = sim.State.Regulars;
+            LblStyle(x, y, 260, "Regulars", _title);
+            Lbl(x + 260, y, w - 260, book.MetCount + " of " + book.All.Count + " met  |  " + book.Friends + " at 4+ hearts");
+            y += 34;
+            Small(x, y + 4, 40, "Sort");
+            for (int i = 0; i < RegSortNames.Length; i++)
+            {
+                string t = RegSortNames[i] + (_regSort == i ? (_regSortDown ? " v" : " ^") : "");
+                if (Btn(x + 44 + i * 86, y, 82, 26, t, true, _regSort == i))
+                {
+                    if (_regSort == i) _regSortDown = !_regSortDown;
+                    else { _regSort = i; _regSortDown = _regSort == 2 || _regSort == 3; }
+                }
+            }
+            y += 34;
+            List<Regular> list = new List<Regular>(book.All);
+            int sortKey = _regSort;
+            bool down = _regSortDown;
+            list.Sort(delegate (Regular a, Regular b)
+            {
+                int c;
+                if (sortKey == 1) c = string.CompareOrdinal(a.Name, b.Name);
+                else if (sortKey == 2) c = a.Hearts.CompareTo(b.Hearts);
+                else if (sortKey == 3) c = a.Visits.CompareTo(b.Visits);
+                else c = a.Def.ArriveMinute.CompareTo(b.Def.ArriveMinute);
+                return down ? -c : c;
+            });
+            for (int i = 0; i < list.Count; i++)
+            {
+                Regular r = list[i];
+                string today;
+                if (r.Note.Length > 0) today = r.Note;
+                else if (r.Plan && !r.Came) today = "Expected about " + GameClock.Format(r.ArriveAt);
+                else today = r.Came ? "Here today" : "Not coming today";
+                if (endOfDay && r.Note.Length == 0) today = r.Came ? "Came" : (r.Plan ? "Did not make it" : "Not today");
+                if (r.Met)
+                {
+                    LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
+                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + RegularCatalog.SeatText(r.Def.FavSeat));
+                }
+                else
+                {
+                    LblStyle(x, y, w, "???   " + HeartsText(0) + "   not met yet", _labelBold);
+                    Small(x, y + 22, w, "Comes about " + GameClock.Format(r.Def.ArriveMinute) + ". Serve them or greet them to get to know them.");
+                }
+                Small(x, y + 40, w, "Today: " + today);
+                y += 64;
+            }
+            Wrap(x, y + 4, w, 90, "They come most days around the same time and order their usual. Leave them happy (4 stars or more) and friendship grows, a bad visit costs a heart. Click Greet over a regular in line: +1 heart per visit. Have their usual ready in the warmer for a bigger bonus. Friends with 4+ hearts bring more passersby.");
+            if (endOfDay && sim.LastReport != null)
+            {
+                float cy = y + 96;
+                LblStyle(x, cy, w, "Guest comments", _labelBold);
+                cy += 26;
+                int shown = 0;
+                List<GuestComment> cs = sim.LastReport.Comments;
+                for (int pass = 0; pass < 2 && shown < 4; pass++)
+                {
+                    for (int i = 0; i < cs.Count && shown < 4; i++)
+                    {
+                        if ((pass == 0) != cs[i].Note) continue;
+                        string head = cs[i].Note ? "(note) " : new string('*', cs[i].Stars) + " ";
+                        Small(x, cy, w, head + cs[i].Name + ": " + cs[i].Text);
+                        cy += 20;
+                        shown++;
+                    }
+                }
+                if (shown == 0) Small(x, cy, w, "No guest feedback today.");
+            }
+        }
+
         private void DrawStaffPanel(float x, float y, float w)
         {
             Simulation sim = Sim;
@@ -819,10 +903,10 @@ namespace Cafe.Unity
             LblStyle(wx + 16, wy + 8, ww - 32, "Day " + r.Day + " is over", _title);
 
             // tabs
-            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank" };
+            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank", "Regulars" };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (Btn(wx + 16 + i * 124, wy + 46, 118, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
+                if (Btn(wx + 16 + i * 108, wy + 46, 104, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
             }
 
             float cx = wx + 16, cy = wy + 90, cw = ww - 32;
@@ -834,6 +918,7 @@ namespace Cafe.Unity
                 case EodTab.Staff: DrawStaffPanel(cx, cy, cw); break;
                 case EodTab.Hours: DrawHoursPanel(cx, cy, cw); break;
                 case EodTab.Bank: DrawBankPanel(cx, cy, cw); break;
+                case EodTab.Regulars: DrawRegularsPanel(cx, cy, cw, true); break;
             }
 
             // open tomorrow
@@ -1030,6 +1115,27 @@ namespace Cafe.Unity
                 Fill(rect, new Color(1f, 1f, 1f, 0.9f));
                 GUI.Label(rect, g.Bubble, _bubble);
                 shown++;
+            }
+        }
+
+        /// <summary>A name tag over each regular (a question mark until you meet them) and a Greet button while they wait in line.</summary>
+        private void DrawRegularTags()
+        {
+            if (_cam == null) _cam = Camera.main;
+            if (_cam == null) return;
+            Simulation sim = Sim;
+            IReadOnlyList<Guest> guests = sim.Guests;
+            for (int i = 0; i < guests.Count; i++)
+            {
+                Guest g = guests[i];
+                if (!g.IsRegular) continue;
+                Vector3 sp = _cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 2.7f, (float)g.Pos.Z));
+                if (sp.z <= 0f) continue;
+                float sx = sp.x / _u, sy = (Screen.height - sp.y) / _u;
+                string tag = g.Name != null ? g.Name : "Regular?";
+                Fill(R(sx - 62, sy - 12, 124, 22), new Color(0.15f, 0.1f, 0.2f, 0.85f));
+                GUI.Label(R(sx - 62, sy - 12, 124, 22), tag, _labelSmall);
+                if (sim.GreetBlockReason(g.Id) == null && Btn(sx - 50, sy + 12, 100, 24, "Greet (+1)", true)) sim.Greet(g.Id);
             }
         }
 

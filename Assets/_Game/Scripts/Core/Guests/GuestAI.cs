@@ -20,7 +20,7 @@ namespace Cafe.Core
         // ---------- spawning ----------
 
         /// <summary>A new passerby appears at one end of the sidewalk (50/50 left or right).</summary>
-        internal Guest Spawn()
+        internal Guest Spawn(Regular regular = null)
         {
             bool fromLeft = Rng.Chance(Balance.Guests.LeftSideChance);
             int dir = fromLeft ? 1 : -1;
@@ -34,6 +34,12 @@ namespace Cafe.Core
             g.Speed = Rng.Range(Balance.Guests.WalkSpeedMin, Balance.Guests.WalkSpeedMax);
             g.PatienceLeft = Rng.Range(Balance.Guests.PatienceMin, Balance.Guests.PatienceMax);
             g.Look = Rng.NextDouble();
+            if (regular != null)
+            {
+                g.Regular = regular;
+                g.Look = regular.Def.Look;
+                g.PatienceLeft *= Balance.Regulars.PatienceMultiplier;
+            }
             g.State = GuestState.Walking;
             g.Path.Add(new Vec2(dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, z));
             _sim.GuestList.Add(g);
@@ -112,27 +118,33 @@ namespace Cafe.Core
             if (!g.Decided && ax < Balance.Guests.StopDecisionFarX && ax > Balance.Guests.StopDecisionNearX)
             {
                 g.Decided = true;
+                Regular reg = g.Regular;
                 if (clock.Closed)
                 {
-                    if (Rng.Chance(Balance.Guests.ClosedBubbleChance)) _sim.Say(g, "Closed for today", 2.4);
+                    if (reg != null) { reg.Note = "Found you closed"; _sim.Say(g, "Closed already?", 2.6); }
+                    else if (Rng.Chance(Balance.Guests.ClosedBubbleChance)) _sim.Say(g, "Closed for today", 2.4);
                     return;
                 }
+                // regulars always stop (RULES §6); strangers roll the dice
                 double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
-                if (!Rng.Chance(chance)) return;
+                if (reg == null && !Rng.Chance(chance)) return;
 
-                if (g.Noticed) _sim.Say(g, "Ooh, hot dogs!", 2.2);
+                if (g.Noticed && reg == null) _sim.Say(g, "Ooh, hot dogs!", 2.2);
                 if (!_sim.FoodLeft())
                 {
                     _sim.Stats.SoldOut++;
                     _sim.Say(g, "Sold out", 2.4);
+                    if (reg != null) reg.Note = "Found you sold out";
                 }
                 else if (_sim.QueueList.Count >= Balance.Guests.MaxQueue)
                 {
                     _sim.Stats.LineTooLong++;
                     _sim.Say(g, "Line's too long", 2.4);
+                    if (reg != null) reg.Note = "Line was too long";
                 }
                 else
                 {
+                    if (reg != null) RegularArrives(g, reg);
                     g.State = GuestState.ToQueue;
                     _sim.QueueList.Add(g);
                     g.Slot = _sim.QueueList.Count - 1;
@@ -141,6 +153,20 @@ namespace Cafe.Core
                     g.AtSlot = false;
                 }
             }
+        }
+
+        /// <summary>A regular joins the line: say hello, or comment on what changed since last time (RULES §12).</summary>
+        private void RegularArrives(Guest g, Regular reg)
+        {
+            RegularSeenSave now = RegularRules.Snapshot(_sim);
+            string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares);
+            reg.Seen = now;
+            if (notice != null)
+            {
+                _sim.Say(g, notice, 3.0);
+                _sim.Stats.Comments.Add(new GuestComment { Name = reg.Name, Stars = 0, Text = notice });
+            }
+            else _sim.Say(g, Rng.Pick(reg.Def.Hello), 2.6);
         }
 
         // ---------- movement ----------
@@ -195,6 +221,27 @@ namespace Cafe.Core
         /// <summary>Where to eat: free seat 70% (95% in the rain), else 40% stand nearby, else to go.</summary>
         internal void AfterOrder(Guest g)
         {
+            Regular reg = g.Regular;
+            if (reg != null && reg.Def.FavSeat < 0)
+            {
+                // Dev takes it to go (RULES §12)
+                g.ToGo = true;
+                Leave(g);
+                g.EatTimer = Balance.Guests.ToGoDelaySeconds;
+                _sim.Say(g, "No time to sit, see you!", 2.2);
+                return;
+            }
+            if (reg != null && reg.Def.FavSeat < _sim.SeatPositions.Count && !_sim.IsSeatTaken(reg.Def.FavSeat))
+            {
+                int fav = reg.Def.FavSeat;
+                _sim.TakeSeat(fav);
+                g.SeatIndex = fav;
+                g.OwnSeat = true;
+                g.State = GuestState.ToSeat;
+                g.Path.Clear();
+                g.Path.Add(_sim.SeatPositions[fav]);
+                return;
+            }
             int free = _sim.PickFreeSeat();
             double seatChance = _sim.TodayEvent.Rain ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
             if (free >= 0 && Rng.Chance(seatChance))
@@ -233,17 +280,39 @@ namespace Cafe.Core
 
         // ---------- rating ----------
 
+        /// <summary>A regular's visit changes their friendship: 4+ stars = +1 heart, 2 or less = -1 (RULES §12).</summary>
+        private void AfterRegularRating(Guest g, Regular reg, int stars)
+        {
+            bool first = !reg.Met;
+            reg.Met = true;
+            reg.Visits++;
+            reg.RatingToday = stars;
+            reg.Note = "Came, " + stars + (stars == 1 ? " star" : " stars");
+            if (g.UsualReady) { reg.Note += " (usual ready)"; }
+            if (first) _sim.Events.RaiseNotice("You met " + reg.Name + ". " + reg.Def.Blurb + ". See the Regulars window.");
+            if (stars >= Balance.Regulars.HappyRating && reg.Hearts < Balance.Regulars.MaxHearts)
+            {
+                reg.Hearts++;
+                _sim.Say(g, "Love this place! See you!", 2.6);
+            }
+            else if (stars <= Balance.Regulars.UnhappyRating && reg.Hearts > 0) reg.Hearts--;
+        }
+
         /// <summary>The guest gives 1-5 stars for the visit (RULES §9). Done once.</summary>
         internal void Rate(Guest g)
         {
             if (g.Rated || g.Order == null) return;
             g.Rated = true;
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
-            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng);
+            Regular reg = g.Regular;
+            double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, ratio, g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             _sim.Say(g, stars.ToString() + "/5", 2.4);
+            _sim.Stats.Comments.Add(new GuestComment { Name = reg != null && reg.Met ? reg.Name : "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio) });
+            if (reg != null) AfterRegularRating(g, reg, stars);
         }
     }
 }

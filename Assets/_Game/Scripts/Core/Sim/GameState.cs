@@ -29,6 +29,7 @@ namespace Cafe.Core
         public Roster Staff = new Roster();
         public readonly Warmer Warmer = new Warmer();
         public readonly Specials Specials = new Specials();
+        public RegularBook Regulars = RegularBook.NewGame();
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -93,6 +94,7 @@ namespace Cafe.Core
             Staff.Save(s);
             Warmer.Save(s);
             Specials.Save(s);
+            Regulars.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -124,6 +126,7 @@ namespace Cafe.Core
             g.Staff.Load(s);
             g.Warmer.Load(s);
             g.Specials.Load(s);
+            g.Regulars.Load(s);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
             g.Clock.PlannedOpenMinute = s.OpenMin;

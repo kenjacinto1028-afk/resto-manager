@@ -185,10 +185,18 @@ namespace Cafe.Core
                 wFr = fo && (!wDog || rng.Chance(friesP));
             }
 
-            // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one.
+            // regulars order their usual (RULES §12) instead of the random order above
+            Regular reg = f.Regular;
+            if (reg != null)
+            {
+                Order usual = RegularRules.Usual(reg.Def, fo);
+                wDog = usual.Dog; wBur = false; wFr = usual.Fries;
+            }
+
+            // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one. Regulars stick to their usual.
             Specials sp = _sim.State.Specials;
-            bool spD = sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance);
-            bool spF = sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
+            bool spD = reg == null && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance);
+            bool spF = reg == null && sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
 
             string sub = null;
             bool declined = false;
@@ -237,11 +245,21 @@ namespace Cafe.Core
             f.Stale = stale;
             if (stale) _sim.Stats.StaleServed++;
 
-            // drink
-            if (rng.Chance(Demand.DrinkChance(pr.Get(Catalog.Soda), _sim.TodayEvent)))
+            // "usual ready": the whole usual (no swaps) came out of the warmer and none of it was stale (RULES §12)
+            if (reg != null && sub == null && !stale && od.FoodCount > 0
+                && (!od.Dog || od.DogPre) && (!od.Burger || od.BurgerPre) && (!od.Fries || od.FriesPre))
+            {
+                f.UsualReady = true;
+                _sim.Stats.UsualReady++;
+                _sim.State.Regulars.UsualReadyTotal++;
+            }
+
+            // drink (regulars: their usual soda, always; no dice)
+            bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda : rng.Chance(Demand.DrinkChance(pr.Get(Catalog.Soda), _sim.TodayEvent));
+            if (wantsDrink)
             {
                 string pref = Catalog.Soda;
-                if (_sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
+                if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
                 else
@@ -265,7 +283,7 @@ namespace Cafe.Core
             Current = f;
             Phase = ServicePhase.Order;
             TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
-            _sim.Say(f, od.Text + ", please", 2.2);
+            _sim.Say(f, reg != null && reg.Met ? "The usual, please!" : od.Text + ", please", 2.2);
         }
 
         /// <summary>

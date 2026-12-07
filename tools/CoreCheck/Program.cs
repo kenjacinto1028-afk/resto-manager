@@ -13,7 +13,7 @@ namespace CoreCheck
     /// It prints PASS or FAIL for each check and exits with a non-zero code if anything failed.
     /// The last part plays 20 days with a simple "normal player" bot and prints a table.
     /// </summary>
-    internal static class Program
+    internal static partial class Program
     {
         private static int _pass;
         private static int _fail;
@@ -65,6 +65,13 @@ namespace CoreCheck
             CheckSpecials();
             CheckWarmerSaves();
             CheckWarmerBot();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Regulars checks (Phase 0.3) ===");
+            CheckRegularRules();
+            CheckRegularFlow();
+            CheckRegularSaves();
+            CheckRegularBot();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

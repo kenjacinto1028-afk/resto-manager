@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="*Checks.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
     <!-- FileSaveStore only uses System.IO, so we can test its tmp/bak logic here too -->
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Save\FileSaveStore.cs" />
