@@ -64,12 +64,15 @@ namespace Cafe.Core
             "The snap of the sausage, the warm bun, the friendly window: this reviewer will be back. Go before the lines get long."
         };
 
+        /// <summary>The weather desk's hint when a passing shower is planned for tomorrow (RULES §11/§19).</summary>
+        public const string ShowerHint = "Weather desk: a passing shower is likely at some point in the day.";
+
         public static List<NewsStory> Build(Simulation sim, DayReport r)
         {
             List<NewsStory> paper = new List<NewsStory>();
 
             // tomorrow's forecast (always)
-            paper.Add(new NewsStory { Section = "Tomorrow", Headline = r.NextEventHeadline, Text = r.NextEventText });
+            paper.Add(new NewsStory { Section = "Tomorrow", Headline = r.NextEventHeadline, Text = r.NextEventText + (r.ShowerTomorrow ? " " + ShowerHint : "") });
 
             // the rival
             Rival rv = sim.State.Rival;

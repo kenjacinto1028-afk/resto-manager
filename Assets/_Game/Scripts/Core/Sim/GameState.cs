@@ -32,6 +32,13 @@ namespace Cafe.Core
         public RegularBook Regulars = RegularBook.NewGame();
         public readonly Rival Rival = new Rival();
         public readonly Progress Progress = new Progress();
+        /// <summary>Today's rain (saved with the morning).</summary>
+        public readonly Weather Weather = new Weather();
+        /// <summary>Tomorrow's rain, planned at midnight with tomorrow's event (the paper hints at a shower).</summary>
+        public readonly Weather NextWeather = new Weather();
+        public readonly Tutorial Tutorial = new Tutorial();
+        /// <summary>Guests who lingered at the tables yesterday (RULES §6: +2% each today, max +15%).</summary>
+        public int LingeredYesterday;
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -99,6 +106,9 @@ namespace Cafe.Core
             Regulars.Save(s);
             Rival.Save(s);
             Progress.Save(s);
+            Weather.Save(s);
+            Tutorial.Save(s);
+            s.LingeredYesterday = LingeredYesterday;
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -133,6 +143,11 @@ namespace Cafe.Core
             g.Regulars.Load(s);
             g.Rival.Load(s);
             g.Progress.Load(s);
+            g.Weather.Load(s);
+            // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
+            if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u));
+            g.Tutorial.Load(s);
+            g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
             g.Clock.PlannedOpenMinute = s.OpenMin;

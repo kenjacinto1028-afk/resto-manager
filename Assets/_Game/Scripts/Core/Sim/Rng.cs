@@ -17,7 +17,7 @@ namespace Cafe.Core
         /// <summary>The number to store in a save file.</summary>
         public uint State { get { return _state; } set { _state = value; } }
 
-        private uint NextUInt()
+        public uint NextUInt()
         {
             unchecked
             {

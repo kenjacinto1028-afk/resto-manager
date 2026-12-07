@@ -16,7 +16,8 @@ namespace Cafe.Core
         EatingStanding,
         Leaving,         // walking off the street (possibly still "eating" to go)
         ToRival,         // crossing the road to the rival stand (RULES §13)
-        AtRival          // buying at the rival stand
+        AtRival,         // buying at the rival stand
+        Lingering        // finished eating at a seat but staying a while (RULES §15)
     }
 
     /// <summary>What a guest ordered: which food and which drink.</summary>
@@ -88,6 +89,14 @@ namespace Cafe.Core
         public bool UsualReady { get; internal set; }
         /// <summary>The regular is sitting in their favourite seat (+0.2 rating).</summary>
         public bool OwnSeat { get; internal set; }
+        /// <summary>Carries an umbrella (65% of people who arrive while it rains).</summary>
+        public bool Umbrella { get; internal set; }
+        /// <summary>What they are doing while lingering ("Reading a book", "Waiting out the rain"...), else null.</summary>
+        public string LingerText { get; internal set; }
+        /// <summary>Mrs. Okafor reading the morning paper at her table.</summary>
+        public bool ReadingPaper { get; internal set; }
+        /// <summary>Ducked in from a rain shower.</summary>
+        public bool DuckedIn { get; internal set; }
 
         internal int Dir;                 // +1 walking east, -1 west
         internal double Speed;
@@ -113,5 +122,9 @@ namespace Cafe.Core
         internal bool Stale;
         internal double FoodPaid;         // food part of the bill (for the price rating)
         internal double FoodFair;         // fair price of the same food
+        internal double LingerTimer;      // seconds left at the table
+        internal double ExtraAt = -1;     // when LingerTimer drops below this they may buy one more soda (-1 = done)
+        internal bool RainLinger;         // started lingering because of the rain
+        internal double MaxPatience;      // patience when they joined (for the guest card)
     }
 }

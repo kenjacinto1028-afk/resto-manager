@@ -119,6 +119,7 @@ namespace CoreCheck
 
             // rival: announcement on day 3, then daily stories
             Simulation flow = Simulation.NewGame(1263);
+            flow.EndTutorial();
             bool noStory1 = true, noStory2 = true, announce = false, daily = false;
             for (int d = 1; d <= 6; d++)
             {

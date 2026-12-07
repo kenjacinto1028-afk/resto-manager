@@ -17,14 +17,18 @@ namespace Cafe.Core
         public void SetPrice(string itemId, double price)
         {
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
+            double before = State.Prices.Get(itemId);
             State.Prices.Set(itemId, price);
+            if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
         }
 
         /// <summary>Move a price by whole $0.25 steps (use +1 / -1).</summary>
         public void StepPrice(string itemId, int steps)
         {
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
+            double before = State.Prices.Get(itemId);
             State.Prices.Step(itemId, steps);
+            if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
         }
 
         // ---------- hours (RULES §1) ----------
@@ -99,6 +103,7 @@ namespace Cafe.Core
                 State.Ledger.Equipment += ad.Cost;
             }
             State.Staff.PendingAdId = adId;
+            State.Tutorial.Note(Tutorial.FlagAd);
             Events.RaiseNotice(ad.Name + " placed. Applicants will show up tomorrow morning.");
             return true;
         }
@@ -443,7 +448,19 @@ namespace Cafe.Core
                     Events.RaiseNotice(Rival.Owner + " grins. \"Fair enough. See you at lunch.\"");
                 }
             }
+            else ApplyCozyMoment(m, index);
             return true;
         }
+
+        // ---------- tutorial (RULES §16) ----------
+
+        /// <summary>The player used a faster speed (2x or more): the Unity side calls this from the speed buttons.</summary>
+        public void NoteSpeedUsed() { State.Tutorial.Note(Tutorial.FlagSpeed); }
+
+        /// <summary>Skip the current tutorial step (skipping the last one still finishes it and pays the $50).</summary>
+        public void SkipTutorialStep() { State.Tutorial.Advance(this, true); }
+
+        /// <summary>End the tutorial early (no reward). The Unity side asks "Sure?" first.</summary>
+        public void EndTutorial() { State.Tutorial.End(this); }
     }
 }

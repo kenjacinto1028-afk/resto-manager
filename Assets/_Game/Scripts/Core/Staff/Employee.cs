@@ -53,6 +53,12 @@ namespace Cafe.Core
         public double ServeMult = 1.0;
         /// <summary>True after 6 hours worked today (RULES §10).</summary>
         public bool Tired;
+        /// <summary>Running late today (RULES §15 moment): not at the stand until <see cref="LateUntil"/>.</summary>
+        public bool Away;
+        /// <summary>Game minute they arrive when running late (0 = on time). Reset every morning.</summary>
+        public double LateUntil;
+        /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
+        public bool HappyToday;
 
         public bool IsRelative { get { return Id == "relative"; } }
 

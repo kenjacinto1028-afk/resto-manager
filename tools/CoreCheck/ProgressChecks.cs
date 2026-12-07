@@ -23,7 +23,7 @@ namespace CoreCheck
             int avail = 0;
             HashSet<string> ids = new HashSet<string>();
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) { ids.Add(ProgressCatalog.Achievements[i].Id); if (ProgressCatalog.Achievements[i].Available) avail++; }
-            Check("19 achievements with different ids (RULES §18); 17 can be earned now, 2 wait for rain showers and the sing-along", ProgressCatalog.Achievements.Length == 19 && ids.Count == 19 && avail == 17, avail + " available");
+            Check("19 achievements with different ids (RULES §18), all 19 can be earned now (rain showers and the sing-along exist)", ProgressCatalog.Achievements.Length == 19 && ids.Count == 19 && avail == 19, avail + " available");
         }
 
         private static void CheckChapters()
@@ -150,7 +150,7 @@ namespace CoreCheck
             sim.Stats.ServedRain = 9; sim.CheckProgressNow();
             bool noRain = !p.Earned("rain");
             sim.Stats.ServedRain = 10; sim.CheckProgressNow();
-            Check("Rain or shine needs 10 served on a rainy day", noRain && p.Earned("rain"), "");
+            Check("Rain or shine needs 10 served while it rains", noRain && p.Earned("rain"), "");
             Check("Duck-in and sing-along cannot be earned yet", !p.Earned("duck") && !p.Earned("sing"), "");
 
             st.Regulars.UsualReadyTotal = 1; sim.CheckProgressNow();
@@ -263,8 +263,12 @@ namespace CoreCheck
             // rainy day counts
             Simulation rain = FreshSim(1121);
             rain.State.TodayEventId = "rain";
+            rain.State.Weather.Plan(rain.State.TodayEvent, new Rng(5));
             RunDay(rain, null);
-            Check("Guests served on a rainy day are counted for 'Rain or shine'", rain.LastReport != null && rain.Stats.ServedRain == rain.Stats.Served && rain.Stats.Served > 0, rain.Stats.ServedRain + "/" + rain.Stats.Served);
+            Check("Guests served while it rains are counted for 'Rain or shine'", rain.LastReport != null && rain.Stats.ServedRain > 0 && rain.Stats.ServedRain <= rain.Stats.Served, rain.Stats.ServedRain + "/" + rain.Stats.Served);
+            Simulation dry = FreshSim(1122);
+            RunDay(dry, null);
+            Check("A dry day counts nobody for 'Rain or shine'", dry.Stats.ServedRain == 0 && dry.Stats.Served > 0, "");
             // lunch counter
             Simulation lunch = FreshSim(1122);
             RunDay(lunch, null);
@@ -307,8 +311,8 @@ namespace CoreCheck
             string silly = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"progress\":{\"goals\":[\"cash500\",\"nonsense\"],\"achievements\":{\"first\":0,\"ghost\":4,\"duck\":2},\"midStreak\":-4,\"bestProfit\":-9}}}";
             Simulation sillySim = Simulation.FromSave(svc.FromJson(silly).State);
             Progress sp = sillySim.State.Progress;
-            Check("Silly progress block: unknown ids and unavailable achievements dropped, negatives clamped",
-                sp.GoalDone("cash500") && !sp.GoalDone("nonsense") && sp.Earned("first") && sp.EarnedDay("first") == 1 && !sp.Earned("ghost") && !sp.Earned("duck") && sp.MidStreak == 0 && sp.BestProfit == 0, "");
+            Check("Silly progress block: unknown ids dropped, the now-available 'duck' kept, negatives clamped",
+                sp.GoalDone("cash500") && !sp.GoalDone("nonsense") && sp.Earned("first") && sp.EarnedDay("first") == 1 && !sp.Earned("ghost") && sp.Earned("duck") && sp.EarnedDay("duck") == 2 && sp.MidStreak == 0 && sp.BestProfit == 0, "");
         }
     }
 }

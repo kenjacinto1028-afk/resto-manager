@@ -96,6 +96,15 @@ namespace CoreCheck
             CheckNewspaper();
 
             Console.WriteLine();
+            Console.WriteLine("=== Rain, lingering, sing-along, moments and tutorial (Phase 0.3e) ===");
+            CheckWeatherRules();
+            CheckWeatherFlow();
+            CheckLingerRules();
+            CheckSingAlong();
+            CheckMoments();
+            CheckTutorial();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

@@ -24,6 +24,8 @@ namespace Cafe.Core
         public event Action GameOver;
         /// <summary>A short message for a toast on screen.</summary>
         public event Action<string> Notice;
+        /// <summary>The tutorial's last step was done: $50 paid, open the Goals window (RULES §16).</summary>
+        public event Action TutorialFinished;
 
         internal void RaiseGuestSpawned(Guest g) { if (GuestSpawned != null) GuestSpawned(g); }
         internal void RaiseGuestRemoved(Guest g) { if (GuestRemoved != null) GuestRemoved(g); }
@@ -33,5 +35,6 @@ namespace Cafe.Core
         internal void RaiseDayStarted(int day) { if (DayStarted != null) DayStarted(day); }
         internal void RaiseGameOver() { if (GameOver != null) GameOver(); }
         internal void RaiseNotice(string text) { if (Notice != null) Notice(text); }
+        internal void RaiseTutorialFinished() { if (TutorialFinished != null) TutorialFinished(); }
     }
 }

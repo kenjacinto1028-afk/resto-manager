@@ -22,11 +22,19 @@ namespace Cafe.Core
         public string Id;
         public string Title;
         public string Text;
+        /// <summary>Who the moment is about (a staff id, a guest name or a regular id), if anyone.</summary>
+        public string Subject;
         public readonly List<MomentOption> Options = new List<MomentOption>();
     }
 
     public static class MomentIds
     {
         public const string RivalVisit = "rival_visit";
+        public const string StaffLate = "late";
+        public const string Complaint = "complaint";
+        public const string Butcher = "butcher";
+        public const string Musician = "busker";
+        public const string Sweep = "sweep";
+        public const string Idea = "wish";
     }
 }

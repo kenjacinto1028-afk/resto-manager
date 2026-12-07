@@ -156,7 +156,8 @@ namespace Cafe.Core
         {
             return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger)
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
-                * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0);   // RULES §6/§17: Chapter 2 reward x1.05
+                * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
+                * CozyStopMultiplier();   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
         }
 
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
@@ -164,6 +165,7 @@ namespace Cafe.Core
         {
             double f = Demand.Walkers(State.Clock.Hour, Catalog.CornerStreet, State.Known, State.TodayEvent);
             if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
+            f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             return f;
         }
 
@@ -314,6 +316,7 @@ namespace Cafe.Core
                 Events.RaiseClosingTime();
             }
 
+            TickCozy(dt);
             _spawnTimer -= dt;
             if (_spawnTimer <= 0)
             {
@@ -324,7 +327,7 @@ namespace Cafe.Core
             TickRegulars();
             TickMoments();
             _progressTimer -= dt;
-            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); }
+            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
             TickRush(dt);
             Service.Update(dt);
@@ -357,8 +360,8 @@ namespace Cafe.Core
             unchecked
             {
                 Rng rng = new Rng(State.Rng.State ^ (uint)(State.Day * 3266489917u) ^ 0x2C1B3C6Du);
-                _momentTimes[0] = (10.4 + rng.Range(0, 2.2)) * 60.0;
-                _momentTimes[1] = (14.2 + rng.Range(0, 4.5)) * 60.0;
+                _momentTimes[0] = (Balance.Cozy.FirstMomentHour + rng.Range(0, Balance.Cozy.FirstMomentSpread)) * 60.0;
+                _momentTimes[1] = (Balance.Cozy.SecondMomentHour + rng.Range(0, Balance.Cozy.SecondMomentSpread)) * 60.0;
             }
             _momentNext = 0;
             PendingMoment = null;
@@ -366,16 +369,17 @@ namespace Cafe.Core
             if (State.Rival.Active && State.Rival.StopsByToday) _momentTimes[0] = Math.Min(_momentTimes[0], Balance.Rival.StopsByBeforeMinute - 10);
         }
 
-        /// <summary>When a planned moment is due and the line is short, offer one that fits (only Marco's visit for now).</summary>
+        /// <summary>When a planned moment is due and the line is short, offer one that fits: Marco if he is due, else a random one (RULES §15).</summary>
         private void TickMoments()
         {
             if (PendingMoment != null || _momentNext >= _momentTimes.Length) return;
             GameClock clock = State.Clock;
             Rival rv = State.Rival;
             if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
-            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
+            if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
             _momentNext++;
-            if (rv.Active && rv.StopsByToday) OfferRivalVisit();
+            if (rv.Active && rv.StopsByToday) OfferMoment(MomentIds.RivalVisit);
+            else OfferRandomMoment();
         }
 
         /// <summary>Marco stops by: open the "team up / buy / no thanks" moment (once a day).</summary>
@@ -457,6 +461,7 @@ namespace Cafe.Core
             }
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
+            State.LingeredYesterday = Stats.Lingered;   // tomorrow's small boost (RULES §6)
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
@@ -466,7 +471,7 @@ namespace Cafe.Core
                 State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
                 rivalWon = State.Rival.LastWon;
             }
-            bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day);
+            bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
@@ -476,6 +481,7 @@ namespace Cafe.Core
                 State.NextEventId = Rng.Chance(Balance.Events.QuietDayChance)
                     ? Catalog.EventQuiet
                     : Rng.Pick(Catalog.Events).Id;
+                PlanTomorrowWeather();
             }
 
             LastReport = BuildReport(over);
@@ -531,6 +537,12 @@ namespace Cafe.Core
             r.RivalActive = State.Rival.Active;
             r.Greetings = Stats.Greetings;
             r.UsualReady = Stats.UsualReady;
+            r.Lingered = Stats.Lingered;
+            r.ExtraSodas = Stats.ExtraSodas;
+            r.DuckedIn = Stats.DuckedIn;
+            r.SingAlong = Stats.SingAlong;
+            r.Rained = State.Weather.AnyRainToday && State.Weather.Start < State.Clock.Minute;
+            r.ShowerTomorrow = !over && State.NextWeather.Shower;
             r.Comments.AddRange(Stats.Comments);
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
@@ -585,8 +597,10 @@ namespace Cafe.Core
             }
             State.PendingOrder.Clear();
 
+            if (any) State.Tutorial.Note(Tutorial.FlagRestock);
             State.Day++;
             State.TodayEventId = State.NextEventId;
+            State.Weather.CopyPlan(State.NextWeather);
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
             BeginMorning();
@@ -627,6 +641,7 @@ namespace Cafe.Core
             State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();
+            CozyMorning();
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
