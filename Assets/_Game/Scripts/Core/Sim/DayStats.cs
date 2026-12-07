@@ -19,6 +19,7 @@ namespace Cafe.Core
         public int Tossed;               // portions thrown in the bin (too old, unsold specials, burgers at closing)
         public double TossedCost;        // what those portions cost
         public int SavedForTomorrow;     // leftovers kept as tomorrow's specials
+        public int ServedCheap;          // served while the hot dog cost $3 or less
         public int ServedLunch;          // served 12:00-14:00 (RULES §18)
         public int ServedNight;          // served after 23:00
         public int ServedRain;           // served on a rainy day

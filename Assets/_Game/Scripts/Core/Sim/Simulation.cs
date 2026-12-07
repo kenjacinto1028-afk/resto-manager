@@ -373,7 +373,7 @@ namespace Cafe.Core
             GameClock clock = State.Clock;
             Rival rv = State.Rival;
             if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
-            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1) return;
+            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
             _momentNext++;
             if (rv.Active && rv.StopsByToday) OfferRivalVisit();
         }
@@ -457,7 +457,6 @@ namespace Cafe.Core
             }
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
-            State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
@@ -468,6 +467,7 @@ namespace Cafe.Core
                 rivalWon = State.Rival.LastWon;
             }
             bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day);
+            State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
 

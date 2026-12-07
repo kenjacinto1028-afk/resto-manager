@@ -673,9 +673,9 @@ namespace Cafe.Unity
                 cy += 26;
                 int shown = 0;
                 List<GuestComment> cs = sim.LastReport.Comments;
-                for (int pass = 0; pass < 2 && shown < 4; pass++)
+                for (int pass = 0; pass < 2 && shown < 2; pass++)
                 {
-                    for (int i = 0; i < cs.Count && shown < 4; i++)
+                    for (int i = 0; i < cs.Count && shown < 2; i++)
                     {
                         if ((pass == 0) != cs[i].Note) continue;
                         string head = cs[i].Note ? "(note) " : new string('*', cs[i].Stars) + " ";
