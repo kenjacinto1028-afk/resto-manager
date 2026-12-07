@@ -521,6 +521,7 @@ namespace Cafe.Core
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
+            ClipPaper(LastReport);   // step 1.4: cuttings for the scrapbook
             if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
@@ -582,6 +583,7 @@ namespace Cafe.Core
             r.Rained = State.Weather.AnyRainToday && State.Weather.Start < State.Clock.Minute;
             r.ShowerTomorrow = !over && State.NextWeather.Shower;
             r.Comments.AddRange(Stats.Comments);
+            r.NewStories.AddRange(Stats.NewStories);
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];

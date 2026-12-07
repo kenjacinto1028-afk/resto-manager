@@ -37,6 +37,7 @@ namespace Cafe.Core
         public int Spills;               // spills today
         public int MessesWiped;          // messes wiped today
         public bool ClosingCleanUp;      // the closing clean-up happened
+        public readonly List<string> NewStories = new List<string>();   // "New story: Mrs. Okafor, part 3" (step 1.4)
         public int UsualReady;           // regulars whose whole usual came from the warmer
         public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
@@ -151,6 +152,8 @@ namespace Cafe.Core
         public bool RivalAnnounced;       // the paper announced the rival tonight
         public List<NewsStory> News = new List<NewsStory>();   // The Daily Bite
         public List<RegularDayInfo> Regulars = new List<RegularDayInfo>();
+        /// <summary>Step 1.4: story parts unlocked today, e.g. "New story: Mrs. Okafor, part 3".</summary>
+        public List<string> NewStories = new List<string>();
         public List<GuestComment> Comments = new List<GuestComment>();
     }
 }

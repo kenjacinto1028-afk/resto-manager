@@ -364,6 +364,7 @@ namespace Cafe.Core
             if (stars >= Balance.Regulars.HappyRating && reg.Hearts < Balance.Regulars.MaxHearts)
             {
                 reg.Hearts++;
+                _sim.StoryHearts(reg);   // step 1.4: a new part of their story
                 _sim.Say(g, "Love this place! See you!", 2.6);
             }
             else if (stars <= Balance.Regulars.UnhappyRating && reg.Hearts > 0) reg.Hearts--;
