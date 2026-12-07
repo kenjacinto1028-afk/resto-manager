@@ -21,7 +21,7 @@ namespace Cafe.Core
         public GoalDef[] Goals;
     }
 
-    /// <summary>One of the 19 achievements (RULES §18).</summary>
+    /// <summary>One of the 20 achievements (RULES §18).</summary>
     public sealed class AchievementDef
     {
         public string Id;
@@ -96,7 +96,8 @@ namespace Cafe.Core
             new AchievementDef { Id = "team3", Name = "Dream team", Description = "Have 3 people working at once.", Story = "ran with a crew of three", Check = s => !s.Clock.Closed && s.State.Staff.OnDuty(Math.Min(23, (int)Math.Floor(s.Clock.Hour)), s.HasFryer).Count >= 3 },
             new AchievementDef { Id = "spender", Name = "Fully equipped", Description = "Own the sign, extra table, fryer, burgers and lemonade.", Story = "is now fully equipped", Check = s => s.HasSign && s.HasSecondTable && s.HasFryer && s.HasBurger && s.HasLemonade },
             new AchievementDef { Id = "penny", Name = "Penny pincher", Description = "Serve 30 guests in a day with the hot dog at $3 or less.", Story = "proved that cheap hot dogs sell", Check = s => s.Stats.ServedCheap >= 30 },
-            new AchievementDef { Id = "premium", Name = "Worth every penny", Description = "Finish a day at 4.5 stars with 20+ guests at premium prices.", Story = "earned top marks at premium prices", Check = s => s.State.Progress.PremiumToday }
+            new AchievementDef { Id = "premium", Name = "Worth every penny", Description = "Finish a day at 4.5 stars with 20+ guests at premium prices.", Story = "earned top marks at premium prices", Check = s => s.State.Progress.PremiumToday },
+            new AchievementDef { Id = "spotless", Name = "Spotless week", Description = "End 7 days in a row at cleanliness 90 or more.", Story = "has kept its counter spotless for a week", Check = s => s.State.Clean.SpotlessStreak >= Balance.Clean.SpotlessDays }
         };
 
         public static AchievementDef Achievement(string id)

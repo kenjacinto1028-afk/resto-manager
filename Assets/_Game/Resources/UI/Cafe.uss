@@ -49,6 +49,8 @@
 .t-center { -unity-text-align: middle-center; }
 .t-good { color: var(--leaf-dark); }
 .t-bad { color: var(--berry-dark); }
+.t-warn { color: #8A6418; }
+.t-orange { color: #B5530F; }
 .t-money { color: #8A6418; }
 .section-title { font-size: 17px; color: var(--ink); margin: 14px 0 6px 2px; }
 .note { font-size: 13px; color: var(--ink-soft); white-space: normal; margin: 8px 2px 2px 2px; }

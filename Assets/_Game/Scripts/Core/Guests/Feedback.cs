@@ -15,7 +15,7 @@ namespace Cafe.Core
     /// <summary>Builds the short comment a guest leaves after rating. No dice: the same visit gives the same words.</summary>
     public static class Feedback
     {
-        public static string Build(Guest g, int stars, double priceRatio)
+        public static string Build(Guest g, int stars, double priceRatio, string cleanNote = null)
         {
             Order o = g.Order;
             List<string> bits = new List<string>();
@@ -33,6 +33,7 @@ namespace Cafe.Core
             else if (o.Loaded) bits.Insert(0, "Loaded fries special hit the spot.");
             if (g.SubFrom != null) bits.Insert(0, g.SubFrom == "dog" ? "Wanted a hot dog, burger was fine." : "Wanted a burger, hot dog was fine.");
             else if (g.DrinkSub) bits.Add("Their first drink was out, the other was fine.");
+            if (cleanNote != null) bits.Insert(0, cleanNote);   // step 1.3
             if (bits.Count == 0) bits.Add(o.Dog ? "A decent hot dog." : o.Burger ? "A decent burger." : "Decent fries.");
             string text = bits[0];
             if (bits.Count > 1) text += " " + bits[1];

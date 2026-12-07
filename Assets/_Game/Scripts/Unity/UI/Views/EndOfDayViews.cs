@@ -100,6 +100,9 @@ namespace Cafe.Unity
             Label k2 = Ui.Text(cozy, "t-wrap");
             Tooltip.Add(k2, "Guests who stayed to sit at your tables and what they bought while there.");
             kit.Add(k2);
+            Label kc = Ui.Text(r.CleanLine, "t-wrap");   // step 1.3
+            Tooltip.Add(kc, "How clean the stand was: opening score, closing score and the lowest point. Idle staff clean, spills need wiping, and closing time brings a clean-up if someone worked the last hour.");
+            kit.Add(kc);
             if (r.ExtrasUsed.Count > 0)
             {
                 List<string> used = new List<string>();

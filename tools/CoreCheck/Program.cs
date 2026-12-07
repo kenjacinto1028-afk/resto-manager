@@ -110,6 +110,10 @@ namespace CoreCheck
             CheckSeasons();
 
             Console.WriteLine();
+            Console.WriteLine("=== Cleanliness (step 1.3) ===");
+            CheckClean();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

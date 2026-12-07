@@ -9,8 +9,28 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
 - **1.1 check in Unity (Kenneth):** finish Chapter 1 and look in Stock > Restock for Rosa's Bakery.
 - **1.2 check in Unity (Kenneth):** top bar says "SPRING · DAY 1"; pink petals drift over the street; Goals > Calendar lists the holidays. Day 9 is the Spring street fair.
-- **Next build step:** Phase 1 continues: cleanliness (B5, no inspector yet), then scrapbook + photo mode (B7).
+- **1.3 check in Unity (Kenneth):** the top bar has a new **CLEAN** number (starts at 90, green). Hover it for the tooltip. Open Upgrades and look for the **Litter bin** ($80); buy it and a small green bin appears next to the stand. When a guest spills (rare), a brown puddle shows on that seat and fades once someone wipes it. If the number drops under 60 you get a red "Messy tables" chip and paper scraps on the ground. The end-of-day report has a new Cleanliness line.
+- **Next build step:** Phase 1 continues: scrapbook + photo mode (B7).
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 1.3 Cleanliness (branch `claude/project-thread-yu3o4r`, on top of 1.2)
+- **Why:** Phase 1 "Living stand", part 3 (UNITY-PLAN B5, no inspector yet: that is Phase 2). Spec: `docs/specs/1.3-cleanliness.md`.
+- **The score:** one cleanliness number, 0-100, starts at 90 and carries over from day to day. It is saved.
+- **What makes it dirty (a stand is half as messy as a big restaurant):** a guest finishing a meal at a seat -0.2; leaving with food to go or eating standing -0.1; the first rain of the day (or a snow day when you open) -2.5 of mud; and a **spill**: 3% of seated meals, -1.5 and a brown puddle on that seat.
+- **What cleans it:** anyone on duty who is not cooking or serving right now cleans +1 every 2 game minutes (so a helper makes a big difference). Spills get wiped first (3 points of cleaning each, which gives the 3 back). At closing time, if somebody worked the last open hour: +30 and every spill wiped. The kid with the broom: +15 and spills wiped. Open 24h means no closing, so no clean-up bonus.
+- **What it does:** 80+ nothing. 60-79 ratings -0.3. 40-59 ratings -0.7 and guests write "Tables were sticky." Under 40 ratings -1.2, "The place was a mess.", and 20% fewer passersby stop. A guest sitting at a spill: extra -0.3 and "There was a spill on my table."
+- **Litter bin** (new, $80, in Upgrades): to-go mess is 20% smaller.
+- **Achievement:** **Spotless week** (end 7 days in a row at 90+). The paper prints "has kept its counter spotless for a week". That makes 20 achievements.
+- **Screens:** top bar **CLEAN** number (green 80+, amber 60-79, orange 40-59, red under 40) with a tooltip saying what the score does right now; a red "Messy tables" chip under 60; end-of-day line like "Cleanliness 88 -> 93 (lowest 74), 1 spill, closing clean-up +30."; brown puddle decal on each messy seat; paper scraps around the stand under 60 (more under 40); a small bin prop once you own it (`CleanView`).
+- **Save:** new optional block `clean` (score, number of spills, streak). No version bump; old saves load at 90. Written only when it is not the default.
+- **Tested:** CoreCheck 747 passed (56 new: every number in the spec, spill odds near 3%, idle and busy staff, closing and 24h, tidy moment, rating bands and comments, stop chance, bin, streak and achievement, saves incl. old and silly ones, and two 20-day bots). With one helper every normal day in the bot ended at 97.7 or better (the target was 80+). A bot with the relative alone stays between 0 and 100. Unity type check 0 errors. Asset check passes.
+- **Old checks changed (by necessity):** the achievement count went from 19 to 20. The spill roll uses the main dice once per seated meal, so the "step 1.0 plays exactly as before" fingerprint was re-recorded (same rules, new random sequence) and one cheese check that depended on a lucky seed now uses another seed. No bot or rating check was loosened.
+- **Differences from the spec:** the top-bar stat uses the sun icon and a plain number instead of the "✦" glyph (the font may not have it). The snow-day mud is applied when "Open tomorrow" is pressed, so loading a saved morning cannot add it twice.
+- **Not done:** the dedicated cleaner role and the dishwasher (restaurant tier), the health inspector (Phase 2).
+- **Not checked yet:** real Unity.
+- **Review (Haiku) fixes:** a cook filling the warmer no longer counts as idle for cleaning; wiping a spill gives back only what the spill took (1.5), not 3. Left as is: snow-day mud is counted before the opening score (small, report-only).
+- **Heads-up:** at the stand dirt is gentle on purpose (plan: x0.5). With one helper the bot never dropped below 90, so cleanliness mostly matters on solo, rainy or very busy days until the restaurant and the inspector arrive.
+- **Models:** Opus wrote the spec, Sonnet built it, Haiku reviewed.
 
 ## 2026-12-07 · Step 1.2 Seasons, seasonal menu and holidays (branch `claude/project-thread-1t81tn`, on top of 1.1)
 - **Why:** Phase 1 "Living stand", part 2 (UNITY-PLAN B6). Spec: `docs/specs/1.2-seasons-holidays.md`.

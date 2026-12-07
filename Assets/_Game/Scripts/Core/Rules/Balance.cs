@@ -384,6 +384,37 @@ namespace Cafe.Core
             public const double RainStopsLingerMin = 2.0;        // rain stops: rain lingerers leave in 2-6 s
             public const double RainStopsLingerMax = 6.0;
         }
+        /// <summary>Step 1.3 cleanliness (UNITY-PLAN B5, spec docs/specs/1.3-cleanliness.md). All playtest starting points.</summary>
+        public static class Clean
+        {
+            public const double Start = 90.0;                    // a new game starts at 90
+            public const double StandDirtFactor = 0.5;           // stand x0.5 (bigger venues use 1.0 later)
+            public const double DirtSeated = 0.4;                // a guest finishes eating at a seat (or lingering ends)
+            public const double DirtToGo = 0.2;                  // to go / eats standing
+            public const double BinToGoFactor = 0.8;             // Litter bin: to-go mess -20%
+            public const double SpillChance = 0.03;              // per seated meal, rolled when they sit down to eat
+            public const double SpillDirt = 3.0;
+            public const double MudDirt = 5.0;                   // first rain of the day / snow day
+            public const double IdleRatePerMinute = 0.5;         // per idle person, +1 per 2 game minutes
+            public const double MessWork = 3.0;                  // cleaning points to wipe one mess (and what the score gets back)
+            public const double ClosingBonus = 30.0;
+            public const double SweepBonus = 15.0;               // the kid sweeps the sidewalk
+            public const int MaxMesses = 4;
+            public const double GoodFrom = 80.0;                 // 80-100 no change
+            public const double OkFrom = 60.0;                   // 60-79 -0.3
+            public const double StickyFrom = 40.0;               // 40-59 -0.7, under 40 -1.2
+            public const double OkRating = -0.3;
+            public const double StickyRating = -0.7;
+            public const double MessRating = -1.2;
+            public const double SpillSeatRating = -0.3;          // the guest's own seat has a mess
+            public const double MessyStopMultiplier = 0.8;       // under 40
+            public const double SpotlessScore = 90.0;            // "spotless week": 7 days in a row at 90+
+            public const int SpotlessDays = 7;
+            public const double MessyChipBelow = 60.0;           // "Messy tables" chip, paper scraps
+            public const double ScrapsManyBelow = 40.0;
+            public const double BinPrice = 80.0;
+        }
+
         /// <summary>RULES §15 lingering, sing-along and moment effects (Phase 0.3e).</summary>
         public static class Cozy
         {
