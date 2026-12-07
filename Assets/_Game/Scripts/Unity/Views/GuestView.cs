@@ -24,6 +24,10 @@ namespace Cafe.Unity
             public float Speed;       // smoothed metres per second, measured from how far the guest moved
             public bool Moving;
             public float Yaw;
+            /// <summary>Little props for seated moments (phone, bird, cards, fries, umbrella), made when first needed.</summary>
+            public Transform Props;
+            public GameObject Phone, Flash, Bird, Cards, Fries, SeatUmbrella;
+            public SeatActivity LastActivity;
         }
 
         private GameRunner _runner;
@@ -137,6 +141,7 @@ namespace Cafe.Unity
             e.Rig.gameObject.SetActive(false);
             if (e.Umbrella != null) e.Umbrella.SetActive(false);
             e.HasPos = false;
+            HideSeatProps(e);
             Stack<Entry> pool;
             if (!_pools.TryGetValue(e.Rig.Model, out pool))
             {
@@ -190,6 +195,134 @@ namespace Cafe.Unity
             }
         }
 
+        // ------------------------------------------------------------------ seated moments (step 1.5)
+
+        /// <summary>Seat-time phase for the little procedural motions (so two guests do not move in step).</summary>
+        private static float Phase(Guest g) { return g.Id * 1.7f; }
+
+        /// <summary>
+        /// The KayKit pack only has standing and sitting-still clips (no seated talk, laugh or photo), so every moment
+        /// is the sitting clip plus a small procedural motion on the body and a prop. See SeatedPose and the props.
+        /// </summary>
+        private void SeatedPose(Entry e, Guest g, Transform t)
+        {
+            float now = Time.time + Phase(g);
+            Vector3 pos = t.position;
+            float yaw = e.Yaw, pitch = 0f, lift = 0f, roll = 0f;
+            if (_runner.Sim.SingAlongOn) { roll = Mathf.Sin(now * 3.2f) * 5f; lift = Mathf.Abs(Mathf.Sin(now * 3.2f)) * 0.01f; }
+            else
+            {
+                switch (g.Activity)
+                {
+                    case SeatActivity.Chat: yaw += Mathf.Sin(now * 1.3f) * 14f; pitch = Mathf.Sin(now * 2.1f) * 2f; break;
+                    case SeatActivity.Laugh: lift = Mathf.Abs(Mathf.Sin(now * 9f)) * 0.04f; roll = Mathf.Sin(now * 9f) * 4f; pitch = -4f; break;
+                    case SeatActivity.Photo: pitch = -6f; break;
+                    case SeatActivity.FeedPigeon: pitch = 12f + Mathf.Sin(now * 5f) * 4f; break;
+                    case SeatActivity.PlayCards: pitch = 8f; yaw += Mathf.Sin(now * 0.8f) * 5f; break;
+                    case SeatActivity.ShareFries: pitch = 6f + Mathf.Sin(now * 1.6f) * 3f; break;
+                    case SeatActivity.ShakeUmbrella: roll = Mathf.Sin(now * 14f) * 6f; break;
+                    case SeatActivity.ReadPaper: pitch = 10f; break;
+                    default: if (g.State == GuestState.EatingAtSeat) pitch = Mathf.Max(0f, Mathf.Sin(now * 1.1f)) * 5f; break;   // bites
+                }
+            }
+            t.position = pos + new Vector3(0f, lift, 0f);
+            t.rotation = Quaternion.Euler(pitch, yaw, roll);
+        }
+
+        private GameObject Prop(Entry e, ref GameObject slot, string name, System.Action<Transform> build)
+        {
+            if (slot == null)
+            {
+                if (e.Props == null) e.Props = PlaceholderFactory.Group("Seat props", transform, Vector3.zero);
+                Transform grp = PlaceholderFactory.Group(name, e.Props, Vector3.zero);
+                build(grp);
+                slot = grp.gameObject;
+            }
+            return slot;
+        }
+
+        private static void Show(GameObject go, bool on) { if (go != null && go.activeSelf != on) go.SetActive(on); }
+
+        private void HideSeatProps(Entry e)
+        {
+            if (e.Props == null) return;
+            Show(e.Phone, false); Show(e.Flash, false); Show(e.Bird, false); Show(e.Cards, false); Show(e.Fries, false); Show(e.SeatUmbrella, false);
+        }
+
+        /// <summary>Props and flashes for what a seated guest does (phone, pigeon, cards, fries, umbrella).</summary>
+        private void SeatedMoment(Entry e, Guest g, Vector3 pos, Vec2 table, ref float targetYaw)
+        {
+            SeatActivity a = _runner.Sim.SingAlongOn ? SeatActivity.Eat : g.Activity;
+            Vector3 centre = new Vector3((float)table.X, 0.78f, (float)table.Z);
+            Vector3 fwd = new Vector3(centre.x - pos.x, 0f, centre.z - pos.z).normalized;
+            float now = Time.time + Phase(g);
+
+            if (a == SeatActivity.Photo)
+            {
+                GameObject ph = Prop(e, ref e.Phone, "Phone", p => PlaceholderFactory.Box("Phone", p, Vector3.zero, new Vector3(0.1f, 0.18f, 0.02f), new Color(0.15f, 0.16f, 0.2f)));
+                ph.SetActive(true);
+                ph.transform.position = pos + fwd * 0.45f + new Vector3(0f, 1.25f, 0f);
+                ph.transform.rotation = Quaternion.LookRotation(fwd);
+                // a white flash for a moment, a second after the phone comes up
+                float left = (float)g.ActivityTimer;
+                GameObject fl = Prop(e, ref e.Flash, "Flash", p => PlaceholderFactory.Cylinder("Flash", p, Vector3.zero, 0.12f, 0.12f, Color.white));
+                Show(fl, left < 2.0f && left > 1.8f);
+                fl.transform.position = ph.transform.position + fwd * 0.12f;
+            }
+            else { Show(e.Phone, false); Show(e.Flash, false); }
+
+            if (a == SeatActivity.FeedPigeon)
+            {
+                GameObject b = Prop(e, ref e.Bird, "Pigeon", p =>
+                {
+                    PlaceholderFactory.Cylinder("Body", p, new Vector3(0f, 0.1f, 0f), 0.09f, 0.14f, new Color(0.55f, 0.57f, 0.6f));
+                    PlaceholderFactory.Cylinder("Head", p, new Vector3(0f, 0.2f, 0.07f), 0.05f, 0.06f, new Color(0.42f, 0.44f, 0.5f));
+                });
+                b.SetActive(true);
+                float hop = Mathf.Abs(Mathf.Sin(now * 5f)) * 0.07f;
+                b.transform.position = pos + fwd * 0.55f + new Vector3(Mathf.Sin(now * 1.1f) * 0.15f, hop, 0f);
+                b.transform.rotation = Quaternion.LookRotation(-fwd);
+            }
+            else Show(e.Bird, false);
+
+            if (a == SeatActivity.PlayCards)
+            {
+                GameObject c = Prop(e, ref e.Cards, "Cards", p =>
+                {
+                    PlaceholderFactory.Box("Card1", p, new Vector3(-0.06f, 0f, 0f), new Vector3(0.1f, 0.01f, 0.14f), Color.white);
+                    PlaceholderFactory.Box("Card2", p, new Vector3(0.06f, 0f, 0.02f), new Vector3(0.1f, 0.01f, 0.14f), new Color(0.9f, 0.35f, 0.35f));
+                });
+                c.SetActive(true);
+                c.transform.position = centre + new Vector3(0f, 0.02f, 0f);
+            }
+            else Show(e.Cards, false);
+
+            if (a == SeatActivity.ShareFries)
+            {
+                GameObject f = Prop(e, ref e.Fries, "Fries", p =>
+                {
+                    PlaceholderFactory.Box("Box", p, new Vector3(0f, 0.05f, 0f), new Vector3(0.14f, 0.1f, 0.1f), new Color(0.85f, 0.2f, 0.2f));
+                    PlaceholderFactory.Box("Fries", p, new Vector3(0f, 0.13f, 0f), new Vector3(0.11f, 0.08f, 0.07f), new Color(0.98f, 0.82f, 0.3f));
+                });
+                f.SetActive(true);
+                f.transform.position = centre + new Vector3(0f, 0.01f, 0f);
+            }
+            else Show(e.Fries, false);
+
+            if (a == SeatActivity.ShakeUmbrella)
+            {
+                GameObject u = Prop(e, ref e.SeatUmbrella, "Seated umbrella", p =>
+                {
+                    PlaceholderFactory.Cylinder("Canopy", p, new Vector3(0f, 0.35f, 0f), 0.35f, 0.04f, new Color(0.18f, 0.44f, 0.71f));
+                    PlaceholderFactory.Cylinder("Pole", p, new Vector3(0f, 0f, 0f), 0.015f, 0.7f, new Color(0.2f, 0.2f, 0.22f));
+                });
+                u.SetActive(true);
+                u.transform.position = pos + fwd * 0.4f + new Vector3(0f, 1.0f, 0f);
+                u.transform.rotation = Quaternion.Euler(Mathf.Sin(now * 14f) * 25f, 0f, Mathf.Cos(now * 14f) * 25f);
+            }
+            else Show(e.SeatUmbrella, false);
+        }
+
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>
         private void Animate(Entry e, Guest g, float dt)
         {
@@ -219,23 +352,27 @@ namespace Cafe.Unity
 
             bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering;
             float targetYaw = e.Yaw;
+            Vec2 c = default(Vec2);
             if (seated)
             {
                 // sit on the chair, facing the middle of the nearest table
                 Vec2 c0 = Layout.TableCentre(0), c1 = Layout.TableCentre(1);
                 double d0 = (g.Pos.X - c0.X) * (g.Pos.X - c0.X) + (g.Pos.Z - c0.Z) * (g.Pos.Z - c0.Z);
                 double d1 = (g.Pos.X - c1.X) * (g.Pos.X - c1.X) + (g.Pos.Z - c1.Z) * (g.Pos.Z - c1.Z);
-                Vec2 c = d0 <= d1 ? c0 : c1;
+                c = d0 <= d1 ? c0 : c1;
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.Rig.Play("Sit_Chair_Idle");
+                SeatedMoment(e, g, pos, c, ref targetYaw);
             }
             else if (e.Moving)
             {
+                HideSeatProps(e);
                 if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
                 e.Rig.Play("Walking_A", true, 0.2f, Mathf.Clamp(e.Speed / WalkSpeed, 0.5f, 3f));
             }
             else
             {
+                HideSeatProps(e);
                 if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
                 bool standingEat = g.State == GuestState.EatingStanding;
                 bool idleB = standingEat || (g.Id & 1) == 1;
@@ -245,6 +382,7 @@ namespace Cafe.Unity
             // turn smoothly
             e.Yaw = Mathf.LerpAngle(e.Yaw, targetYaw, Mathf.Clamp01(dt * 12f));
             t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
+            if (seated) SeatedPose(e, g, t);
             UpdateUmbrella(e, g, pos);
         }
     }

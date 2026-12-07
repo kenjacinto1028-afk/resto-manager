@@ -76,6 +76,7 @@ namespace Cafe.Core
                 Rng rng = new Rng(State.Rng.State ^ (uint)(State.Day * 2654435761u) ^ 0x51A6A10Bu);
                 _singAt = rng.Range(Balance.Cozy.SingFromHour, Balance.Cozy.SingToHour) * 60.0;
                 _fx = new Rng(rng.NextUInt() | 1u);
+                _seatFx = new Rng(rng.NextUInt() | 1u);   // step 1.5: own dice, so _fx draws stay as they were
             }
             _singUntil = 0;
             _singDone = false;
@@ -105,6 +106,7 @@ namespace Cafe.Core
             State.Staff.UpdateLate(clock.Minute);
             TickWeather(dt);
             TickSingAlong(dt);
+            TickSeatActivities(dt);
         }
 
         private void TickWeather(double dt)
@@ -308,6 +310,11 @@ namespace Cafe.Core
             GuestCard c = new GuestCard { GuestId = g.Id };
             c.Title = g.Name ?? (g.IsRegular ? "A regular (not met yet)" : "Passerby");
             c.Doing = DoingText(g);
+            if (g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering)
+            {
+                string act = ActivityText(g.Activity);
+                if (act != null && !SingAlongOn) c.Doing = act;
+            }
             bool waiting = g.State == GuestState.ToQueue || g.State == GuestState.Queued;
             c.Patience = waiting && g.MaxPatience > 0 ? Math.Max(0.0, Math.Min(1.0, g.PatienceLeft / g.MaxPatience)) : -1;
             c.Order = g.Order != null ? g.Order.Text : null;
