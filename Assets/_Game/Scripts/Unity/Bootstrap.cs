@@ -63,8 +63,16 @@ namespace Cafe.Unity
             AudioDirector audio = root.AddComponent<AudioDirector>();
             audio.Bind(runner);
 
+            // the old IMGUI panel stays as a safety net (off unless the new UI fails; F12 swaps)
             DebugHud hud = root.AddComponent<DebugHud>();
             hud.Bind(runner, stand);
+            hud.enabled = false;
+
+            // the window UI (step 0.4b) and the keyboard/mouse feed both UIs share
+            UiRoot ui = root.AddComponent<UiRoot>();
+            ui.Bind(runner, stand, hud);
+            InputFeeder input = root.AddComponent<InputFeeder>();
+            input.Bind(runner, stand, hud);
 
             Light sunLight = EnsureLight();
             Camera cam = EnsureCamera();

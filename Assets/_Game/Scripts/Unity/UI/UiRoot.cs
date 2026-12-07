@@ -1,0 +1,303 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The game's window UI (step 0.4b), made with Unity's UI Toolkit entirely in code: no scene or UI
+    /// files to set up. It creates its own panel, loads the stylesheet (Resources/UI/Cafe.uss), the
+    /// font and icons, and builds these layers, bottom to top:
+    ///   rain tint, world overlay (speech bubbles, name tags), top bar + dock, windows, side cards
+    ///   (guest card, tutorial), toasts, pop-ups (manager moments, game over), tooltips.
+    /// Windows and their tabs are listed in <see cref="GameWindows"/>. Input from the keyboard and the
+    /// 3D world comes in through <see cref="InputFeeder"/>.
+    ///
+    /// If anything here fails to start, the old IMGUI panel (<see cref="DebugHud"/>) takes over so the
+    /// game stays playable; F12 switches between the two at any time.
+    /// </summary>
+    public sealed class UiRoot : MonoBehaviour
+    {
+        public static UiRoot Instance { get; private set; }
+        private static bool _dirty;
+
+        /// <summary>Ask for an immediate refresh of everything on screen (called after every button click).</summary>
+        public static void MarkDirty() { _dirty = true; }
+
+        private GameRunner _runner;
+        private StandView _stand;
+        private DebugHud _legacy;
+        private UIDocument _doc;
+        private PanelSettings _settings;
+        private VisualElement _root;
+        private bool _built;
+        private bool _failed;
+
+        public VisualElement OverlayLayer { get; private set; }
+        public VisualElement HudLayer { get; private set; }
+        public VisualElement WindowLayer { get; private set; }
+        public VisualElement CenterLayer { get; private set; }
+        public VisualElement CardLayer { get; private set; }
+        public VisualElement ToastLayer { get; private set; }
+        public VisualElement ModalLayer { get; private set; }
+        public VisualElement TooltipLayer { get; private set; }
+        public WindowManager Windows { get; private set; }
+        public GameRunner Runner { get { return _runner; } }
+        public StandView Stand { get { return _stand; } }
+        public Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
+
+        /// <summary>True while the new UI is the one on screen (false when the old panel is used).</summary>
+        public bool Active { get { return _built && !_failed && _root != null && _root.style.display != DisplayStyle.None; } }
+
+        /// <summary>Last mouse position (IMGUI pixels, top-left origin), set by InputFeeder every event.</summary>
+        public Vector2 MouseGui;
+        public bool MouseKnown;
+
+        /// <summary>The guest whose card is open (-1 = none).</summary>
+        public int CardGuestId = -1;
+
+        private HudView _hud;
+        private FloatingView _floating;
+        private WorldOverlay _overlay;
+        private VisualElement _rainTint;
+        private VisualElement _nightScrim;
+        private DayPhase _lastPhase = DayPhase.Open;
+        private int _lastGeneration = -1;
+
+        public void Bind(GameRunner runner, StandView stand, DebugHud legacy)
+        {
+            _runner = runner;
+            _stand = stand;
+            _legacy = legacy;
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        /// <summary>
+        /// Builds the UI on the first frame the game exists (GameRunner makes the game in its own Start, and
+        /// Unity does not promise which Start runs first).
+        /// </summary>
+        private void TryBuild()
+        {
+            try
+            {
+                Build();
+                _built = true;
+                if (_legacy != null) _legacy.enabled = false;
+            }
+            catch (Exception ex)
+            {
+                _failed = true;
+                Debug.LogError("[UI] The new window UI could not start, using the old panel instead. " + ex.Message);
+                Debug.LogException(ex);
+                if (_root != null) _root.style.display = DisplayStyle.None;
+                if (_legacy != null) _legacy.enabled = true;
+            }
+        }
+
+        /// <summary>F12: switch between the new UI and the old IMGUI panel (a safety net while we test in Unity).</summary>
+        public void ToggleLegacy()
+        {
+            if (_legacy == null) return;
+            bool useLegacy = !_legacy.enabled;
+            if (!_built || _failed) useLegacy = true;
+            _legacy.enabled = useLegacy;
+            if (_root != null) _root.style.display = useLegacy ? DisplayStyle.None : DisplayStyle.Flex;
+            Tooltip.Hide();
+        }
+
+        // ------------------------------------------------------------------ building
+
+        private void Build()
+        {
+            _settings = ScriptableObject.CreateInstance<PanelSettings>();
+            _settings.name = "CafePanelSettings";
+            _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            _settings.referenceResolution = new Vector2Int(1600, 900);
+            _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            _settings.match = 0.5f;
+            _settings.sortingOrder = 10;
+            ThemeStyleSheet theme = Resources.Load<ThemeStyleSheet>("UI/CafeTheme");
+            if (theme != null) _settings.themeStyleSheet = theme;
+            else Debug.LogWarning("[UI] Resources/UI/CafeTheme.tss missing; default controls may look plain.");
+
+            // the document goes on its own object that starts switched off, so the panel is set before it wakes up
+            GameObject go = new GameObject("WindowUI");
+            go.transform.SetParent(transform, false);
+            go.SetActive(false);
+            _doc = go.AddComponent<UIDocument>();
+            _doc.panelSettings = _settings;
+            go.SetActive(true);
+
+            VisualElement docRoot = _doc.rootVisualElement;
+            if (docRoot == null) throw new InvalidOperationException("UIDocument has no root element.");
+            docRoot.pickingMode = PickingMode.Ignore;
+
+            _root = new VisualElement();
+            _root.name = "cafe-root";
+            _root.AddToClassList("cafe-root");
+            _root.AddToClassList("layer");
+            _root.pickingMode = PickingMode.Ignore;
+            _root.style.position = Position.Absolute;
+            _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
+            StyleSheet sheet = Resources.Load<StyleSheet>("UI/Cafe");
+            if (sheet != null) _root.styleSheets.Add(sheet);
+            else Debug.LogWarning("[UI] Resources/UI/Cafe.uss missing; the UI will look unstyled.");
+            Ui.UseRegularFont(_root);
+            docRoot.Add(_root);
+
+            _rainTint = Layer("rain-tint");
+            OverlayLayer = Layer("overlay");
+            HudLayer = Layer("hud");
+            _nightScrim = Layer("night-scrim");
+            _nightScrim.style.display = DisplayStyle.None;
+            WindowLayer = Layer("windows");
+            CenterLayer = Layer("center-layer");
+            CenterLayer.RemoveFromClassList("layer");
+            CardLayer = Layer("cards");
+            ToastLayer = Layer("toasts");
+            ToastLayer.RemoveFromClassList("layer");
+            ModalLayer = Layer("modals");
+            TooltipLayer = Layer("tooltips");
+            Tooltip.Init(TooltipLayer);
+
+            Windows = new WindowManager(WindowLayer, CenterLayer, _runner, this);
+            GameWindows.Register(Windows, this);
+            Windows.Changed += () => { if (_hud != null) _hud.Refresh(); };
+
+            _overlay = new WorldOverlay(this, OverlayLayer);
+            _hud = new HudView(this, HudLayer);
+            _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
+        }
+
+        private VisualElement Layer(string cls)
+        {
+            VisualElement e = new VisualElement();
+            e.name = cls;
+            e.AddToClassList("layer");
+            e.AddToClassList(cls);
+            e.pickingMode = PickingMode.Ignore;
+            _root.Add(e);
+            return e;
+        }
+
+        // ------------------------------------------------------------------ every frame
+
+        private void Update()
+        {
+            if (_failed || _runner == null || Sim == null) return;
+            if (!_built) { TryBuild(); if (!_built) return; }
+            if (_root.style.display == DisplayStyle.None) return;
+            Simulation sim = Sim;
+
+            if (_lastGeneration != _runner.Generation)
+            {
+                // a different game was loaded or started
+                _lastGeneration = _runner.Generation;
+                CardGuestId = -1;
+                Windows.ForceClose();
+                Windows.ClearHistory();
+                _lastPhase = (DayPhase)(-1);
+            }
+
+            // midnight: the end-of-day window opens by itself and stays until "Open tomorrow"
+            if (sim.Phase != _lastPhase)
+            {
+                DayPhase was = _lastPhase;
+                _lastPhase = sim.Phase;
+                if (sim.Phase == DayPhase.Midnight)
+                {
+                    CardGuestId = -1;
+                    Windows.ForceClose();
+                    Windows.ClearHistory();
+                    Windows.Open(GameWindows.EndOfDay, GameWindows.TabReport);
+                }
+                else if (was == DayPhase.Midnight || sim.Phase == DayPhase.GameOver)
+                {
+                    Windows.ForceClose();
+                    Windows.ClearHistory();
+                }
+            }
+            if (_runner.GoalsRequested)
+            {
+                _runner.GoalsRequested = false;   // the tutorial just finished: show the goals (RULES §16)
+                Windows.Open(GameWindows.Goals, "chapters");
+            }
+
+            bool now = _dirty;
+            _dirty = false;
+            Windows.Tick(now);
+            _hud.Tick(now);
+            _floating.Tick(now);
+            if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
+
+            Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);
+            double k = sim.Weather.Intensity;
+            _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_built || _failed || Sim == null || _root.style.display == DisplayStyle.None) return;
+            _overlay.Tick();   // after the cameras and people have moved this frame
+        }
+
+        // ------------------------------------------------------------------ input helpers (used by InputFeeder)
+
+        /// <summary>Is this IMGUI mouse position (pixels, top-left origin) over a part of the UI you can click?</summary>
+        public bool IsPointerOverUi(Vector2 guiPos)
+        {
+            if (!Active || _root.panel == null) return false;
+            Vector2 p = RuntimePanelUtils.ScreenToPanel(_root.panel, guiPos);
+            VisualElement hit = _root.panel.Pick(p);
+            return hit != null && hit != _root && hit.pickingMode == PickingMode.Position && IsOurs(hit);
+        }
+
+        private bool IsOurs(VisualElement e)
+        {
+            for (VisualElement x = e; x != null; x = x.parent) if (x == _root) return true;
+            return false;
+        }
+
+        /// <summary>True while the player is typing in a text box (keys then go to the box, not the game).</summary>
+        public bool TextFocused
+        {
+            get
+            {
+                if (!Active || _root.panel == null || _root.panel.focusController == null) return false;
+                Focusable f = _root.panel.focusController.focusedElement;
+                VisualElement v = f as VisualElement;
+                for (; v != null; v = v.parent) if (v is TextField) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Esc: close the guest card first, then the open window.</summary>
+        public void Escape()
+        {
+            Tooltip.Hide();
+            if (CardGuestId >= 0) { CardGuestId = -1; return; }
+            if (Windows.AnyOpen && Windows.OpenIsClosable) Windows.Close();
+        }
+
+        /// <summary>A left click in the 3D world: open the card of the guest nearest the click (within ~40 px).</summary>
+        public void WorldClick(Vector2 guiPos)
+        {
+            Simulation sim = Sim;
+            if (sim == null || sim.Phase != DayPhase.Open || sim.PendingMoment != null) return;
+            int id = WorldOverlay.PickGuest(sim, guiPos);
+            if (id >= 0) { CardGuestId = id; MarkDirty(); }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (_settings != null) Destroy(_settings);
+        }
+    }
+}

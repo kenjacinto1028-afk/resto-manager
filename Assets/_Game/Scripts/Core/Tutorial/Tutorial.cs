@@ -8,7 +8,7 @@ namespace Cafe.Core
     {
         public string Title;
         public string Text;
-        /// <summary>The toolbar button the step is about ("Menu", "Staff", ...), or null.</summary>
+        /// <summary>The place the step is about ("Menu", "Staff", "Hours"...), or null. The UI's "Show me" button opens it.</summary>
         public string Panel;
         public Func<Simulation, bool> Done;
     }
@@ -33,9 +33,9 @@ namespace Cafe.Core
             new TutorialStepDef { Title = "Set your own price", Text = "Open Menu and change the hot dog price. Cheaper brings more guests; pricier earns more per sale.", Panel = "Menu", Done = s => s.Tutorial.Has(FlagPrice) },
             new TutorialStepDef { Title = "Speed up time", Text = "Use 2x to 16x at the top right (or keys 1-5). Space pauses.", Done = s => s.Tutorial.Has(FlagSpeed) },
             new TutorialStepDef { Title = "Close the day and restock", Text = "At closing the day fast-forwards to midnight. Read the report, then in Restock order at least one pack and press Open tomorrow.", Panel = "Restock", Done = s => s.Tutorial.Has(FlagRestock) },
-            new TutorialStepDef { Title = "Look for help", Text = "Open Staff, Available to hire, and put a free note in the window. New applicants arrive the next morning.", Panel = "Staff", Done = s => s.Tutorial.Has(FlagAd) || !string.IsNullOrEmpty(s.State.Staff.PendingAdId) },
-            new TutorialStepDef { Title = "Hire someone and schedule them", Text = "Hire a person in Staff, then open Hours and click an empty hour on the Grill or Counter row to give them a shift.", Panel = "Hours", Done = s => HiredAndScheduled(s) },
-            new TutorialStepDef { Title = "Stay open past 17:00", Text = "Your relative stops at 17:00. Schedule your hire into the evening, set a later closing time in Hours, and serve after 17:00.", Panel = "Hours", Done = s => OpenInTheEvening(s) },
+            new TutorialStepDef { Title = "Look for help", Text = "Open Staff, Hire tab, and put a free note in the window. New applicants arrive the next morning.", Panel = "Staff", Done = s => s.Tutorial.Has(FlagAd) || !string.IsNullOrEmpty(s.State.Staff.PendingAdId) },
+            new TutorialStepDef { Title = "Hire someone and schedule them", Text = "Hire a person in Staff, then its Hours tab, and click an empty hour on the Grill or Counter row to give them a shift.", Panel = "Hours", Done = s => HiredAndScheduled(s) },
+            new TutorialStepDef { Title = "Stay open past 17:00", Text = "Your relative stops at 17:00. Schedule your hire into the evening, set a later closing time in Staff, Hours, and serve after 17:00.", Panel = "Hours", Done = s => OpenInTheEvening(s) },
             new TutorialStepDef { Title = "Prep ahead", Text = "In Kitchen, switch the hot dog to Prep ahead. Your cook fills the warmer in quiet moments so guests get served instantly. Old ones get thrown out.", Panel = "Kitchen", Done = s => s.State.Warmer.Get(Catalog.HotDog).PrepAhead },
             new TutorialStepDef { Title = "Add a new drink", Text = "In Upgrades, buy the lemonade pitcher ($75). New items bring more guests.", Panel = "Upgrades", Done = s => s.HasLemonade },
             new TutorialStepDef { Title = "Greet a regular", Text = "Five locals come by most days. When a Greet button appears over someone in line, click it to say hello. See who they are in Regulars.", Panel = "Regulars", Done = s => s.State.Regulars.Greetings > 0 }

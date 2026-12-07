@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The always-on parts of the screen: the top bar (day and clock, cash, rating, price label, speed) with a
+    /// row of status chips under it (today's event, weather, what the window is doing, line, seats, served),
+    /// and the dock at the bottom with one button per window plus the roof switch.
+    /// </summary>
+    public sealed class HudView
+    {
+        private readonly UiRoot _ui;
+        private readonly UiCtx _ctx;
+        private readonly VisualElement _dockWrap;
+        private readonly VisualElement _chips;
+        private readonly List<KeyValuePair<string, VisualElement>> _dockButtons = new List<KeyValuePair<string, VisualElement>>();
+        private float _next;
+
+        private Simulation Sim { get { return _ui.Sim; } }
+
+        public HudView(UiRoot ui, VisualElement layer)
+        {
+            _ui = ui;
+            _ctx = new UiCtx(ui.Runner, ui);
+            layer.Add(BuildTopBar());
+            _chips = BuildChips();
+            layer.Add(_chips);
+            _dockWrap = BuildDock();
+            layer.Add(_dockWrap);
+            _ctx.Refresh();
+        }
+
+        public void Refresh() { _ctx.Refresh(); }
+
+        public void Tick(bool now)
+        {
+            if (!now && Time.unscaledTime < _next) return;
+            _next = Time.unscaledTime + 0.15f;
+            _ctx.Refresh();
+        }
+
+        // ------------------------------------------------------------------ top bar
+
+        private VisualElement BuildTopBar()
+        {
+            VisualElement bar = Ui.Row("topbar");
+            bar.pickingMode = PickingMode.Ignore;
+
+            // day + clock + status
+            VisualElement clock = Ui.Row("top-card");
+            VisualElement dayCol = Ui.Col();
+            Label day = Ui.Bold(Ui.Text("", "top-day"));
+            Label status = Ui.Text("", "top-status");
+            dayCol.Add(day);
+            dayCol.Add(status);
+            Label time = Ui.Bold(Ui.Text("", "top-clock"));
+            clock.Add(Ui.Icon("clock", "icon-teal"));
+            clock.Add(time);
+            clock.Add(dayCol);
+            _ctx.Text(day, () => "DAY " + Sim.Day);
+            _ctx.Text(time, () => Sim.Clock.Text);
+            _ctx.Text(status, StatusText);
+            Tooltip.Add(clock, () => "Opens " + GameClock.Format(Sim.Clock.OpenMinute) + ", closes " + GameClock.Format(Sim.Clock.CloseMinute) + ".\nAfter closing the line is still served, then the clock fast-forwards to midnight.");
+            bar.Add(clock);
+
+            // cash
+            VisualElement cash = Stat("coins", "icon-mustard", "CASH", () => Ui.Money(Sim.Cash), out Label cashVal);
+            _ctx.Class(cashVal, "t-bad", () => Sim.Cash < 0);
+            Tooltip.Add(cash, () =>
+            {
+                Bank b = Sim.State.Bank;
+                string s = "Cash on hand: " + Ui.Money(Sim.Cash) + ".";
+                if (b.HasLoan) s += "\nStill owed to the bank: " + Ui.Money(b.PrincipalLeft) + ".";
+                if (b.RedNights > 0) s += "\nIn the red: be above $0 at midnight or the stand goes bankrupt.";
+                return s;
+            });
+            bar.Add(cash);
+
+            // rating
+            VisualElement rep = Stat("star", "icon-mustard", "RATING", () => Sim.Reputation.ToString("0.0"), out Label repVal);
+            Tooltip.Add(rep, "Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants.");
+            bar.Add(rep);
+
+            // price label
+            VisualElement price = Stat("menu", "icon-teal", "PRICES", () => Sim.PriceLabel.ToString(), out Label priceVal);
+            Tooltip.Add(price, () => "How guests see your prices compared with fair prices (ratio " + Sim.State.Prices.LabelRatio(Sim.HasFryer).ToString("0.00") + "). Cheaper brings more guests; pricier earns more per sale. Change prices in Menu.");
+            bar.Add(price);
+
+            bar.Add(Ui.Spacer());
+
+            // speed
+            VisualElement speedCard = Ui.Row("top-card");
+            VisualElement seg = Ui.Row("seg", "speed");
+            Button pause = new Button();
+            pause.AddToClassList("seg-item");
+            pause.text = "";
+            pause.Add(Ui.Icon("pause"));
+            pause.clicked += () => { Ui.Click(); _ui.Runner.TogglePause(); UiRoot.MarkDirty(); };
+            _ctx.Class(pause, "on", () => _ui.Runner.Paused);
+            Tooltip.Add(pause, "Pause (Space)");
+            seg.Add(pause);
+            string[] names = { "1x", "2x", "4x", "8x", "16x" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int idx = i + 1;
+                Button b = new Button();
+                b.AddToClassList("seg-item");
+                b.text = names[i];
+                b.clicked += () => { Ui.Click(); _ui.Runner.SetSpeed(idx); UiRoot.MarkDirty(); };
+                _ctx.Class(b, "on", () => !_ui.Runner.Paused && _ui.Runner.SpeedIndex == idx);
+                Tooltip.Add(b, "Speed " + names[i] + " (key " + idx + ")");
+                seg.Add(b);
+            }
+            speedCard.Add(seg);
+            bar.Add(speedCard);
+            return bar;
+        }
+
+        private VisualElement Stat(string icon, string iconClass, string key, Func<string> value, out Label valueLabel)
+        {
+            VisualElement card = Ui.Row("top-card");
+            card.Add(Ui.Icon(icon, iconClass));
+            VisualElement col = Ui.Col("top-stat");
+            col.Add(Ui.Bold(Ui.Text(key, "top-stat-key")));
+            Label v = Ui.Bold(Ui.Text(value(), "top-stat-val"));
+            col.Add(v);
+            card.Add(col);
+            _ctx.Text(v, value);
+            valueLabel = v;
+            return card;
+        }
+
+        private string StatusText()
+        {
+            Simulation sim = Sim;
+            if (sim.Phase == DayPhase.GameOver) return "Bankrupt";
+            if (sim.Phase == DayPhase.Midnight) return "Midnight";
+            if (sim.Clock.FastForward) return "Closed, fast-forward";
+            if (sim.Clock.Closed) return "Closing: last orders";
+            return "Open until " + GameClock.Format(sim.Clock.CloseMinute);
+        }
+
+        // ------------------------------------------------------------------ status chips
+
+        private VisualElement BuildChips()
+        {
+            VisualElement row = Ui.El("top-chips");
+            row.pickingMode = PickingMode.Ignore;
+
+            VisualElement ev = Ui.Chip("", "news");
+            _ctx.Add(() => Ui.SetChipText(ev, "Today: " + Sim.TodayEvent.Headline));
+            Tooltip.Add(ev, () => Sim.TodayEvent.Text);
+            row.Add(ev);
+
+            AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
+                "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");
+            AddChip(row, "sound", "warm", () => Sim.SingAlongOn ? "Sing-along!" : null, "Evening sing-along: better ratings and more guests stop.");
+            AddChip(row, "sound", "warm", () => Sim.MusicianPlaying ? "Musician playing" : null, "A street musician draws more passersby for a while.");
+            AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");
+            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open && Sim.LingeringNow > 0 ? Sim.LingeringNow + " lingering" : null, "Guests staying at the tables a little longer. They make the stand look busy and inviting.");
+            AddChip(row, "kitchen", "", () => Sim.Phase == DayPhase.Open ? WindowText() : null, "What the serving window is doing right now.");
+            AddChip(row, "staff", "", () => Sim.Phase == DayPhase.Open ? "Line " + Sim.Queue.Count + "/" + Balance.Guests.MaxQueue : null, "People waiting in line. When the line is full, passersby walk on.");
+            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. More tables let more guests sit and stay.");
+            AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
+            return row;
+        }
+
+        private void AddChip(VisualElement row, string icon, string kind, Func<string> text, string tip)
+        {
+            VisualElement chip = Ui.Chip("", icon, kind);
+            _ctx.Add(() =>
+            {
+                string s = text();
+                Ui.Show(chip, s != null);
+                if (s != null) Ui.SetChipText(chip, s);
+            });
+            Tooltip.Add(chip, tip);
+            row.Add(chip);
+        }
+
+        private string WindowText()
+        {
+            ServiceLine sl = Sim.ServiceLine;
+            if (sl.Phase == ServicePhase.Idle) return "Window idle";
+            return sl.Phase.ToString() + " " + sl.TimeLeft.ToString("0.0") + "s: " + sl.CurrentOrderText;
+        }
+
+        private int SeatsTaken()
+        {
+            int n = 0;
+            for (int i = 0; i < Sim.Seats.Count; i++) if (Sim.IsSeatTaken(i)) n++;
+            return n;
+        }
+
+        // ------------------------------------------------------------------ dock
+
+        private VisualElement BuildDock()
+        {
+            VisualElement wrap = Ui.El("dock-wrap");
+            wrap.pickingMode = PickingMode.Ignore;
+            VisualElement dock = Ui.Row("dock");
+            foreach (WindowDef d in GameWindows.DockOrder(_ui.Windows))
+            {
+                WindowDef def = d;
+                Button b = new Button();
+                b.AddToClassList("dock-btn");
+                b.text = "";
+                b.Add(Ui.Icon(def.Icon));
+                Label l = Ui.Bold(new Label(def.DockLabel ?? def.Title));
+                l.AddToClassList("dock-label");
+                l.pickingMode = PickingMode.Ignore;
+                b.Add(l);
+                if (def.Badge != null)
+                {
+                    Label badge = Ui.Bold(new Label(""));
+                    badge.AddToClassList("dock-badge");
+                    badge.pickingMode = PickingMode.Ignore;
+                    b.Add(badge);
+                    _ctx.Add(() =>
+                    {
+                        int n = 0;
+                        try { n = def.Badge(); } catch (Exception) { }
+                        Ui.Show(badge, n > 0);
+                        string s = n.ToString();
+                        if (badge.text != s) badge.text = s;
+                    });
+                }
+                b.clicked += () => { Ui.Click(); _ui.Windows.Toggle(def.Id); UiRoot.MarkDirty(); };
+                _ctx.Class(b, "on", () => _ui.Windows.IsOpen(def.Id));
+                if (def.Help != null) Tooltip.Add(b, def.Help);
+                dock.Add(b);
+                _dockButtons.Add(new KeyValuePair<string, VisualElement>(def.Id, b));
+            }
+            dock.Add(Ui.El("dock-sep"));
+            Button roof = new Button();
+            roof.AddToClassList("dock-btn");
+            roof.text = "";
+            roof.Add(Ui.Icon("roof"));
+            Label rl = Ui.Bold(new Label("Roof"));
+            rl.AddToClassList("dock-label");
+            rl.pickingMode = PickingMode.Ignore;
+            roof.Add(rl);
+            roof.clicked += () => { Ui.Click(); if (_ui.Stand != null) _ui.Stand.ToggleRoof(); UiRoot.MarkDirty(); };
+            _ctx.Text(rl, () => _ui.Stand != null && !_ui.Stand.RoofVisible ? "Roof off" : "Roof");
+            Tooltip.Add(roof, "Show or hide the awning so you can see inside (R).");
+            dock.Add(roof);
+            wrap.Add(dock);
+            // the dock is for the working day; at midnight and after a bankruptcy the big windows take over
+            _ctx.Visible(wrap, () => Sim.Phase == DayPhase.Open);
+            return wrap;
+        }
+    }
+}

@@ -52,12 +52,16 @@ resto-manager/                     ← the Unity project folder (open this in Un
       Views/PlaceholderFactory.cs  ← boxes/capsules/colours; one place to swap in real models later
       Views/StandView.cs, GuestView.cs, StreetView.cs
       Camera/IsoCameraRig.cs       ← fixed isometric angle, zoom, pan, rotate 90°
-      UI/DebugHud.cs               ← temporary on-screen panel (IMGUI) until the real window UI (Phase 0.4)
+      UI/UiRoot.cs                 ← the window UI (UI Toolkit, built in code; step 0.4b), see §8
+      UI/Kit/                      ← UI building blocks: Ui, UiCtx (live bindings), DataTable, Tooltip, Windows
+      UI/Views/                    ← one file per window subject (GameWindows lists every window and tab)
+      UI/InputFeeder.cs            ← keys, wheel and world clicks (IMGUI events, any input backend)
+      UI/DebugHud.cs               ← the OLD IMGUI panel, kept off as a safety net (F12 / auto if the new UI fails)
       Save/FileSaveStore.cs        ← writes JSON to Application.persistentDataPath/saves
     Scenes/                        ← Main.unity is created later in the Editor; not required for Phase 0.1
   Packages/manifest.json
   tools/CoreCheck/                 ← a small .NET console app that compiles Cafe.Core outside Unity and runs checks + a bot sim
-  tools/UnityTypeCheck/            ← type-checks Core + Unity scripts against a fake, signatures-only UnityEngine (dotnet build)
+  tools/UnityTypeCheck/            ← type-checks Core + Unity scripts against Unity's real reference libraries (NuGet UnityEngine.Modules 2021.3; dotnet build)
   docs/
   PROGRESS.md
 ```
@@ -140,3 +144,12 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - **Atmosphere:** `TrafficView` (4 cars), `DayNightLight` (sun, moon, ambient, camera colour, lamp lights, rain dimming), `RainView` (falling streaks while it rains).
 - **Sound:** `AudioDirector` (on GameRoot, `AudioDirector.Instance.Play("name")`). Music changes by time of day with a 3 s crossfade, ambience (street, rain, grill) fades in and out, effects come from `GameEvents` plus a once-a-second check for things without an event (achievement, moment, sing-along, unhappy guest). Volumes are in PlayerPrefs (`vol_master`, `vol_music`, `vol_ambience`, `vol_effects`) and set with the sliders in the Game panel; M mutes.
 - **How to swap a sound:** replace the file in `Resources/Audio/...` and keep the same name (any format Unity reads). Nothing in the code changes. A missing sound only logs one warning.
+
+## 8. Window UI (0.4b)
+
+- **UI Toolkit, all in code.** `UiRoot` creates a `PanelSettings` (1600x900 reference, scales with the screen) and a `UIDocument` at runtime, loads `Resources/UI/CafeTheme.tss` (Unity's default runtime theme), `Resources/UI/Cafe.uss` (our look), the Nunito font and the white PNG icons in `Resources/UI/Icons` (tinted by the stylesheet). No scene setup, no UXML.
+- **Style guide:** `docs/UI-STYLE.md` (colours, building blocks, table rules, code rules).
+- **Windows:** `GameWindows.Register` lists every window and tab. A tab is a `Build(UiCtx, root)` function plus an optional `Signature` (rebuild when the shape changes). Live numbers are *bindings* (`c.Text`, `c.Enabled`, `c.Class`...) refreshed 5x a second and after every click. `WindowManager` keeps one window open and a browser-style history (back/forward buttons, Backspace / Shift+Backspace).
+- **Tables:** `DataTable<T>`: sortable headers, filter chips with counts, optional search; sort/filter/search remembered per table id.
+- **Input:** `InputFeeder` (IMGUI events) feeds the camera and shortcuts, and ignores wheel/drag/clicks over the UI (`UiRoot.IsPointerOverUi` via `panel.Pick`) and keys while typing in a search box.
+- **Safety net:** if `UiRoot` throws while starting, it logs the error and switches the old `DebugHud` back on. F12 swaps between them.

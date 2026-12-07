@@ -1,0 +1,94 @@
+using System.Text;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    // Upgrades window: equipment, recipes, and the bigger venue.
+    public static partial class GameWindows
+    {
+        private static string SigUpgrades()
+        {
+            Simulation sim = Sim;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (sim.Owns(Catalog.Upgrades[i].Id)) sb.Append(Catalog.Upgrades[i].Id).Append(',');
+            return sb.ToString();
+        }
+
+        private static System.Collections.Generic.IEnumerable<UpgradeDef> UpgradeRows(bool recipes)
+        {
+            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes) yield return Catalog.Upgrades[i];
+        }
+
+        private static void BuildUpgrades(UiCtx c, VisualElement root, bool recipes)
+        {
+            root.Add(Ui.SectionTitle(recipes ? "Research (recipes)" : "Equipment"));
+            DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here." };
+            t.Filter("All", u => true);
+            t.Filter("Available", u => !c.Sim.Owns(u.Id));
+            t.Filter("Owned", u => c.Sim.Owns(u.Id));
+            t.Col(new Column<UpgradeDef>("Name")
+            {
+                Grow = 1.6f,
+                SortKey = u => u.Name,
+                Cell = (cx, u) =>
+                {
+                    VisualElement col = Ui.Col();
+                    col.Add(Ui.BoldText(u.Name));
+                    Label d = Ui.Text(u.Description, "t-small", "t-soft", "t-wrap");
+                    col.Add(d);
+                    Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
+                    cx.Text(why, () => cx.Sim.Owns(u.Id) ? "" : (cx.Sim.BuyBlockReason(u.Id) ?? ""));
+                    cx.Visible(why, () => !cx.Sim.Owns(u.Id) && cx.Sim.BuyBlockReason(u.Id) != null);
+                    col.Add(why);
+                    return col;
+                }
+            });
+            t.Col(new Column<UpgradeDef>("Price", 70)
+            {
+                Right = true,
+                DescFirst = true,
+                SortKey = u => u.Price,
+                Text = u => Ui.Money(u.Price),
+                Tip = "What it costs once. Paid from your cash."
+            });
+            t.Col(new Column<UpgradeDef>("", 100)
+            {
+                Cell = (cx, u) =>
+                {
+                    VisualElement box = Ui.Row();
+                    Button buy = ReasonBtn(cx, "Buy " + Ui.Money(u.Price), () => cx.Sim.BuyUpgrade(u.Id), () => cx.Sim.BuyBlockReason(u.Id), "warm", u.Description);
+                    buy.AddToClassList("btn-small");
+                    cx.Visible(buy, () => !cx.Sim.Owns(u.Id));
+                    VisualElement owned = Ui.Chip("Owned", "check", "good");
+                    cx.Visible(owned, () => cx.Sim.Owns(u.Id));
+                    box.Add(buy);
+                    box.Add(owned);
+                    return box;
+                }
+            });
+            t.RowTip = u => u.Description;
+            root.Add(t.Build(c, () => UpgradeRows(recipes)));
+            root.Add(Ui.Note(recipes
+                ? "Recipes put new food on your menu. You can order stock for new food at midnight."
+                : "Equipment improves your stand. Each one is bought once and kept."));
+        }
+
+        private static void BuildVenue(UiCtx c, VisualElement root)
+        {
+            root.Add(Ui.SectionTitle("Move to a bigger venue"));
+            VisualElement card = Ui.Card();
+            Ui.KeyValue(card, "Cost", Ui.Money(Balance.Venue.Cost), "What the move costs.");
+            Label cash = Ui.KeyValue(card, "Your cash", Ui.Money(c.Sim.Cash), "Your cash right now.");
+            c.Text(cash, () => Ui.Money(c.Sim.Cash));
+            Label status = Ui.Text("", "t-wrap");
+            status.style.marginTop = 6;
+            c.Text(status, () => c.Sim.VenueStatusText());
+            card.Add(status);
+            Tooltip.Add(status, "What is still missing before you can move.");
+            root.Add(card);
+            root.Add(Ui.Note("A bigger venue has room for more guests and more staff. See Goals for what you need first."));
+        }
+    }
+}

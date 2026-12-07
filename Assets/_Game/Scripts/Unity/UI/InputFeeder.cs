@@ -1,0 +1,77 @@
+using UnityEngine;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Reads the keyboard and mouse through IMGUI events (works with any Unity input setting) and passes them on:
+    /// camera keys and wheel to <see cref="InputRouter"/>, shortcut keys to the game, and left clicks in the
+    /// 3D world to the guest card. Mouse wheel and drags that happen over a window are left to the window
+    /// (so scrolling a list does not zoom the camera), and keys are ignored while typing in a search box.
+    /// </summary>
+    public sealed class InputFeeder : MonoBehaviour
+    {
+        private GameRunner _runner;
+        private StandView _stand;
+        private DebugHud _legacy;
+
+        public void Bind(GameRunner runner, StandView stand, DebugHud legacy)
+        {
+            _runner = runner;
+            _stand = stand;
+            _legacy = legacy;
+        }
+
+        private void OnGUI()
+        {
+            if (_runner == null || _runner.Sim == null) return;
+            Event e = Event.current;
+            if (e == null) return;
+            UiRoot ui = UiRoot.Instance;
+            bool newUi = ui != null && ui.Active;
+            if (ui != null && (e.isMouse || e.type == EventType.Repaint)) { ui.MouseGui = e.mousePosition; ui.MouseKnown = true; }
+            if (newUi && e.type == EventType.MouseDown) UI.Tooltip.OnClick();
+            bool overUi = newUi && e.isMouse && ui.IsPointerOverUi(e.mousePosition);
+            if (newUi && e.type == EventType.ScrollWheel && ui.IsPointerOverUi(e.mousePosition)) return;
+            if (overUi && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown)) return;
+
+            bool typing = newUi && ui.TextFocused;
+            if (typing && e.type == EventType.KeyDown) return;
+
+            InputRouter.Feed(e);
+            HandleKeys(e, ui, newUi);
+
+            if (newUi && e.type == EventType.MouseDown && e.button == 0) ui.WorldClick(e.mousePosition);
+        }
+
+        private void HandleKeys(Event e, UiRoot ui, bool newUi)
+        {
+            if (e.type != EventType.KeyDown) return;
+            switch (e.keyCode)
+            {
+                case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
+                case KeyCode.Alpha2: case KeyCode.Keypad2: _runner.SetSpeed(2); e.Use(); break;
+                case KeyCode.Alpha3: case KeyCode.Keypad3: _runner.SetSpeed(3); e.Use(); break;
+                case KeyCode.Alpha4: case KeyCode.Keypad4: _runner.SetSpeed(4); e.Use(); break;
+                case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
+                case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
+                case KeyCode.R: if (_stand != null) _stand.ToggleRoof(); e.Use(); break;
+                case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;
+                case KeyCode.F12: if (ui != null) ui.ToggleLegacy(); e.Use(); break;
+                case KeyCode.Escape:
+                    if (newUi) ui.Escape();
+                    else if (_legacy != null) _legacy.ClosePanel();
+                    e.Use();
+                    break;
+                case KeyCode.Backspace:
+                    if (newUi)
+                    {
+                        if (e.shift) ui.Windows.Forward();
+                        else ui.Windows.Back();
+                        UiRoot.MarkDirty();
+                        e.Use();
+                    }
+                    break;
+            }
+        }
+    }
+}

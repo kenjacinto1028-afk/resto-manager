@@ -7,7 +7,9 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The temporary on-screen control panel (IMGUI) used until the real window UI of Phase 0.4.
+    /// The OLD on-screen control panel (IMGUI). Since step 0.4b the real window UI is <see cref="UiRoot"/>;
+    /// this panel stays as a safety net: it switches on by itself if the new UI fails to start, and F12
+    /// swaps between the two. Keys are handled by <see cref="InputFeeder"/> for both.
     /// It shows the top bar (day, clock, cash, price label), speed buttons, and panels for Menu
     /// (prices and hours), Restock, Rush delivery, Upgrades/Research, Bank and Game (save/load).
     /// At midnight the end-of-day window appears with the report, the overnight order and the bank,
@@ -77,8 +79,7 @@ namespace Cafe.Unity
         {
             if (_runner == null || Sim == null) return;
             Event e = Event.current;
-            InputRouter.Feed(e);
-            HandleKeys(e);
+            // keys and camera input now come from InputFeeder (shared with the new window UI)
             EnsureStyles();
 
             if (_lastGeneration != _runner.Generation)
@@ -127,22 +128,8 @@ namespace Cafe.Unity
             if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && sim.PendingMoment == null) PickGuest(e.mousePosition);
         }
 
-        private void HandleKeys(Event e)
-        {
-            if (e == null || e.type != EventType.KeyDown) return;
-            switch (e.keyCode)
-            {
-                case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
-                case KeyCode.Alpha2: case KeyCode.Keypad2: _runner.SetSpeed(2); e.Use(); break;
-                case KeyCode.Alpha3: case KeyCode.Keypad3: _runner.SetSpeed(3); e.Use(); break;
-                case KeyCode.Alpha4: case KeyCode.Keypad4: _runner.SetSpeed(4); e.Use(); break;
-                case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
-                case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
-                case KeyCode.R: if (_stand != null) _stand.ToggleRoof(); e.Use(); break;
-                case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;
-                case KeyCode.Escape: _panel = Panel.None; _armed = ""; e.Use(); break;
-            }
-        }
+        /// <summary>Esc: close the open panel (called by InputFeeder while this old panel is in use).</summary>
+        public void ClosePanel() { _panel = Panel.None; _armed = ""; }
 
         // ------------------------------------------------------------------ drawing helpers
 

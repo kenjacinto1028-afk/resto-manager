@@ -123,7 +123,7 @@ namespace Cafe.Core
             if (HireBlockReason(applicantId) != null) return false;
             Employee e = State.Staff.Hire(applicantId);
             if (e == null) return false;
-            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Hours.");
+            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Staff, Hours.");
             return true;
         }
 

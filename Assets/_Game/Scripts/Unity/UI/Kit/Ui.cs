@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+
+namespace Cafe.Unity.UI
+{
+    /// <summary>
+    /// Small building blocks for the window UI (UI Toolkit, made in code). Every screen is built from these,
+    /// so the whole game shares one look. Classes refer to Resources/UI/Cafe.uss; the style guide is
+    /// docs/UI-STYLE.md. Nothing here knows about the game rules.
+    /// </summary>
+    public static class Ui
+    {
+        // ------------------------------------------------------------------ assets
+
+        private static readonly Dictionary<string, Texture2D> Icons = new Dictionary<string, Texture2D>();
+        private static readonly HashSet<string> MissingIcons = new HashSet<string>();
+        private static Font _regular, _bold;
+        private static bool _fontsLoaded;
+
+        /// <summary>One icon from Resources/UI/Icons (white PNG; the stylesheet tints it). Null if missing.</summary>
+        public static Texture2D IconTexture(string name)
+        {
+            Texture2D t;
+            if (Icons.TryGetValue(name, out t)) return t;
+            t = Resources.Load<Texture2D>("UI/Icons/" + name);
+            if (t == null && MissingIcons.Add(name)) Debug.LogWarning("[UI] missing icon UI/Icons/" + name);
+            Icons[name] = t;
+            return t;
+        }
+
+        private static void LoadFonts()
+        {
+            if (_fontsLoaded) return;
+            _fontsLoaded = true;
+            _regular = Resources.Load<Font>("UI/Fonts/Nunito-Regular");
+            _bold = Resources.Load<Font>("UI/Fonts/Nunito-Bold");
+            if (_regular == null)
+            {
+                Debug.LogWarning("[UI] Nunito font missing, using Unity's built-in font.");
+                _regular = BuiltinFont();
+            }
+            if (_bold == null) _bold = _regular;
+        }
+
+        private static Font BuiltinFont()
+        {
+            Font f = null;
+            try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch (Exception) { }
+            if (f == null) { try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch (Exception) { } }
+            return f;
+        }
+
+        /// <summary>Puts the regular game font on an element (its children inherit it).</summary>
+        public static void UseRegularFont(VisualElement e)
+        {
+            LoadFonts();
+            if (_regular != null) e.style.unityFontDefinition = FontDefinition.FromFont(_regular);
+        }
+
+        /// <summary>Makes text bold with the real bold font (not a fake, smeared bold).</summary>
+        public static T Bold<T>(T e) where T : VisualElement
+        {
+            LoadFonts();
+            if (_bold != null) e.style.unityFontDefinition = FontDefinition.FromFont(_bold);
+            return e;
+        }
+
+        // ------------------------------------------------------------------ basic elements
+
+        public static VisualElement El(params string[] classes)
+        {
+            VisualElement e = new VisualElement();
+            for (int i = 0; i < classes.Length; i++) if (!string.IsNullOrEmpty(classes[i])) e.AddToClassList(classes[i]);
+            return e;
+        }
+
+        public static VisualElement Row(params string[] classes) { VisualElement e = El(classes); e.AddToClassList("row"); return e; }
+        public static VisualElement Col(params string[] classes) { VisualElement e = El(classes); e.AddToClassList("col"); return e; }
+        public static VisualElement Spacer() { return El("spacer"); }
+
+        /// <summary>A text label. Classes: t-soft, t-small, t-big, t-wrap, t-right, t-good, t-bad, t-money...</summary>
+        public static Label Text(string text, params string[] classes)
+        {
+            Label l = new Label(text ?? "");
+            l.AddToClassList("t");
+            for (int i = 0; i < classes.Length; i++) if (!string.IsNullOrEmpty(classes[i])) l.AddToClassList(classes[i]);
+            return l;
+        }
+
+        public static Label BoldText(string text, params string[] classes) { return Bold(Text(text, classes)); }
+
+        /// <summary>Wrapped grey help text under a section.</summary>
+        public static Label Note(string text) { Label l = Text(text, "note"); return l; }
+
+        public static Label SectionTitle(string text) { return Bold(Text(text, "section-title")); }
+
+        public static VisualElement Icon(string name, params string[] classes)
+        {
+            VisualElement e = El("icon");
+            for (int i = 0; i < classes.Length; i++) if (!string.IsNullOrEmpty(classes[i])) e.AddToClassList(classes[i]);
+            Texture2D t = IconTexture(name);
+            if (t != null) e.style.backgroundImage = new StyleBackground(t);
+            e.pickingMode = PickingMode.Ignore;
+            return e;
+        }
+
+        public static void SetIcon(VisualElement iconEl, string name)
+        {
+            Texture2D t = IconTexture(name);
+            iconEl.style.backgroundImage = t != null ? new StyleBackground(t) : new StyleBackground(StyleKeyword.None);
+        }
+
+        /// <summary>A rounded button. kind: "" (white), "primary", "warm", "danger", "ghost". Plays the click sound.</summary>
+        public static Button Btn(string text, Action onClick, string kind = "", string icon = null)
+        {
+            Button b = new Button();
+            b.AddToClassList("btn");
+            if (!string.IsNullOrEmpty(kind)) b.AddToClassList("btn-" + kind);
+            b.text = "";
+            if (icon != null) b.Add(Icon(icon));
+            if (!string.IsNullOrEmpty(text))
+            {
+                Label l = new Label(text);   // no "t" class: it takes the button's colour
+                l.AddToClassList("btn-label");
+                l.pickingMode = PickingMode.Ignore;
+                b.Add(l);
+            }
+            if (onClick != null)
+            {
+                b.clicked += () =>
+                {
+                    Click();
+                    try { onClick(); }
+                    catch (Exception ex) { Debug.LogException(ex); }
+                    UiRoot.MarkDirty();
+                };
+            }
+            return b;
+        }
+
+        /// <summary>A small square button with only an icon (and a tooltip).</summary>
+        public static Button IconBtn(string icon, Action onClick, string tip, string kind = "")
+        {
+            Button b = Btn(null, onClick, kind, icon);
+            b.AddToClassList("btn-square");
+            if (tip != null) Tooltip.Add(b, tip);
+            return b;
+        }
+
+        /// <summary>Sets a button's text (the label inside it).</summary>
+        public static void SetBtnText(Button b, string text)
+        {
+            Label l = b.Q<Label>();
+            if (l != null) { if (l.text != text) l.text = text; }
+            else b.text = text;
+        }
+
+        public static void Click()
+        {
+            if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+        }
+
+        /// <summary>A pill with an optional icon. kind: "", "good", "bad", "warm", "cool".</summary>
+        public static VisualElement Chip(string text, string icon = null, string kind = "")
+        {
+            VisualElement c = Row("chip");
+            if (!string.IsNullOrEmpty(kind)) c.AddToClassList("chip-" + kind);
+            if (icon != null) c.Add(Icon(icon));
+            Label l = new Label(text ?? "");   // takes the chip's colour
+            l.AddToClassList("chip-text");
+            l.pickingMode = PickingMode.Ignore;
+            c.Add(l);
+            return c;
+        }
+
+        public static void SetChipText(VisualElement chip, string text)
+        {
+            Label l = chip.Q<Label>();
+            if (l != null && l.text != text) l.text = text;
+        }
+
+        /// <summary>A white rounded card (classes: card-sunken for a soft inset box, card-warn, card-tip).</summary>
+        public static VisualElement Card(params string[] extra)
+        {
+            VisualElement c = El("card");
+            for (int i = 0; i < extra.Length; i++) if (!string.IsNullOrEmpty(extra[i])) c.AddToClassList(extra[i]);
+            return c;
+        }
+
+        /// <summary>Label on the left, value on the right; returns the value label so it can be bound.</summary>
+        public static Label KeyValue(VisualElement parent, string key, string value, string tip = null)
+        {
+            VisualElement r = El("kv");
+            Label k = Text(key, "kv-key");
+            Label v = Bold(Text(value, "kv-val"));
+            r.Add(k);
+            r.Add(v);
+            if (tip != null) Tooltip.Add(r, tip);
+            parent.Add(r);
+            return v;
+        }
+
+        /// <summary>A progress bar (0..1). kind: "", "warm", "good", "bad", "peach". Returns the bar; use SetBar to change it.</summary>
+        public static VisualElement Bar(float value, string kind = "")
+        {
+            VisualElement bar = El("bar");
+            if (!string.IsNullOrEmpty(kind)) bar.AddToClassList("bar-" + kind);
+            VisualElement fill = El("bar-fill");
+            bar.Add(fill);
+            SetBar(bar, value);
+            return bar;
+        }
+
+        public static void SetBar(VisualElement bar, float value)
+        {
+            VisualElement fill = bar.Q(className: "bar-fill");
+            if (fill == null) return;
+            float pct = Mathf.Clamp01(value) * 100f;
+            fill.style.width = new Length(pct, LengthUnit.Percent);
+        }
+
+        /// <summary>Hearts (filled up to n of max).</summary>
+        public static VisualElement Hearts(int n, int max)
+        {
+            VisualElement h = Row("hearts");
+            for (int i = 0; i < max; i++) h.Add(Icon("heart", i < n ? "" : "off"));
+            return h;
+        }
+
+        /// <summary>Stars for a 0-5 rating (rounded to whole stars).</summary>
+        public static VisualElement Stars(double rating)
+        {
+            VisualElement h = Row("stars");
+            int n = Mathf.Clamp(Mathf.RoundToInt((float)rating), 0, 5);
+            for (int i = 0; i < 5; i++) h.Add(Icon("star", i < n ? "" : "off"));
+            return h;
+        }
+
+        /// <summary>
+        /// Segmented choice (tabs, filters, modes). Returns the container; the chosen one has class "on".
+        /// isOn is read again on every refresh, so the highlight follows the game state.
+        /// </summary>
+        public static VisualElement Segmented(UiCtx c, string[] labels, Func<int, bool> isOn, Action<int> onPick, bool small = false)
+        {
+            VisualElement seg = Row("seg");
+            if (small) seg.AddToClassList("seg-small");
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int idx = i;
+                Button b = new Button();
+                b.AddToClassList("seg-item");
+                b.text = labels[i];
+                b.clicked += () => { Click(); onPick(idx); UiRoot.MarkDirty(); };
+                seg.Add(b);
+                if (c != null) c.Class(b, "on", () => isOn(idx));
+                else b.EnableInClassList("on", isOn(idx));
+            }
+            return seg;
+        }
+
+        /// <summary>
+        /// "- value +" stepper. valueText is refreshed live; canDown/canUp grey the buttons out.
+        /// </summary>
+        public static VisualElement Stepper(UiCtx c, Func<string> valueText, Action down, Action up, Func<bool> canDown, Func<bool> canUp, string tipDown = null, string tipUp = null)
+        {
+            VisualElement s = Row("stepper");
+            Button minus = IconBtn("minus", down, tipDown);
+            minus.AddToClassList("btn-small");
+            Label val = Bold(Text(valueText(), "stepper-val"));
+            Button plus = IconBtn("plus", up, tipUp);
+            plus.AddToClassList("btn-small");
+            s.Add(minus);
+            s.Add(val);
+            s.Add(plus);
+            c.Text(val, valueText);
+            if (canDown != null) c.Enabled(minus, canDown);
+            if (canUp != null) c.Enabled(plus, canUp);
+            return s;
+        }
+
+        /// <summary>A 0..1 slider with a label and a percent readout.</summary>
+        public static VisualElement Slider01(UiCtx c, string label, Func<float> get, Action<float> set)
+        {
+            VisualElement r = Row("slider");
+            Label k = Text(label, "t-soft");
+            k.style.width = 100;
+            Slider s = new Slider(0f, 1f);
+            s.value = get();
+            s.AddToClassList("grow");
+            Label pct = Text("", "t-small", "t-right");
+            pct.style.width = 48;
+            s.RegisterValueChangedCallback(ev => set(ev.newValue));
+            c.Text(pct, () => Mathf.RoundToInt(get() * 100f) + "%");
+            c.Add(() => { float v = get(); if (Mathf.Abs(s.value - v) > 0.001f && s.panel != null && s.panel.focusController.focusedElement != s) s.SetValueWithoutNotify(v); });
+            r.Add(k);
+            r.Add(s);
+            r.Add(pct);
+            return r;
+        }
+
+        /// <summary>Shows or hides an element without removing it.</summary>
+        public static void Show(VisualElement e, bool on)
+        {
+            DisplayStyle d = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (e.style.display != d) e.style.display = d;
+        }
+
+        // ------------------------------------------------------------------ formatting
+
+        public static string Money(double v) { return Wallet.Money(v); }
+
+        public static string Signed(double v) { return (v >= 0 ? "+" : "-") + Wallet.Money(Math.Abs(v)); }
+
+        public static string Pct(double v) { return Mathf.RoundToInt((float)(v * 100.0)) + "%"; }
+
+        public static string StarsText(double q) { return q.ToString("0.0") + " stars"; }
+    }
+}
