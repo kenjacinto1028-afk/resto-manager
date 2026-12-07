@@ -363,7 +363,7 @@ namespace Cafe.Core
             if (first) _sim.Events.RaiseNotice("You met " + reg.Name + ". " + reg.Def.Blurb + ". See the Regulars window.");
             if (stars >= Balance.Regulars.HappyRating && reg.Hearts < Balance.Regulars.MaxHearts)
             {
-                reg.Hearts++;
+                _sim.GainHeart(reg);   // step 1.4: also opens a new part of their story
                 _sim.Say(g, "Love this place! See you!", 2.6);
             }
             else if (stars <= Balance.Regulars.UnhappyRating && reg.Hearts > 0) reg.Hearts--;

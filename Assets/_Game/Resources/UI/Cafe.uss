@@ -348,3 +348,27 @@
 .news-text { font-size: 13px; color: var(--ink-soft); white-space: normal; }
 .two-col { flex-direction: row; }
 .two-col > * { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
+
+/* ---------- photo mode and scrapbook (step 1.4) ---------- */
+.photo-bar { position: absolute; left: 60px; right: 60px; bottom: 12px; background-color: var(--cream); border-radius: 18px; border-width: 2px 2px 5px 2px; border-color: var(--line); padding: 8px 12px; }
+.photo-tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.photo-frame { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-color: #FAF7F0; border-width: 22px 22px 84px 22px; align-items: center; justify-content: flex-end; }
+.photo-frame-label { color: #463A32; font-size: 24px; margin-bottom: -62px; }
+.photo-flash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #FFFFFF; }
+.photo-message { position: absolute; left: 0; right: 0; bottom: 96px; -unity-text-align: middle-center; color: #FFFFFF; font-size: 22px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
+
+.sb-list { width: 190px; margin-right: 12px; }
+.sb-pick { flex-direction: row; align-items: center; margin: 3px 0; padding: 6px 10px; min-height: 40px; justify-content: flex-start; }
+.sb-pick.on { background-color: var(--teal); border-color: var(--teal-dark); color: #FFFFFF; }
+.sb-part { margin: 4px 0; }
+.sb-quote { white-space: normal; color: var(--ink); }
+.sb-thumbs { flex-direction: row; flex-wrap: wrap; }
+.sb-thumb { width: 118px; height: 70px; margin: 3px; border-radius: 6px; background-color: var(--cream-3); border-width: 2px; border-color: var(--line); }
+.photo-grid { flex-direction: row; flex-wrap: wrap; }
+.photo-card { width: 190px; margin: 5px; padding: 5px; align-items: center; }
+.photo-img { width: 176px; height: 100px; border-radius: 6px; background-color: var(--cream-3); }
+.photo-big { width: 720px; height: 405px; align-self: center; border-radius: 8px; background-color: var(--cream-3); }
+.clip { background-color: #F8F1DA; border-radius: 4px; border-width: 1px 1px 3px 1px; border-color: #D9C9A0; padding: 10px 14px; margin: 6px 4px; }
+.clip-section { font-size: 11px; color: var(--peach-dark); }
+.clip-head { font-size: 18px; color: var(--ink); white-space: normal; }
+.clip-text { font-size: 13px; color: var(--ink-soft); white-space: normal; }

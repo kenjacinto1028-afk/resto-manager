@@ -94,6 +94,15 @@ namespace Cafe.Unity
 
             root.Add(Ui.Note("They come most days around the same time and order their usual. Leave them happy (4 stars or more) and friendship grows, a bad visit costs a heart. Click Greet over a regular in line: +1 heart per visit. Have their usual ready in the warmer for a bigger bonus. Friends with 4+ hearts bring more passersby."));
 
+            if (endOfDay && sim.LastReport != null && sim.LastReport.NewStories.Count > 0)
+            {
+                root.Add(Ui.SectionTitle("New stories"));
+                VisualElement stories = Ui.Card("card-tip");
+                for (int i = 0; i < sim.LastReport.NewStories.Count; i++) stories.Add(Ui.BoldText(sim.LastReport.NewStories[i], "t-wrap"));
+                stories.Add(Ui.Text("Open the Scrapbook to read them.", "t-soft", "t-small"));
+                root.Add(stories);
+            }
+
             if (endOfDay && sim.LastReport != null)
             {
                 root.Add(Ui.SectionTitle("Guest comments"));

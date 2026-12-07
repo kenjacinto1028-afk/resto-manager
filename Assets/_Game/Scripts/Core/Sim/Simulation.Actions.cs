@@ -453,7 +453,7 @@ namespace Cafe.Core
             g.Greeted = true;
             bool first = !r.Met;
             r.Met = true;
-            if (r.Hearts < Balance.Regulars.MaxHearts) r.Hearts++;
+            GainHeart(r);
             State.Regulars.Greetings++;
             Stats.Greetings++;
             if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See the Regulars window.");

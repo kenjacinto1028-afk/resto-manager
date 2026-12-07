@@ -415,6 +415,16 @@ namespace Cafe.Core
             public const double BinPrice = 80.0;
         }
 
+        /// <summary>Step 1.4 scrapbook and photo mode (UNITY-PLAN B7, spec docs/specs/1.4-scrapbook-photo.md).</summary>
+        public static class Scrapbook
+        {
+            public const int StoryParts = 5;                     // each regular's story has 5 parts, part N at N hearts
+            public const int MaxClips = 200;                     // newest clippings kept
+            public const int ShownPhotos = 50;                   // the Photos page: latest 50 (plus every pinned one)
+            public const int MaxPhotos = 500;                    // records kept in the save
+            public const int PhotoUnlockDay = 3;                 // photo mode: tutorial finished or skipped, or from day 3
+        }
+
         /// <summary>RULES §15 lingering, sing-along and moment effects (Phase 0.3e).</summary>
         public static class Cozy
         {

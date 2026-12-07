@@ -251,7 +251,7 @@ namespace Cafe.Core
                 {
                     List<Regular> met = MetRegulars();
                     Spend(Balance.Seasons.GiftCostEach * met.Count);
-                    for (int i = 0; i < met.Count; i++) if (met[i].Hearts < Balance.Regulars.MaxHearts) met[i].Hearts++;
+                    for (int i = 0; i < met.Count; i++) GainHeart(met[i]);
                     Events.RaiseNotice("Gifts wrapped. Every regular gets one: +1 heart each.");
                 }
                 else Events.RaiseNotice("A card on the counter wishes everyone happy holidays.");

@@ -114,6 +114,10 @@ namespace CoreCheck
             CheckClean();
 
             Console.WriteLine();
+            Console.WriteLine("=== Scrapbook and photos (step 1.4) ===");
+            CheckScrapbook();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

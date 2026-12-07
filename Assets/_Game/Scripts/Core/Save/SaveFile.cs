@@ -182,6 +182,33 @@ namespace Cafe.Core
         [JsonProperty("spotlessStreak")] public int SpotlessStreak;
     }
 
+    /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
+    public sealed class ClipSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("section")] public string Section = "";
+        [JsonProperty("headline")] public string Headline = "";
+        [JsonProperty("text")] public string Text = "";
+    }
+
+    /// <summary>Step 1.4: a photo record (the picture itself is a PNG file on the Unity side).</summary>
+    public sealed class PhotoSave
+    {
+        [JsonProperty("file")] public string File = "";
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("minute")] public int Minute;
+        [JsonProperty("filter")] public string Filter = "none";
+        [JsonProperty("pinnedTo")] public string PinnedTo;
+    }
+
+    /// <summary>Step 1.4: story levels (regular id to highest hearts ever, 0-5), clippings and photo records.</summary>
+    public sealed class ScrapbookSave
+    {
+        [JsonProperty("stories")] public SortedDictionary<string, int> Stories = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("clips")] public List<ClipSave> Clips = new List<ClipSave>();
+        [JsonProperty("photos")] public List<PhotoSave> Photos = new List<PhotoSave>();
+    }
+
     /// <summary>Today's rain plan (Phase 0.3e). Null when it stays dry.</summary>
     public sealed class WeatherSave
     {
@@ -251,6 +278,8 @@ namespace Cafe.Core
         [JsonProperty("year", NullValueHandling = NullValueHandling.Ignore)] public YearSave Year;
         /// <summary>Step 1.3: cleanliness. Null in older saves: score 90, no messes, streak 0.</summary>
         [JsonProperty("clean", NullValueHandling = NullValueHandling.Ignore)] public CleanSave Clean;
+        /// <summary>Step 1.4: scrapbook. Null in older saves: story levels come from the hearts, no clippings or photos.</summary>
+        [JsonProperty("scrapbook", NullValueHandling = NullValueHandling.Ignore)] public ScrapbookSave Scrapbook;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;
