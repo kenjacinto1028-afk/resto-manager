@@ -1,0 +1,274 @@
+using System;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// EVERY tunable number of the game lives in this file, grouped by the section of RULES.md it
+    /// comes from (the "RULES §n" comments). If you want to change how the game feels (how fast
+    /// time runs, how patient guests are, how much things cost) this is the only place to look.
+    /// Nothing in here does anything by itself: it is just a list of numbers.
+    /// </summary>
+    public static class Balance
+    {
+        /// <summary>RULES §1 Time.</summary>
+        public static class Time
+        {
+            public const double GameMinutesPerSimSecond = 1.6;   // RULES §1: 1 real second at 1x = 1.6 game minutes
+            public const double MaxTickSeconds = 0.1;            // RULES §1: simulation step at most 0.1 s
+            public const double MaxSimSecondsPerFrame = 1.0;     // safety cap so a lag spike cannot freeze the game
+            public const int DefaultOpenMinute = 9 * 60;         // RULES §1: opens 09:00
+            public const int DefaultCloseMinute = 17 * 60;       // RULES §1: default closing 17:00
+            public const int EarliestCloseHour = 12;             // RULES §1: closing from 12:00 (or the next full hour)
+            public const int MidnightMinute = 24 * 60;           // RULES §1: day ends at midnight
+            public const double FastForwardMultiplier = 14.0;    // RULES §1: after closing, 14x to midnight
+            public static readonly double[] SpeedSteps = { 0.0, 1.0, 2.0, 4.0, 8.0, 16.0 }; // RULES §1: Pause, 1x..16x
+        }
+
+        /// <summary>RULES §2 Starting state of a new game.</summary>
+        public static class Start
+        {
+            public const double Cash = 120.0;                    // RULES §2
+            public const int HotDogs = 15;                       // RULES §2
+            public const double HotDogQuality = 3.0;             // RULES §2
+            public const double HotDogCost = 1.25;               // RULES §2
+            public const int Sodas = 15;                         // RULES §2
+            public const double SodaQuality = 3.0;               // RULES §2
+            public const double SodaCost = 0.58;                 // RULES §2
+            public const int BaseSeats = 2;                      // RULES §2: one table
+            public const int FirstChapter = 1;                   // not in RULES: chapter shown in the save summary (RULES §17)
+            public const double StartReputation = 3.0;           // RULES §9: reputation starts at 3
+        }
+
+        /// <summary>RULES §3 Menu and prices.</summary>
+        public static class Menu
+        {
+            public const double PriceStep = 0.25;                // RULES §3
+            // Price label (RULES §3): ratio = dog/4*0.7 + soda/2*0.3  (with fryer: dog*0.55 + fries*0.25 + soda*0.2)
+            public const double LabelDogWeight = 0.7;
+            public const double LabelSodaWeight = 0.3;
+            public const double LabelDogWeightFryer = 0.55;
+            public const double LabelFriesWeightFryer = 0.25;
+            public const double LabelSodaWeightFryer = 0.2;
+            public const double LabelBudgetBelow = 0.85;         // under 0.85 = Budget
+            public const double LabelPremiumAbove = 1.25;        // above 1.25 = Premium (up to 1.25 = Standard)
+        }
+
+        /// <summary>RULES §4 Stock, suppliers and deliveries.</summary>
+        public static class Stock
+        {
+            public const int MaxPacksPerProduct = 10;            // RULES §4: 0-10 packs of each
+            public const double RushDeliverySeconds = 40.0;      // RULES §4: arrives ~40 s later
+        }
+
+        /// <summary>RULES §5 Upgrades. Prices live in the Catalog; the "comes with" bundles are here.</summary>
+        public static class Upgrades
+        {
+            public const double SignNoticeChance = 0.60;         // RULES §5: 60% of passersby notice the sign
+            public const double SignStopMultiplier = 1.6;        // RULES §5: ...and are 1.6x more likely to stop
+            public const double SignNoticeRangeX = 9.0;          // demo: noticed when within 9 m of the stand
+            public const int ExtraTableSeats = 2;                // RULES §5: +2 seats
+            public const int LemonadeBundleCups = 12;            // RULES §5: comes with 12 cups
+            public const double LemonadeBundleQuality = 4.0;     // demo: receive q 4
+            public const double LemonadeBundleCost = 4.5;        // demo: bundle worth $4.50
+            public const int BurgerBundlePatties = 8;            // RULES §5: comes with 8 patties
+            public const double BurgerBundleQuality = 3.0;       // demo: receive q 3
+            public const double BurgerBundleCost = 12.0;         // demo: bundle worth $12
+            public const int FryerBundlePortions = 10;           // RULES §5: comes with 10 portions
+            public const double FryerBundleQuality = 3.0;        // demo: receive q 3
+            public const double FryerBundleCost = 5.0;           // demo: bundle worth $5
+            public const double BurgerInterestMultiplier = 1.10; // RULES §6: burger owned x1.10
+            public const double FryerInterestMultiplier = 1.15;  // RULES §6: fryer owned x1.15
+        }
+
+        /// <summary>RULES §6 Guests and demand.</summary>
+        public static class Guests
+        {
+            public const double MenuFitBestWeight = 0.6;        // RULES §6: menu fit = 0.6 x best item
+            public const double MenuFitAvgWeight = 0.4;         // RULES §6: + 0.4 x average of food items
+
+            public const double SpawnMinSeconds = 3.5;           // RULES §6: new passerby every 3.5-8 s / demand
+            public const double SpawnMaxSeconds = 8.0;
+            public const double FirstSpawnSeconds = 2.0;         // demo: spawnT starts at 2
+            public const double LeftSideChance = 0.5;            // RULES §6: 50/50 from left or right
+            public const double BaseStopChance = 0.40;           // RULES §6: chance a passerby stops = 0.40 x ...
+            public const double PriceFactorExponent = 1.3;       // RULES §6: (4 / price)^1.3
+            public const double PriceFactorMin = 0.2;            // RULES §6: kept between 0.2 and 1.6
+            public const double PriceFactorMax = 1.6;
+            public const int MaxQueue = 4;                       // RULES §6: line of 4 -> "Line too long"
+            public const double PatienceMin = 26.0;              // RULES §6: 26-50 seconds
+            public const double PatienceMax = 50.0;
+            public const double WalkSpeedMin = 1.2;              // demo: walking speed in metres per sim-second
+            public const double WalkSpeedMax = 1.9;
+            public const double ClosedBubbleChance = 0.30;       // demo: some say "Closed for today"
+            public const double StopDecisionFarX = 5.5;          // demo: decides when it is within 5.5 m of the stand ...
+            public const double StopDecisionNearX = 1.0;         // ... but not yet past 1 m
+            // Where they eat (RULES §6)
+            public const double SeatChance = 0.70;               // 70% pick a free seat
+            public const double SeatChanceRaining = 0.95;        // 95% when raining
+            public const double StandChance = 0.40;              // 40% of the rest stand nearby, else to go
+            public const double EatSeatMin = 9.0;                // eat 9-14 s at a seat
+            public const double EatSeatMax = 14.0;
+            public const double EatStandMin = 6.0;               // eat 6-9 s standing
+            public const double EatStandMax = 9.0;
+            public const double ToGoDelaySeconds = 6.0;          // demo: to-go guests rate 6 s after leaving
+            // What they order (RULES §6)
+            public const double FriesOnlyChanceWithBurger = 0.10; // RULES §6: with burger: 10% fries only (if fryer)
+            public const double HotDogShareWithFryer = 0.80;      // RULES §6: with fryer (no burger): 80% hot dog, 20% fries only
+            public const double BurgerChance = 0.35;              // RULES §6: burger chance 35%
+            public const double BurgerChanceWithFryer = 0.30 / 0.90; // RULES §6: 33% with fryer
+            public const double BurgerChanceMax = 0.80;           // RULES §6: max 80%
+            public const double BurgerPriceAdjMin = 0.5;          // RULES §6: price factor kept 0.5-1.5
+            public const double BurgerPriceAdjMax = 1.5;
+            public const double FriesAddOnBase = 0.45;            // RULES §6: fries add-on 0.45 x (3 / fries price)^1.3
+            public const double FriesAddOnExponent = 1.3;
+            public const double FriesAddOnMaxFactor = 1.5;        // demo: price factor capped at 1.5
+            public const double FriesAddOnMinFactor = 0.1;        // demo: price factor at least 0.1
+            public const double FriesAddOnCap = 0.90;             // RULES §6: cap 90%
+            public const double DrinkBase = 0.45;                 // RULES §6: drink chance 0.45 x event x (2 / soda price)^1.2
+            public const double DrinkExponent = 1.2;
+            public const double DrinkPriceFactorMax = 1.4;        // demo: price factor at most 1.4
+            public const double DrinkPriceFactorMin = 0.1;        // demo: price factor at least 0.1
+            public const double DrinkCap = 0.95;                  // RULES §6: cap 95%
+            public const double LemonadeShare = 0.35;             // RULES §6: of drinkers 35% want lemonade
+            public const double LemonadeHeatMultiplier = 1.6;     // RULES §6: x1.6 on heat-wave days
+            public const double LemonadePriceFactorMin = 0.6;     // RULES §6: price factor 0.6-1.4
+            public const double LemonadePriceFactorMax = 1.4;
+            public const double LemonadeCap = 0.80;               // RULES §6: cap 80%
+            public const double SubstituteMainChance = 0.50;      // RULES §6: main sold out, other main in stock -> 50% take it
+        }
+
+        /// <summary>RULES §6 "Place" (foot traffic) numbers for the Corner street.</summary>
+        public static class Place
+        {
+            public const double LunchWeight = 3.0;               // RULES §6: 3.0 x lunch
+            public const double LunchCentreHour = 12.6;          // lunch 12:36
+            public const double LunchWidth = 1.0;
+            public const double EveningWeight = 0.55;            // RULES §6: 0.55 x evening
+            public const double EveningCentreHour = 18.0;        // evening 18:00
+            public const double EveningWidth = 1.2;
+            public const double LateWeight = 0.3;                // RULES §6: 0.3 x late
+            public const double LateCentreHour = 21.5;           // late 21:30
+            public const double LateWidth = 1.5;
+            public const double DaytimeBase = 0.7;               // base 0.7 from 07:00
+            public const double NightEndHour = 5.0;              // base = night level until 05:00 ...
+            public const double MorningRampEndHour = 7.0;        // ... rising to 0.7 by 07:00
+            public const double AfterBarsCentreHour = 0.6;       // after-bars crowd around 00:36
+            public const double AfterBarsWidth = 1.1;
+            public const double CommuteCentreHour = 7.5;         // breakfast commute around 07:30
+            public const double CommuteWidth = 0.9;
+        }
+
+        /// <summary>RULES §6 "Known for being open" (night and morning bands).</summary>
+        public static class Known
+        {
+            public const double Start = 0.20;                    // each band starts at 20%
+            public const double Min = 0.20;                      // "Closed or quiet: -10% (min 20%)"
+            public const double Max = 1.00;                      // "+20% (max 100%)"
+            public const double Gain = 0.20;
+            public const double Fade = 0.10;
+            public const int GuestsNeededToGrow = 2;             // serve 2+ guests in a band
+            public const double MultBase = 0.5;                  // walkers x (0.5 + 1.5 x known)
+            public const double MultSlope = 1.5;
+        }
+
+        /// <summary>RULES §7 Service and staff speed.</summary>
+        public static class Service
+        {
+            // Hot dog grill time (s) by Cooking skill 1..5 (index 0 unused)
+            public static readonly double[] GrillSeconds = { 0, 4.4, 3.6, 3.0, 2.5, 2.0 };
+            // Order / hand-off speed multiplier by Service skill 1..5 (index 0 unused)
+            public static readonly double[] ServiceMultiplier = { 0, 1.25, 1.0, 0.85, 0.7, 0.6 };
+            public const double OrderSeconds = 1.2;               // Order: 1.2 x service mult
+            public const double OrderHelperFactor = 0.6;          // (x0.6 with a counter helper)
+            public const double HandOffSeconds = 0.7;             // Hand-off: 0.7 x service mult
+            public const double BurgerCookFactor = 1.4;           // burger x1.4
+            public const double FriesCookFactor = 1.5;            // fries x1.5
+            public const double MinCookSeconds = 0.2;             // demo: cook phase at least 0.2 s
+            public const double SodaAlone = 0.9;                  // Drink: soda 0.9 alone
+            public const double SodaHelper = 0.45;                // ... 0.45 with helper
+            public const double LemonadeAlone = 1.4;              // lemonade 1.4 alone
+            public const double LemonadeHelper = 0.75;            // ... 0.75 with helper
+            public const double SodaMultitasker = 0.05;           // Multitasker helper: soda 0.05
+            public const double LemonadeMultitasker = 0.3;        // ... lemonade 0.3
+            public const double ChattyOrderFactor = 1.3;          // RULES §10 quirk: orders take 1.3x
+            public const double BluntOrderFactor = 0.8;           // RULES §10 quirk: orders 0.8x time
+        }
+
+        /// <summary>RULES §9 Ratings.</summary>
+        public static class Rating
+        {
+            public const double Start = 5.0;                      // Start at 5
+            public const double SecondsPerStarLost = 11.0;        // -1 per 11 seconds waited
+            public const double QualityBaseline = 3.0;            // +(quality - 3) x 0.4
+            public const double QualityWeight = 0.4;
+            public const double PriceHighRatio = 1.35;            // price ratio above 1.35: -1
+            public const double PriceHighPenalty = 1.0;
+            public const double PriceLowRatio = 0.85;             // below 0.85: +0.5
+            public const double PriceLowBonus = 0.5;
+            public const double RandomPenaltyChance = 0.22;       // 22% random -1
+            public const double CharmBaseline = 3.0;              // server: (Charm - 3) x 0.35
+            public const double CharmWeight = 0.35;
+            public const double ChatterboxBonus = 0.4;            // Chatterbox +0.4
+            public const double NoSmallTalkPenalty = 0.4;         // No small talk -0.4
+            public const double SecondChoicePenalty = 0.5;        // took second choice -0.5
+            public const double DrinkSwapPenalty = 0.2;           // drink swapped -0.2
+            public const double Min = 1.0;                        // rounded, kept 1-5
+            public const double Max = 5.0;
+            public const int ReputationDays = 3;                  // Reputation = average of the last 3 days
+            public const double FoodQualityFallback = 3.0;        // demo: q || 3
+        }
+
+        /// <summary>RULES §21 Bank.</summary>
+        public static class Bank
+        {
+            public const int RedNightsForGameOver = 2;            // below $0 at midnight two nights in a row
+            public const int BusinessLoanFromDay = 3;             // Business loan from day 3
+            public const int ExpansionLoanChaptersNeeded = 1;     // Expansion loan after Chapter 1
+        }
+
+        /// <summary>RULES §11 - events.</summary>
+        public static class Events
+        {
+            public const double QuietDayChance = 0.25;            // RULES §11: 25% chance of "Quiet day"
+        }
+
+        /// <summary>RULES §5 bigger venue placeholder.</summary>
+        public static class Venue
+        {
+            public const double Cost = 2000.0;                    // RULES §5
+            public const int ChaptersNeeded = 2;                  // Chapter 2 done
+        }
+
+        /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>
+        public static class Layout
+        {
+            public static readonly double[] LaneZ = { 5.6, 6.8 };
+            public const double LaneJitter = 0.25;
+            public const double SidewalkZ0 = 4.6;
+            public const double SidewalkZ1 = 8.0;
+            public const double QueueZ = 3.5;
+            public const double QueueSpacing = 0.75;
+            public const double ExitX = 17.0;
+            public const double EntryJitterX = 2.0;
+            public const double TableX = 5.0;
+            public const double Table1Z = 2.0;
+            public const double Table2Z = -0.3;
+            public const double SeatOffsetX = 0.85;
+            public const double StandSpotX = 2.7;
+            public const double StandSpotXRange = 1.6;
+            public const double StandSpotZ = 3.4;
+            public const double StandSpotZRange = 0.5;
+            public const double LeaveZ = 5.3;
+        }
+
+        /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
+        public static class Save
+        {
+            public const string Format = "isocafe-save";
+            public const int Version = 1;
+            public const string GameVersion = "0.1.0";
+            public const string AutoSlot = "autosave";
+            public static readonly string[] ManualSlots = { "slot1", "slot2", "slot3" };
+        }
+    }
+}

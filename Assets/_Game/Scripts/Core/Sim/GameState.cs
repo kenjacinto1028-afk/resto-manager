@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// The one root object that holds everything a save needs: day number, clock, cash, stock, prices,
+    /// owned upgrades, how well known you are, past ratings, events, the overnight order, the bank, the
+    /// staff and the random generator. The runtime stuff that only exists during a day (guests walking
+    /// around, the line, the cooking timer) lives in <see cref="Simulation"/> instead, because a save
+    /// is always a "start of the morning" snapshot.
+    /// </summary>
+    public sealed class GameState
+    {
+        public int Day = 1;
+        public readonly GameClock Clock = new GameClock();
+        public readonly Wallet Wallet = new Wallet();
+        public readonly Ledger Ledger = new Ledger();
+        public Inventory Stock = new Inventory();
+        public readonly Pricing Prices = new Pricing();
+        public readonly HashSet<string> Owned = new HashSet<string>();
+        public readonly Dictionary<string, double> Known = new Dictionary<string, double>();
+        public readonly List<double> RepHistory = new List<double>();
+        public string TodayEventId = Catalog.EventQuiet;
+        public string NextEventId = Catalog.EventQuiet;
+        public readonly Dictionary<string, int> PendingOrder = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> LastOrder = new Dictionary<string, int>();
+        public readonly Bank Bank = new Bank();
+        public Roster Staff = new Roster();
+        public Rng Rng = new Rng(1);
+        public int ChaptersCompleted;
+        public int LifetimeServed;
+        public int BestDayServed;
+        /// <summary>Blocks of newer save files that this version does not understand (kept and written back).</summary>
+        public Dictionary<string, Newtonsoft.Json.Linq.JToken> Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>();
+
+        public static GameState NewGame(uint seed)
+        {
+            GameState g = new GameState();
+            g.Rng = new Rng(seed);
+            g.Wallet.Cash = Balance.Start.Cash;
+            g.Stock = Inventory.NewGame();
+            g.Staff = Roster.NewGame();
+            for (int i = 0; i < Catalog.Bands.Length; i++) g.Known[Catalog.Bands[i].Id] = Balance.Known.Start;
+            g.Clock.StartDay(Balance.Time.DefaultOpenMinute, Balance.Time.DefaultCloseMinute);
+            g.Ledger.Reset(g.Wallet.Cash);
+            return g;
+        }
+
+        public EventDef TodayEvent { get { return Catalog.Event(TodayEventId); } }
+        public EventDef NextEvent { get { return Catalog.Event(NextEventId); } }
+
+        /// <summary>Reputation = average of the last 3 days' ratings; 3 until there is data (RULES §9).</summary>
+        public double Reputation
+        {
+            get
+            {
+                int n = Math.Min(Balance.Rating.ReputationDays, RepHistory.Count);
+                if (n == 0) return Balance.Start.StartReputation;
+                double s = 0;
+                for (int i = RepHistory.Count - n; i < RepHistory.Count; i++) s += RepHistory[i];
+                return s / n;
+            }
+        }
+
+        /// <summary>Fill a SaveState with everything (each system adds its own part).</summary>
+        public void Save(SaveState s)
+        {
+            s.Day = Day;
+            s.OpenMin = Clock.OpenMinute;
+            s.CloseWantMin = Clock.WantedCloseMinute;
+            s.Cash = Wallet.Cash;
+            s.RngState = Rng.State;
+            Prices.Save(s);
+            Stock.Save(s);
+            s.Owned.Clear();
+            s.Owned.AddRange(Owned);
+            s.Owned.Sort(StringComparer.Ordinal);
+            s.Known.Clear();
+            foreach (KeyValuePair<string, double> kv in Known) s.Known[kv.Key] = kv.Value;
+            s.RepHistory.Clear();
+            s.RepHistory.AddRange(RepHistory);
+            s.TodayEvent = TodayEventId;
+            s.NextEvent = NextEventId;
+            CopyOrder(PendingOrder, s.PendingOrder);
+            CopyOrder(LastOrder, s.LastOrder);
+            Bank.Save(s);
+            s.Lifetime.Served = LifetimeServed;
+            s.Lifetime.BestDay = BestDayServed;
+            s.ChaptersCompleted = ChaptersCompleted;
+            Staff.Save(s);
+            s.Extra.Clear();
+            foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
+        }
+
+        /// <summary>Restore from a SaveState. Missing fields keep their new-game defaults.</summary>
+        public static GameState Load(SaveState s)
+        {
+            GameState g = NewGame(s.RngState);
+            g.Day = Math.Max(1, s.Day);
+            g.Wallet.Cash = s.Cash;
+            g.Rng.State = s.RngState;
+            g.Prices.Load(s);
+            // start from empty shelves, then apply what the file says
+            g.Stock = new Inventory();
+            g.Stock.Load(s);
+            g.Owned.Clear();
+            for (int i = 0; i < s.Owned.Count; i++) if (Catalog.Upgrade(s.Owned[i]) != null) g.Owned.Add(s.Owned[i]);
+            foreach (KeyValuePair<string, double> kv in s.Known) g.Known[kv.Key] = Math.Max(Balance.Known.Min, Math.Min(Balance.Known.Max, kv.Value));
+            g.RepHistory.Clear();
+            g.RepHistory.AddRange(s.RepHistory);
+            g.TodayEventId = Catalog.Event(s.TodayEvent).Id;
+            g.NextEventId = Catalog.Event(s.NextEvent).Id;
+            CopyOrderIn(s.PendingOrder, g.PendingOrder);
+            CopyOrderIn(s.LastOrder, g.LastOrder);
+            g.Bank.Load(s);
+            g.LifetimeServed = s.Lifetime.Served;
+            g.BestDayServed = s.Lifetime.BestDay;
+            g.ChaptersCompleted = s.ChaptersCompleted;
+            g.Staff.Load(s);
+            g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
+            g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
+            g.Clock.WantedCloseMinute = s.CloseWantMin;
+            return g;
+        }
+
+        private static void CopyOrder(Dictionary<string, int> from, SortedDictionary<string, int> to)
+        {
+            to.Clear();
+            foreach (KeyValuePair<string, int> kv in from) if (kv.Value > 0) to[kv.Key] = kv.Value;
+        }
+
+        private static void CopyOrderIn(SortedDictionary<string, int> from, Dictionary<string, int> to)
+        {
+            to.Clear();
+            foreach (KeyValuePair<string, int> kv in from)
+            {
+                if (Catalog.Product(kv.Key) != null && kv.Value > 0) to[kv.Key] = Math.Min(kv.Value, Balance.Stock.MaxPacksPerProduct);
+            }
+        }
+    }
+}

@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>Counters for the current day. Cleared every morning; copied into the <see cref="DayReport"/> at midnight.</summary>
+    public sealed class DayStats
+    {
+        public int Passersby;            // people who walked past (spawned)
+        public int Served;
+        public int LeftInLine;           // ran out of patience ("Left the line")
+        public int LineTooLong;          // saw a line of 4 and walked on
+        public int SoldOut;              // food sold out
+        public int SignNoticed;          // passersby who noticed the sign
+        public int Substitutions;        // took a second choice
+        public readonly List<int> Ratings = new List<int>();
+        public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
+
+        public double AverageRating
+        {
+            get
+            {
+                if (Ratings.Count == 0) return 0.0;
+                double s = 0;
+                for (int i = 0; i < Ratings.Count; i++) s += Ratings[i];
+                return s / Ratings.Count;
+            }
+        }
+
+        public void CountItem(string itemId)
+        {
+            int n;
+            SoldByItem.TryGetValue(itemId, out n);
+            SoldByItem[itemId] = n + 1;
+        }
+    }
+
+    /// <summary>
+    /// The end-of-day report shown at midnight (RULES §21 report rows plus guests and ratings).
+    /// It is a snapshot: later changes to the game do not alter it.
+    /// </summary>
+    public sealed class DayReport
+    {
+        public int Day;
+        public string TodayEventHeadline;
+        public double OpenCash;
+        public double Sales;
+        public double Wages;
+        public double RushDeliveries;
+        public double AdsAndEquipment;
+        public double Borrowed;
+        public double LoanPayment;
+        public double CloseCash;
+        public double StockUsedAtCost;
+        public double RestockPaidLastNight;
+        public int Served;
+        public int Passersby;
+        public int LeftInLine;
+        public int LineTooLong;
+        public int SoldOut;
+        public int SignNoticed;
+        public double AverageRating;     // 0 when nobody rated
+        public int[] StarCounts = new int[6]; // index 1..5
+        public double Reputation;        // average of the last 3 days (after today)
+        public int BestDayServed;
+        public bool InTheRed;            // cash below $0 after the nightly loan payment
+        public bool GameOver;
+        public string RedWarning;        // text for the red banner, or null
+        public string NextEventHeadline;
+        public string NextEventText;
+        public Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
+        public Dictionary<string, int> StockLeft = new Dictionary<string, int>();
+        public double LoanOwed;          // principal still owed after tonight's payment
+    }
+}
