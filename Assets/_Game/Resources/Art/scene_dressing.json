@@ -1,0 +1,1402 @@
+{
+ "version": 1,
+ "note": "Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, table2, specials, rival. Preview: tools/ScenePreview.",
+ "packScale": {
+  "Restaurant": 0.8,
+  "Furniture": 0.8,
+  "City": 4.5,
+  "Characters": 0.8
+ },
+ "items": [
+  {
+   "prim": "box",
+   "pos": [
+    0,
+    -0.1,
+    4
+   ],
+   "size": [
+    160,
+    0.1,
+    120
+   ],
+   "color": "#a8d08d",
+   "shadow": false
+  },
+  {
+   "prim": "box",
+   "pos": [
+    1.75,
+    0,
+    1.5
+   ],
+   "size": [
+    12.5,
+    0.03,
+    6.4
+   ],
+   "color": "#e6d3b3",
+   "shadow": false
+  },
+  {
+   "prim": "box",
+   "pos": [
+    0,
+    0,
+    6.3
+   ],
+   "size": [
+    110,
+    0.04,
+    3.4
+   ],
+   "color": "#ece5d3",
+   "shadow": false
+  },
+  {
+   "prim": "box",
+   "pos": [
+    0,
+    0,
+    17.8
+   ],
+   "size": [
+    110,
+    0.04,
+    3.4
+   ],
+   "color": "#ece5d3",
+   "shadow": false
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -54,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -45,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -36,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -27,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -18,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -9,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    0,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    9,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    18,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    27,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    36,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    45,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    54,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/building_A",
+   "pos": [
+    -31.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_E",
+   "pos": [
+    -22.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_C",
+   "pos": [
+    -13.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_B",
+   "pos": [
+    -4.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_G",
+   "pos": [
+    4.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_F",
+   "pos": [
+    13.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_D",
+   "pos": [
+    22.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/building_H",
+   "pos": [
+    31.5,
+    0,
+    -9.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -8,
+    0,
+    -3.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -6.8,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    8.8,
+    0,
+    -3.4
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    10,
+    0,
+    -3.0
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -12,
+    0,
+    -3.5
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    14,
+    0,
+    -3.3
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -20,
+    0,
+    -3.4
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    21,
+    0,
+    -3.4
+   ]
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -18,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -9,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    9,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    18,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    27,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -27,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -13.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    4.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    22.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -31.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/firehydrant",
+   "pos": [
+    -6.2,
+    0,
+    7.55
+   ]
+  },
+  {
+   "model": "City/firehydrant",
+   "pos": [
+    12.5,
+    0,
+    17.3
+   ]
+  },
+  {
+   "model": "City/bench",
+   "pos": [
+    10.5,
+    0,
+    4.9
+   ]
+  },
+  {
+   "model": "City/bench",
+   "pos": [
+    -12,
+    0,
+    4.9
+   ]
+  },
+  {
+   "model": "City/bench",
+   "pos": [
+    8,
+    0,
+    19.4
+   ],
+   "yaw": 180
+  },
+  {
+   "model": "City/bench",
+   "pos": [
+    -12,
+    0,
+    19.4
+   ],
+   "yaw": 180
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -16,
+    0,
+    19.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    -9.5,
+    0,
+    19.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    0.5,
+    0,
+    19.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    13,
+    0,
+    19.6
+   ]
+  },
+  {
+   "model": "City/bush",
+   "pos": [
+    19,
+    0,
+    19.6
+   ]
+  },
+  {
+   "model": "City/dumpster",
+   "pos": [
+    -4.6,
+    0,
+    -2.6
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/car_taxi",
+   "pos": [
+    15,
+    0,
+    14.3
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/car_sedan",
+   "pos": [
+    -20,
+    0,
+    8.9
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -1.6,
+    -0.38,
+    0.2
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -1.6,
+    -0.38,
+    1.8
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    0,
+    -0.38,
+    0.2
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    0,
+    -0.38,
+    1.8
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    1.6,
+    -0.38,
+    0.2
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    1.6,
+    -0.38,
+    1.8
+   ]
+  },
+  {
+   "model": "Restaurant/wall",
+   "pos": [
+    -0.8,
+    0,
+    -0.45
+   ]
+  },
+  {
+   "model": "Restaurant/wall_half",
+   "pos": [
+    0.8,
+    0,
+    -0.45
+   ]
+  },
+  {
+   "model": "Restaurant/stove_single",
+   "pos": [
+    -1.4,
+    0,
+    0.45
+   ],
+   "scale": [
+    1,
+    1,
+    0.65
+   ]
+  },
+  {
+   "model": "Restaurant/extractorhood",
+   "pos": [
+    -1.4,
+    0,
+    -0.25
+   ],
+   "scale": [
+    1,
+    1,
+    0.7
+   ]
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_B",
+   "pos": [
+    0.2,
+    0,
+    0.3
+   ],
+   "scale": [
+    1,
+    1,
+    0.6
+   ]
+  },
+  {
+   "model": "Restaurant/jar_A_small",
+   "pos": [
+    -0.05,
+    0.8,
+    0.3
+   ]
+  },
+  {
+   "model": "Restaurant/jar_B_small",
+   "pos": [
+    0.35,
+    0.8,
+    0.25
+   ]
+  },
+  {
+   "model": "Restaurant/papertowel",
+   "pos": [
+    0.7,
+    0.8,
+    0.3
+   ]
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_A",
+   "pos": [
+    1.6,
+    0,
+    0.3
+   ],
+   "scale": [
+    1,
+    1,
+    0.6
+   ],
+   "when": "fryer"
+  },
+  {
+   "model": "Restaurant/pot_large",
+   "pos": [
+    1.6,
+    0.8,
+    0.3
+   ],
+   "when": "fryer"
+  },
+  {
+   "model": "Restaurant/shelf_papertowel",
+   "pos": [
+    1.6,
+    2.2,
+    -0.25
+   ],
+   "when": "nofryer"
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_A",
+   "pos": [
+    -1.6,
+    0,
+    2.3
+   ],
+   "scale": [
+    1,
+    1,
+    0.55
+   ]
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_A",
+   "pos": [
+    0,
+    0,
+    2.3
+   ],
+   "scale": [
+    1,
+    1,
+    0.55
+   ]
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_A",
+   "pos": [
+    1.6,
+    0,
+    2.3
+   ],
+   "scale": [
+    1,
+    1,
+    0.55
+   ]
+  },
+  {
+   "model": "Restaurant/ketchup",
+   "pos": [
+    1.0,
+    0.8,
+    2.45
+   ]
+  },
+  {
+   "model": "Restaurant/mustard",
+   "pos": [
+    1.2,
+    0.8,
+    2.45
+   ]
+  },
+  {
+   "model": "Restaurant/menu",
+   "pos": [
+    -0.7,
+    0.8,
+    2.55
+   ]
+  },
+  {
+   "model": "Restaurant/jar_C_medium",
+   "pos": [
+    1.75,
+    0.8,
+    2.3
+   ],
+   "when": "lemonade",
+   "tint": "#f6d55c"
+  },
+  {
+   "model": "Restaurant/pillar_A",
+   "pos": [
+    -2.3,
+    0,
+    2.75
+   ],
+   "scale": [
+    0.45,
+    0.7,
+    0.45
+   ],
+   "when": "roof"
+  },
+  {
+   "model": "Restaurant/pillar_A",
+   "pos": [
+    2.3,
+    0,
+    2.75
+   ],
+   "scale": [
+    0.45,
+    0.7,
+    0.45
+   ],
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -2.2,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -1.8,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -1.4,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -1.0,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -0.6,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -0.2,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    0.2,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    0.6,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    1.0,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    1.4,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    1.8,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#e8574a",
+   "when": "roof"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    2.2,
+    2.3,
+    1.05
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.9
+   ],
+   "color": "#f6efe0",
+   "when": "roof"
+  },
+  {
+   "model": "Restaurant/menu",
+   "pos": [
+    -3.2,
+    0,
+    4.2
+   ],
+   "scale": 3,
+   "when": "sign"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    3.3,
+    0,
+    3.4
+   ],
+   "size": [
+    1.0,
+    1.25,
+    0.05
+   ],
+   "color": "#8b5a3c",
+   "when": "specials"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    3.3,
+    0.08,
+    3.43
+   ],
+   "size": [
+    0.86,
+    1.05,
+    0.04
+   ],
+   "color": "#2f3b36",
+   "when": "specials"
+  },
+  {
+   "model": "Restaurant/table_round_A_small_decorated",
+   "pos": [
+    5,
+    0,
+    2.0
+   ]
+  },
+  {
+   "model": "Restaurant/chair_A",
+   "pos": [
+    4.15,
+    0,
+    2.0
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "Restaurant/chair_A",
+   "pos": [
+    5.85,
+    0,
+    2.0
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "Restaurant/table_round_A_small",
+   "pos": [
+    5,
+    0,
+    -0.3
+   ],
+   "when": "table2"
+  },
+  {
+   "model": "Restaurant/chair_A",
+   "pos": [
+    4.15,
+    0,
+    -0.3
+   ],
+   "yaw": 90,
+   "when": "table2"
+  },
+  {
+   "model": "Restaurant/chair_A",
+   "pos": [
+    5.85,
+    0,
+    -0.3
+   ],
+   "yaw": -90,
+   "when": "table2"
+  },
+  {
+   "model": "Furniture/cactus_medium_A",
+   "pos": [
+    7.6,
+    0,
+    3.9
+   ]
+  },
+  {
+   "model": "Furniture/cactus_small_A",
+   "pos": [
+    -2.9,
+    0,
+    0.0
+   ]
+  },
+  {
+   "model": "Furniture/cactus_medium_B",
+   "pos": [
+    7.6,
+    0,
+    -1.2
+   ]
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -4.3,
+    -0.38,
+    17.0
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -4.3,
+    -0.38,
+    18.6
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -2.7,
+    -0.38,
+    17.0
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/floor_kitchen_small",
+   "pos": [
+    -2.7,
+    -0.38,
+    18.6
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/wall",
+   "pos": [
+    -3.5,
+    0,
+    19.2
+   ],
+   "yaw": 180,
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/stove_single",
+   "pos": [
+    -4.3,
+    0,
+    18.5
+   ],
+   "yaw": 180,
+   "scale": [
+    1,
+    1,
+    0.65
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_B",
+   "pos": [
+    -4.3,
+    0,
+    16.6
+   ],
+   "yaw": 180,
+   "scale": [
+    1,
+    1,
+    0.55
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/kitchencounter_straight_B",
+   "pos": [
+    -2.7,
+    0,
+    16.6
+   ],
+   "yaw": 180,
+   "scale": [
+    1,
+    1,
+    0.55
+   ],
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -5.1,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#3f6fb5",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -4.7,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#f6efe0",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -4.3,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#3f6fb5",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -3.9,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#f6efe0",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -3.5,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#3f6fb5",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -3.1,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#f6efe0",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -2.7,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#3f6fb5",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -2.3,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#f6efe0",
+   "when": "rival"
+  },
+  {
+   "prim": "box",
+   "pos": [
+    -1.9,
+    2.3,
+    17.8
+   ],
+   "size": [
+    0.4,
+    0.1,
+    3.2
+   ],
+   "color": "#3f6fb5",
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/pillar_A",
+   "pos": [
+    -5.2,
+    0,
+    16.3
+   ],
+   "scale": [
+    0.45,
+    0.7,
+    0.45
+   ],
+   "when": "rival"
+  },
+  {
+   "model": "Restaurant/pillar_A",
+   "pos": [
+    -1.8,
+    0,
+    16.3
+   ],
+   "scale": [
+    0.45,
+    0.7,
+    0.45
+   ],
+   "when": "rival"
+  }
+ ]
+}
