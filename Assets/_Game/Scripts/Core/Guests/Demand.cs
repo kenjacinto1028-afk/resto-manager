@@ -121,5 +121,44 @@ namespace Cafe.Core
             adj = Math.Max(Balance.Guests.LemonadePriceFactorMin, Math.Min(Balance.Guests.LemonadePriceFactorMax, adj));
             return Math.Min(Balance.Guests.LemonadeCap, Balance.Guests.LemonadeShare * (ev.HeatWave ? Balance.Guests.LemonadeHeatMultiplier : 1.0) * adj);
         }
+
+        /// <summary>Drink chance with the espresso machine's morning boost: +0.20 before 10:00, never above the usual cap (step 1.1).</summary>
+        public static double DrinkChanceWithBoost(double sodaPrice, EventDef ev, double hour, bool hasEspresso)
+        {
+            double c = DrinkChance(sodaPrice, ev);
+            if (hasEspresso && hour < Balance.Drinks.MorningBoostBeforeHour) c = Math.Min(Balance.Guests.DrinkCap, c + Balance.Drinks.CoffeeMorningBoost);
+            return c;
+        }
+
+        /// <summary>
+        /// Chance that a drinker picks one of the new drinks (coffee, iced coffee, hot cocoa): the share for the time of
+        /// day, x the weather factor, x a price factor (fair / price, 0.6-1.4), at most 60% (step 1.1).
+        /// </summary>
+        public static double NewDrinkChance(string drinkId, double hour, double price, EventDef ev, bool raining)
+        {
+            int band = CraveIndex(hour);
+            double share;
+            double weather = 1.0;
+            switch (drinkId)
+            {
+                case Catalog.Coffee:
+                    share = Balance.Drinks.CoffeeShare[band];
+                    break;
+                case Catalog.IcedCoffee:
+                    share = Balance.Drinks.IcedCoffeeShare[band];
+                    if (ev.HeatWave) weather = Balance.Drinks.IcedCoffeeHeatMultiplier;
+                    break;
+                case Catalog.Cocoa:
+                    share = Balance.Drinks.CocoaShare[band];
+                    if (raining || ev.Rain) weather = Balance.Drinks.CocoaRainMultiplier;
+                    else if (ev.HeatWave) weather = Balance.Drinks.CocoaHeatMultiplier;
+                    break;
+                default:
+                    return 0.0;
+            }
+            double f = Pricing.Fair(drinkId) / price;
+            f = Math.Max(Balance.Drinks.PriceFactorMin, Math.Min(Balance.Drinks.PriceFactorMax, f));
+            return Math.Min(Balance.Drinks.ChanceCap, share * weather * f);
+        }
     }
 }

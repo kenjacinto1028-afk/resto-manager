@@ -97,12 +97,15 @@ namespace Cafe.Core
         [JsonProperty("fryer")] public bool Fryer;
         [JsonProperty("burger")] public bool Burger;
         [JsonProperty("lemon")] public bool Lemon;
+        [JsonProperty("cocoa")] public bool Cocoa;
+        [JsonProperty("espresso")] public bool Espresso;
+        [JsonProperty("buns")] public bool Buns;
         [JsonProperty("dog")] public double Dog;
         [JsonProperty("special")] public bool Special;
 
         public RegularSeenSave Copy()
         {
-            return new RegularSeenSave { Sign = Sign, Table = Table, Fryer = Fryer, Burger = Burger, Lemon = Lemon, Dog = Dog, Special = Special };
+            return new RegularSeenSave { Sign = Sign, Table = Table, Fryer = Fryer, Burger = Burger, Lemon = Lemon, Cocoa = Cocoa, Espresso = Espresso, Buns = Buns, Dog = Dog, Special = Special };
         }
     }
 

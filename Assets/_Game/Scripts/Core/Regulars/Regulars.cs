@@ -210,6 +210,7 @@ namespace Cafe.Core
             return new RegularSeenSave
             {
                 Sign = sim.HasSign, Table = sim.HasSecondTable, Fryer = sim.HasFryer, Burger = sim.HasBurger, Lemon = sim.HasLemonade,
+                Cocoa = sim.HasCocoaPot, Espresso = sim.HasEspresso, Buns = sim.State.Stock.Qty(Catalog.Buns) > 0,
                 Dog = sim.State.Prices.Get(Catalog.HotDog), Special = sim.State.Specials.On && (sim.State.Specials.Dog + sim.State.Specials.Fries) > 0
             };
         }
@@ -221,6 +222,9 @@ namespace Cafe.Core
             if (now.Fryer && !old.Fryer) return "Fries now? Oh, wonderful!";
             if (now.Burger && !old.Burger) return "Burgers too? I might have to switch!";
             if (now.Lemon && !old.Lemon) return "Lemonade! Just what a sunny day needs.";
+            if (now.Cocoa && !old.Cocoa) return "Hot cocoa? You'll see me on rainy days.";
+            if (now.Espresso && !old.Espresso) return "Real coffee! I can stop by before work now.";
+            if (now.Buns && !old.Buns) return "Is that a brioche bun? Fancy!";
             if (now.Sign && !old.Sign) return "Nice new sign out front!";
             if (now.Table && !old.Table) return "Another table! Cozier already.";
             if (now.Dog > old.Dog + Balance.Regulars.DogChangeNotice - 1e-9) return cares == Cares.LowPrices ? "Hot dogs went up?! Ouch." : "Prices went up a bit, huh.";

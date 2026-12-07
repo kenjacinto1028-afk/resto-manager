@@ -14,6 +14,13 @@ namespace Cafe.Core
         GameOver
     }
 
+    /// <summary>One line of the Restock window: a product and why it cannot be ordered yet (null = it can).</summary>
+    public sealed class RestockRow
+    {
+        public ProductDef Product;
+        public string Locked;
+    }
+
     /// <summary>A rush delivery on its way.</summary>
     public sealed class RushOrder
     {
@@ -129,6 +136,16 @@ namespace Cafe.Core
         public bool HasBurger { get { return Owns(Catalog.UpBurger); } }
         public bool HasLemonade { get { return Owns(Catalog.UpLemonade); } }
         public bool HasSecondTable { get { return Owns(Catalog.UpTable); } }
+        public bool HasCocoaPot { get { return Owns(Catalog.UpCocoaPot); } }
+        public bool HasEspresso { get { return Owns(Catalog.UpEspresso); } }
+
+        // ---------- suppliers (step 1.1) ----------
+
+        /// <summary>Is this supplier open? Later ones open when enough chapters are completed.</summary>
+        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted); }
+
+        /// <summary>Why a supplier is closed ("Unlocks at: Chapter 2 done"), or null when it is open.</summary>
+        public string SupplierLockedReason(string supplierId) { return Catalog.SupplierLockText(supplierId, State.ChaptersCompleted); }
 
         /// <summary>Is this menu item on the menu? (hot dog and soda always; the rest after the upgrade.)</summary>
         public bool OwnsItem(string itemId)
@@ -157,7 +174,16 @@ namespace Cafe.Core
             return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger)
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
-                * CozyStopMultiplier();   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
+                * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
+                * EspressoStopMultiplier();   // step 1.1: the espresso machine draws early birds and night owls
+        }
+
+        /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
+        private double EspressoStopMultiplier()
+        {
+            if (!HasEspresso) return 1.0;
+            int band = Demand.CraveIndex(State.Clock.Hour);
+            return band == 0 || band == 4 ? Balance.Drinks.EspressoStopBoost : 1.0;
         }
 
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
@@ -179,7 +205,7 @@ namespace Cafe.Core
             int n = Stats.Ratings.Count;
             double today = n > 0 ? Stats.AverageRating : Reputation;
             double r = useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
-            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0);
+            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0) + (HasCocoaPot ? 1 : 0) + (HasEspresso ? 1 : 0);
             double ratio = State.Prices.Get(Catalog.HotDog) / State.Rival.Price;
             return r - Balance.Rival.PricePenalty * (ratio - 1.0) + Balance.Rival.ExtraItemBonus * variety
                 + (State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0);
@@ -566,6 +592,8 @@ namespace Cafe.Core
             r.NextEventText = State.NextEvent.Text;
             foreach (KeyValuePair<string, int> kv in Stats.SoldByItem) r.SoldByItem[kv.Key] = kv.Value;
             for (int i = 0; i < Catalog.Items.Length; i++) r.StockLeft[Catalog.Items[i].Id] = State.Stock.Qty(Catalog.Items[i].Id);
+            for (int i = 0; i < Catalog.Extras.Length; i++) r.StockLeft[Catalog.Extras[i].Id] = State.Stock.Qty(Catalog.Extras[i].Id);
+            foreach (KeyValuePair<string, int> kv in Stats.ExtrasUsed) r.ExtrasUsed[kv.Key] = kv.Value;
             return r;
         }
 

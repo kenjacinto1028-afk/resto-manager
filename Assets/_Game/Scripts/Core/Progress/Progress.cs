@@ -72,6 +72,11 @@ namespace Cafe.Core
                 st.Wallet.Add(c.Cash);
                 st.Ledger.Rewards += c.Cash;
                 ChaptersToday.Add(c.Name);
+                for (int k = 0; k < Catalog.Suppliers.Length; k++)
+                {
+                    SupplierDef sup = Catalog.Suppliers[k];
+                    if (sup.UnlockChapters == st.ChaptersCompleted) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
+                }
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
                     + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : " You are a " + ProgressCatalog.LegendTitle + "."));
             }

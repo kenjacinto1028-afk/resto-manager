@@ -40,6 +40,35 @@ namespace Cafe.Core
         /// <summary>Game minutes after which it is thrown out right now.</summary>
         public double TossLimit(string itemId) { return Tray.TossMinutes(itemId) + TidyBonus(itemId); }
 
+        // ---------- making one portion (cooked to order or prepped) ----------
+
+        /// <summary>
+        /// Take one portion of a menu food off the shelf and return its quality. If the matching extra is in stock
+        /// (buns for hot dogs and burgers, cheese for fries) one is used up too: quality +0.5 (cap 5) and its cost joins
+        /// the portion's cost. <paramref name="cost"/> is the whole cost of the portion (food + extra).
+        /// </summary>
+        internal double MakePortion(string itemId, out double cost)
+        {
+            Inventory stock = State.Stock;
+            cost = stock.AvgCost(itemId);
+            double quality = stock.TakeOne(itemId);
+            return AddExtra(itemId, quality, ref cost);
+        }
+
+        /// <summary>Put the matching extra (if any is in stock) on a portion: +0.5 quality (cap 5), its cost added to <paramref name="cost"/>.</summary>
+        internal double AddExtra(string foodId, double quality, ref double cost)
+        {
+            ExtraDef ex = Catalog.ExtraFor(foodId);
+            Inventory stock = State.Stock;
+            if (ex == null || stock.Qty(ex.Id) <= 0) return quality;
+            cost += stock.AvgCost(ex.Id);
+            stock.TakeOne(ex.Id);
+            int n;
+            Stats.ExtrasUsed.TryGetValue(ex.Id, out n);
+            Stats.ExtrasUsed[ex.Id] = n + 1;
+            return Math.Min(Balance.Suppliers.QualityCap, quality + ex.QualityBonus);
+        }
+
         // ---------- making food ahead ----------
 
         /// <summary>
@@ -75,9 +104,8 @@ namespace Cafe.Core
             t.CookTimer = 0;
             Inventory stock = State.Stock;
             if (stock.Qty(t.ItemId) <= 0) return;   // service used the last one meanwhile
-            double cost = stock.AvgCost(t.ItemId);
-            double quality = stock.AvgQuality(t.ItemId);
-            stock.TakeOne(t.ItemId);
+            double cost;
+            double quality = MakePortion(t.ItemId, out cost);
             State.Ledger.StockUsedCost += cost;
             t.Items.Add(new WarmerItem { Age = 0, Quality = quality, Cost = cost });
         }

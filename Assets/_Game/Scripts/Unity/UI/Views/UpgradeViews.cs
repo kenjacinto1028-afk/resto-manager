@@ -68,6 +68,7 @@ namespace Cafe.Unity
                     return box;
                 }
             });
+            t.Dim = u => !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && !c.Sim.SupplierUnlocked(u.NeedsSupplier);
             t.RowTip = u => u.Description;
             root.Add(t.Build(c, () => UpgradeRows(recipes)));
             root.Add(Ui.Note(recipes

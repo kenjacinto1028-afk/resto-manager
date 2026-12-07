@@ -22,12 +22,37 @@ namespace Cafe.Core
         public string Id;            // "bulk_hotdog", "butcher_hotdog" ...
         public string ItemId;        // which menu item this restocks
         public string Name;
-        public string Supplier;
+        public string Supplier;      // display name of the supplier
+        public string SupplierId;    // "bulk", "butcher", "corner", "farm", "bakery", "dairy", "roaster" (see Catalog.Suppliers)
         public int Portions;
         public double PackPrice;
         public int Quality;          // stars 1-5
 
         public double PerPortion { get { return PackPrice / Portions; } }
+    }
+
+    /// <summary>A supplier you can order from overnight. Later ones open when a chapter is completed (step 1.1).</summary>
+    public sealed class SupplierDef
+    {
+        public string Id;              // "bulk", "butcher", "corner", "farm", "bakery", "dairy", "roaster"
+        public string Name;
+        public int UnlockChapters;     // chapters that must be completed (0 = open from the start)
+        public string Delivers;        // short words for the toast: "brioche buns"
+        public string Blurb;
+    }
+
+    /// <summary>
+    /// An ingredient that is not on the menu but makes food better while it is in stock (brioche buns, cheese).
+    /// Its stock lives in the same Inventory as the menu items, keyed by its id.
+    /// </summary>
+    public sealed class ExtraDef
+    {
+        public string Id;              // "buns", "cheese"
+        public string Name;
+        public string SupplierId;      // who sells it ("bakery", "dairy")
+        public string[] Boosts;        // ids of the food it improves ("hotdog", "chili_dog" ...)
+        public double QualityBonus;    // added to the quality of each portion made with it (cap 5)
+        public string Hint;            // sub-line in the Restock window
     }
 
     /// <summary>A rush delivery option (RULES §4): one of each item at a time, arrives about 40 s later.</summary>
@@ -49,6 +74,7 @@ namespace Cafe.Core
         public string Description;
         public double Price;
         public bool IsRecipe;        // recipes live under Menu > Research
+        public string NeedsSupplier; // null, or the id of a supplier that must be unlocked first
     }
 
     /// <summary>A bank loan (RULES §21).</summary>
@@ -118,6 +144,16 @@ namespace Cafe.Core
         public const string UpLemonade = "lemonade";
         public const string UpBurger = "burger";
         public const string UpFryer = "fryer";
+        public const string UpCocoaPot = "cocoa_pot";
+        public const string UpEspresso = "espresso";
+
+        public const string Cocoa = "cocoa";
+        public const string Coffee = "coffee";
+        public const string IcedCoffee = "iced_coffee";
+
+        /// <summary>Extras (ingredients that are not menu items).</summary>
+        public const string Buns = "buns";
+        public const string Cheese = "cheese";
 
         public const string LoanSmall = "loan_small";
         public const string LoanBusiness = "loan_business";
@@ -132,21 +168,48 @@ namespace Cafe.Core
             new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas" },
             new MenuItemDef { Id = Fries,    Name = "Fries",        DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFryer,   RushLabel = "fries" },
             new MenuItemDef { Id = Burger,   Name = "Cheeseburger", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBurger,  RushLabel = "burgers" },
-            new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade" }
+            new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade" },
+            new MenuItemDef { Id = Cocoa,       Name = "Hot cocoa",   DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpCocoaPot, RushLabel = "cocoa" },
+            new MenuItemDef { Id = Coffee,      Name = "Coffee",      DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "coffee" },
+            new MenuItemDef { Id = IcedCoffee,  Name = "Iced coffee", DefaultPrice = 4.0, MinPrice = 0.5, MaxPrice = 10.0, IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "iced coffee" }
+        };
+
+        /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
+        public static readonly SupplierDef[] Suppliers =
+        {
+            new SupplierDef { Id = "bulk",    Name = "Bulk Foods Co.",  UnlockChapters = 0, Delivers = "wholesale food",              Blurb = "Big packs, low prices." },
+            new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat." },
+            new SupplierDef { Id = "corner",  Name = "Corner store",    UnlockChapters = 0, Delivers = "6-packs of soda",             Blurb = "Small packs, better soda." },
+            new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties." },
+            new SupplierDef { Id = "bakery",  Name = "Rosa's Bakery",   UnlockChapters = 1, Delivers = "brioche buns",                Blurb = "Brioche buns make every hot dog and burger better." },
+            new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
+            new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." }
+        };
+
+        /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
+        public static readonly ExtraDef[] Extras =
+        {
+            new ExtraDef { Id = Buns,   Name = "Brioche buns", SupplierId = "bakery", Boosts = new[] { HotDog, Burger },                   QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on hot dogs and burgers" },
+            new ExtraDef { Id = Cheese, Name = "Cheese",       SupplierId = "dairy",  Boosts = new[] { Fries, SpecialDog, SpecialFries },  QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on fries and day-old specials" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
         public static readonly ProductDef[] Products =
         {
-            new ProductDef { Id = "bulk_hotdog",     ItemId = HotDog,   Name = "Wholesale hot-dog pack", Supplier = "Bulk Foods Co.", Portions = 24, PackPrice = 30, Quality = 3 },
-            new ProductDef { Id = "butcher_hotdog",  ItemId = HotDog,   Name = "Butcher's hot-dog pack", Supplier = "Local butcher",  Portions = 8,  PackPrice = 18, Quality = 5 },
-            new ProductDef { Id = "bulk_soda",       ItemId = Soda,     Name = "Soda case",              Supplier = "Bulk Foods Co.", Portions = 24, PackPrice = 14, Quality = 3 },
-            new ProductDef { Id = "corner_soda",     ItemId = Soda,     Name = "Soda 6-pack",            Supplier = "Corner store",   Portions = 6,  PackPrice = 5,  Quality = 4 },
-            new ProductDef { Id = "bulk_fries",      ItemId = Fries,    Name = "Frozen fries bag",       Supplier = "Bulk Foods Co.", Portions = 30, PackPrice = 15, Quality = 3 },
-            new ProductDef { Id = "farm_fries",      ItemId = Fries,    Name = "Hand-cut potatoes",      Supplier = "Farm stand",     Portions = 12, PackPrice = 10, Quality = 5 },
-            new ProductDef { Id = "butcher_burger",  ItemId = Burger,   Name = "Beef patties + buns",    Supplier = "Local butcher",  Portions = 12, PackPrice = 18, Quality = 3 },
-            new ProductDef { Id = "farm_burger",     ItemId = Burger,   Name = "Premium patties",        Supplier = "Farm stand",     Portions = 10, PackPrice = 20, Quality = 5 },
-            new ProductDef { Id = "farm_lemons",     ItemId = Lemonade, Name = "Lemons + sugar",         Supplier = "Farm stand",     Portions = 24, PackPrice = 9,  Quality = 4 }
+            new ProductDef { Id = "bulk_hotdog",     ItemId = HotDog,   Name = "Wholesale hot-dog pack", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 30, Quality = 3 },
+            new ProductDef { Id = "butcher_hotdog",  ItemId = HotDog,   Name = "Butcher's hot-dog pack", Supplier = "Local butcher", SupplierId = "butcher", Portions = 8,  PackPrice = 18, Quality = 5 },
+            new ProductDef { Id = "bulk_soda",       ItemId = Soda,     Name = "Soda case",              Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 14, Quality = 3 },
+            new ProductDef { Id = "corner_soda",     ItemId = Soda,     Name = "Soda 6-pack",            Supplier = "Corner store", SupplierId = "corner", Portions = 6,  PackPrice = 5,  Quality = 4 },
+            new ProductDef { Id = "bulk_fries",      ItemId = Fries,    Name = "Frozen fries bag",       Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 30, PackPrice = 15, Quality = 3 },
+            new ProductDef { Id = "farm_fries",      ItemId = Fries,    Name = "Hand-cut potatoes",      Supplier = "Farm stand", SupplierId = "farm", Portions = 12, PackPrice = 10, Quality = 5 },
+            new ProductDef { Id = "butcher_burger",  ItemId = Burger,   Name = "Beef patties + buns",    Supplier = "Local butcher", SupplierId = "butcher", Portions = 12, PackPrice = 18, Quality = 3 },
+            new ProductDef { Id = "farm_burger",     ItemId = Burger,   Name = "Premium patties",        Supplier = "Farm stand", SupplierId = "farm", Portions = 10, PackPrice = 20, Quality = 5 },
+            new ProductDef { Id = "farm_lemons",     ItemId = Lemonade, Name = "Lemons + sugar",         Supplier = "Farm stand", SupplierId = "farm", Portions = 24, PackPrice = 9,  Quality = 4 },
+            new ProductDef { Id = "bakery_buns",       ItemId = Buns,        Name = "Brioche buns",           Supplier = "Rosa's Bakery",  SupplierId = "bakery",  Portions = 20, PackPrice = 6,  Quality = 5 },
+            new ProductDef { Id = "dairy_cheese",      ItemId = Cheese,      Name = "Cheese slices",          Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 30, PackPrice = 15, Quality = 4 },
+            new ProductDef { Id = "dairy_cocoa",       ItemId = Cocoa,       Name = "Milk + cocoa",           Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 20, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "roaster_beans",     ItemId = Coffee,      Name = "Coffee beans",           Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "roaster_coldbrew",  ItemId = IcedCoffee,  Name = "Cold brew",              Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 20, PackPrice = 20, Quality = 5 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -156,7 +219,10 @@ namespace Cafe.Core
             new RushDef { ItemId = Soda,     Label = "sodas",    Portions = 12, Price = 14, Quality = 3 },
             new RushDef { ItemId = Fries,    Label = "fries",    Portions = 15, Price = 15, Quality = 3 },
             new RushDef { ItemId = Burger,   Label = "burgers",  Portions = 10, Price = 24, Quality = 3 },
-            new RushDef { ItemId = Lemonade, Label = "lemonade", Portions = 12, Price = 10, Quality = 4 }
+            new RushDef { ItemId = Lemonade, Label = "lemonade", Portions = 12, Price = 10, Quality = 4 },
+            new RushDef { ItemId = Cocoa,      Label = "cocoa",       Portions = 10, Price = 9,  Quality = 4 },
+            new RushDef { ItemId = Coffee,     Label = "coffee",      Portions = 12, Price = 10, Quality = 4 },
+            new RushDef { ItemId = IcedCoffee, Label = "iced coffee", Portions = 10, Price = 14, Quality = 5 }
         };
 
         /// <summary>RULES §5 upgrades, equipment and recipes.</summary>
@@ -166,7 +232,9 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Upgrades",         Price = 150, IsRecipe = false, Description = "+2 seats (4 in total)." },
             new UpgradeDef { Id = UpLemonade, Name = "Lemonade pitcher",    Where = "Menu > Research",  Price = 75,  IsRecipe = true,  Description = "Adds lemonade. Comes with 12 cups." },
             new UpgradeDef { Id = UpBurger,   Name = "Cheeseburger recipe", Where = "Menu > Research",  Price = 200, IsRecipe = true,  Description = "Adds burgers (uses the grill). Comes with 8 patties. +10% passerby interest." },
-            new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Menu > Research",  Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." }
+            new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Menu > Research",  Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." },
+            new UpgradeDef { Id = UpCocoaPot, Name = "Cocoa pot",        Where = "Menu > Research",  Price = 120, IsRecipe = true,  Description = "Adds hot cocoa. Comes with 10 cups.", NeedsSupplier = "dairy" },
+            new UpgradeDef { Id = UpEspresso, Name = "Espresso machine", Where = "Menu > Research",  Price = 900, IsRecipe = true,  Description = "Adds coffee and iced coffee. Comes with 10 coffees. More early birds and night owls stop.", NeedsSupplier = "roaster" }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -214,6 +282,44 @@ namespace Cafe.Core
         {
             for (int i = 0; i < Products.Length; i++) if (Products[i].Id == id) return Products[i];
             return null;
+        }
+
+        public static SupplierDef Supplier(string id)
+        {
+            for (int i = 0; i < Suppliers.Length; i++) if (Suppliers[i].Id == id) return Suppliers[i];
+            return null;
+        }
+
+        public static ExtraDef Extra(string id)
+        {
+            for (int i = 0; i < Extras.Length; i++) if (Extras[i].Id == id) return Extras[i];
+            return null;
+        }
+
+        /// <summary>True for an ingredient that is not a menu item (brioche buns, cheese).</summary>
+        public static bool IsExtra(string id) { return Extra(id) != null; }
+
+        /// <summary>The extra that improves this food (buns for hot dogs and burgers, cheese for fries and specials), or null.</summary>
+        public static ExtraDef ExtraFor(string foodId)
+        {
+            for (int i = 0; i < Extras.Length; i++)
+                for (int k = 0; k < Extras[i].Boosts.Length; k++) if (Extras[i].Boosts[k] == foodId) return Extras[i];
+            return null;
+        }
+
+        /// <summary>Is this supplier open when <paramref name="chaptersCompleted"/> chapters are done?</summary>
+        public static bool SupplierUnlocked(string supplierId, int chaptersCompleted)
+        {
+            SupplierDef d = Supplier(supplierId);
+            return d == null || chaptersCompleted >= d.UnlockChapters;
+        }
+
+        /// <summary>"Unlocks at: Chapter 2 done" for a closed supplier, or null when it is open.</summary>
+        public static string SupplierLockText(string supplierId, int chaptersCompleted)
+        {
+            SupplierDef d = Supplier(supplierId);
+            if (d == null || chaptersCompleted >= d.UnlockChapters) return null;
+            return "Unlocks at: Chapter " + d.UnlockChapters + " done";
         }
 
         public static RushDef RushFor(string itemId)

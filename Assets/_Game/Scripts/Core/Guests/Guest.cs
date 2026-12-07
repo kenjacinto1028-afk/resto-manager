@@ -26,8 +26,23 @@ namespace Cafe.Core
         public bool Dog;
         public bool Burger;
         public bool Fries;
-        public bool Soda;
-        public bool Lemon;
+        /// <summary>Id of the drink ("soda", "lemonade", "coffee", "iced_coffee", "cocoa"), or null for no drink.</summary>
+        public string Drink;
+        /// <summary>Soda is the drink (kept as a switch so older code keeps working).</summary>
+        public bool Soda
+        {
+            get { return Drink == Catalog.Soda; }
+            set { if (value) Drink = Catalog.Soda; else if (Drink == Catalog.Soda) Drink = null; }
+        }
+        /// <summary>Lemonade is the drink.</summary>
+        public bool Lemon
+        {
+            get { return Drink == Catalog.Lemonade; }
+            set { if (value) Drink = Catalog.Lemonade; else if (Drink == Catalog.Lemonade) Drink = null; }
+        }
+        public bool Cocoa { get { return Drink == Catalog.Cocoa; } }
+        public bool Coffee { get { return Drink == Catalog.Coffee; } }
+        public bool IcedCoffee { get { return Drink == Catalog.IcedCoffee; } }
         /// <summary>The hot dog is the day-old chili dog special (RULES §15).</summary>
         public bool Chili;
         /// <summary>The fries are the day-old loaded fries special (RULES §15).</summary>
@@ -36,6 +51,17 @@ namespace Cafe.Core
         public bool DogPre;
         public bool BurgerPre;
         public bool FriesPre;
+
+        /// <summary>The lower-case word for a drink in a speech bubble.</summary>
+        public static string DrinkWord(string drinkId)
+        {
+            switch (drinkId)
+            {
+                case Catalog.Cocoa: return "hot cocoa";
+                case Catalog.IcedCoffee: return "iced coffee";
+                default: return drinkId;   // "soda", "lemonade", "coffee"
+            }
+        }
 
         public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0); } }
 
@@ -48,8 +74,7 @@ namespace Cafe.Core
                 if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
                 if (Fries) parts.Add(Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
-                if (Soda) parts.Add("soda");
-                if (Lemon) parts.Add("lemonade");
+                if (Drink != null) parts.Add(DrinkWord(Drink));
                 return string.Join(" + ", parts.ToArray());
             }
         }

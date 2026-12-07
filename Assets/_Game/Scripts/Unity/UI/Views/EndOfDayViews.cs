@@ -100,6 +100,18 @@ namespace Cafe.Unity
             Label k2 = Ui.Text(cozy, "t-wrap");
             Tooltip.Add(k2, "Guests who stayed to sit at your tables and what they bought while there.");
             kit.Add(k2);
+            if (r.ExtrasUsed.Count > 0)
+            {
+                List<string> used = new List<string>();
+                for (int i = 0; i < Catalog.Extras.Length; i++)
+                {
+                    int n;
+                    if (r.ExtrasUsed.TryGetValue(Catalog.Extras[i].Id, out n) && n > 0) used.Add(n + " " + Catalog.Extras[i].Name.ToLowerInvariant());
+                }
+                Label k3 = Ui.Text("Extras used: " + string.Join(", ", used.ToArray()), "t-wrap");
+                Tooltip.Add(k3, "Brioche buns and cheese lift the quality of the food they go on, +0.5 each, while they are in stock.");
+                kit.Add(k3);
+            }
             root.Add(kit);
 
             if (r.RedWarning != null)

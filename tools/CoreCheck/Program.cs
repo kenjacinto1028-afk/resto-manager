@@ -105,6 +105,10 @@ namespace CoreCheck
             CheckTutorial();
 
             Console.WriteLine();
+            Console.WriteLine("=== New suppliers, extras and drinks (step 1.1) ===");
+            CheckSuppliers();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

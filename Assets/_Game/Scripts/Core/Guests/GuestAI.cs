@@ -222,6 +222,7 @@ namespace Cafe.Core
         {
             RegularSeenSave now = RegularRules.Snapshot(_sim);
             string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares);
+            if (reg.Seen != null && reg.Seen.Buns) now.Buns = true;   // the bun comment is only for the first arrival
             reg.Seen = now;
             if (notice != null)
             {
