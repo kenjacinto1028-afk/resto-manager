@@ -19,9 +19,11 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Rival, Game }
+        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Goals, Game }
         private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival }
         private enum StaffTab { Team, Hire }
+        private enum GoalsTab { Chapters, Achievements, Rival }
+        private enum AchFilter { All, Earned, NotYet }
 
         private GameRunner _runner;
         private StandView _stand;
@@ -37,6 +39,10 @@ namespace Cafe.Unity
         private string _brush = "";        // the person whose name is "painted" into the schedule grid
         private string _hoursHint = "";
         private List<SlotInfo> _slots = new List<SlotInfo>();
+        private GoalsTab _goalsTab = GoalsTab.Chapters;
+        private AchFilter _achFilter = AchFilter.All;
+        private int _achSort;              // 0 list order, 1 name, 2 day earned
+        private bool _achSortDown;
         private int _regSort;             // 0 time, 1 name, 2 hearts, 3 visits
         private bool _regSortDown;
         private int _slotsGeneration = -1;
@@ -239,11 +245,11 @@ namespace Cafe.Unity
 
         private void DrawToolbar()
         {
-            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Regulars", "Rival", "Game" };
-            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Regulars, Panel.Rival, Panel.Game };
+            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Regulars", "Goals", "Game" };
+            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Regulars, Panel.Goals, Panel.Game };
             for (int i = 0; i < names.Length; i++)
             {
-                if (Btn(10 + i * 96, 78, 92, 34, names[i], true, _panel == panels[i]))
+                if (Btn(10 + i * 90, 78, 86, 34, names[i], true, _panel == panels[i]))
                 {
                     _panel = _panel == panels[i] ? Panel.None : panels[i];
                     _armed = "";
@@ -251,7 +257,7 @@ namespace Cafe.Unity
                 }
             }
             string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + names.Length * 96, 78, 150, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            if (Btn(10 + names.Length * 90, 78, 140, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
         }
 
         private void DrawPanel()
@@ -272,7 +278,7 @@ namespace Cafe.Unity
                 case Panel.Upgrades: DrawUpgradesPanel(x, y, w); break;
                 case Panel.Bank: DrawBankPanel(x, y, w); break;
                 case Panel.Regulars: DrawRegularsPanel(x, y, w, false); break;
-                case Panel.Rival: DrawRivalPanel(x, y, w); break;
+                case Panel.Goals: DrawGoalsPanel(x, y, w); break;
                 case Panel.Game: DrawGamePanel(x, y, w); break;
             }
         }
@@ -682,6 +688,109 @@ namespace Cafe.Unity
             }
         }
 
+        // ---- goals, chapters and achievements (RULES §17, §18)
+
+        private static readonly string[] AchSortNames = { "List", "Name", "Day" };
+
+        private void DrawGoalsPanel(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            LblStyle(x, y, 200, "Goals", _title);
+            string title = sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length ? "  |  Title: " + ProgressCatalog.LegendTitle : "";
+            Lbl(x + 200, y, w - 200, "Chapter " + Mathf.Min(ProgressCatalog.Chapters.Length, sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length + title);
+            y += 34;
+            string[] names = { "Chapters", "Achievements (" + sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length + ")", "Rival" };
+            float[] widths = { 110, 190, 90 };
+            float tx = x;
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (Btn(tx, y, widths[i], 28, names[i], true, (int)_goalsTab == i)) _goalsTab = (GoalsTab)i;
+                tx += widths[i] + 6;
+            }
+            y += 36;
+            if (_goalsTab == GoalsTab.Chapters) DrawChapters(x, y, w);
+            else if (_goalsTab == GoalsTab.Achievements) DrawAchievements(x, y, w);
+            else DrawRivalPanel(x, y, w);
+        }
+
+        private void DrawChapters(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            for (int c = 0; c < ProgressCatalog.Chapters.Length; c++)
+            {
+                ChapterDef ch = ProgressCatalog.Chapters[c];
+                bool done = c < sim.State.ChaptersCompleted;
+                bool open = c <= sim.State.ChaptersCompleted;
+                LblStyle(x, y, w, (done ? "[done] " : open ? "" : "[locked] ") + "Chapter " + (c + 1) + ": " + ch.Name + "   |   Reward: " + ch.RewardText, open ? _labelBold : _labelSmall);
+                y += 26;
+                for (int i = 0; i < ch.Goals.Length; i++)
+                {
+                    GoalDef g = ch.Goals[i];
+                    bool ok = done || sim.Progress.GoalDone(g.Id);
+                    double v = ok ? g.Target : Math.Max(0.0, Math.Min(g.Target, open ? g.Value(sim) : 0.0));
+                    string amount = open ? (g.Money ? M(v) + " / " + M(g.Target) : Mathf.FloorToInt((float)v) + " / " + g.Target) : "";
+                    LblStyle(x + 10, y, w - 150, (ok ? "[x] " : "[ ] ") + g.Text, ok ? _label : _labelSmall);
+                    GUI.Label(R(x + w - 140, y, 130, 26), amount, _labelRight);
+                    Fill(R(x + 10, y + 24, w - 20, 5), new Color(0.2f, 0.2f, 0.25f, 1f));
+                    Fill(R(x + 10, y + 24, (float)((w - 20) * (v / g.Target)), 5), ok ? Good : new Color(0.9f, 0.7f, 0.25f, 1f));
+                    y += 34;
+                }
+                y += 6;
+            }
+            Wrap(x, y, w, 60, "Chapters unlock one after another. Finish every goal in a chapter to collect its reward. Goals stay ticked once reached. Chapter 2 also brings 5% more guests for good and is what the bigger venue needs.");
+        }
+
+        private void DrawAchievements(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            Small(x, y + 4, 40, "Show");
+            string[] fn = { "All", "Earned", "Not yet" };
+            for (int i = 0; i < fn.Length; i++) if (Btn(x + 44 + i * 86, y, 82, 26, fn[i], true, (int)_achFilter == i)) _achFilter = (AchFilter)i;
+            Small(x + 320, y + 4, 40, "Sort");
+            for (int i = 0; i < AchSortNames.Length; i++)
+            {
+                string t = AchSortNames[i] + (_achSort == i && i > 0 ? (_achSortDown ? " v" : " ^") : "");
+                if (Btn(x + 364 + i * 66, y, 62, 26, t, true, _achSort == i))
+                {
+                    if (_achSort == i) _achSortDown = !_achSortDown;
+                    else { _achSort = i; _achSortDown = false; }
+                }
+            }
+            y += 34;
+            List<AchievementDef> list = new List<AchievementDef>();
+            for (int i = 0; i < ProgressCatalog.Achievements.Length; i++)
+            {
+                AchievementDef a = ProgressCatalog.Achievements[i];
+                bool earned = sim.Progress.Earned(a.Id);
+                if (_achFilter == AchFilter.Earned && !earned) continue;
+                if (_achFilter == AchFilter.NotYet && earned) continue;
+                list.Add(a);
+            }
+            Progress prog = sim.Progress;
+            int sortKey = _achSort;
+            bool down = _achSortDown;
+            if (sortKey != 0)
+            {
+                list.Sort(delegate (AchievementDef a, AchievementDef b)
+                {
+                    int c = sortKey == 1 ? string.CompareOrdinal(a.Name, b.Name) : prog.EarnedDay(a.Id).CompareTo(prog.EarnedDay(b.Id));
+                    return down ? -c : c;
+                });
+            }
+            float rowH = 38;
+            int maxRows = Mathf.Max(3, (int)((600f - y) / rowH));
+            for (int i = 0; i < list.Count && i < maxRows; i++)
+            {
+                AchievementDef a = list[i];
+                int day = prog.EarnedDay(a.Id);
+                LblStyle(x, y, w - 100, (day > 0 ? "[x] " : "[ ] ") + a.Name + (a.Available ? "" : "  (coming later)"), day > 0 ? _labelBold : _labelSmall);
+                if (day > 0) GUI.Label(R(x + w - 100, y, 96, 22), "Day " + day, _labelRight);
+                Small(x + 24, y + 18, w - 24, a.Description);
+                y += rowH;
+            }
+            if (list.Count > maxRows) Small(x, y, w, "and " + (list.Count - maxRows) + " more (use the filters)");
+        }
+
         // ---- the rival (RULES §13)
 
         private void DrawRivalPanel(float x, float y, float w)
@@ -1010,6 +1119,7 @@ namespace Cafe.Unity
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (rival's hot dog)", "-" + M(r.OtherSpending), false);
+            if (r.Rewards > 0) ly = Row(lx, ly, colW, "Chapter reward", "+" + M(r.Rewards), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);
             if (r.LoanPayment > 0) ly = Row(lx, ly, colW, "Loan payment", "-" + M(r.LoanPayment), false);
@@ -1061,7 +1171,15 @@ namespace Cafe.Unity
                 by += 62;
             }
             LblStyle(x, by, w, "The Daily Bite: " + r.NextEventHeadline, _labelBold); by += 26;
-            Wrap(x, by, w, 56, "Tomorrow: " + r.NextEventText);
+            Wrap(x, by, w, 40, "Tomorrow: " + r.NextEventText); by += 40;
+            for (int i = 0; i < r.ChaptersDone.Count; i++) { LblStyle(x, by, w, "Chapter complete: " + r.ChaptersDone[i] + "!", _labelBold); by += 22; }
+            if (r.GoalsReached.Count > 0) { Small(x, by, w, "Goals reached today: " + string.Join("; ", r.GoalsReached.ToArray())); by += 20; }
+            if (r.Achievements.Count > 0)
+            {
+                List<string> an = new List<string>();
+                for (int i = 0; i < r.Achievements.Count; i++) an.Add(ProgressCatalog.Achievement(r.Achievements[i]).Name);
+                Small(x, by, w, "Achievements today: " + string.Join(", ", an.ToArray()));
+            }
         }
 
         private float Row(float x, float y, float w, string label, string value, bool red)

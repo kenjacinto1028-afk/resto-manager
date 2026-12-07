@@ -149,6 +149,17 @@ namespace Cafe.Core
         [JsonProperty("lastSignature")] public string LastSignature = "";
     }
 
+    /// <summary>Goals and achievements (Phase 0.3). Finished chapters are saved as chaptersCompleted.</summary>
+    public sealed class ProgressSave
+    {
+        [JsonProperty("goals")] public List<string> Goals = new List<string>();
+        [JsonProperty("achievements")] public SortedDictionary<string, int> Achievements = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("bestProfit")] public double BestProfit;
+        [JsonProperty("midStreak")] public int MidStreak;
+        [JsonProperty("star45")] public bool Star45;
+        [JsonProperty("bestCrewHours")] public double BestCrewHours;
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -191,6 +202,9 @@ namespace Cafe.Core
 
         /// <summary>The rival stand (Phase 0.3). Null in older saves: no rival yet.</summary>
         [JsonProperty("rival")] public RivalSave Rival;
+
+        /// <summary>Goals and achievements (Phase 0.3). Null in older saves: nothing ticked.</summary>
+        [JsonProperty("progress")] public ProgressSave Progress;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();

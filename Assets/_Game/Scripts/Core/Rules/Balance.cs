@@ -282,6 +282,13 @@ namespace Cafe.Core
             public const int GreetingsForAchievement = 10;        // RULES §18 Good neighbour
         }
 
+        /// <summary>RULES §17 Goals and chapters (Phase 0.3).</summary>
+        public static class Progress
+        {
+            public const int WordOfMouthChapter = 2;             // Chapter 2 done: +5% guests for good
+            public const double WordOfMouthMultiplier = 1.05;
+        }
+
         /// <summary>RULES §13 Rival: Marco's Dogs (Phase 0.3).</summary>
         public static class Rival
         {

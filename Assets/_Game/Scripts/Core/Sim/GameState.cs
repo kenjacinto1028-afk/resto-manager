@@ -31,6 +31,7 @@ namespace Cafe.Core
         public readonly Specials Specials = new Specials();
         public RegularBook Regulars = RegularBook.NewGame();
         public readonly Rival Rival = new Rival();
+        public readonly Progress Progress = new Progress();
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -97,6 +98,7 @@ namespace Cafe.Core
             Specials.Save(s);
             Regulars.Save(s);
             Rival.Save(s);
+            Progress.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -130,6 +132,7 @@ namespace Cafe.Core
             g.Specials.Load(s);
             g.Regulars.Load(s);
             g.Rival.Load(s);
+            g.Progress.Load(s);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
             g.Clock.PlannedOpenMinute = s.OpenMin;

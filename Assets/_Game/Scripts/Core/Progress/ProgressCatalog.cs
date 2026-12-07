@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>One goal in a chapter (RULES §17). <see cref="Value"/> says how far along you are, in the same unit as <see cref="Target"/>.</summary>
+    public sealed class GoalDef
+    {
+        public string Id;
+        public string Text;
+        public double Target;
+        public bool Money;                       // show as dollars
+        public Func<Simulation, double> Value;
+    }
+
+    public sealed class ChapterDef
+    {
+        public string Name;
+        public string RewardText;
+        public double Cash;
+        public GoalDef[] Goals;
+    }
+
+    /// <summary>One of the 19 achievements (RULES §18).</summary>
+    public sealed class AchievementDef
+    {
+        public string Id;
+        public string Name;
+        public string Description;
+        /// <summary>False while the system it needs does not exist yet (rain showers, sing-along). It shows as "coming later".</summary>
+        public bool Available = true;
+        public Func<Simulation, bool> Check;
+        /// <summary>The line the newspaper prints for it (RULES §18/§19).</summary>
+        public string Story;
+    }
+
+    /// <summary>The chapters, goals and achievements. Edit the numbers here to change them.</summary>
+    public static class ProgressCatalog
+    {
+        public const string LegendTitle = "Street Legend";
+
+        public static readonly ChapterDef[] Chapters =
+        {
+            new ChapterDef
+            {
+                Name = "Street stand", RewardText = "+$100", Cash = 100,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "cash500", Text = "Have $500 cash (not counting loans)", Target = 500, Money = true, Value = s => s.CashNotCountingLoans },
+                    new GoalDef { Id = "day40", Text = "Serve 40 guests in one day", Target = 40, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
+                    new GoalDef { Id = "menu3", Text = "Own fries, cheeseburgers and lemonade", Target = 3, Value = s => (s.HasFryer ? 1 : 0) + (s.HasBurger ? 1 : 0) + (s.HasLemonade ? 1 : 0) },
+                    new GoalDef { Id = "crew12", Text = "Have every station staffed for 12 hours in one day", Target = 12, Value = s => Math.Max(s.State.Progress.BestCrewHours, s.Stats.FullCrewMinutes / 60.0) }
+                }
+            },
+            new ChapterDef
+            {
+                Name = "Local favourite", RewardText = "+$250 and +5% guests for good", Cash = 250,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "star45", Text = "Finish a day at 4.5 stars or better with 30+ guests", Target = 1, Value = s => s.State.Progress.Star45 ? 1 : 0 },
+                    new GoalDef { Id = "heart5", Text = "Get a regular to 5 hearts", Target = 5, Value = s => s.State.Regulars.MaxHearts },
+                    new GoalDef { Id = "profit150", Text = "Make $150 profit in one day", Target = 150, Money = true, Value = s => Math.Max(s.State.Progress.BestProfit, s.ProfitToday) },
+                    new GoalDef { Id = "mid3", Text = "Stay open until midnight 3 days in a row", Target = 3, Value = s => s.State.Progress.MidStreak }
+                }
+            },
+            new ChapterDef
+            {
+                Name = "Street legend", RewardText = "+$500 and the Street Legend title", Cash = 500,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "cash2000", Text = "Have $2,000 cash (not counting loans)", Target = 2000, Money = true, Value = s => s.CashNotCountingLoans },
+                    new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
+                    new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.Friends },
+                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.State.Rival.BestStreak }
+                }
+            }
+        };
+
+        public static readonly AchievementDef[] Achievements =
+        {
+            new AchievementDef { Id = "first", Name = "First sale", Description = "Serve your first guest.", Story = "served its very first customer", Check = s => s.State.LifetimeServed >= 1 },
+            new AchievementDef { Id = "hundred", Name = "Hundred club", Description = "Serve 100 guests in total.", Story = "has now served 100 guests", Check = s => s.State.LifetimeServed >= 100 },
+            new AchievementDef { Id = "thousand", Name = "Street institution", Description = "Serve 1,000 guests in total.", Story = "has become a street institution with 1,000 guests served", Check = s => s.State.LifetimeServed >= 1000 },
+            new AchievementDef { Id = "lunch", Name = "Lunch rush", Description = "Serve 15 guests between 12:00 and 14:00.", Story = "handled a proper lunch rush", Check = s => s.Stats.ServedLunch >= 15 },
+            new AchievementDef { Id = "night", Name = "Night owl", Description = "Serve a guest after 23:00.", Story = "was still serving after 23:00", Check = s => s.Stats.ServedNight >= 1 },
+            new AchievementDef { Id = "rain", Name = "Rain or shine", Description = "Serve 10 guests on a rainy day.", Story = "kept serving through the rain", Check = s => s.Stats.ServedRain >= 10 },
+            new AchievementDef { Id = "duck", Name = "Any port in a storm", Description = "5 guests duck in from a shower in one day.", Available = false, Story = "gave shelter from a shower", Check = s => false },
+            new AchievementDef { Id = "sing", Name = "Sing-along", Description = "Host an evening sing-along.", Available = false, Story = "hosted an evening sing-along", Check = s => false },
+            new AchievementDef { Id = "usual", Name = "Just how I like it", Description = "Have a regular's usual ready when they order.", Story = "had a regular's usual ready before they even asked", Check = s => s.State.Regulars.UsualReadyTotal >= 1 },
+            new AchievementDef { Id = "greet10", Name = "Good neighbour", Description = "Greet regulars 10 times.", Story = "greeted its regulars like old friends", Check = s => s.State.Regulars.Greetings >= Balance.Regulars.GreetingsForAchievement },
+            new AchievementDef { Id = "metall", Name = "Know the whole street", Description = "Meet all 5 regulars.", Story = "now knows the whole street by name", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count },
+            new AchievementDef { Id = "specials", Name = "Chalkboard hero", Description = "Sell 5 specials in one day.", Story = "sold out of its chalkboard specials", Check = s => s.Stats.SpecialsSold >= 5 },
+            new AchievementDef { Id = "zero", Name = "Zero waste", Description = "Prep ahead all day, serve 20+ and throw nothing out.", Story = "wasted nothing all day", Check = s => s.State.Progress.ZeroWasteToday },
+            new AchievementDef { Id = "soldout", Name = "Cleaned out", Description = "Sell every last bit of food while still open.", Story = "sold every last bite", Check = s => !s.Clock.Closed && s.Stats.Served > 0 && !s.FoodLeft() },
+            new AchievementDef { Id = "full", Name = "Full house", Description = "Fill all 4 seats at once.", Story = "had every seat taken", Check = s => s.AllSeatsTaken(4) },
+            new AchievementDef { Id = "team3", Name = "Dream team", Description = "Have 3 people working at once.", Story = "ran with a crew of three", Check = s => !s.Clock.Closed && s.State.Staff.OnDuty(Math.Min(23, (int)Math.Floor(s.Clock.Hour)), s.HasFryer).Count >= 3 },
+            new AchievementDef { Id = "spender", Name = "Fully equipped", Description = "Own the sign, extra table, fryer, burgers and lemonade.", Story = "is now fully equipped", Check = s => s.HasSign && s.HasSecondTable && s.HasFryer && s.HasBurger && s.HasLemonade },
+            new AchievementDef { Id = "penny", Name = "Penny pincher", Description = "Serve 30 guests in a day with the hot dog at $3 or less.", Story = "proved that cheap hot dogs sell", Check = s => s.Stats.Served >= 30 && s.State.Prices.Get(Catalog.HotDog) <= 3.0 + 1e-9 },
+            new AchievementDef { Id = "premium", Name = "Worth every penny", Description = "Finish a day at 4.5 stars with 20+ guests at premium prices.", Story = "earned top marks at premium prices", Check = s => s.State.Progress.PremiumToday }
+        };
+
+        public static AchievementDef Achievement(string id)
+        {
+            for (int i = 0; i < Achievements.Length; i++) if (Achievements[i].Id == id) return Achievements[i];
+            return null;
+        }
+
+        public static GoalDef Goal(string id)
+        {
+            for (int c = 0; c < Chapters.Length; c++)
+                for (int i = 0; i < Chapters[c].Goals.Length; i++) if (Chapters[c].Goals[i].Id == id) return Chapters[c].Goals[i];
+            return null;
+        }
+    }
+}

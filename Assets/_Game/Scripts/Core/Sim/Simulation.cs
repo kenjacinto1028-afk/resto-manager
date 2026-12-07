@@ -56,6 +56,7 @@ namespace Cafe.Core
         private double _spawnTimer;
         private readonly double[] _momentTimes = new double[2];
         private int _momentNext;
+        private double _progressTimer;
         private int _nextGuestId = 1;
 
         // ---------- creation ----------
@@ -105,6 +106,19 @@ namespace Cafe.Core
         public double Reputation { get { return State.Reputation; } }
         public Crew CurrentCrew() { return State.Staff.CrewAt((int)Math.Floor(State.Clock.Hour), HasFryer); }
 
+        /// <summary>True when there are at least <paramref name="needed"/> seats and every one is taken (the "Full house" achievement).</summary>
+        public bool AllSeatsTaken(int needed)
+        {
+            if (_seatTaken.Length < needed) return false;
+            for (int i = 0; i < _seatTaken.Length; i++) if (!_seatTaken[i]) return false;
+            return true;
+        }
+
+        public Progress Progress { get { return State.Progress; } }
+
+        /// <summary>Check goals, chapters and achievements right now (the game does this twice a second by itself).</summary>
+        internal void CheckProgressNow() { State.Progress.Check(this); }
+
         public bool Owns(string upgradeId) { return State.Owned.Contains(upgradeId); }
         public bool HasSign { get { return Owns(Catalog.UpSign); } }
         public bool HasFryer { get { return Owns(Catalog.UpFryer); } }
@@ -137,7 +151,8 @@ namespace Cafe.Core
         public double StopChance()
         {
             return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger)
-                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends);   // RULES §6: each regular at 4+ hearts +4%
+                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
+                * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0);   // RULES §6/§17: Chapter 2 reward x1.05
         }
 
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
@@ -223,7 +238,7 @@ namespace Cafe.Core
             }
         }
 
-        private void RefreshSeats()
+        internal void RefreshSeats()
         {
             _seatPositions = Layout.Seats(HasSecondTable);
             bool[] taken = new bool[_seatPositions.Count];
@@ -269,6 +284,7 @@ namespace Cafe.Core
                     State.Ledger.Wages += pay;
                 }
             }
+            if (!clock.Closed && State.Staff.EveryStationStaffed(Math.Min(23, hourBefore), HasFryer)) Stats.FullCrewMinutes += minutesAdded;
             TickWarmer(minutesAdded);
             if (clock.FastForward) CloseDrain();
             if (clock.Minute >= Balance.Time.MidnightMinute)
@@ -293,6 +309,8 @@ namespace Cafe.Core
 
             TickRegulars();
             TickMoments();
+            _progressTimer -= dt;
+            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
             TickRush(dt);
             Service.Update(dt);
@@ -425,6 +443,7 @@ namespace Cafe.Core
             }
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
+            State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
@@ -489,6 +508,10 @@ namespace Cafe.Core
             r.TossedCost = Stats.TossedCost;
             r.SavedForTomorrow = Stats.SavedForTomorrow;
             r.OtherSpending = l.Other;
+            r.Rewards = l.Rewards;
+            r.GoalsReached.AddRange(State.Progress.GoalsToday);
+            r.ChaptersDone.AddRange(State.Progress.ChaptersToday);
+            r.Achievements.AddRange(State.Progress.AchievementsToday);
             r.WentToRival = Stats.WentToRival;
             r.RivalActive = State.Rival.Active;
             r.Greetings = Stats.Greetings;
@@ -584,6 +607,7 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
+            State.Progress.NewMorning();
             State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();

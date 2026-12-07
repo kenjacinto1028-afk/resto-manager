@@ -111,7 +111,8 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - Warmer + specials (0.2b) add optional blocks `prep` (item id → prepAhead, target, refill) and `specials` (on, dog, fries, costs, prices). No version bump. The food in the warmer is never saved: it is emptied at closing (hot dogs/fries become tomorrow's specials), so a morning save does not need it.
 - Regulars (0.3) add the optional block `regulars` (greetings, usualReady, people: id, hearts, met, visits, what they last saw). No version bump; old saves load with nobody met. Who comes today is not saved: it is rolled each morning from the seed and the day number, so a loaded morning plays the same.
 - The rival (0.3) adds the optional block `rival` (announced, open, price, rating, signature dish, mood, record, last day for the paper). No version bump. Today's dice (signature-dish day, "stops by") are rolled each morning from the seed and day, like the regulars. Manager moments (`Simulation.PendingMoment` / `ChooseMoment`) are not saved: a save is always a morning.
-- Later systems (goals, achievements, tutorial, weather…) each add their own block under `state`.
+- Goals and achievements (0.3) add the optional block `progress` (ticked goal ids, achievements with the day earned, best profit, midnight streak, best crew hours, 4.5-star day). Finished chapters stay in the top-level `chaptersCompleted` (the bank and the venue read it). Old saves load with nothing ticked.
+- Later systems (tutorial, weather…) each add their own block under `state`.
 
 ## 5. Phase 0 split (each ends with something Kenneth can press Play on)
 

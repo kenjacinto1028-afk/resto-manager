@@ -97,6 +97,18 @@ namespace Cafe.Core
             return crew;
         }
 
+        /// <summary>True when every station (grill, counter and the fryer if you own it) has somebody scheduled this hour.</summary>
+        public bool EveryStationStaffed(int hour, bool hasFryer)
+        {
+            for (int i = 0; i < Stations.All.Length; i++)
+            {
+                string st = Stations.All[i];
+                if (st == Stations.Fryer && !hasFryer) continue;
+                if (Find(Schedule.At(st, hour)) == null) return false;
+            }
+            return true;
+        }
+
         /// <summary>People scheduled at a station that exists at this hour (the ones who are "on duty" and get paid).</summary>
         public List<Employee> OnDuty(int hour, bool hasFryer)
         {
