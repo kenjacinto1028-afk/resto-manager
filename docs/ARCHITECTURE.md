@@ -57,6 +57,7 @@ resto-manager/                     ← the Unity project folder (open this in Un
     Scenes/                        ← Main.unity is created later in the Editor; not required for Phase 0.1
   Packages/manifest.json
   tools/CoreCheck/                 ← a small .NET console app that compiles Cafe.Core outside Unity and runs checks + a bot sim
+  tools/UnityTypeCheck/            ← type-checks Core + Unity scripts against a fake, signatures-only UnityEngine (dotnet build)
   docs/
   PROGRESS.md
 ```
