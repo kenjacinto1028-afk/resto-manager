@@ -20,6 +20,7 @@ namespace Cafe.Unity
         private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
         private GameObject _board;
+        private GameObject _rival;
         private Material _matFresh;
         private Material _matOld;
         private readonly List<Renderer>[] _trayDots = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
@@ -111,6 +112,18 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
             _board = board.gameObject;
 
+            // Marco's Dogs across the road (shown only once he has opened, RULES §13)
+            Transform rival = PlaceholderFactory.Group("Rival stand", root, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
+            Color rivalBlue = new Color(0.20f, 0.36f, 0.62f);
+            PlaceholderFactory.Box("Rival floor", rival, new Vector3(0f, 0.06f, 0f), new Vector3(4.0f, 0.12f, 2.6f), new Color(0.5f, 0.4f, 0.3f));
+            PlaceholderFactory.Box("Rival back wall", rival, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), new Color(0.9f, 0.88f, 0.80f));
+            PlaceholderFactory.Box("Rival counter", rival, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), rivalBlue);
+            PlaceholderFactory.Box("Rival roof", rival, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), rivalBlue);
+            PlaceholderFactory.Box("Rival sign", rival, new Vector3(0f, 2.9f, -1.3f), new Vector3(2.4f, 0.5f, 0.1f), new Color(1.0f, 0.82f, 0.45f));
+            PlaceholderFactory.Capsule("Marco", rival, new Vector3(0.6f, 0f, 0.2f), 1.7f, 0.6f, new Color(0.9f, 0.9f, 0.9f));
+            _rival = rival.gameObject;
+            _rival.SetActive(false);
+
             // the cook (your relative)
             Vector3 home = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             _cook = PlaceholderFactory.Capsule("Cook", root, home, 1.6f, 0.6f, new Color(0.25f, 0.5f, 0.85f));
@@ -137,6 +150,7 @@ namespace Cafe.Unity
             _pitcher.SetActive(sim.HasLemonade);
             _table2.SetActive(sim.HasSecondTable);
             _board.SetActive(sim.Specials.AnyOnBoard);
+            _rival.SetActive(sim.State.Rival.Active);
 
             string[] trayItems = { Catalog.HotDog, Catalog.Burger, Catalog.Fries };
             for (int t = 0; t < 3; t++)

@@ -124,6 +124,31 @@ namespace Cafe.Core
         [JsonProperty("people")] public List<RegularSave> People = new List<RegularSave>();
     }
 
+    /// <summary>Marco's Dogs, the rival (Phase 0.3, RULES §13).</summary>
+    public sealed class RivalSave
+    {
+        [JsonProperty("announced")] public bool Announced;
+        [JsonProperty("active")] public bool Active;
+        [JsonProperty("opensDay")] public int OpensDay;
+        [JsonProperty("price")] public double Price = Balance.Rival.StartPrice;
+        [JsonProperty("rating")] public double Rating = Balance.Rival.StartRating;
+        [JsonProperty("signature")] public string Signature = "";
+        [JsonProperty("mood")] public int Mood = Balance.Rival.StartMood;
+        [JsonProperty("known")] public bool Known;
+        [JsonProperty("pact")] public int Pact;
+        [JsonProperty("wins")] public int Wins;
+        [JsonProperty("losses")] public int Losses;
+        [JsonProperty("streak")] public int Streak;
+        [JsonProperty("bestStreak")] public int BestStreak;
+        [JsonProperty("hasLast")] public bool HasLast;
+        [JsonProperty("lastWon")] public bool LastWon;
+        [JsonProperty("lastMine")] public double LastMine;
+        [JsonProperty("lastTheirs")] public double LastTheirs;
+        [JsonProperty("lastLost")] public int LastLost;
+        [JsonProperty("lastPrice")] public double LastPrice;
+        [JsonProperty("lastSignature")] public string LastSignature = "";
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -163,6 +188,9 @@ namespace Cafe.Core
 
         /// <summary>The five regulars (Phase 0.3). Null in older saves: nobody met yet.</summary>
         [JsonProperty("regulars")] public RegularsSave Regulars;
+
+        /// <summary>The rival stand (Phase 0.3). Null in older saves: no rival yet.</summary>
+        [JsonProperty("rival")] public RivalSave Rival;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();

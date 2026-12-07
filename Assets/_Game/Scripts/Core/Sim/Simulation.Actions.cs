@@ -411,5 +411,39 @@ namespace Cafe.Core
             Say(g, first ? "Oh, hello! I'm " + r.Name + ". Nice to meet you!" : Rng.Pick(new[] { "You remembered me!", "Hello to you too!", "Always a warm welcome here." }), 2.8);
             return true;
         }
+
+        // ---------- manager moments (RULES §15) ----------
+
+        /// <summary>Answer the waiting moment with option number <paramref name="index"/> (0 = first). Returns false if nothing was waiting or the option is not allowed.</summary>
+        public bool ChooseMoment(int index)
+        {
+            Moment m = PendingMoment;
+            if (m == null || index < 0 || index >= m.Options.Count || m.Options[index].DisabledReason != null) return false;
+            PendingMoment = null;
+            Rival rv = State.Rival;
+            if (m.Id == MomentIds.RivalVisit)
+            {
+                if (index == 0)
+                {
+                    rv.PactDays = Balance.Rival.PactDays;
+                    rv.ChangeMood(1);
+                    Events.RaiseNotice("You shake on it. A shared lunch special goes up on both boards.");
+                }
+                else if (index == 1)
+                {
+                    State.Wallet.Spend(rv.Price);
+                    State.Ledger.Other += rv.Price;
+                    rv.ChangeMood(1);
+                    rv.Known = true;
+                    Events.RaiseNotice("Not bad. His rating is about " + rv.Rating.ToString("0.0") + " stars" + (rv.Signature != null ? " and his " + rv.Signature + " is the talk of the street" : "") + ".");
+                }
+                else
+                {
+                    rv.ChangeMood(-1);
+                    Events.RaiseNotice(Rival.Owner + " grins. \"Fair enough. See you at lunch.\"");
+                }
+            }
+            return true;
+        }
     }
 }

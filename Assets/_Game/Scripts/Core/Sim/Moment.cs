@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>One choice in a manager moment.</summary>
+    public sealed class MomentOption
+    {
+        public string Label;
+        public string Detail;
+        /// <summary>Null when the choice can be picked, otherwise a short reason why not.</summary>
+        public string DisabledReason;
+    }
+
+    /// <summary>
+    /// A small choice that pauses the game (RULES §15 "Manager moments"): for example Marco stopping by.
+    /// The Unity side shows <see cref="Title"/>, <see cref="Text"/> and the options, and calls
+    /// <see cref="Simulation.ChooseMoment"/> with the index the player picked.
+    /// </summary>
+    public sealed class Moment
+    {
+        public string Id;
+        public string Title;
+        public string Text;
+        public readonly List<MomentOption> Options = new List<MomentOption>();
+    }
+
+    public static class MomentIds
+    {
+        public const string RivalVisit = "rival_visit";
+    }
+}

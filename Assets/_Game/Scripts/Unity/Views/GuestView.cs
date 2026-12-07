@@ -41,6 +41,8 @@ namespace Cafe.Unity
                 case GuestState.EatingAtSeat: return new Color(0.38f, 0.76f, 0.40f);
                 case GuestState.ToStandSpot:
                 case GuestState.EatingStanding: return new Color(0.30f, 0.72f, 0.68f);
+                case GuestState.ToRival:
+                case GuestState.AtRival: return new Color(0.88f, 0.42f, 0.38f);
                 default: return new Color(0.62f, 0.62f, 0.64f);
             }
         }

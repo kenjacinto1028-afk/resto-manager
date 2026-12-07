@@ -92,6 +92,17 @@ namespace Cafe.Core
                         Leave(g);
                     }
                     break;
+                case GuestState.AtRival:
+                    g.EatTimer -= dt;
+                    if (g.EatTimer <= 0)
+                    {
+                        g.EatTimer = 0;
+                        g.State = GuestState.Leaving;
+                        g.Path.Clear();
+                        g.Path.Add(new Vec2(g.Pos.X + g.Dir * 1.2, Balance.Layout.RivalSpotZ - 0.3));
+                        g.Path.Add(new Vec2(g.Dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, Balance.Layout.RivalSpotZ));
+                    }
+                    break;
                 case GuestState.Leaving:
                     if (g.EatTimer > 0)
                     {
@@ -130,7 +141,11 @@ namespace Cafe.Core
                 if (reg == null && !Rng.Chance(chance)) return;
 
                 if (g.Noticed && reg == null) _sim.Say(g, "Ooh, hot dogs!", 2.2);
-                if (!_sim.FoodLeft())
+                if (WantsRival(g))
+                {
+                    GoToRival(g);
+                }
+                else if (!_sim.FoodLeft())
                 {
                     _sim.Stats.SoldOut++;
                     _sim.Say(g, "Sold out", 2.4);
@@ -153,6 +168,40 @@ namespace Cafe.Core
                     g.AtSlot = false;
                 }
             }
+        }
+
+        // ---------- the rival across the road (RULES §13) ----------
+
+        /// <summary>
+        /// After deciding to stop, an interested guest may cross the road to Marco's instead. Regulars only go
+        /// at 1 heart or less and at half the chance; stay loyal otherwise. Only rolls dice once he is open.
+        /// </summary>
+        private bool WantsRival(Guest g)
+        {
+            if (!_sim.State.Rival.Active) return false;
+            double p = _sim.RivalStealChance;
+            Regular reg = g.Regular;
+            if (reg != null)
+            {
+                if (reg.Hearts > Balance.Rival.LoyalHearts) return false;
+                p *= Balance.Rival.LoyalRegularFactor;
+            }
+            return Rng.Chance(p);
+        }
+
+        private void GoToRival(Guest g)
+        {
+            Rival rv = _sim.State.Rival;
+            _sim.Stats.WentToRival++;
+            string[] lines = { "Trying " + Rival.ShopName + " today", "Heard " + Rival.ShopName + " is cheaper", "Let's see what the new place is like" };
+            _sim.Say(g, rv.Signature != null && rv.SignatureToday ? "Ooh, " + rv.Signature + " across the street!" : Rng.Pick(lines), 2.6);
+            if (g.Regular != null) g.Regular.Note = "Went to " + Rival.ShopName;
+            double tx = Balance.Layout.RivalX + Rng.Range(-1.4, 1.4);
+            g.State = GuestState.ToRival;
+            g.Path.Clear();
+            g.Path.Add(new Vec2(g.Pos.X + g.Dir * 0.8, Balance.Layout.RivalCurbZ));
+            g.Path.Add(new Vec2((g.Pos.X + tx) * 0.5, Balance.Layout.RivalSpotZ - 1.4));
+            g.Path.Add(new Vec2(tx, Balance.Layout.RivalSpotZ + Rng.Range(-0.2, 0.2)));
         }
 
         /// <summary>A regular joins the line: say hello, or comment on what changed since last time (RULES §12).</summary>
@@ -208,6 +257,11 @@ namespace Cafe.Core
                 case GuestState.ToSeat:
                     g.State = GuestState.EatingAtSeat;
                     g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
+                    break;
+                case GuestState.ToRival:
+                    g.State = GuestState.AtRival;
+                    g.EatTimer = Rng.Range(Balance.Rival.AtRivalMinSeconds, Balance.Rival.AtRivalMaxSeconds);
+                    g.Heading = new Vec2(0, 1);
                     break;
                 case GuestState.ToStandSpot:
                     g.State = GuestState.EatingStanding;
