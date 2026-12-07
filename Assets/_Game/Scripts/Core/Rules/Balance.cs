@@ -616,6 +616,17 @@ namespace Cafe.Core
             public const double RivalCurbZ = 8.3;
         }
 
+        /// <summary>Step 1.6 bankruptcy rescue (spec docs/specs/1.6-bankruptcy-rescue.md).</summary>
+        public static class Rescue
+        {
+            public const double SellBackFactor = 0.5;            // equipment sells back for 50% of its price
+            public const double FamilyAmount = 200.0;            // family loan: $200, no interest
+            public const double FamilyPerNight = 20.0;           // paid back $20 a night...
+            public const int FamilyStartsAfterNights = 3;        // ...starting 3 nights later
+            public const double FamilyMinCash = 20.0;            // ...only on nights that end above $20
+            public static readonly string[] Sellable = { "street_sign", "extra_table", "lemonade", "fryer", "cocoa_pot", "espresso", "bin" };
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {
@@ -624,6 +635,8 @@ namespace Cafe.Core
             public const string GameVersion = "0.1.0";
             public const string AutoSlot = "autosave";
             public static readonly string[] ManualSlots = { "slot1", "slot2", "slot3" };
+            public const int DailySlots = 7;                     // step 1.6: the rolling daily autosaves "day-1" ... "day-7"
+            public const string DailyPrefix = "day-";
         }
     }
 }

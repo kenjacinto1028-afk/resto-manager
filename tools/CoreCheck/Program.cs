@@ -122,6 +122,10 @@ namespace CoreCheck
             CheckSeated();
 
             Console.WriteLine();
+            Console.WriteLine("=== Bankruptcy rescue (step 1.6) ===");
+            CheckRescue();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

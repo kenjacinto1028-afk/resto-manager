@@ -182,6 +182,17 @@ namespace Cafe.Core
         [JsonProperty("spotlessStreak")] public int SpotlessStreak;
     }
 
+    /// <summary>Step 1.6: the family loan, whether the rescue was offered in this red streak, the total earned.</summary>
+    public sealed class RescueSave
+    {
+        [JsonProperty("familyLoanLeft")] public double FamilyLoanLeft;
+        [JsonProperty("familyLoanStartsDay")] public int FamilyLoanStartsDay;
+        [JsonProperty("familyLoanTaken")] public bool FamilyLoanTaken;
+        [JsonProperty("rescueOffered")] public bool RescueOffered;
+        [JsonProperty("belt")] public bool Belt;
+        [JsonProperty("totalEarned")] public double TotalEarned;
+    }
+
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
     public sealed class ClipSave
     {
@@ -280,6 +291,9 @@ namespace Cafe.Core
         [JsonProperty("clean", NullValueHandling = NullValueHandling.Ignore)] public CleanSave Clean;
         /// <summary>Step 1.4: scrapbook. Null in older saves: story levels come from the hearts, no clippings or photos.</summary>
         [JsonProperty("scrapbook", NullValueHandling = NullValueHandling.Ignore)] public ScrapbookSave Scrapbook;
+
+        /// <summary>Step 1.6: bankruptcy rescue. Null in older saves: nothing borrowed from the family, nothing offered.</summary>
+        [JsonProperty("rescue", NullValueHandling = NullValueHandling.Ignore)] public RescueSave Rescue;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

@@ -152,7 +152,14 @@ namespace Cafe.Core
         {
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
-            return d.RequiresUpgrade == null || Owns(d.RequiresUpgrade);
+            // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
+            for (string up = d.RequiresUpgrade; up != null; )
+            {
+                if (!Owns(up)) return false;
+                UpgradeDef u = Catalog.Upgrade(up);
+                up = u == null ? null : u.NeedsUpgrade;
+            }
+            return true;
         }
 
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>
@@ -509,7 +516,9 @@ namespace Cafe.Core
             CleanMidnight();   // step 1.3: closing score and the spotless streak
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
+            RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
+            RescueAfterCheck(over);   // step 1.6: Money trouble after the first red night
 
             if (!over)
             {
@@ -521,6 +530,7 @@ namespace Cafe.Core
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
+            RescuePaper();   // step 1.6
             ClipPaper(LastReport);   // step 1.4: cuttings for the scrapbook
             if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
@@ -622,6 +632,7 @@ namespace Cafe.Core
             if (Phase != DayPhase.Midnight) return false;
             double total = OrderTotal();
             if (total > 0 && total > State.Wallet.Cash + 1e-9) return false;
+            _rescueOpen = false;   // step 1.6
 
             State.Wallet.Spend(total);
             bool any = false;

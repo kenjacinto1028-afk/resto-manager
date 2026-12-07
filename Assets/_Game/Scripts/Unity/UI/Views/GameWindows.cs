@@ -105,7 +105,7 @@ namespace Cafe.Unity
             WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
             eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" + (Sim.LastReport.Holiday != null ? " (" + Sim.LastReport.Holiday + ")" : "") : "End of day";
             eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the stand";
-            eod.Tab(TabReport, "Report", BuildReport, null);
+            eod.Tab(TabReport, "Report", BuildReport, SigReport);
             eod.Tab("news", "News", BuildNews, null);
             eod.Tab("restock", "Restock", BuildOrder, SigOwnedItems);
             eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);

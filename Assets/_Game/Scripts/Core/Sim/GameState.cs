@@ -45,6 +45,7 @@ namespace Cafe.Core
         public readonly CleanState Clean = new CleanState();
         /// <summary>Story levels, clippings and photo records (step 1.4).</summary>
         public readonly ScrapbookState Scrapbook = new ScrapbookState();
+        public readonly RescueState Rescue = new RescueState();
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -118,6 +119,7 @@ namespace Cafe.Core
             s.Year = Year.Served > 0 || Year.Sales > 0 ? new YearSave { Served = Year.Served, Sales = Year.Sales, BestDay = Year.BestDay, BestDayNumber = Year.BestDayNumber } : null;
             s.Clean = Clean.IsDefault ? null : new CleanSave { Score = Clean.Score, Messes = Clean.MessSeats.Count, SpotlessStreak = Clean.SpotlessStreak };
             Scrapbook.Save(s);
+            Rescue.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -165,6 +167,7 @@ namespace Cafe.Core
             }
             g.Clean.Load(s.Clean);
             g.Scrapbook.Load(s, g.Regulars);
+            g.Rescue.Load(s);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

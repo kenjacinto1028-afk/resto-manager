@@ -94,6 +94,22 @@ namespace Cafe.Unity
             return true;
         }
 
+        /// <summary>Game over: load the oldest daily autosave (about a week back).</summary>
+        public bool RestartFromLastWeek()
+        {
+            Simulation s = Saves.RestartFromLastWeek();
+            if (s == null)
+            {
+                AddToast("No daily autosave to go back to.");
+                return false;
+            }
+            Attach(s, true);
+            AddToast("Back to day " + s.Day + ". A fresh start.");
+            return true;
+        }
+
+        public bool HasDailySaves { get { return Saves != null && Saves.DailyList().Count > 0; } }
+
         public bool SaveSlot(string slot)
         {
             if (Sim == null) return false;
@@ -133,7 +149,7 @@ namespace Cafe.Unity
             Sim.Events.DayStarted += OnDayStarted;
             Sim.Events.Notice += AddToast;
             Paused = false;
-            if (autosaveNow) Saves.Save(Balance.Save.AutoSlot, Sim);
+            if (autosaveNow) { Saves.Save(Balance.Save.AutoSlot, Sim); Saves.SaveDaily(Sim); }
         }
 
         private void OnTutorialFinished() { GoalsRequested = true; }
@@ -141,6 +157,7 @@ namespace Cafe.Unity
         private void OnDayStarted(int day)
         {
             Saves.Save(Balance.Save.AutoSlot, Sim); // autosave each morning
+            Saves.SaveDaily(Sim);                   // step 1.6: and into the rolling daily ring (last 7 mornings)
             EventDef ev = Sim.TodayEvent;
             AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.Headline + "."));
         }

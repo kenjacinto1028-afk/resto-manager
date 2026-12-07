@@ -306,7 +306,15 @@ namespace Cafe.Unity
             Ui.KeyValue(stats, "Days open", sim.Day.ToString());
             Ui.KeyValue(stats, "Guests served", sim.State.LifetimeServed.ToString());
             Ui.KeyValue(stats, "Best day", sim.State.BestDayServed + " guests");
+            GameOverStats go = sim.GameOverInfo();
+            Ui.KeyValue(stats, "Money earned in total", Ui.Money(go.TotalEarned));
+            Ui.KeyValue(stats, "Achievements", go.Achievements + " of " + sim.Progress.AvailableCount);
             card.Add(stats);
+            Button back = Ui.Btn("Restart from last week", () => _ui.Runner.RestartFromLastWeek(), "primary");
+            back.style.marginTop = 6;
+            back.SetEnabled(_ui.Runner.HasDailySaves);
+            card.Add(back);
+            card.Add(Ui.Text("Goes back to the morning about 7 days ago, with everything as it was then.", "t-small", "t-soft", "t-wrap"));
             card.Add(Ui.SectionTitle("Load a save"));
             List<SlotInfo> slots = _ui.Runner.Saves.List();
             for (int i = 0; i < slots.Count; i++)
@@ -327,7 +335,7 @@ namespace Cafe.Unity
             VisualElement foot = Ui.Row();
             foot.style.marginTop = 12;
             foot.Add(Ui.Spacer());
-            foot.Add(Ui.Btn("Start a new stand", () => _ui.Runner.StartNewGame(), "primary"));
+            foot.Add(Ui.Btn("Start a new stand", () => _ui.Runner.StartNewGame(), ""));
             card.Add(foot);
         }
     }
