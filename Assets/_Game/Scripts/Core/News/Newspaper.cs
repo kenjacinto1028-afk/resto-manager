@@ -143,6 +143,23 @@ namespace Cafe.Core
                     Text = "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
                 });
             }
+
+            // a new supplier opens the day its chapter is completed (derived: chapters done today, nothing extra is saved)
+            if (r.ChaptersDone.Count > 0)
+            {
+                int now = sim.State.ChaptersCompleted;
+                int before = now - r.ChaptersDone.Count;
+                for (int i = 0; i < Catalog.Suppliers.Length; i++)
+                {
+                    SupplierDef sup = Catalog.Suppliers[i];
+                    if (sup.UnlockChapters <= before || sup.UnlockChapters > now) continue;
+                    paper.Add(new NewsStory
+                    {
+                        Section = "Around town", Headline = sup.Name + " starts delivering to the corner",
+                        Text = sup.Name + " now delivers to the stand: " + sup.Delivers + ". " + sup.Blurb + " Order from Restock tonight."
+                    });
+                }
+            }
             return paper;
         }
 

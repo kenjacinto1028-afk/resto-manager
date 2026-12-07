@@ -23,6 +23,7 @@ namespace Cafe.Core
         public Inventory()
         {
             for (int i = 0; i < Catalog.Items.Length; i++) _items[Catalog.Items[i].Id] = new StockEntry();
+            for (int i = 0; i < Catalog.Extras.Length; i++) _items[Catalog.Extras[i].Id] = new StockEntry();   // buns, cheese (step 1.1)
         }
 
         public StockEntry Get(string itemId)

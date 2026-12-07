@@ -137,6 +137,7 @@ namespace Cafe.Core
             g.LifetimeServed = s.Lifetime.Served;
             g.BestDayServed = s.Lifetime.BestDay;
             g.ChaptersCompleted = s.ChaptersCompleted;
+            g.DropLockedSupplierOrders();
             g.Staff.Load(s);
             g.Warmer.Load(s);
             g.Specials.Load(s);
@@ -153,6 +154,24 @@ namespace Cafe.Core
             g.Clock.PlannedOpenMinute = s.OpenMin;
             g.Clock.WantedCloseMinute = s.CloseWantMin;
             return g;
+        }
+
+        /// <summary>Forget order lines whose supplier is still closed (step 1.1), e.g. from a hand-edited save.</summary>
+        private void DropLockedSupplierOrders()
+        {
+            DropLocked(PendingOrder);
+            DropLocked(LastOrder);
+        }
+
+        private void DropLocked(Dictionary<string, int> order)
+        {
+            List<string> bad = new List<string>();
+            foreach (KeyValuePair<string, int> kv in order)
+            {
+                ProductDef p = Catalog.Product(kv.Key);
+                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, ChaptersCompleted)) bad.Add(kv.Key);
+            }
+            for (int i = 0; i < bad.Count; i++) order.Remove(bad[i]);
         }
 
         private static void CopyOrder(Dictionary<string, int> from, SortedDictionary<string, int> to)

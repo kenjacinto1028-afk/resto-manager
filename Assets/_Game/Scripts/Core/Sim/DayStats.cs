@@ -35,6 +35,7 @@ namespace Cafe.Core
         public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> ExtrasUsed = new Dictionary<string, int>();   // "buns" / "cheese" used today (step 1.1)
         public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
 
         public double AverageRating
@@ -100,6 +101,7 @@ namespace Cafe.Core
         public string NextEventHeadline;
         public string NextEventText;
         public Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
+        public Dictionary<string, int> ExtrasUsed = new Dictionary<string, int>();   // extras used today: "buns", "cheese"
         public Dictionary<string, int> StockLeft = new Dictionary<string, int>();
         public double LoanOwed;          // principal still owed after tonight's payment
         public int FromWarmer;

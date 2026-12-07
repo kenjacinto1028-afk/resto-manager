@@ -85,9 +85,11 @@ namespace Cafe.Core
                     return Math.Max(Balance.Service.MinCookSeconds, cook);
                 }
                 case ServicePhase.Drink:
-                    if (o.Lemon)
+                    if (o.Coffee)
+                        return help != null ? (help.Quirk == "multi" ? Balance.Drinks.CoffeeMultitasker : Balance.Drinks.CoffeeHelper) : Balance.Drinks.CoffeeAlone;
+                    if (o.Lemon || o.Cocoa)   // hot cocoa takes as long as lemonade
                         return help != null ? (help.Quirk == "multi" ? Balance.Service.LemonadeMultitasker : Balance.Service.LemonadeHelper) : Balance.Service.LemonadeAlone;
-                    return help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone;
+                    return help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone;   // soda and iced coffee
                 case ServicePhase.HandOff:
                     return Balance.Service.HandOffSeconds * sm;
                 default:
@@ -132,7 +134,7 @@ namespace Cafe.Core
                     TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew);
                     break;
                 case ServicePhase.Cook:
-                    if (g.Order.Soda || g.Order.Lemon)
+                    if (g.Order.Drink != null)
                     {
                         Phase = ServicePhase.Drink;
                         TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew);
@@ -236,10 +238,10 @@ namespace Cafe.Core
             Order od = new Order { Dog = dog, Burger = bur, Fries = fr };
             double qSum = 0;
             bool stale = false;
-            if (dog && spD && sp.Dog > 0) { sp.Dog--; od.Chili = true; od.DogPre = true; qSum += Balance.Specials.Quality; _sim.Stats.SpecialsSold++; }
+            if (dog && spD && sp.Dog > 0) { sp.Dog--; od.Chili = true; od.DogPre = true; qSum += SpecialQuality(Catalog.SpecialDog); _sim.Stats.SpecialsSold++; }
             else if (dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
             if (bur) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
-            if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += Balance.Specials.Quality; _sim.Stats.SpecialsSold++; }
+            if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += SpecialQuality(Catalog.SpecialFries); _sim.Stats.SpecialsSold++; }
             else if (fr) qSum += TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
             double quality = qSum / Math.Max(1, od.FoodCount);
             f.Stale = stale;
@@ -255,13 +257,22 @@ namespace Cafe.Core
             }
 
             // drink (regulars: their usual soda, always; no dice)
-            bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda : rng.Chance(Demand.DrinkChance(pr.Get(Catalog.Soda), _sim.TodayEvent));
+            bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda
+                : rng.Chance(Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso));
             if (wantsDrink)
             {
                 string pref = Catalog.Soda;
-                if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
+                string fancy = reg == null ? PickNewDrink() : null;   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
+                if (fancy != null) pref = fancy;
+                else if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
+                else if (fancy != null)
+                {
+                    // a new drink ran out: soda, then lemonade
+                    if (stock.Qty(Catalog.Soda) > 0) { drink = Catalog.Soda; f.DrinkSub = true; }
+                    else if (_sim.OwnsItem(Catalog.Lemonade) && stock.Qty(Catalog.Lemonade) > 0) { drink = Catalog.Lemonade; f.DrinkSub = true; }
+                }
                 else
                 {
                     string alt = pref == Catalog.Soda ? Catalog.Lemonade : Catalog.Soda;
@@ -271,7 +282,7 @@ namespace Cafe.Core
                 {
                     _sim.State.Ledger.StockUsedCost += stock.AvgCost(drink);
                     stock.TakeOne(drink);
-                    if (drink == Catalog.Soda) od.Soda = true; else od.Lemon = true;
+                    od.Drink = drink;
                 }
             }
 
@@ -284,6 +295,32 @@ namespace Cafe.Core
             Phase = ServicePhase.Order;
             TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
             _sim.Say(f, reg != null && reg.Met ? "The usual, please!" : od.Text + ", please", 2.2);
+        }
+
+        /// <summary>
+        /// A drinker may want coffee, iced coffee or hot cocoa (in that order, first hit wins). Only drinks you own roll a die,
+        /// so without them the random sequence is exactly the old one. Returns the drink id or null.
+        /// </summary>
+        private string PickNewDrink()
+        {
+            string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
+            Rng rng = _sim.State.Rng;
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (!_sim.OwnsItem(ids[i])) continue;
+                double c = Demand.NewDrinkChance(ids[i], _sim.State.Clock.Hour, _sim.State.Prices.Get(ids[i]), _sim.TodayEvent, _sim.Raining);
+                if (rng.Chance(c)) return ids[i];
+            }
+            return null;
+        }
+
+        /// <summary>Quality of a day-old special when it is sold: 3.8, +0.5 if cheese is in stock (step 1.1).</summary>
+        private double SpecialQuality(string specialId)
+        {
+            double cost = 0;
+            double q = _sim.AddExtra(specialId, Balance.Specials.Quality, ref cost);
+            _sim.State.Ledger.StockUsedCost += cost;
+            return q;
         }
 
         /// <summary>
@@ -305,8 +342,10 @@ namespace Cafe.Core
                 return Math.Max(1.0, w.Quality - (old ? Balance.Warmer.StalePenalty : 0.0));
             }
             fromWarmer = false;
-            _sim.State.Ledger.StockUsedCost += _sim.State.Stock.AvgCost(itemId);
-            return _sim.State.Stock.TakeOne(itemId);
+            double cost;
+            double quality = _sim.MakePortion(itemId, out cost);
+            _sim.State.Ledger.StockUsedCost += cost;
+            return quality;
         }
 
         /// <summary>The guest gets the food, pays, and decides where to eat.</summary>
@@ -319,7 +358,7 @@ namespace Cafe.Core
             if (o.Dog) { food += o.Chili ? sp.DogPrice : pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
             if (o.Burger) { food += pr.Get(Catalog.Burger); fair += Pricing.Fair(Catalog.Burger); }
             if (o.Fries) { food += o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
-            double bill = food + (o.Soda ? pr.Get(Catalog.Soda) : 0.0) + (o.Lemon ? pr.Get(Catalog.Lemonade) : 0.0);
+            double bill = food + (o.Drink != null ? pr.Get(o.Drink) : 0.0);
             g.FoodPaid = food;
             g.FoodFair = fair;
 
@@ -330,8 +369,7 @@ namespace Cafe.Core
             if (o.Dog) st.CountItem(o.Chili ? Catalog.SpecialDog : Catalog.HotDog);
             if (o.Burger) st.CountItem(Catalog.Burger);
             if (o.Fries) st.CountItem(o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
-            if (o.Soda) st.CountItem(Catalog.Soda);
-            if (o.Lemon) st.CountItem(Catalog.Lemonade);
+            if (o.Drink != null) st.CountItem(o.Drink);
             BandDef band = Catalog.BandAt(_sim.State.Clock.Hour);
             if (band != null)
             {

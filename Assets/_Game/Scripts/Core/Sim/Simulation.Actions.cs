@@ -218,6 +218,11 @@ namespace Cafe.Core
             UpgradeDef u = Catalog.Upgrade(upgradeId);
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
+            if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
+            {
+                SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
+                return "Needs the " + sup.Name + " (Chapter " + sup.UnlockChapters + " done).";
+            }
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
             if (!State.Wallet.CanAfford(u.Price)) return "Not enough cash.";
@@ -245,6 +250,12 @@ namespace Cafe.Core
                     break;
                 case Catalog.UpFryer:
                     State.Stock.Receive(Catalog.Fries, Balance.Upgrades.FryerBundlePortions, Balance.Upgrades.FryerBundleQuality, Balance.Upgrades.FryerBundleCost);
+                    break;
+                case Catalog.UpCocoaPot:
+                    State.Stock.Receive(Catalog.Cocoa, Balance.Suppliers.CocoaBundleCups, Balance.Suppliers.CocoaBundleQuality, Balance.Suppliers.CocoaBundleCost);
+                    break;
+                case Catalog.UpEspresso:
+                    State.Stock.Receive(Catalog.Coffee, Balance.Suppliers.EspressoBundleCoffees, Balance.Suppliers.EspressoBundleQuality, Balance.Suppliers.EspressoBundleCost);
                     break;
             }
             Events.RaiseNotice(u.Name + " bought.");
@@ -296,11 +307,33 @@ namespace Cafe.Core
 
         // ---------- overnight order (RULES §4) ----------
 
-        /// <summary>The products that are on offer (only for items on your menu).</summary>
+        /// <summary>Can this product be ordered? Its supplier must be open, and it must be for a menu item you own or for an extra (buns, cheese).</summary>
+        public bool CanOrderProduct(ProductDef p)
+        {
+            return p != null && SupplierUnlocked(p.SupplierId) && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId));
+        }
+
+        /// <summary>The products that are on offer: supplier open, and the item is on your menu (or it is an extra).</summary>
         public List<ProductDef> OrderableProducts()
         {
             List<ProductDef> l = new List<ProductDef>();
-            for (int i = 0; i < Catalog.Products.Length; i++) if (OwnsItem(Catalog.Products[i].ItemId)) l.Add(Catalog.Products[i]);
+            for (int i = 0; i < Catalog.Products.Length; i++) if (CanOrderProduct(Catalog.Products[i])) l.Add(Catalog.Products[i]);
+            return l;
+        }
+
+        /// <summary>
+        /// Every product you could ever order for what is on your menu (and the extras), each with the reason it cannot be ordered
+        /// yet ("Unlocks at: Chapter 2 done") or null when it can. The Restock window greys out the locked ones.
+        /// </summary>
+        public List<RestockRow> AllProductsForRestock()
+        {
+            List<RestockRow> l = new List<RestockRow>();
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                ProductDef p = Catalog.Products[i];
+                if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) continue;
+                l.Add(new RestockRow { Product = p, Locked = SupplierLockedReason(p.SupplierId) });
+            }
             return l;
         }
 
@@ -315,7 +348,7 @@ namespace Cafe.Core
         public void SetPacks(string productId, int packs)
         {
             ProductDef p = Catalog.Product(productId);
-            if (p == null || Phase != DayPhase.Midnight || !OwnsItem(p.ItemId)) return;
+            if (p == null || Phase != DayPhase.Midnight || !CanOrderProduct(p)) return;
             packs = Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));
             if (packs == 0) State.PendingOrder.Remove(productId); else State.PendingOrder[productId] = packs;
         }

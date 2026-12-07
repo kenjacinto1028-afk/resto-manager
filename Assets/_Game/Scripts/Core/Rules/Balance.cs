@@ -137,6 +137,40 @@ namespace Cafe.Core
             public const double SubstituteMainChance = 0.50;      // RULES §6: main sold out, other main in stock -> 50% take it
         }
 
+        /// <summary>Step 1.1 suppliers and the extras they sell (UNITY-PLAN Part A and B1). All numbers are playtest starting points.</summary>
+        public static class Suppliers
+        {
+            public const double ExtraQualityBonus = 0.5;          // 1.1 spec: buns / cheese add +0.5 quality to each portion
+            public const double QualityCap = 5.0;                 // quality never goes above 5 stars
+            public const int CocoaBundleCups = 10;                // 1.1 spec: cocoa pot comes with 10 cups
+            public const double CocoaBundleQuality = 4.0;         // 1.1 spec: q 4
+            public const double CocoaBundleCost = 6.0;            // 1.1 spec: worth $6
+            public const int EspressoBundleCoffees = 10;          // 1.1 spec: espresso machine comes with 10 coffees
+            public const double EspressoBundleQuality = 4.0;      // 1.1 spec: q 4
+            public const double EspressoBundleCost = 6.0;         // 1.1 spec: worth $6
+        }
+
+        /// <summary>Step 1.1 new drinks: coffee, iced coffee and hot cocoa. Shares are per craving band (breakfast, lunch, afternoon, dinner, late).</summary>
+        public static class Drinks
+        {
+            public static readonly double[] CoffeeShare = { 0.40, 0.15, 0.20, 0.10, 0.15 };      // 1.1 spec: share of drinkers who pick coffee, by band
+            public static readonly double[] IcedCoffeeShare = { 0.05, 0.12, 0.15, 0.06, 0.03 };  // 1.1 spec: iced coffee by band
+            public static readonly double[] CocoaShare = { 0.15, 0.08, 0.10, 0.20, 0.18 };       // 1.1 spec: hot cocoa by band
+            public const double IcedCoffeeHeatMultiplier = 1.6;   // 1.1 spec: iced coffee x1.6 on heat-wave days
+            public const double CocoaRainMultiplier = 2.0;        // 1.1 spec: cocoa x2 while raining or on a rain-forecast day
+            public const double CocoaHeatMultiplier = 0.3;        // 1.1 spec: cocoa x0.3 on heat-wave days
+            public const double PriceFactorMin = 0.6;             // 1.1 spec: (fair / price) kept 0.6-1.4, like lemonade
+            public const double PriceFactorMax = 1.4;
+            public const double ChanceCap = 0.6;                  // 1.1 spec: each new drink is capped at 60%
+            public const double CoffeeMorningBoost = 0.20;        // 1.1 spec: espresso owned and before 10:00: drink chance +0.20 ...
+            public const double MorningBoostBeforeHour = 10.0;    // ... (cap = Guests.DrinkCap)
+            public const double EspressoStopBoost = 1.10;         // 1.1 spec: stop chance x1.10 in the breakfast (06-10) and late (22-06) bands
+            public const double CoffeeAlone = 1.6;                // 1.1 spec: coffee takes 1.6 s alone ...
+            public const double CoffeeHelper = 0.9;               // ... 0.9 with a helper
+            public const double CoffeeMultitasker = 0.4;          // ... 0.4 with a multitasker
+            // hot cocoa uses the lemonade times, iced coffee uses the soda times (Balance.Service)
+        }
+
         /// <summary>RULES §6 "Place" (foot traffic) numbers for the Corner street.</summary>
         public static class Place
         {

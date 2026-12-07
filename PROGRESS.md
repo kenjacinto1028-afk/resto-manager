@@ -7,7 +7,23 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
 - **0.4c check in Unity (Kenneth):** people should be our new toy-style characters, upright and animating.
 - **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
+- **1.1 check in Unity (Kenneth):** finish Chapter 1 and look in Stock > Restock for Rosa's Bakery.
+- **Next build step:** Phase 1 continues: seasons and holidays (B6), then cleanliness (B5).
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 1.1 New suppliers (branch `claude/project-thread-ypkqkv`, on top of 0.4c)
+- **Why:** start of Phase 1 "Living stand" in UNITY-PLAN.md. Finishing a chapter now opens a new supplier. Spec: `docs/specs/1.1-new-suppliers.md`.
+- **Rosa's Bakery** (Chapter 1 done): brioche buns 20/$6. While in stock, every hot dog and burger gets +0.5 quality (about $0.30 each).
+- **Dairy co-op** (Chapter 2 done): cheese 30/$15 (+0.5 quality on fries, chili dogs and loaded fries); milk + cocoa 20/$12 for the new **Cocoa pot** ($120) = **Hot cocoa** $3 (popular evenings and in rain, not in a heat wave).
+- **Coffee roaster** (Chapter 3 done): beans 30/$18 and cold brew 20/$20 for the new **Espresso machine** ($900) = **Coffee** $3 (big in the morning) and **Iced coffee** $4 (afternoons, heat waves). The machine also brings x1.10 more early-morning and late-night stoppers.
+- **Restock:** a Supplier column, All / Open / Locked filters, search. Locked suppliers show greyed out with "Unlocks at: Chapter N done". Buns and cheese appear in On hand and the day report ("Extras used").
+- **Also:** a toast and a newspaper story the day a supplier opens; regulars comment on cocoa, coffee and brioche buns; Marco counts cocoa and espresso as extra variety.
+- **Save:** no version bump, old saves load unchanged.
+- **Tested:** CoreCheck 614 passed (82 new, including a check that old games play out exactly as before). Unity type check 0 errors. Asset check passes.
+- **Review (Haiku):** no bugs; one garbled comment fixed.
+- **Not done:** no coffee machine model on the stand (KayKit has none). Supplier loyalty, bad batches and spoilage are Phase 2.
+- **Not checked yet:** real Unity.
+- **Models:** Opus wrote the spec; Sonnet built it; Haiku reviewed.
 
 ## 2026-12-07 · Step 0.4c Our own people (branch `claude/project-thread-ohjvd2`, on top of 0.4b)
 - **Why:** you didn't like the KayKit mannequins. We made our own people in Blender (script-built, no clicking) on the **same KayKit skeleton**, so every animation (walk, sit, cook, wave) still works.

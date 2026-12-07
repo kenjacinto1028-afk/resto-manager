@@ -11,12 +11,51 @@ namespace Cafe.Unity
     // Stock window: what is on hand, rush deliveries, and the overnight order (end of day).
     public static partial class GameWindows
     {
+        /// <summary>One line of "Stock on hand": a menu item or an extra (buns, cheese). Kept in a static list so rows stay the same objects.</summary>
+        private sealed class StockRow
+        {
+            public string Id;
+            public string Name;
+            public bool IsExtra;
+        }
+
+        private static List<StockRow> _stockRows;
+
+        private static IEnumerable<StockRow> StockRows()
+        {
+            if (_stockRows == null)
+            {
+                _stockRows = new List<StockRow>();
+                for (int i = 0; i < Catalog.Items.Length; i++) _stockRows.Add(new StockRow { Id = Catalog.Items[i].Id, Name = Catalog.Items[i].Name });
+                for (int i = 0; i < Catalog.Extras.Length; i++) _stockRows.Add(new StockRow { Id = Catalog.Extras[i].Id, Name = Catalog.Extras[i].Name, IsExtra = true });
+            }
+            Simulation sim = Sim;
+            for (int i = 0; i < _stockRows.Count; i++)
+            {
+                StockRow r = _stockRows[i];
+                if (!r.IsExtra) { if (sim.OwnsItem(r.Id)) yield return r; }
+                else
+                {
+                    // an extra shows once its supplier is open (or while some is left)
+                    ExtraDef ex = Catalog.Extra(r.Id);
+                    if (sim.SupplierUnlocked(ex.SupplierId) || sim.State.Stock.Qty(r.Id) > 0) yield return r;
+                }
+            }
+        }
+
         private static void BuildOnHand(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Stock on hand"));
-            DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("stock.onhand") { Empty = "Nothing on the menu yet." };
-            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Grow = 1.2f });
-            t.Col(new Column<MenuItemDef>("Portions", 80)
+            DataTable<StockRow> t = new DataTable<StockRow>("stock.onhand") { Empty = "Nothing on the menu yet." };
+            t.Col(new Column<StockRow>("Item")
+            {
+                BoldText = true,
+                SortKey = d => d.Name,
+                Text = d => d.Name,
+                Sub = d => d.IsExtra ? Catalog.Extra(d.Id).Hint : "",
+                Grow = 1.2f
+            });
+            t.Col(new Column<StockRow>("Portions", 80)
             {
                 Right = true,
                 DescFirst = true,
@@ -24,14 +63,14 @@ namespace Cafe.Unity
                 Text = d => c.Sim.State.Stock.Qty(d.Id).ToString(),
                 Tip = "How many portions are on the shelf right now."
             });
-            t.Col(new Column<MenuItemDef>("Quality", 100)
+            t.Col(new Column<StockRow>("Quality", 100)
             {
                 DescFirst = true,
                 SortKey = d => c.Sim.State.Stock.AvgQuality(d.Id),
                 Tip = "Average quality of what is on the shelf. Better stock makes guests happier.",
                 Cell = (cx, d) => LiveStars(cx, () => cx.Sim.State.Stock.AvgQuality(d.Id))
             });
-            t.Col(new Column<MenuItemDef>("Cost each", 80)
+            t.Col(new Column<StockRow>("Cost each", 80)
             {
                 Right = true,
                 DescFirst = true,
@@ -39,8 +78,9 @@ namespace Cafe.Unity
                 Text = d => Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)),
                 Tip = "Average price you paid for one portion."
             });
-            t.RowTip = d => Ui.StarsText(c.Sim.State.Stock.AvgQuality(d.Id)) + " quality, " + Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)) + " per portion.";
-            root.Add(t.Build(c, OwnedItems));
+            t.RowTip = d => Ui.StarsText(c.Sim.State.Stock.AvgQuality(d.Id)) + " quality, " + Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)) + " per portion."
+                + (d.IsExtra ? " " + Catalog.Extra(d.Id).Hint + " while in stock." : "");
+            root.Add(t.Build(c, StockRows));
             root.Add(Ui.Note("Overnight orders are placed when the day ends (at midnight): choose 0-10 packs of each product and they arrive next morning. Need something now? Use Rush delivery (about 40 seconds)."));
         }
 
@@ -89,6 +129,20 @@ namespace Cafe.Unity
             if (!any) root.Add(Ui.Note("Nothing on your menu can be rushed yet."));
         }
 
+        /// <summary>Position of a supplier in the catalog (open ones first), so sorting by supplier groups the rows in the order they unlock.</summary>
+        private static int SupplierOrder(string supplierId)
+        {
+            for (int i = 0; i < Catalog.Suppliers.Length; i++) if (Catalog.Suppliers[i].Id == supplierId) return i;
+            return Catalog.Suppliers.Length;
+        }
+
+        /// <summary>Every product for the menu you own and the extras, locked ones included (they are shown greyed out).</summary>
+        private static IEnumerable<ProductDef> RestockProducts()
+        {
+            List<RestockRow> rows = Sim.AllProductsForRestock();
+            for (int i = 0; i < rows.Count; i++) yield return rows[i].Product;
+        }
+
         private static void BuildOrder(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
@@ -96,20 +150,25 @@ namespace Cafe.Unity
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet." };
             t.Filter("All", p => true);
-            for (int i = 0; i < Catalog.Items.Length; i++)
+            t.Filter("Open", p => c.Sim.SupplierUnlocked(p.SupplierId));
+            t.Filter("Locked", p => !c.Sim.SupplierUnlocked(p.SupplierId));
+            t.Search = p => p.Name + " " + p.Supplier;
+            t.Dim = p => !c.Sim.SupplierUnlocked(p.SupplierId);
+            t.RowTip = p => c.Sim.SupplierLockedReason(p.SupplierId) ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + " while in stock." : p.Name);
+            t.Col(new Column<ProductDef>("Supplier", 118)
             {
-                MenuItemDef d = Catalog.Items[i];
-                if (!sim.OwnsItem(d.Id)) continue;
-                string itemId = d.Id;
-                t.Filter(d.Name, p => p.ItemId == itemId);
-            }
+                SortKey = p => SupplierOrder(p.SupplierId),
+                Text = p => p.Supplier,
+                Tip = "Who sells it. New suppliers open when you complete chapters."
+            });
             t.Col(new Column<ProductDef>("Product")
             {
                 Grow = 1.6f,
                 BoldText = true,
                 SortKey = p => p.Name,
                 Text = p => p.Name,
-                Sub = p => p.Supplier + ", " + p.Portions + " portions, pack " + Ui.Money(p.PackPrice)
+                Sub = p => c.Sim.SupplierLockedReason(p.SupplierId)
+                    ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint : p.Portions + " portions, pack " + Ui.Money(p.PackPrice))
             });
             t.Col(new Column<ProductDef>("Each", 62)
             {
@@ -134,7 +193,7 @@ namespace Cafe.Unity
                     () => cx.Sim.AddPacks(p.Id, -1),
                     () => cx.Sim.AddPacks(p.Id, 1),
                     () => cx.Sim.PacksOrdered(p.Id) > 0,
-                    () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct,
+                    () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct && cx.Sim.SupplierUnlocked(p.SupplierId),
                     "One pack less", "One pack more")
             });
             t.Col(new Column<ProductDef>("Total", 66)
@@ -144,7 +203,7 @@ namespace Cafe.Unity
                 Text = p => Ui.Money(c.Sim.PacksOrdered(p.Id) * p.PackPrice),
                 Tip = "Packs times pack price."
             });
-            root.Add(t.Build(c, () => c.Sim.OrderableProducts()));
+            root.Add(t.Build(c, RestockProducts));
 
             VisualElement sum = Ui.Card("card-sunken");
             sum.style.marginTop = 8;
@@ -179,6 +238,11 @@ namespace Cafe.Unity
                 {
                     MenuItemDef d = Catalog.Items[i];
                     if (c.Sim.OwnsItem(d.Id)) sb.Append(c.Sim.State.Stock.Qty(d.Id)).Append(' ').Append(d.Name.ToLowerInvariant()).Append("   ");
+                }
+                for (int i = 0; i < Catalog.Extras.Length; i++)
+                {
+                    ExtraDef d = Catalog.Extras[i];
+                    if (c.Sim.SupplierUnlocked(d.SupplierId)) sb.Append(c.Sim.State.Stock.Qty(d.Id)).Append(' ').Append(d.Name.ToLowerInvariant()).Append("   ");
                 }
                 return sb.ToString();
             });
