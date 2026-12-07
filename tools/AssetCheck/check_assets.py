@@ -32,5 +32,11 @@ for dp, _, fs in os.walk(scripts):
 audio_files = {os.path.splitext(f)[0] for dp, _, fs in os.walk(os.path.join(res, 'Audio')) for f in fs if f.endswith(('.ogg', '.wav'))}
 for n in sorted(names):
     if n not in audio_files: print('MISSING sound', n); fails += 1
+# every people model named in CharacterLooks.cs must exist in Art/People
+looks = open(os.path.join(scripts, 'Views', 'CharacterLooks.cs')).read()
+people = set(re.findall(r'Model = "([A-Za-z_]+)"', looks)) | set(re.findall(r'"(Guest_[A-Za-z]+)"', looks))
+for m in sorted(people):
+    if not has('Art/People/' + m, ['.fbx']): print('MISSING people model', m); fails += 1
+print(f'People models: {len(people)}')
 print(f'Models: {len(models)}, sounds named in code: {len(names)}, problems: {fails}')
 sys.exit(1 if fails else 0)
