@@ -8,8 +8,24 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **0.4c check in Unity (Kenneth):** people should be our new toy-style characters, upright and animating.
 - **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
 - **1.1 check in Unity (Kenneth):** finish Chapter 1 and look in Stock > Restock for Rosa's Bakery.
-- **Next build step:** Phase 1 continues: seasons and holidays (B6), then cleanliness (B5).
+- **1.2 check in Unity (Kenneth):** top bar says "SPRING · DAY 1"; pink petals drift over the street; Goals > Calendar lists the holidays. Day 9 is the Spring street fair.
+- **Next build step:** Phase 1 continues: cleanliness (B5, no inspector yet), then scrapbook + photo mode (B7).
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 1.2 Seasons, seasonal menu and holidays (branch `claude/project-thread-1t81tn`, on top of 1.1)
+- **Why:** Phase 1 "Living stand", part 2 (UNITY-PLAN B6). Spec: `docs/specs/1.2-seasons-holidays.md`.
+- **Calendar:** 4 seasons of 14 days = a 56-day year. Day 1 is the first day of spring; day 57 starts year 2. Worked out from the day number, so nothing new to save.
+- **Seasons change the street:** summer x1.1 people (evenings x1.2 more), heat waves twice as likely, more drinks, lemonade and iced coffee x1.3, hot food a bit less. Autumn: showers 20%, burgers and chili dogs sell more. Winter: x0.85 people, **snow days** instead of heat waves (fewer people, guests stay longer, cocoa x2), coffee and cocoa x1.5, cold drinks x0.6. Spring: showers 15%, otherwise as before.
+- **Seasonal menu** (buy the recipe any time in Upgrades > Recipes, sold only in its season, first 3 days extra popular): **Spring herb fries** $3.50 (needs the fryer, herbs from the Farm stand), **Peppermint cocoa** $3.50 (winter, needs the cocoa pot, mix from the Dairy co-op), **Berry iced tea** $2.75 (summer) and **Pumpkin lemonade** $3.25 (autumn) from the new **Seasonal market**, which opens at Chapter 4 (not built yet, so those two are a "next year" goal for now). Seasonal stock can only be ordered for a delivery in its season.
+- **Holidays** (every year): Spring street fair (day 9, x1.5 guests), Summer night (day 23, x2 after 20:00), Harvest & Halloween (day 40, trick-or-treat: $5 candy = more passersby for the day), Winter holidays (day 52, x1.3 guests, cocoa x2, gifts for your regulars: $4 each = +1 heart), New Year's Eve (day 56, late crowd, "Happy New Year!" at 23:59, the paper prints your **year in review**).
+- **Paper:** "Summer arrives tomorrow" the night before a season, the holiday is tomorrow's forecast, the year in review on New Year's Eve.
+- **Screens:** top bar "SPRING · DAY 5" (tooltip: day of season, year, next holiday); chips for snow, candy and "Seasonal menu: limited time!"; new **Goals > Calendar** tab (this season, holidays with days to go, the four seasons, seasonal menu status); Menu shows "in season" / "back in Winter"; Restock greys out "Only for spring deliveries". **Street:** pink petals in spring, tumbling leaves in autumn, light snow in winter and heavy snow on snow days (`SeasonView`).
+- **Changed from the plan:** "Winter cocoa" became Peppermint cocoa (plain hot cocoa is already sold all year since 1.1). Summer night can't stay open past midnight yet (the day still ends at 24:00), so it gets a big late crowd instead.
+- **Save:** new optional block `year` (this year's totals). No version bump; old saves load fine.
+- **Tested:** CoreCheck 691 passed (77 new: calendar maths, event lists and odds per season, showers per season, walkers/stop/drink multipliers, recipes and ordering by season, herb fries and peppermint cocoa in play, holidays on the right day each year, both holiday moments, year in review, saves, and a 120-day bot over 2+ years where each season sells its seasonal item and never outside it). Unity type check 0 errors. Asset check passes.
+- **Not done:** ground and tree colours per season (art pass); scrapbook page for the year (comes with B7).
+- **Not checked yet:** real Unity.
+- **Models:** Opus wrote the spec and built it (one pass, the context was already loaded); Haiku reviewed.
 
 ## 2026-12-07 · Step 1.1 New suppliers (branch `claude/project-thread-ypkqkv`, on top of 0.4c)
 - **Why:** start of Phase 1 "Living stand" in UNITY-PLAN.md. Finishing a chapter now opens a new supplier. Spec: `docs/specs/1.1-new-suppliers.md`.
