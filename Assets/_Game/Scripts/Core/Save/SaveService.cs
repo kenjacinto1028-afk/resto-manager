@@ -47,8 +47,63 @@ namespace Cafe.Core
         public static bool IsValidSlot(string name)
         {
             if (name == Balance.Save.AutoSlot) return true;
+            if (DailyIndex(name) > 0) return true;
             for (int i = 0; i < Balance.Save.ManualSlots.Length; i++) if (Balance.Save.ManualSlots[i] == name) return true;
             return false;
+        }
+
+        // ---------- the daily autosaves (step 1.6) ----------
+
+        /// <summary>1-7 for "day-1" ... "day-7", else 0.</summary>
+        public static int DailyIndex(string name)
+        {
+            if (name == null || !name.StartsWith(Balance.Save.DailyPrefix, StringComparison.Ordinal)) return 0;
+            int n;
+            if (!int.TryParse(name.Substring(Balance.Save.DailyPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out n)) return 0;
+            return n >= 1 && n <= Balance.Save.DailySlots && name == Balance.Save.DailyPrefix + n.ToString(CultureInfo.InvariantCulture) ? n : 0;
+        }
+
+        /// <summary>The ring slot a day goes into: day d uses slot ((d - 1) mod 7) + 1, so the oldest day is always the one replaced.</summary>
+        public static string DailySlotFor(int day)
+        {
+            int i = ((Math.Max(1, day) - 1) % Balance.Save.DailySlots) + 1;
+            return Balance.Save.DailyPrefix + i.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Write this morning into the daily ring (replaces the day from a week ago).</summary>
+        public bool SaveDaily(Simulation sim)
+        {
+            return SaveSnapshot(DailySlotFor(sim.MorningSnapshot.Day), sim.MorningSnapshot);
+        }
+
+        /// <summary>The daily autosaves that exist and can be read, oldest day first.</summary>
+        public List<SlotInfo> DailyList()
+        {
+            List<SlotInfo> l = new List<SlotInfo>();
+            for (int i = 1; i <= Balance.Save.DailySlots; i++)
+            {
+                SlotInfo si = Info(Balance.Save.DailyPrefix + i.ToString(CultureInfo.InvariantCulture));
+                if (si.Exists && !si.Damaged) l.Add(si);
+            }
+            l.Sort((a, b) => a.Day.CompareTo(b.Day));
+            return l;
+        }
+
+        /// <summary>
+        /// "Restart from last week": load the oldest daily autosave (about 7 days back; with fewer saves, the oldest there is).
+        /// Daily saves from days after it are dropped so the ring stays in order. Null if there is none.
+        /// </summary>
+        public Simulation RestartFromLastWeek()
+        {
+            List<SlotInfo> l = DailyList();
+            for (int i = 0; i < l.Count; i++)
+            {
+                Simulation sim = Load(l[i].Name);
+                if (sim == null) continue;
+                for (int k = i + 1; k < l.Count; k++) Delete(l[k].Name);
+                return sim;
+            }
+            return null;
         }
 
         // ---------- converting ----------

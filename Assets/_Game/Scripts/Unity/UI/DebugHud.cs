@@ -1311,7 +1311,10 @@ namespace Cafe.Unity
             y = Row(x, y, w, "Days open", sim.Day.ToString(), false);
             y = Row(x, y, w, "Guests served", sim.State.LifetimeServed.ToString(), false);
             y = Row(x, y, w, "Best day", sim.State.BestDayServed + " guests", false);
-            y += 14;
+            y = Row(x, y, w, "Money earned in total", Wallet.Money(sim.GameOverInfo().TotalEarned), false);
+            y += 6;
+            if (Btn(x, y, 260, 34, "Restart from last week", _runner.HasDailySaves)) { _runner.RestartFromLastWeek(); return; }
+            y += 44;
             LblStyle(x, y, w, "Load a save", _labelBold); y += 30;
             if (_slotsGeneration != _runner.Generation) RefreshSlots();
             for (int i = 0; i < _slots.Count; i++)

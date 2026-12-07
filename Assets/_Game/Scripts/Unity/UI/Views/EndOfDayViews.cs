@@ -27,6 +27,7 @@ namespace Cafe.Unity
             DayReport r = c.Sim.LastReport;
             if (r == null) { root.Add(Ui.Note("No report yet.")); return; }
             Simulation sim = c.Sim;
+            BuildRescueCard(c, root);   // step 1.6: Money trouble
 
             VisualElement cols = Ui.El("two-col");
             cols.style.marginTop = 6;
@@ -159,15 +160,15 @@ namespace Cafe.Unity
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
             Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => !c.Sim.CanStartNextDay ? "The order costs more than your cash." : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
-            c.Class(hint, "t-bad", () => !c.Sim.CanStartNextDay);
-            c.Class(hint, "t-soft", () => c.Sim.CanStartNextDay);
+            c.Text(hint, () => c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? "The order costs more than your cash." : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            c.Class(hint, "t-bad", () => !c.Sim.CanStartNextDay || c.Sim.RescueOpen);
+            c.Class(hint, "t-soft", () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
             hint.style.flexShrink = 1;
             foot.Add(hint);
             foot.Add(Ui.Spacer());
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
-            c.Enabled(go, () => c.Sim.CanStartNextDay);
-            Tooltip.Add(go, () => c.Sim.CanStartNextDay ? "Start the next day." : "Lower tonight's order in the Restock tab so you can pay for it.");
+            c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
+            Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : "Lower tonight's order in the Restock tab so you can pay for it.");
             foot.Add(go);
         }
     }
