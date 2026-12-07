@@ -15,12 +15,20 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.Items.Length; i++) if (sim.OwnsItem(Catalog.Items[i].Id)) yield return Catalog.Items[i];
         }
 
+        /// <summary>Step 1.2: " · in season (spring)" or " · back in Winter" for seasonal items.</summary>
+        private static string SeasonNote(Simulation sim, MenuItemDef d)
+        {
+            if (d.OnlyIn == null) return "";
+            string out_ = sim.OutOfSeasonText(d.Id);
+            return out_ != null ? " · " + out_.ToLowerInvariant() + " (not sold now)" : " · in season, " + Calendar.Name(d.OnlyIn.Value).ToLowerInvariant() + " only";
+        }
+
         private static void BuildPrices(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Your prices"));
 
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
-            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice), Grow = 1.4f });
+            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + SeasonNote(c.Sim, d), Grow = 1.4f });
             t.Col(new Column<MenuItemDef>("Price", 150)
             {
                 SortKey = d => c.Sim.State.Prices.Get(d.Id),

@@ -12,7 +12,7 @@ namespace Cafe.Unity
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
     ///   Staff (Team, Hire, Hours) · Upgrades (Equipment, Recipes, Bigger venue) · Bank (Loans) ·
-    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival) · Game (Saves, Sound, Controls)
+    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival, Calendar) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
     public static partial class GameWindows
@@ -86,11 +86,12 @@ namespace Cafe.Unity
             regs.Tab("people", "Regulars", (c, r) => BuildRegulars(c, r, false), SigRegulars);
             wm.Register(regs);
 
-            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Help = "Goals: chapters with rewards, achievements, and how you are doing against the rival." };
+            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Help = "Goals: chapters with rewards, achievements, how you are doing against the rival, and the calendar of seasons and holidays." };
             goals.Subtitle = () => "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
             goals.Tab("chapters", "Chapters", BuildChapters, SigChapters);
             goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
             goals.Tab("rival", "Rival", BuildRival, SigRival);
+            goals.Tab("calendar", "Calendar", BuildCalendar, SigCalendar);
             wm.Register(goals);
 
             WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
@@ -100,8 +101,8 @@ namespace Cafe.Unity
             wm.Register(game);
 
             WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
-            eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" : "End of day";
-            eod.Subtitle = () => "Plan tomorrow, then open the stand";
+            eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" + (Sim.LastReport.Holiday != null ? " (" + Sim.LastReport.Holiday + ")" : "") : "End of day";
+            eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the stand";
             eod.Tab(TabReport, "Report", BuildReport, null);
             eod.Tab("news", "News", BuildNews, null);
             eod.Tab("restock", "Restock", BuildOrder, SigOwnedItems);
