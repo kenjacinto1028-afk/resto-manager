@@ -4,7 +4,7 @@
 using System;
 namespace UnityEngine
 {
-    public class Object { public string name; public static void Destroy(Object o) { } public static void DontDestroyOnLoad(Object o) { } public static T FindObjectOfType<T>() where T : Object { return null; } public static T FindFirstObjectByType<T>() where T : Object { return null; } }
+    public class Object { public string name; public static void Destroy(Object o) { } public static void DontDestroyOnLoad(Object o) { } public static T FindObjectOfType<T>() where T : Object { return null; } public static T FindFirstObjectByType<T>() where T : Object { return null; } public static T Instantiate<T>(T original) where T : Object { return original; } }
     public class Component : Object { public GameObject gameObject; public Transform transform; public T GetComponent<T>() { return default(T); } }
     public class Behaviour : Component { public bool enabled; }
     public class MonoBehaviour : Behaviour { }
@@ -13,7 +13,7 @@ namespace UnityEngine
         public GameObject() { } public GameObject(string n) { }
         public Transform transform; public bool activeSelf; public void SetActive(bool v) { }
         public T AddComponent<T>() where T : Component { return null; } public T GetComponent<T>() { return default(T); }
-        public static GameObject CreatePrimitive(PrimitiveType t) { return null; }
+        public static GameObject CreatePrimitive(PrimitiveType t) { return null; } public T[] GetComponentsInChildren<T>() { return null; } public T GetComponentInChildren<T>() { return default(T); }
         public int layer; public string tag;
     }
     public class Transform : Component, System.Collections.IEnumerable
@@ -25,10 +25,10 @@ namespace UnityEngine
         public System.Collections.IEnumerator GetEnumerator() { return null; }
         public Vector3 TransformDirection(Vector3 v) { return v; }
     }
-    public class Renderer : Component { public Material sharedMaterial, material; public bool enabled; public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows; }
+    public class Renderer : Component { public Material sharedMaterial, material; public Material[] sharedMaterials; public Bounds bounds; public bool enabled; public Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows; }
     public class MeshRenderer : Renderer { }
     public class Collider : Component { }
-    public class Light : Behaviour { public LightType type; public Color color; public float intensity, shadowStrength; public LightShadows shadows; }
+    public class Light : Behaviour { public LightType type; public Color color; public float intensity, shadowStrength, range; public LightShadows shadows; }
     public class AudioListener : Behaviour { }
     public enum LightType { Directional, Point, Spot }
     public enum LightShadows { None, Hard, Soft }
@@ -39,10 +39,20 @@ namespace UnityEngine
     }
     public enum CameraClearFlags { Skybox, SolidColor, Depth, Nothing }
     public struct Ray { public Vector3 origin, direction; }
-    public class Material : Object { public Material(Shader s) { } public Material(Material m) { } public Color color; public bool HasProperty(string n) { return false; } public void SetColor(string n, Color c) { } public void SetFloat(string n, float f) { } public void EnableKeyword(string k) { } public Shader shader; public int renderQueue; }
+    public class Material : Object { public Material(Shader s) { } public Material(Material m) { } public Color color; public Texture mainTexture; public bool HasProperty(string n) { return false; } public void SetColor(string n, Color c) { } public void SetFloat(string n, float f) { } public void EnableKeyword(string k) { } public Shader shader; public int renderQueue; }
     public class Shader : Object { public static Shader Find(string n) { return null; } }
-    public class Texture { public int width, height; }
+    public class Texture : Object { public int width, height; }
     public class Texture2D : Texture { public static Texture2D whiteTexture; public Texture2D(int w, int h) { } public void SetPixel(int x, int y, Color c) { } public void Apply() { } }
+    public struct Bounds { public Vector3 center, size; public Bounds(Vector3 center, Vector3 size) { this.center = center; this.size = size; } public void Encapsulate(Bounds bounds) { } }
+    public class TextAsset : Object { public string text; }
+    public static class Resources { public static T Load<T>(string path) where T : Object { return null; } public static T[] LoadAll<T>(string path) where T : Object { return null; } }
+    public static class ColorUtility { public static bool TryParseHtmlString(string htmlString, out Color color) { color = default(Color); return false; } }
+    public static class PlayerPrefs { public static float GetFloat(string key, float defaultValue) { return defaultValue; } public static void SetFloat(string key, float value) { } }
+    public class AudioClip : Object { public float length { get { return 0; } } }  // read-only in Unity
+    public class AudioSource : Behaviour { public AudioClip clip; public bool loop, playOnAwake; public bool isPlaying { get { return false; } } public float volume, spatialBlend, time; public void Play() { } public void Stop() { } public void PlayOneShot(AudioClip clip, float volumeScale = 1.0F) { } }
+    public class Motion : Object { }
+    public class AnimationClip : Motion { public float length { get { return 0; } } }  // read-only in Unity
+    public class Animator : Behaviour { public bool applyRootMotion; }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public struct Color
     {
@@ -71,7 +81,7 @@ namespace UnityEngine
         public static float Max(float a, float b) { return a; } public static float Max(params float[] a) { return 0; } public static int Max(int a, int b) { return a; } public static float Min(float a, float b) { return a; } public static int Min(int a, int b) { return a; }
         public static int RoundToInt(float f) { return 0; } public static int FloorToInt(float f) { return 0; } public static int CeilToInt(float f) { return 0; } public static float Round(float f) { return f; } public static float Ceil(float f) { return f; } public static float Floor(float f) { return f; }
         public static float Abs(float f) { return f; } public static int Abs(int f) { return f; } public static float Sin(float f) { return f; } public static float Cos(float f) { return f; } public static float Atan2(float y, float x) { return y; } public static float Sqrt(float f) { return f; } public static float Pow(float a, float b) { return a; }
-        public static float Lerp(float a, float b, float t) { return a; } public static float LerpAngle(float a, float b, float t) { return a; } public static float MoveTowards(float a, float b, float d) { return a; } public static float SmoothDamp(float a, float b, ref float v, float t) { return a; } public static float Repeat(float t, float l) { return t; } public static float DeltaAngle(float a, float b) { return a; } public static float Exp(float f) { return f; } public static float PingPong(float t, float l) { return t; } public static float Sign(float f) { return f; } public static bool Approximately(float a, float b) { return true; } public static float InverseLerp(float a, float b, float v) { return a; } public static float Log(float f) { return f; }
+        public static float SmoothStep(float from, float to, float t) { return from; } public static float Lerp(float a, float b, float t) { return a; } public static float LerpAngle(float a, float b, float t) { return a; } public static float MoveTowards(float a, float b, float d) { return a; } public static float SmoothDamp(float a, float b, ref float v, float t) { return a; } public static float Repeat(float t, float l) { return t; } public static float DeltaAngle(float a, float b) { return a; } public static float Exp(float f) { return f; } public static float PingPong(float t, float l) { return t; } public static float Sign(float f) { return f; } public static bool Approximately(float a, float b) { return true; } public static float InverseLerp(float a, float b, float v) { return a; } public static float Log(float f) { return f; }
     }
     public static class Time { public static float deltaTime, unscaledDeltaTime, time, unscaledTime, timeScale; public static int frameCount; }
     public static class Screen { public static int width, height; }
@@ -110,4 +120,40 @@ namespace UnityEngine
     [AttributeUsage(AttributeTargets.All)] public class SerializeField : Attribute { }
     [AttributeUsage(AttributeTargets.All)] public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int o) { } }
     namespace Rendering { public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly } public enum AmbientMode { Skybox, Trilight, Flat, Custom } }
+}
+namespace UnityEngine.Playables
+{
+    public interface IPlayable { }
+    public interface IPlayableOutput { }
+    public enum DirectorUpdateMode { DSPClock, GameTime, UnscaledGameTime, Manual }
+    public struct PlayableGraph
+    {
+        public static PlayableGraph Create(string name) { return default(PlayableGraph); }
+        public bool IsValid() { return false; }
+        public void Play() { }
+        public void Stop() { }
+        public void Destroy() { }
+        public void SetTimeUpdateMode(DirectorUpdateMode value) { }
+        public bool Connect<U, V>(U source, int sourceOutputPort, V destination, int destinationInputPort) where U : struct, IPlayable where V : struct, IPlayable { return true; }
+        public void Disconnect<U>(U input, int inputPort) where U : struct, IPlayable { }
+        public void DestroyPlayable<U>(U playable) where U : struct, IPlayable { }
+    }
+    public static class PlayableExtensions
+    {
+        public static void SetTime<U>(this U playable, double time) where U : struct, IPlayable { }
+        public static double GetTime<U>(this U playable) where U : struct, IPlayable { return 0; }
+        public static void SetSpeed<U>(this U playable, double value) where U : struct, IPlayable { }
+        public static void SetInputWeight<U>(this U playable, int inputIndex, float weight) where U : struct, IPlayable { }
+    }
+    public static class PlayableOutputExtensions
+    {
+        public static void SetSourcePlayable<U, V>(this U output, V value) where U : struct, IPlayableOutput where V : struct, IPlayable { }
+    }
+}
+namespace UnityEngine.Animations
+{
+    using UnityEngine.Playables;
+    public struct AnimationPlayableOutput : IPlayableOutput { public static AnimationPlayableOutput Create(PlayableGraph graph, string name, Animator target) { return default(AnimationPlayableOutput); } }
+    public struct AnimationClipPlayable : IPlayable { public static AnimationClipPlayable Create(PlayableGraph graph, AnimationClip clip) { return default(AnimationClipPlayable); } }
+    public struct AnimationMixerPlayable : IPlayable { public static AnimationMixerPlayable Create(PlayableGraph graph, int inputCount = 0, bool normalizeWeights = false) { return default(AnimationMixerPlayable); } }
 }

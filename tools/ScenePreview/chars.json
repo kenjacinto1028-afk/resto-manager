@@ -1,0 +1,15 @@
+{"items":[
+ {"model":"Characters/Mannequin_Medium","pos":[0.3,0,1.5],"yaw":180,"tint":"#ffffff","anim":"Working_A"},
+ {"model":"Characters/Mannequin_Medium","pos":[-1.1,0,1.6],"yaw":180,"tint":"#7fd1b9","anim":"Working_B"},
+ {"model":"Characters/Mannequin_Medium","pos":[0.3,0,3.5],"tint":"#f2c46d","anim":"Idle_A","yaw":180},
+ {"model":"Characters/Mannequin_Medium","pos":[-0.45,0,3.5],"tint":"#8fb8f0","anim":"Idle_B","yaw":90},
+ {"model":"Characters/Mannequin_Medium","pos":[-1.2,0,3.5],"tint":"#f29a9a","anim":"Idle_A","yaw":90},
+ {"model":"Characters/Mannequin_Medium","pos":[4.15,0,2.0],"tint":"#c6a6f0","anim":"Sit_Chair_Idle","yaw":90},
+ {"model":"Characters/Mannequin_Medium","pos":[3.0,0,3.4],"tint":"#9edb8a","anim":"Idle_B","yaw":200},
+ {"model":"Characters/Mannequin_Medium","pos":[-6,0,5.6],"tint":"#f0b27a","anim":"Walking_A","yaw":90,"t":0.2},
+ {"model":"Characters/Mannequin_Medium","pos":[9,0,6.8],"tint":"#8fd3e8","anim":"Walking_A","yaw":-90,"t":0.6},
+ {"model":"Characters/Mannequin_Medium","pos":[-3.0,0,16.0],"tint":"#f2c46d","anim":"Idle_A","yaw":0},
+ {"model":"Characters/Mannequin_Medium","pos":[-3.5,0,17.6],"tint":"#5b84c9","anim":"Idle_A","yaw":180},
+ {"model":"City/car_hatchback","pos":[2,0,13],"yaw":-90},
+ {"model":"City/car_stationwagon","pos":[-12,0,10.3],"yaw":90}
+]}

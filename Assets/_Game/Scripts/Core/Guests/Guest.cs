@@ -98,6 +98,9 @@ namespace Cafe.Core
         /// <summary>Ducked in from a rain shower.</summary>
         public bool DuckedIn { get; internal set; }
 
+        /// <summary>True if the order includes a soda (the view plays a pop sound when it is served).</summary>
+        public bool OrderedSoda { get { return Order != null && Order.Soda; } }
+
         internal int Dir;                 // +1 walking east, -1 west
         internal double Speed;
         internal List<Vec2> Path = new List<Vec2>();

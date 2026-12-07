@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Newtonsoft.Json.Linq;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Builds the whole static scene (street, buildings, stand, tables, props) from Art/scene_dressing.json.
+    /// Each entry is a KayKit model or a plain box. Entries with a "when" tag (roof, sign, fryer, nofryer,
+    /// lemonade, table2, specials, rival) are only shown while that flag is on: the views call
+    /// <see cref="SetFlag"/> every frame from the game state. Edit the layout with tools/ScenePreview.
+    /// </summary>
+    public sealed class SceneDressing : MonoBehaviour
+    {
+        private sealed class Item
+        {
+            public GameObject Root;
+            public string[] When;     // null = always shown
+        }
+
+        private readonly List<Item> _items = new List<Item>();
+        private readonly Dictionary<string, bool> _flags = new Dictionary<string, bool>();
+        private readonly List<Vector3> _lampHeads = new List<Vector3>();
+        private bool _dirty = true;
+
+        /// <summary>True once <see cref="Build"/> worked.</summary>
+        public bool Loaded { get; private set; }
+
+        /// <summary>Where the light of each street lamp should be (3.8 m above its foot).</summary>
+        public IReadOnlyList<Vector3> StreetlightHeads { get { return _lampHeads; } }
+
+        /// <summary>
+        /// Reads the JSON and builds everything. Returns false (and builds nothing) if the file is missing or
+        /// most models could not be loaded, so the caller can use the placeholder boxes instead.
+        /// </summary>
+        public bool Build()
+        {
+            if (Loaded) return true;
+            string text = ArtLibrary.DressingText();
+            if (string.IsNullOrEmpty(text)) return false;
+
+            JArray items;
+            try
+            {
+                JObject root = JObject.Parse(text);
+                items = root["items"] as JArray;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("SceneDressing: scene_dressing.json is not valid JSON: " + ex.Message);
+                return false;
+            }
+            if (items == null) return false;
+
+            int models = 0, modelsOk = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                JObject it = items[i] as JObject;
+                if (it == null) continue;
+                try { BuildItem(it, i, ref models, ref modelsOk); }
+                catch (System.Exception ex) { Debug.LogWarning("SceneDressing: skipped item " + i + " (" + ex.Message + ")"); }
+            }
+            FinishBuild(models, modelsOk);
+            return Loaded;
+        }
+
+        private void BuildItem(JObject it, int i, ref int models, ref int modelsOk)
+        {
+            {
+                string model = (string)it["model"];
+                string prim = (string)it["prim"];
+                // the street traffic is driven by TrafficView, so the parked cars of the preview are skipped
+                if (model != null && model.StartsWith("City/car_")) return;
+
+                Vector3 pos = ReadVector(it["pos"], Vector3.zero);
+                GameObject holder = new GameObject("Item " + i + " " + (model ?? prim));
+                holder.transform.SetParent(transform, false);
+
+                if (model != null)
+                {
+                    models++;
+                    float yaw = it["yaw"] != null ? (float)it["yaw"] : 0f;
+                    Vector3 scale = ReadScale(it["scale"]);
+                    string tint = (string)it["tint"];
+                    GameObject go = ArtLibrary.Spawn(model, holder.transform, pos, yaw, scale, tint);
+                    if (go != null) modelsOk++;
+                    if (go != null && model == "City/streetlight") _lampHeads.Add(pos + Vector3.up * 3.8f);
+                }
+                else if (prim == "box" || prim == "cyl")
+                {
+                    BuildPrim(it, holder.transform, pos, prim);
+                }
+
+                Item item = new Item();
+                item.Root = holder;
+                string when = (string)it["when"];
+                if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
+                _items.Add(item);
+            }
+        }
+
+        private void FinishBuild(int models, int modelsOk)
+        {
+            if (models == 0 || modelsOk * 2 < models)
+            {
+                Debug.LogWarning("SceneDressing: only " + modelsOk + " of " + models + " models loaded; using the placeholder scene instead.");
+                for (int i = 0; i < _items.Count; i++) Object.Destroy(_items[i].Root);
+                _items.Clear();
+                _lampHeads.Clear();
+                return;
+            }
+            Loaded = true;
+            _dirty = true;
+            Refresh();
+        }
+
+        private static void BuildPrim(JObject it, Transform parent, Vector3 pos, string prim)
+        {
+            Vector3 size = ReadVector(it["size"], Vector3.one);
+            Color colour = ArtLibrary.ParseHex((string)it["color"], Color.gray);
+            bool shadow = it["shadow"] == null || (bool)it["shadow"];
+            // "pos" of a prim is its BOTTOM centre, the box itself is centred
+            GameObject go;
+            if (prim == "box")
+            {
+                go = PlaceholderFactory.Box("Box", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size, colour);
+            }
+            else
+            {
+                // cylinder: size = (radius, height, unused)
+                go = PlaceholderFactory.Cylinder("Cylinder", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size.x, size.y, colour);
+            }
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.receiveShadows = true;
+                if (!shadow) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        private static Vector3 ReadVector(JToken t, Vector3 fallback)
+        {
+            JArray a = t as JArray;
+            if (a == null || a.Count < 3) return fallback;
+            return new Vector3((float)a[0], (float)a[1], (float)a[2]);
+        }
+
+        private static Vector3 ReadScale(JToken t)
+        {
+            if (t == null) return Vector3.one;
+            JArray a = t as JArray;
+            if (a != null) return ReadVector(a, Vector3.one);
+            float s = (float)t;
+            return new Vector3(s, s, s);
+        }
+
+        /// <summary>Turn a "when" flag on or off (cheap: nothing happens if it did not change).</summary>
+        public void SetFlag(string flag, bool on)
+        {
+            bool old;
+            if (_flags.TryGetValue(flag, out old) && old == on) return;
+            _flags[flag] = on;
+            _dirty = true;
+        }
+
+        private bool FlagOn(string flag)
+        {
+            bool v;
+            return _flags.TryGetValue(flag, out v) && v;
+        }
+
+        private void LateUpdate() { Refresh(); }
+
+        private void Refresh()
+        {
+            if (!_dirty) return;
+            _dirty = false;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                Item it = _items[i];
+                if (it.When == null) continue;
+                bool show = false;
+                for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
+                if (it.Root.activeSelf != show) it.Root.SetActive(show);
+            }
+        }
+    }
+}

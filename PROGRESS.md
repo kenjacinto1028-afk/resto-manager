@@ -4,8 +4,20 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
-- **0.4 Look + sound** (Opus style guide → Sonnet): bring in the KayKit models (Unity "fbx (unity)" versions), premium window UI, real rain and umbrellas, sound.
+- **0.4b Premium window UI** (Opus design → Sonnet): replace the temporary on-screen panels with the real window UI (tabs, filters, sortable tables, back/forward).
+- **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 0.4a Look and sound (branch `claude/project-thread-oi1nf2`, on top of 0.3e)
+- **Art (your pick: KayKit + City Builder Bits):** all KayKit models are now in the game (`Assets/_Game/Resources/Art/KayKit`). The street, buildings, stand, tables, chairs, sign, specials board, fryer, lemonade jar, striped awning (R hides it) and Marco's stand are built from one layout file, `Art/scene_dressing.json`. Preview pictures: project files `unity-0.4/`.
+- **People:** guests, the cook, staff, Marco and the musician are KayKit mannequins in soft pastel colours with real animations: walk, stand, sit on the chairs, work at the grill. Regulars keep their own colour. Umbrellas in the rain.
+- **Street life:** 4 cars drive both ways (fewer at night, capped at 3x speed so they stay readable). Sun moves with the clock: warm morning and evening, blue night, streetlights glow at night. Rain falls as streaks and the sky goes grey.
+- **Sound:** lofi music that changes with the time of day (HoliznaCC0, CC0); street day and night sounds, rain, grill sizzle; coins and plates on each sale, soda pop, greet, moments, achievements, day start/end jingles (Kenney, CC0). Sound sliders (master, music, ambience, effects) in the Game panel; M mutes. Credits: `docs/CREDITS.md`.
+- **Camera:** now starts from the street side (looking at the stand with the buildings behind).
+- **Safety nets:** if a model is missing the game falls back to the old boxes; a missing sound is skipped with a warning; a model that imports at the wrong size is resized automatically.
+- **Tested:** CoreCheck 532 passed (Core unchanged except a read-only "ordered a soda" flag); Unity type check passes; new `python3 tools/AssetCheck/check_assets.py` confirms every model and sound the game names exists. Review (Haiku) fixes: one bad layout line can no longer break the whole scene, hidden people pause their animation, no new text every frame for sound, night traffic correct right after loading.
+- **Not checked yet:** real Unity. Biggest unknowns: whether the KayKit animations attach to the mannequin on import, and exact sitting height on chairs.
+- **New tool:** `tools/ScenePreview` renders the layout without Unity (used for the preview pictures).
 
 ## 2026-12-07 · Step 0.3e Rain, lingering, moments, sing-along, tutorial (branch `claude/project-thread-257e4x`, on top of 0.3d)
 - **Built:** the rest of the cozy step.

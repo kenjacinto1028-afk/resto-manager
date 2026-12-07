@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#9ecde9;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Approximate preview of the Unity scene dressing. Unity coords (x east, z south, left-handed) -> three (x, y, -z).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w')||1600), H = +(q.get('h')||1000);
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(1); renderer.setSize(W,H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const night = q.get('night')==='1', rain = q.get('rain')==='1';
+scene.background = new THREE.Color(night ? 0x1d2440 : (rain ? 0x8a9aa8 : 0x9ecde9));
+const hemi = new THREE.HemisphereLight(night?0x5a6a9a:0xdfeeff, night?0x202030:0x8a7a60, night?0.6:(rain?1.3:1.5)); scene.add(hemi);
+const sun = new THREE.DirectionalLight(night?0x8090c0:0xfff1dc, night?0.35:(rain?1.2:2.6));
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(40), THREE.MathUtils.degToRad(-30+180));
+sun.position.copy(sunDir.multiplyScalar(60)); sun.castShadow = true; sun.shadow.mapSize.set(4096,4096);
+const sc = sun.shadow.camera; sc.left=-45; sc.right=45; sc.top=45; sc.bottom=-45; sc.far=200; sun.shadow.bias=-0.0005; sun.shadow.normalBias=0.03;
+scene.add(sun); scene.add(sun.target);
+const loader = new GLTFLoader();
+const cache = {};
+function load(path){ if(!cache[path]) cache[path]=loader.loadAsync('packs/'+path+(path.startsWith('Characters')?'.glb':'.gltf')); return cache[path]; }
+function u2t(p){ return new THREE.Vector3(p[0], p[1]||0, -p[2]); }
+function vec3(s){ return Array.isArray(s)? s : [s??1,s??1,s??1]; }
+function prim(it){
+  let g;
+  const s = it.size;
+  if(it.prim==='box') g=new THREE.BoxGeometry(s[0],s[1],s[2]);
+  else if(it.prim==='cyl') g=new THREE.CylinderGeometry(s[0],s[0],s[1],24);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:it.color,roughness:0.9}));
+  m.castShadow = it.shadow!==false; m.receiveShadow=true; return m;
+}
+const dress = await (await fetch(q.get('layout')||'scene_dressing.json')).json();
+const extra = q.get('extra') ? await (await fetch(q.get('extra')).then(r=>r.json())) : {items:[]};
+const flags = new Set((q.get('flags')||'roof,sign,fryer,lemonade,table2,specials,rival').split(','));
+if(night) flags.add('night'); else flags.add('day');
+const anims = {};
+for (const r of ['General','MovementBasic','Simulation','Tools']) { const g = await load('Characters/Rig_Medium_'+r); for (const c of g.animations) anims[c.name]=c; }
+const mixers=[];
+async function place(it){
+  if(it.when && !it.when.split('|').some(f=>flags.has(f))) return;
+  let obj;
+  if(it.prim){ obj=prim(it); }
+  else {
+    const pack = it.model.split('/')[0];
+    const g = await load(it.model);
+    obj = it.model.startsWith('Characters') ? SkeletonUtils.clone(g.scene) : g.scene.clone(true);
+    const ps = dress.packScale[pack]||1, s=vec3(it.scale);
+    obj.scale.set(ps*s[0],ps*s[1],ps*s[2]);
+    obj.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(it.tint){ o.material=o.material.clone(); o.material.color=new THREE.Color(it.tint); if(it.model.startsWith('Characters')) { o.material.map=null; o.material.roughness=0.75; } } } });
+    if(it.anim){ const mx=new THREE.AnimationMixer(obj); const a=mx.clipAction(anims[it.anim]); a.play(); mx.setTime(it.t||0.3); mixers.push(mx); }
+    const holder=new THREE.Group(); holder.add(obj); obj.rotation.y=Math.PI; obj=holder; // glTF->Unity handedness
+  }
+  obj.position.copy(u2t(it.pos));
+  if(it.prim) obj.position.y += (it.size[1]||0)/2 * (it.prim==='box'||it.prim==='cyl'?1:0);
+  obj.rotation.y = -THREE.MathUtils.degToRad(it.yaw||0);
+  scene.add(obj);
+}
+for (const it of dress.items) await place(it);
+for (const it of extra.items) await place(it);
+if(rain){ const g=new THREE.BufferGeometry(); const N=2500, pos=[]; for(let i=0;i<N;i++){const x=(Math.random()-0.5)*60+4,y=Math.random()*14,z=-(Math.random()-0.5)*50-4; pos.push(x,y,z,x+0.05,y-0.7,z);} g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xcfe3f0,transparent:true,opacity:0.55}))); }
+// camera like IsoCameraRig: Euler(pitch, yaw) in Unity, ortho size = zoom
+const pitch=+(q.get('pitch')||30), yaw=+(q.get('yaw')||45), zoom=+(q.get('zoom')||9);
+const target=(q.get('target')||'3.5,0,3.5').split(',').map(Number);
+const cam=new THREE.OrthographicCamera(-zoom*W/H, zoom*W/H, zoom, -zoom, 0.1, 300);
+// Unity forward for Euler(p,y): (sin y cos p, -sin p, cos y cos p)
+const pr=THREE.MathUtils.degToRad(pitch), yr=THREE.MathUtils.degToRad(yaw);
+const fwdU=[Math.sin(yr)*Math.cos(pr), -Math.sin(pr), Math.cos(yr)*Math.cos(pr)];
+const tgt=u2t(target), fwd=u2t(fwdU);
+cam.position.copy(tgt.clone().sub(fwd.clone().multiplyScalar(60))); cam.up.set(0,1,0); cam.lookAt(tgt);
+sun.target.position.copy(tgt);
+renderer.render(scene,cam);
+window.__done=true;
+</script></body></html>

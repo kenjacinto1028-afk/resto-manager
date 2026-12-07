@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The fixed isometric camera: orthographic, looking down at 30 degrees, turned 45 degrees.
+    /// The fixed isometric camera: orthographic, looking down at 30 degrees, turned 225 degrees (seen from the street side).
     /// Mouse wheel zooms, arrow keys / WASD pan, Q and E turn the view by 90 degrees,
     /// right-mouse drag also pans. Input comes from <see cref="InputRouter"/> (IMGUI events), so it
     /// works with any input backend.
@@ -12,16 +12,19 @@ namespace Cafe.Unity
     public sealed class IsoCameraRig : MonoBehaviour
     {
         public float Pitch = 30f;
-        public float Yaw = 45f;
+        public float Yaw = 225f;   // looks from the street side (matches the preview)
         public float Distance = 40f;
         public float MinZoom = 3f;
         public float MaxZoom = 20f;
         public float PanSpeed = 8f;
 
         private Camera _cam;
-        private Vector3 _target = new Vector3(3.5f, 0f, 3.5f);
+        private Vector3 _target = new Vector3(1.5f, 0f, 4.5f);
         private float _targetYaw;
         private float _zoom = 9f;
+
+        /// <summary>The ground point the camera looks at (the rain follows it).</summary>
+        public Vector3 Target { get { return _target; } }
 
         private void Awake()
         {
