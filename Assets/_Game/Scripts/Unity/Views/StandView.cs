@@ -92,16 +92,16 @@ namespace Cafe.Unity
                 }
             }
 
-            // the cook (your relative): a white mannequin
+            // the cook (your relative): chef's hat and apron
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
-            _cookRig = CharacterRig.Create("Cook", root, Color.white);
+            _cookRig = CharacterRig.Create("Cook", root, CharacterLook.Cook());
             _cookRig.transform.position = window;
             _cookYaw = 0f;
             _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);
             _cookRig.Play("Idle_A");
 
             // Marco across the road, facing it (yaw 180), only while his stand is open
-            _marcoRig = CharacterRig.Create("Marco", root, new Color(0.357f, 0.518f, 0.788f));   // #5B84C9
+            _marcoRig = CharacterRig.Create("Marco", root, CharacterLook.Marco());   // blue shirt #5B84C9, mustache
             _marcoRig.transform.position = new Vector3((float)Balance.Layout.RivalX, 0f, 17.6f);
             _marcoRig.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             _marcoRig.Play("Idle_A");

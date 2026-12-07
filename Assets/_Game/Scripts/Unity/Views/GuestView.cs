@@ -5,9 +5,10 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Draws every guest of the simulation as an animated mannequin in a pastel outfit. The characters are
-    /// pooled: when a guest leaves, its character is hidden and reused for the next guest, so nothing is
-    /// created or destroyed while playing. The animation follows what the guest does (walk, wait in line,
+    /// Draws every guest of the simulation as one of our animated people (see <see cref="CharacterLook"/>).
+    /// Ordinary guests get a model and colours from their Id and Look; regulars, the critic and the musician
+    /// always look the same. The characters are pooled per model: when a guest leaves, its character is hidden
+    /// and reused for the next guest with that model, so very little is created or destroyed while playing. The animation follows what the guest does (walk, wait in line,
     /// sit at the table...). Also draws the umbrellas and the street musician.
     /// </summary>
     public sealed class GuestView : MonoBehaviour
@@ -27,7 +28,7 @@ namespace Cafe.Unity
 
         private GameRunner _runner;
         private readonly Dictionary<int, Entry> _active = new Dictionary<int, Entry>();
-        private readonly Stack<Entry> _pool = new Stack<Entry>();
+        private readonly Dictionary<string, Stack<Entry>> _pools = new Dictionary<string, Stack<Entry>>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private int _generation = -1;
@@ -47,8 +48,6 @@ namespace Cafe.Unity
         {
             Hex(0xE07A5F), Hex(0x81B29A), Hex(0x6C8EAD), Hex(0xB08968), Hex(0xA78BCA)
         };
-        private static readonly Color CriticOutfit = Hex(0x8A8F98);
-        private static readonly Color MusicianOutfit = Hex(0xC98A5B);
 
         private static readonly Color[] UmbrellaColours =
         {
@@ -63,19 +62,24 @@ namespace Cafe.Unity
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
-        /// <summary>The outfit colour of a guest: regulars have a fixed one, everybody else comes from Look and Id.</summary>
-        private static Color OutfitFor(Guest g)
+        /// <summary>
+        /// How a guest looks: the critic and each regular always look the same (a regular without a model of
+        /// their own keeps a fixed top colour); everybody else gets a model and colours from Look and Id.
+        /// </summary>
+        private static CharacterLook LookFor(Guest g)
         {
-            if (g.IsCritic) return CriticOutfit;
+            if (g.IsCritic) return CharacterLook.Critic();
+            int seed = Mathf.Abs(g.Id) * 7 + Mathf.FloorToInt((float)g.Look * 1000f);
             if (g.Regular != null)
             {
                 string id = g.Regular.Def.Id;
+                CharacterLook own = CharacterLook.ForRegular(id);
+                if (own != null) return own;
                 int sum = 0;
                 for (int i = 0; i < id.Length; i++) sum += id[i];
-                return RegularOutfits[sum % RegularOutfits.Length];
+                return CharacterLook.ForGuest(sum, RegularOutfits[sum % RegularOutfits.Length]);
             }
-            int idx = (Mathf.Abs(g.Id) * 7 + Mathf.FloorToInt((float)g.Look * 1000f)) % Outfits.Length;
-            return Outfits[idx];
+            return CharacterLook.ForGuest(seed, Outfits[seed % Outfits.Length]);
         }
 
         /// <summary>An umbrella over the head of guests who carry one (rain, step 0.3e): flat canopy on a thin pole.</summary>
@@ -105,7 +109,7 @@ namespace Cafe.Unity
             if (_musician == null)
             {
                 if (!playing) return;
-                _musician = CharacterRig.Create("Street musician", transform, MusicianOutfit);
+                _musician = CharacterRig.Create("Street musician", transform, CharacterLook.Musician());
                 _musician.transform.position = new Vector3(-4.6f, 0f, 4.3f);
                 _musician.transform.rotation = Quaternion.Euler(0f, 0f, 0f);   // facing the street
                 _musician.Play("Idle_B");
@@ -113,16 +117,18 @@ namespace Cafe.Unity
             if (_musician.gameObject.activeSelf != playing) _musician.gameObject.SetActive(playing);
         }
 
-        private Entry Take()
+        private Entry Take(CharacterLook look)
         {
-            if (_pool.Count > 0)
+            Stack<Entry> pool;
+            if (_pools.TryGetValue(look.Model, out pool) && pool.Count > 0)
             {
-                Entry e = _pool.Pop();
+                Entry e = pool.Pop();
+                e.Rig.SetLook(look);
                 e.Rig.gameObject.SetActive(true);
                 return e;
             }
             Entry n = new Entry();
-            n.Rig = CharacterRig.Create("Guest", transform, Color.white);
+            n.Rig = CharacterRig.Create("Guest", transform, look);
             return n;
         }
 
@@ -131,7 +137,13 @@ namespace Cafe.Unity
             e.Rig.gameObject.SetActive(false);
             if (e.Umbrella != null) e.Umbrella.SetActive(false);
             e.HasPos = false;
-            _pool.Push(e);
+            Stack<Entry> pool;
+            if (!_pools.TryGetValue(e.Rig.Model, out pool))
+            {
+                pool = new Stack<Entry>();
+                _pools[e.Rig.Model] = pool;
+            }
+            pool.Push(e);
         }
 
         /// <summary>Angle in degrees that looks from one ground point to another (0 = toward +z).</summary>
@@ -159,9 +171,8 @@ namespace Cafe.Unity
                 Entry e;
                 if (!_active.TryGetValue(g.Id, out e))
                 {
-                    e = Take();
+                    e = Take(LookFor(g));
                     e.Look = g.Look;
-                    e.Rig.SetColor(OutfitFor(g));
                     e.HasPos = false;
                     _active[g.Id] = e;
                 }

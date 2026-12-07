@@ -6,14 +6,20 @@ using UnityEngine.Playables;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// One animated person: the KayKit mannequin painted in a single pastel colour. Animations come from the
-    /// four "Rig_Medium" FBX files. We play them with a tiny PlayableGraph (a mixer with two inputs) so that
-    /// changing from, say, Idle to Walking blends smoothly over 0.2 seconds. If the mannequin model is
-    /// missing, a plain capsule is shown instead and <see cref="Play"/> does nothing.
+    /// One animated person. Uses our own character models (Art/People/..., made in Blender on the KayKit
+    /// skeleton) coloured part by part from a <see cref="CharacterLook"/>. If that model is missing, the plain
+    /// KayKit mannequin in one colour is used; if that is missing too, a capsule. Animations come from the four
+    /// KayKit "Rig_Medium" FBX files and play on every model because they share the same bones. We play them
+    /// with a tiny PlayableGraph (a mixer with two inputs) so that changing from, say, Idle to Walking blends
+    /// smoothly over 0.2 seconds. Without a model <see cref="Play"/> does nothing.
     /// </summary>
     public sealed class CharacterRig : MonoBehaviour
     {
+        private const string PeopleFolder = "Art/People/";
         private const string MannequinModel = "Characters/Mannequin_Medium";
+        private const float PeopleHeight = 2.15f;   // height of our models in the FBX (metres, before the pack scale)
+        private static readonly Color EyeColour = new Color(0.157f, 0.133f, 0.149f);
+        private static readonly Color CheekColour = new Color(0.94f, 0.59f, 0.55f);
         private static readonly string[] ClipFiles =
         {
             "Art/KayKit/Characters/Rig_Medium_General",
@@ -26,7 +32,9 @@ namespace Cafe.Unity
         private static Dictionary<string, AnimationClip> _clips;
         private static readonly HashSet<string> Warned = new HashSet<string>();
 
-        private Material _material;
+        private Material _material;                                   // mannequin / capsule: the one colour
+        private readonly List<Material> _parts = new List<Material>(); // our models: one material per coloured part
+        private readonly List<string> _partNames = new List<string>();
         private Animator _animator;
         private bool _hasModel;
 
@@ -44,38 +52,66 @@ namespace Cafe.Unity
         /// <summary>Name of the clip that is playing now (or empty).</summary>
         public string Current { get; private set; }
 
-        /// <summary>Makes a character under the parent, in the given outfit colour.</summary>
-        public static CharacterRig Create(string name, Transform parent, Color outfit)
+        /// <summary>Which model this character uses (as asked for, even if a fallback is shown).</summary>
+        public string Model { get; private set; }
+
+        /// <summary>Makes a character under the parent with the given look.</summary>
+        public static CharacterRig Create(string name, Transform parent, CharacterLook look)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             CharacterRig rig = go.AddComponent<CharacterRig>();
-            rig.Init(outfit);
+            rig.Init(look ?? new CharacterLook());
             return rig;
         }
 
-        private void Init(Color outfit)
+        /// <summary>Makes a plain guest-looking character in the given top colour.</summary>
+        public static CharacterRig Create(string name, Transform parent, Color outfit)
+        {
+            return Create(name, parent, new CharacterLook { Top = outfit });
+        }
+
+        private void Init(CharacterLook look)
         {
             Current = "";
-            GameObject model = ArtLibrary.Spawn(MannequinModel, transform, Vector3.zero, 0f, Vector3.one);
-            if (model == null)
+            Model = look.Model;
+            GameObject model = SpawnPerson(look.Model);
+            if (model != null)
             {
-                // fallback: a capsule person
-                GameObject cap = PlaceholderFactory.Capsule("Body", transform, Vector3.zero, 1.7f, 0.55f, outfit);
-                _material = PlaceholderFactory.MakeUniqueMaterial(outfit);
-                cap.GetComponent<Renderer>().sharedMaterial = _material;
-                return;
+                _hasModel = true;
+                Renderer[] rs = model.GetComponentsInChildren<Renderer>();
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    Material[] src = rs[i].sharedMaterials;
+                    Material[] mats = new Material[src.Length > 0 ? src.Length : 1];
+                    for (int k = 0; k < mats.Length; k++) mats[k] = PartMaterial(k < src.Length && src[k] != null ? src[k].name : "Top");
+                    rs[i].sharedMaterials = mats;
+                    rs[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+                SetLook(look);
             }
-            _hasModel = true;
-
-            // a plain colour of our own (no atlas picture), so every guest can have a different outfit
-            _material = PlaceholderFactory.MakeUniqueMaterial(outfit);
-            Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
-            for (int i = 0; i < renderers.Length; i++)
+            else
             {
-                Material[] mats = new Material[renderers[i].sharedMaterials.Length > 0 ? renderers[i].sharedMaterials.Length : 1];
-                for (int k = 0; k < mats.Length; k++) mats[k] = _material;
-                renderers[i].sharedMaterials = mats;
+                model = ArtLibrary.Spawn(MannequinModel, transform, Vector3.zero, 0f, Vector3.one);
+                if (model == null)
+                {
+                    // fallback: a capsule person
+                    GameObject cap = PlaceholderFactory.Capsule("Body", transform, Vector3.zero, 1.7f, 0.55f, look.Top);
+                    _material = PlaceholderFactory.MakeUniqueMaterial(look.Top);
+                    cap.GetComponent<Renderer>().sharedMaterial = _material;
+                    return;
+                }
+                _hasModel = true;
+
+                // a plain colour of our own (no atlas picture)
+                _material = PlaceholderFactory.MakeUniqueMaterial(look.Top);
+                Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    Material[] mats = new Material[renderers[i].sharedMaterials.Length > 0 ? renderers[i].sharedMaterials.Length : 1];
+                    for (int k = 0; k < mats.Length; k++) mats[k] = _material;
+                    renderers[i].sharedMaterials = mats;
+                }
             }
 
             _animator = model.GetComponentInChildren<Animator>();
@@ -83,8 +119,89 @@ namespace Cafe.Unity
             _animator.applyRootMotion = false;
         }
 
-        /// <summary>Change the outfit colour (used when a pooled character is given to a new guest).</summary>
-        public void SetColor(Color c) { PlaceholderFactory.ApplyColor(_material, c); }
+        /// <summary>Loads and places one of our own people models. Null (with one warning) if it is missing.</summary>
+        private GameObject SpawnPerson(string modelName)
+        {
+            GameObject prefab = Resources.Load<GameObject>(PeopleFolder + modelName);
+            if (prefab == null)
+            {
+                if (Warned.Add("model:" + modelName)) Debug.LogWarning("CharacterRig: model not found: " + PeopleFolder + modelName + " (using the KayKit mannequin instead).");
+                return null;
+            }
+            GameObject go = Instantiate(prefab);
+            go.name = modelName;
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            float s = ArtLibrary.PackScale("Characters");
+            go.transform.localScale = new Vector3(s, s, s);
+
+            // models are decoration only: no physics
+            Collider[] colliders = go.GetComponentsInChildren<Collider>();
+            for (int i = 0; i < colliders.Length; i++) Destroy(colliders[i]);
+
+            // size check: a wrong FBX unit setting would make it 100x too big or small
+            Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                float expected = PeopleHeight * s;
+                float ratio = b.size.y / expected;
+                if (b.size.y > 0.00001f && (ratio > 5f || ratio < 0.2f))
+                {
+                    go.transform.localScale = new Vector3(s, s, s) / ratio;
+                    if (Warned.Add("unit:" + modelName)) Debug.LogWarning("CharacterRig: " + modelName + " imported " + ratio.ToString("0.##") + "x the expected size (FBX unit setting?). Rescaled it.");
+                }
+            }
+            return go;
+        }
+
+        /// <summary>One material per part name ("Skin", "Hair"...), shared by every renderer of this character.</summary>
+        private Material PartMaterial(string rawName)
+        {
+            string part = PartName(rawName);
+            int i = _partNames.IndexOf(part);
+            if (i >= 0) return _parts[i];
+            Color c = part == "Eyes" ? EyeColour : part == "Cheek" ? CheekColour : Color.white;
+            Material m = PlaceholderFactory.MakeUniqueMaterial(c);
+            // matte look: the Standard shader is shiny by default
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.1f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            m.name = "Person " + part;
+            _parts.Add(m);
+            _partNames.Add(part);
+            return m;
+        }
+
+        /// <summary>"Hat.001 (Instance)" -> "Hat": the part name without Blender or Unity suffixes.</summary>
+        private static string PartName(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "Top";
+            int cut = raw.IndexOfAny(new[] { '.', ' ', '_' });
+            return cut > 0 ? raw.Substring(0, cut) : raw;
+        }
+
+        /// <summary>Recolours every part from a look (the model stays the same).</summary>
+        public void SetLook(CharacterLook look)
+        {
+            if (look == null) return;
+            if (_parts.Count == 0) { SetColor(look.Top); return; }
+            for (int i = 0; i < _parts.Count; i++)
+            {
+                Color c;
+                if (look.TryColorFor(_partNames[i], out c)) PlaceholderFactory.ApplyColor(_parts[i], c);
+            }
+        }
+
+        /// <summary>Change the outfit (top) colour.</summary>
+        public void SetColor(Color c)
+        {
+            if (_material != null) PlaceholderFactory.ApplyColor(_material, c);
+            int i = _partNames.IndexOf("Top");
+            if (i >= 0) PlaceholderFactory.ApplyColor(_parts[i], c);
+        }
 
         // ------------------------------------------------------------------ clips
 
@@ -224,6 +341,7 @@ namespace Cafe.Unity
         {
             if (_graph.IsValid()) _graph.Destroy();
             if (_material != null) Object.Destroy(_material);
+            for (int i = 0; i < _parts.Count; i++) if (_parts[i] != null) Object.Destroy(_parts[i]);
         }
     }
 }

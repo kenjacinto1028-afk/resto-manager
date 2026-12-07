@@ -1,0 +1,116 @@
+using UnityEngine;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// What one person looks like: which of our own character models to use (Art/People/...) and the colour of
+    /// each part. The models were made in Blender for this game on the KayKit skeleton, so every KayKit animation
+    /// (walk, sit, cook...) plays on them. Each model has coloured parts named Skin, Hair, Top, Bottom, Shoes,
+    /// Hat, Apron and Accent (tie or scarf); Eyes and Cheek always get the same dark and pink (set in CharacterRig).
+    /// </summary>
+    public sealed class CharacterLook
+    {
+        public string Model = "Guest_Short";
+        public Color Skin = Hex(0xF2C9A0);
+        public Color Hair = Hex(0x4A3326);
+        public Color Top = Hex(0x8FB8F0);
+        public Color Bottom = Hex(0x3F5A8A);
+        public Color Shoes = Hex(0xF5F2EB);
+        public Color Hat = Hex(0xD9544F);
+        public Color Apron = Hex(0x8FB7D9);
+        public Color Accent = Hex(0xE07A5F);
+
+        public static Color Hex(int rgb)
+        {
+            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        }
+
+        /// <summary>The colour for a part, by the part's material name. False for parts that keep their own colour.</summary>
+        public bool TryColorFor(string part, out Color c)
+        {
+            switch (part)
+            {
+                case "Skin": c = Skin; return true;
+                case "Hair": c = Hair; return true;
+                case "Top": c = Top; return true;
+                case "Bottom": c = Bottom; return true;
+                case "Shoes": c = Shoes; return true;
+                case "Hat": c = Hat; return true;
+                case "Apron": c = Apron; return true;
+                case "Accent": c = Accent; return true;
+                default: c = Color.white; return false;
+            }
+        }
+
+        // ------------------------------------------------------------------ palettes
+
+        private static readonly Color[] SkinTones = { Hex(0xF2C9A0), Hex(0xE8B48E), Hex(0xD9A27A), Hex(0xA86F4C), Hex(0x6E4630) };
+        private static readonly Color[] HairColours = { Hex(0x2A2220), Hex(0x4A3326), Hex(0x7A4A2B), Hex(0xC98A4B), Hex(0xD9773F), Hex(0x1E1A1A), Hex(0xBDB6AE) };
+        private static readonly Color[] Bottoms = { Hex(0x3F5A8A), Hex(0x33363D), Hex(0x6B6F78), Hex(0xC9B18A), Hex(0x8A5A44), Hex(0x5A4E6E) };
+        private static readonly Color[] ShoeColours = { Hex(0xF5F2EB), Hex(0x3A3A3A), Hex(0x5A4636), Hex(0x2A2A2E) };
+        private static readonly Color[] HatColours = { Hex(0xD9544F), Hex(0xF0C24A), Hex(0x6BA370), Hex(0x2E70B5), Hex(0xE8A0C8), Hex(0x3F7A6A) };
+
+        /// <summary>Models for ordinary passers-by (the colours are picked per guest).</summary>
+        public static readonly string[] GuestModels =
+        {
+            "Guest_Short", "Guest_Ponytail", "Guest_Bun", "Guest_Curly", "Guest_Cap", "Guest_Beanie", "Guest_Sides"
+        };
+
+        /// <summary>An ordinary guest: model and colours come from a seed (guest Id and Look), top colour is given.</summary>
+        public static CharacterLook ForGuest(int seed, Color top)
+        {
+            uint h = Mix((uint)seed);
+            CharacterLook l = new CharacterLook();
+            l.Model = GuestModels[(int)(h % (uint)GuestModels.Length)]; h = Mix(h);
+            l.Skin = SkinTones[(int)(h % (uint)SkinTones.Length)]; h = Mix(h);
+            l.Hair = HairColours[(int)(h % (uint)HairColours.Length)]; h = Mix(h);
+            l.Bottom = Bottoms[(int)(h % (uint)Bottoms.Length)]; h = Mix(h);
+            l.Shoes = ShoeColours[(int)(h % (uint)ShoeColours.Length)]; h = Mix(h);
+            l.Hat = HatColours[(int)(h % (uint)HatColours.Length)];
+            l.Top = top;
+            if (l.Model == "Guest_Sides") l.Hair = HairColours[HairColours.Length - 1];   // the balding look has grey hair
+            return l;
+        }
+
+        private static uint Mix(uint x)
+        {
+            x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16;
+            return x;
+        }
+
+        // ------------------------------------------------------------------ the named people
+
+        public static CharacterLook Cook()
+        {
+            return new CharacterLook { Model = "Cook", Skin = Hex(0xD9A27A), Hair = Hex(0x2E2522), Top = Hex(0xFAF8F0), Bottom = Hex(0x33363D), Shoes = Hex(0x2A2A2E), Hat = Hex(0xFAF8F0), Apron = Hex(0x8FB7D9) };
+        }
+
+        public static CharacterLook Marco()
+        {
+            return new CharacterLook { Model = "Marco", Skin = Hex(0xD9A27A), Hair = Hex(0x4A3326), Top = Hex(0x5B84C9), Bottom = Hex(0x6B6F78), Shoes = Hex(0x5A3D2B) };
+        }
+
+        public static CharacterLook Critic()
+        {
+            return new CharacterLook { Model = "Critic", Skin = Hex(0xF2C9A0), Hair = Hex(0x2A2220), Top = Hex(0x8A8F98), Bottom = Hex(0x44474F), Shoes = Hex(0x1E1E22), Accent = Hex(0x8B2E3C) };
+        }
+
+        public static CharacterLook Musician()
+        {
+            return new CharacterLook { Model = "Musician", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xC98A5B), Bottom = Hex(0x3F5A8A), Shoes = Hex(0x5A3D2B), Hat = Hex(0x3F7A6A) };
+        }
+
+        /// <summary>A regular by their id (okafor, dev, pip, sal). Null for an unknown id.</summary>
+        public static CharacterLook ForRegular(string id)
+        {
+            switch (id)
+            {
+                case "okafor": return new CharacterLook { Model = "Okafor", Skin = Hex(0x6E4630), Hair = Hex(0xC9C4BE), Top = Hex(0xA78BCA), Bottom = Hex(0x5A4E6E), Shoes = Hex(0x3A3A3A), Accent = Hex(0xE07A5F) };
+                case "dev": return new CharacterLook { Model = "Dev", Skin = Hex(0xA86F4C), Hair = Hex(0x1E1A1A), Top = Hex(0xF0F4FA), Bottom = Hex(0x33363D), Shoes = Hex(0x2A2A2E), Accent = Hex(0x6C8EAD) };
+                case "pip": return new CharacterLook { Model = "Pip", Skin = Hex(0xF2C9A0), Hair = Hex(0xD9773F), Top = Hex(0x81B29A), Bottom = Hex(0x8A5A44), Shoes = Hex(0xF2C46D), Accent = Hex(0xF5D76E) };
+                case "sal": return new CharacterLook { Model = "Sal", Skin = Hex(0xD9A27A), Hair = Hex(0xD8D4CE), Top = Hex(0xB08968), Bottom = Hex(0x55504A), Shoes = Hex(0x3A2A20) };
+                default: return null;
+            }
+        }
+    }
+}

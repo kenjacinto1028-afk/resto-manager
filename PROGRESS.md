@@ -5,8 +5,19 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
 - **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
+- **0.4c check in Unity (Kenneth):** people should be our new toy-style characters, upright and animating.
 - **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 0.4c Our own people (branch `claude/project-thread-ohjvd2`, on top of 0.4b)
+- **Why:** you didn't like the KayKit mannequins. We made our own people in Blender (script-built, no clicking) on the **same KayKit skeleton**, so every animation (walk, sit, cook, wave) still works.
+- **Style:** 3 options shown (Toy, Storybook, Chunky blocks): pictures in project files `custom-characters/`. Built with **A Toy** (recommended, best match to the KayKit props). Switching style is one setting in `tools/CharacterMaker` if you pick another.
+- **Cast (15 models, `Assets/_Game/Resources/Art/People`):** 7 guest types (short hair, ponytail, bun, curly, cap, beanie, balding), the cook (chef hat + apron), Marco (mustache), regulars Mrs. Okafor, Dev, Pip and Old Sal, the food critic and the street musician.
+- **Variety:** each ordinary guest gets a model plus skin, hair, top, trousers, shoes and hat colours from their Id, so the street looks mixed. Regulars, critic, cook, Marco and musician always look the same. Code: `CharacterLooks.cs`; `CharacterRig` colours each part; falls back to the mannequin if a model is missing.
+- **Checked:** Unity type check 0 errors; asset check passes (now also checks people models). The FBX bones match KayKit's file exactly (compared node by node). Animations play on all 15 in a three.js test (`tools/CharacterMaker/anim_check.html`).
+- **Review (Haiku):** no bugs found; one comment fixed.
+- **Not checked yet:** real Unity. On Play, look for people standing upright and animating (not lying down or in a T-pose).
+- **Models:** Opus designed the styles and built it (small job, no separate Sonnet pass); Haiku reviewed.
 
 ## 2026-12-07 · Step 0.4b Premium window UI (branch `claude/project-thread-lhrkhj`, on top of 0.4a)
 - **Look (Opus):** cozy "toy box" style to match KayKit: cream cards, pastel teal/mustard/berry, chunky rounded buttons that press down, the rounded Nunito font (OFL licence), 37 new line icons. Style guide: `docs/UI-STYLE.md`. Preview pictures: project files `unity-0.4b/`.
