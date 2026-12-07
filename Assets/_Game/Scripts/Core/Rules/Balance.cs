@@ -282,6 +282,13 @@ namespace Cafe.Core
             public const int GreetingsForAchievement = 10;        // RULES §18 Good neighbour
         }
 
+        /// <summary>RULES §14 Day 1 food critic (Phase 0.3).</summary>
+        public static class Critic
+        {
+            public const int FromMinute = 11 * 60;               // the first non-regular passerby after 11:00
+            public const double PatienceMultiplier = 1.3;        // patience x1.3
+        }
+
         /// <summary>RULES §17 Goals and chapters (Phase 0.3).</summary>
         public static class Progress
         {

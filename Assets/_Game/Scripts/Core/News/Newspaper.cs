@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>Where the day-1 food critic is in their visit (RULES §14).</summary>
+    public enum CriticState { Waiting, Sent, Done, Missed }
+
+    /// <summary>
+    /// The food critic of day 1 (RULES §14). The first passerby after 11:00 who is not a regular is the
+    /// critic: always stops, waits 1.3x longer, never goes to the rival. Their rating picks the review
+    /// in that night's paper; if they could not get a bite the paper says so.
+    /// </summary>
+    public sealed class FoodCritic
+    {
+        public bool Active { get; internal set; }
+        public CriticState State { get; internal set; }
+        public int Rating { get; internal set; }
+        public string Why { get; internal set; }
+
+        internal void Reset(int day)
+        {
+            Active = day == 1;
+            State = CriticState.Waiting;
+            Rating = 0;
+            Why = "";
+        }
+
+        internal void Missed(string why)
+        {
+            if (State == CriticState.Done) return;
+            State = CriticState.Missed;
+            if (string.IsNullOrEmpty(Why)) Why = why;
+        }
+    }
+
+    /// <summary>One article in The Daily Bite.</summary>
+    public sealed class NewsStory
+    {
+        public string Section;    // "Tomorrow", "Across the street", "Grand opening", "Critic's corner", "Milestones"
+        public string Headline;
+        public string Text;
+    }
+
+    /// <summary>
+    /// Writes the end-of-day paper, "The Daily Bite" (RULES §19): tomorrow's forecast, the rival story,
+    /// the grand opening and the critic's review on day 1, and a milestone story for achievements.
+    /// The texts are plain facts about today, so the same day always prints the same paper.
+    /// </summary>
+    public static class Newspaper
+    {
+        public static readonly string[] CriticHeadlines =
+        {
+            "", "\"Skip it for now\"", "\"Needs work\"", "\"Solid, nothing fancy\"", "\"Worth the walk\"", "\"A hidden gem on the corner\""
+        };
+
+        public static readonly string[] CriticTexts =
+        {
+            "",
+            "A disappointing first visit. Our critic hopes the new owners find their feet.",
+            "Our critic waited too long for a so-so lunch. The new stand has promise but must tighten up.",
+            "A fair hot dog at a fair price. Not yet a destination, but a decent lunch stop.",
+            "A tidy little stand that gets the basics right. A few rough edges, but plenty to like.",
+            "The snap of the sausage, the warm bun, the friendly window: this reviewer will be back. Go before the lines get long."
+        };
+
+        public static List<NewsStory> Build(Simulation sim, DayReport r)
+        {
+            List<NewsStory> paper = new List<NewsStory>();
+
+            // tomorrow's forecast (always)
+            paper.Add(new NewsStory { Section = "Tomorrow", Headline = r.NextEventHeadline, Text = r.NextEventText });
+
+            // the rival
+            Rival rv = sim.State.Rival;
+            if (r.RivalAnnounced)
+            {
+                paper.Add(new NewsStory
+                {
+                    Section = "Across the street", Headline = "New hot dog stand opens tomorrow",
+                    Text = Rival.Owner + ", who ran a food truck for ten years, opens " + Rival.ShopName + " across the street. \"I'll be cheaper and I have a few tricks,\" he says."
+                });
+            }
+            else if (rv.Active && rv.HasLast)
+            {
+                string text = (rv.LastWon ? "Your stand edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
+                    + (rv.Signature != null ? " and are talking up their " + rv.Signature : "") + ". "
+                    + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
+                    + (rv.PactDays > 0 ? " The shared lunch special continues tomorrow." : "");
+                paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your stand" : Rival.ShopName + " wins the lunch crowd", Text = text });
+            }
+
+            // day 1: grand opening and the critic
+            if (r.Day == 1)
+            {
+                int n = r.Served;
+                paper.Add(new NewsStory
+                {
+                    Section = "Grand opening", Headline = "Grand opening: new hot dog stand on the corner",
+                    Text = "A new walk-up stand opened its window today, run by a local family. " + n + " guest" + (n == 1 ? "" : "s") + " stopped by on day one"
+                        + (n > 0 && r.AverageRating > 0 ? ", rating it " + r.AverageRating.ToString("0.0") + " on average" : "") + ". Hot dogs, sodas and a friendly face, from " + GameClock.Format(sim.Clock.OpenMinute) + "."
+                });
+                FoodCritic c = sim.Critic;
+                if (c.State == CriticState.Done)
+                {
+                    int s = Math.Max(1, Math.Min(5, c.Rating));
+                    paper.Add(new NewsStory
+                    {
+                        Section = "Critic's corner", Headline = "Critic's corner: " + CriticHeadlines[s],
+                        Text = CriticTexts[s] + " Our verdict: " + s + " of 5 stars."
+                    });
+                }
+                else
+                {
+                    paper.Add(new NewsStory
+                    {
+                        Section = "Critic's corner", Headline = "Critic's corner: \"Couldn't get a bite\"",
+                        Text = "Our food critic visited the new corner stand but " + (string.IsNullOrEmpty(c.Why) ? "never made it to the window" : c.Why) + ". We will try again another time."
+                    });
+                }
+            }
+
+            // milestones: achievements earned today
+            if (r.Achievements.Count > 0)
+            {
+                List<string> stories = new List<string>();
+                for (int i = 0; i < r.Achievements.Count; i++) stories.Add(ProgressCatalog.Achievement(r.Achievements[i]).Story);
+                paper.Add(new NewsStory
+                {
+                    Section = "Milestones",
+                    Headline = r.Achievements.Count > 1 ? "Corner stand hits " + r.Achievements.Count + " milestones" : "Corner stand hits a milestone",
+                    Text = "Word on the street: the corner stand " + JoinNice(stories) + ". The little stand keeps making a name for itself."
+                });
+            }
+            for (int i = 0; i < r.ChaptersDone.Count; i++)
+            {
+                paper.Add(new NewsStory
+                {
+                    Section = "Milestones", Headline = "Corner stand finishes \"" + r.ChaptersDone[i] + "\"",
+                    Text = "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
+                });
+            }
+            return paper;
+        }
+
+        private static string JoinNice(List<string> items)
+        {
+            if (items.Count == 1) return items[0];
+            string all = string.Join(", ", items.GetRange(0, items.Count - 1).ToArray());
+            return all + " and " + items[items.Count - 1];
+        }
+    }
+}

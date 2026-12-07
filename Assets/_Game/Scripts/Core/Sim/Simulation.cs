@@ -64,6 +64,7 @@ namespace Cafe.Core
         private Simulation()
         {
             Events = new GameEvents();
+            Critic = new FoodCritic();
             Service = new ServiceLine(this);
             Ai = new GuestAI(this);
         }
@@ -87,6 +88,9 @@ namespace Cafe.Core
         }
 
         // ---------- read-only things the view needs ----------
+
+        /// <summary>The day-1 food critic (RULES §14). Inactive after day 1.</summary>
+        public FoodCritic Critic { get; private set; }
 
         /// <summary>A choice waiting for the player (the game pauses while this is not null), or null.</summary>
         public Moment PendingMoment { get; private set; }
@@ -193,6 +197,16 @@ namespace Cafe.Core
         // ---------- internal helpers used by the guest code ----------
 
         internal int NextGuestId() { return _nextGuestId++; }
+
+        /// <summary>On day 1 the first non-regular passerby after 11:00 is the food critic (RULES §14).</summary>
+        internal bool TryMakeCritic(Guest g)
+        {
+            if (!Critic.Active || Critic.State != CriticState.Waiting || State.Clock.Closed || State.Clock.Minute < Balance.Critic.FromMinute) return false;
+            Critic.State = CriticState.Sent;
+            g.IsCritic = true;
+            g.PatienceLeft *= Balance.Critic.PatienceMultiplier;
+            return true;
+        }
 
         internal void Say(Guest g, string text, double seconds)
         {
@@ -359,7 +373,7 @@ namespace Cafe.Core
             GameClock clock = State.Clock;
             Rival rv = State.Rival;
             if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
-            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1) return;
+            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
             _momentNext++;
             if (rv.Active && rv.StopsByToday) OfferRivalVisit();
         }
@@ -443,7 +457,6 @@ namespace Cafe.Core
             }
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
-            State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
@@ -454,6 +467,7 @@ namespace Cafe.Core
                 rivalWon = State.Rival.LastWon;
             }
             bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day);
+            State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
 
@@ -467,6 +481,7 @@ namespace Cafe.Core
             LastReport = BuildReport(over);
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
+            LastReport.News.AddRange(Newspaper.Build(this, LastReport));
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
             Events.RaiseDayEnded(LastReport);
@@ -608,6 +623,7 @@ namespace Cafe.Core
             RefreshSeats();
             Stats = new DayStats();
             State.Progress.NewMorning();
+            Critic.Reset(State.Day);
             State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();

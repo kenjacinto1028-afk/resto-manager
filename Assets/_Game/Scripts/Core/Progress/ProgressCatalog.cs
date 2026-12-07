@@ -95,7 +95,7 @@ namespace Cafe.Core
             new AchievementDef { Id = "full", Name = "Full house", Description = "Fill all 4 seats at once.", Story = "had every seat taken", Check = s => s.AllSeatsTaken(4) },
             new AchievementDef { Id = "team3", Name = "Dream team", Description = "Have 3 people working at once.", Story = "ran with a crew of three", Check = s => !s.Clock.Closed && s.State.Staff.OnDuty(Math.Min(23, (int)Math.Floor(s.Clock.Hour)), s.HasFryer).Count >= 3 },
             new AchievementDef { Id = "spender", Name = "Fully equipped", Description = "Own the sign, extra table, fryer, burgers and lemonade.", Story = "is now fully equipped", Check = s => s.HasSign && s.HasSecondTable && s.HasFryer && s.HasBurger && s.HasLemonade },
-            new AchievementDef { Id = "penny", Name = "Penny pincher", Description = "Serve 30 guests in a day with the hot dog at $3 or less.", Story = "proved that cheap hot dogs sell", Check = s => s.Stats.Served >= 30 && s.State.Prices.Get(Catalog.HotDog) <= 3.0 + 1e-9 },
+            new AchievementDef { Id = "penny", Name = "Penny pincher", Description = "Serve 30 guests in a day with the hot dog at $3 or less.", Story = "proved that cheap hot dogs sell", Check = s => s.Stats.ServedCheap >= 30 },
             new AchievementDef { Id = "premium", Name = "Worth every penny", Description = "Finish a day at 4.5 stars with 20+ guests at premium prices.", Story = "earned top marks at premium prices", Check = s => s.State.Progress.PremiumToday }
         };
 

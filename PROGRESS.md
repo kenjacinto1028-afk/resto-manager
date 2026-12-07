@@ -2,10 +2,17 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Haiku reviews.
 
-## Next up (0.3 in progress: regulars, rival, goals + achievements done; newspaper is last)
+## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors.
-- **0.3 Cozy + story** (Sonnet): regulars, rain, moments, rival, critic, goals, achievements, tutorial.
+- **0.3e Rest of cozy** (Sonnet): rain showers + lingering, the other manager moments (staff running late, complaint, butcher deal, musician, kid sweeping, regular's idea), sing-along, the 11-step tutorial. These also unlock the 2 "coming later" achievements.
 - **0.4 Look + sound** (Opus style guide → Sonnet): bring in the KayKit models (Unity "fbx (unity)" versions), premium window UI, sound.
+
+## 2026-12-07 · Step 0.3d Newspaper and day-1 critic (branch `claude/project-thread-aag1rz-news`, on top of 0.3c)
+- **Built (Sonnet):** the end-of-day paper "The Daily Bite" is now a list of stories: tomorrow's forecast, the rival story (announcement at the end of day 3, then each day he is open: who won, his price, his dish, how many of your guests tried him), the day-1 grand opening (with the guest count and average rating), the critic's corner, and a milestone story for achievements earned that day (plus one for each finished chapter). The **day-1 food critic**: the first stranger after 11:00 on day 1. Always stops, waits 1.3x longer, never goes to the rival. Their stars pick the review ("A hidden gem on the corner" for 5 down to "Skip it for now" for 1); if they found it sold out, the line too long, left the line, or never reached the window, the paper says "Couldn't get a bite" and why.
+- **Screens (temporary):** new **News** tab in the end-of-day window; the critic gets a "Food critic" name tag over their head.
+- **Save:** nothing new (the critic only exists on day 1 and a save is always a morning).
+- **Tested:** `dotnet run --project tools/CoreCheck` passes (428 checks, up from 411): exactly one critic on day 1 over 30 seeds, patience x1.3, always stops, review matches stars, sold-out and never-arrived wording, no critic on day 2, never crosses the road, forecast/opening/rival/milestone/chapter stories.
+- **Not done:** the rain hint in the paper (needs rain showers). The 0.3 steps still to do are listed under "Next up".
 
 ## 2026-12-07 · Step 0.3c Goals, chapters and achievements (branch `claude/project-thread-aag1rz-goals`, on top of 0.3b)
 - **Built (Sonnet):** three chapters of four goals (RULES §17) that unlock in order; finishing one pays $100 / $250 / $500 (not counted as profit). Chapter 2 also gives +5% guests for good (stop chance x1.05) and is what the bigger venue and the expansion loan already read; chapter 3 gives the "Street Legend" title. Goals tick once and stay ticked. Cash goals use cash minus the loan still owed. "Every station staffed 12 hours" counts open hours where grill, counter (and fryer) all had someone. Checked twice a second and at midnight.

@@ -40,6 +40,7 @@ namespace Cafe.Core
                 g.Look = regular.Def.Look;
                 g.PatienceLeft *= Balance.Regulars.PatienceMultiplier;
             }
+            if (regular == null) _sim.TryMakeCritic(g);
             g.State = GuestState.Walking;
             g.Path.Add(new Vec2(dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, z));
             _sim.GuestList.Add(g);
@@ -76,6 +77,7 @@ namespace Cafe.Core
                     {
                         _sim.RemoveFromQueue(g);
                         _sim.Stats.LeftInLine++;
+                        if (g.IsCritic) _sim.Critic.Missed("left the line after waiting too long");
                         _sim.Say(g, "Too slow...", 2.8);
                         Leave(g);
                     }
@@ -138,9 +140,9 @@ namespace Cafe.Core
                 }
                 // regulars always stop (RULES §6); strangers roll the dice
                 double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
-                if (reg == null && !Rng.Chance(chance)) return;
+                if (reg == null && !g.IsCritic && !Rng.Chance(chance)) return;
 
-                if (g.Noticed && reg == null) _sim.Say(g, "Ooh, hot dogs!", 2.2);
+                if (g.Noticed && reg == null && !g.IsCritic) _sim.Say(g, "Ooh, hot dogs!", 2.2);
                 if (WantsRival(g))
                 {
                     GoToRival(g);
@@ -150,16 +152,19 @@ namespace Cafe.Core
                     _sim.Stats.SoldOut++;
                     _sim.Say(g, "Sold out", 2.4);
                     if (reg != null) reg.Note = "Found you sold out";
+                    if (g.IsCritic) _sim.Critic.Missed("found the stand sold out");
                 }
                 else if (_sim.QueueList.Count >= Balance.Guests.MaxQueue)
                 {
                     _sim.Stats.LineTooLong++;
                     _sim.Say(g, "Line's too long", 2.4);
                     if (reg != null) reg.Note = "Line was too long";
+                    if (g.IsCritic) _sim.Critic.Missed("gave up on the long line");
                 }
                 else
                 {
                     if (reg != null) RegularArrives(g, reg);
+                    if (g.IsCritic) _sim.Events.RaiseNotice("A food critic from The Daily Bite is in line. Their review runs in tonight's paper. Serve them fast and well!");
                     g.State = GuestState.ToQueue;
                     _sim.QueueList.Add(g);
                     g.Slot = _sim.QueueList.Count - 1;
@@ -178,7 +183,7 @@ namespace Cafe.Core
         /// </summary>
         private bool WantsRival(Guest g)
         {
-            if (!_sim.State.Rival.Active) return false;
+            if (!_sim.State.Rival.Active || g.IsCritic) return false;   // the critic never switches (RULES §13)
             double p = _sim.RivalStealChance;
             Regular reg = g.Regular;
             if (reg != null)
@@ -365,8 +370,9 @@ namespace Cafe.Core
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             _sim.Say(g, stars.ToString() + "/5", 2.4);
-            _sim.Stats.Comments.Add(new GuestComment { Name = reg != null && reg.Met ? reg.Name : "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio) });
+            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio) });
             if (reg != null) AfterRegularRating(g, reg, stars);
+            if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }
     }
 }

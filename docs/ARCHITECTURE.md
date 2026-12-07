@@ -121,7 +121,8 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 | **0.1 Core loop** (this PR) | Project skeleton; Balance + Catalog; clock with open/close/fast-forward/midnight; stock, suppliers, overnight restock, rush delivery; prices + price label; demand (place, known bands, cravings, stop chance); guests (walk, queue of 4, patience, order, eat at seat/stand/to-go, leave); service with your relative alone; ratings + reputation; newspaper events; upgrades/recipes (sign, table, lemonade, burger, fryer); bank loans + bankruptcy/game over; saves (autosave + 3 slots); placeholder scene, iso camera, debug panel; CoreCheck tests + 20-day bot | Opus plan → Sonnet build → Haiku review |
 | 0.2 Staff (done) | Hiring, applicants, quirks, schedule grid, auto-fill, wages, tired/night rules. Warmer + specials moved to 0.2b | Sonnet |
 | 0.2b Warmer + specials (done) | Prep ahead, refill modes, freshness, Tidy, day-old chili dog / loaded fries, chalkboard | Sonnet |
-| 0.3 Cozy + story | Regulars + hearts, lingering, rain showers, moments, sing-along, rival Marco, day 1 critic, goals/chapters, achievements, tutorial, full newspaper | Sonnet (Opus for any rule gaps) |
+| 0.3a-d Story (done) | Regulars + hearts, rival Marco + first manager moment, day 1 critic, goals/chapters, achievements, full newspaper | Sonnet |
+| 0.3e Rest of cozy | Rain showers + lingering, the other manager moments, sing-along, tutorial | Sonnet (Opus for any rule gaps) |
 | 0.4 Look and sound | Premium window UI (UI Toolkit: top bar, bottom toolbar, tabbed windows, back/forward, sortable tables, tooltips), basic sound + music, swap placeholders for the chosen art pack | Opus style guide → Sonnet |
 
 ## 6. Testing

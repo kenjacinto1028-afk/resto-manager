@@ -180,9 +180,9 @@ namespace CoreCheck
             sim.CheckProgressNow();
             Check("Fully equipped", p.Earned("spender"), "");
             st.Prices.Set(Catalog.HotDog, 3.0);
-            sim.Stats.Served = 29; sim.CheckProgressNow();
+            sim.Stats.ServedCheap = 29; sim.CheckProgressNow();
             bool no30 = !p.Earned("penny");
-            sim.Stats.Served = 30; sim.CheckProgressNow();
+            sim.Stats.ServedCheap = 30; sim.CheckProgressNow();
             Check("Penny pincher needs 30 served at $3 or less", no30 && p.Earned("penny"), "");
 
             // cleaned out: only while open, with guests served and nothing left
