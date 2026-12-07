@@ -1,0 +1,77 @@
+using UnityEngine;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Four cars driving along the road for atmosphere: two in the near lane (heading east) and two in the far
+    /// lane (heading west). They loop between x = -50 and x = 50, drive with real time multiplied by the game
+    /// speed (so they stop when the game is paused and speed up with the game, capped at 3x so cars stay readable), and at night only one car per lane is left.
+    /// </summary>
+    public sealed class TrafficView : MonoBehaviour
+    {
+        private sealed class Car
+        {
+            public GameObject Go;
+            public float Dir;      // +1 east, -1 west
+            public float Speed;    // metres per second at 1x
+            public float X;
+            public float Z;
+            public bool Extra;     // the second car of a lane: hidden at night
+        }
+
+        private const float LimitX = 50f;
+        private const float OutOfSightX = 25f;     // cars only appear/disappear beyond this, so nobody pops in view
+
+        private GameRunner _runner;
+        private readonly Car[] _cars = new Car[4];
+
+        public void Bind(GameRunner runner) { _runner = runner; }
+
+        /// <summary>Creates the cars. If a model is missing that car is simply not shown.</summary>
+        public void Build()
+        {
+            string[] models = { "City/car_sedan", "City/car_hatchback", "City/car_stationwagon", "City/car_taxi" };
+            // lane z 10.0 heads +x (yaw 90), lane z 13.2 heads -x (yaw -90); fixed numbers so every game looks the same
+            float[] z = { 10.0f, 10.0f, 13.2f, 13.2f };
+            float[] dir = { 1f, 1f, -1f, -1f };
+            float[] x = { -32f, 14f, 30f, -12f };
+            float[] speed = { 6.0f, 7.5f, 5.5f, 7.0f };
+            for (int i = 0; i < _cars.Length; i++)
+            {
+                Car c = new Car();
+                c.Dir = dir[i];
+                c.Speed = speed[i];
+                c.X = x[i];
+                c.Z = z[i];
+                c.Extra = i == 1 || i == 3;
+                c.Go = ArtLibrary.Spawn(models[i], transform, new Vector3(c.X, 0f, c.Z), dir[i] > 0f ? 90f : -90f, Vector3.one);
+                _cars[i] = c;
+            }
+        }
+
+        private void Update()
+        {
+            if (_runner == null || _runner.Sim == null) return;
+            float step = Time.deltaTime * Mathf.Min(3f, (float)_runner.SpeedMultiplier);   // 0 while paused; capped so cars stay readable at fast speeds
+            double minute = _runner.Sim.Clock.Minute % 1440.0;
+            bool night = minute >= 23 * 60 || minute < 6 * 60;
+
+            for (int i = 0; i < _cars.Length; i++)
+            {
+                Car c = _cars[i];
+                if (c == null || c.Go == null) continue;
+                c.X += c.Dir * c.Speed * step;
+                if (c.X > LimitX) c.X = -LimitX;
+                if (c.X < -LimitX) c.X = LimitX;
+                c.Go.transform.position = new Vector3(c.X, 0f, c.Z);
+
+                bool wantShown = !(night && c.Extra);
+                // switch cars on/off only out of sight, except on the first frame (a game loaded at night)
+                if (c.Go.activeSelf != wantShown && (_firstFrame || Mathf.Abs(c.X) > OutOfSightX)) c.Go.SetActive(wantShown);
+            }
+            _firstFrame = false;
+        }
+
+        private bool _firstFrame = true;
+    }
+}

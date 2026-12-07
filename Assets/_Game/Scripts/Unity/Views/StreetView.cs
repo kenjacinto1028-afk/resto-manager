@@ -7,10 +7,18 @@ namespace Cafe.Unity
     /// along, the road, a few houses in the background and lamp posts. Pure decoration, made from
     /// coloured boxes by <see cref="PlaceholderFactory"/>. Positions use the same metres as the
     /// game brain (x east, z south; the sidewalk runs along x at z 4.6 to 8).
+    /// When the real scene (<see cref="SceneDressing"/>) is loaded it already contains all of this, so
+    /// nothing is built here; the boxes are only the fallback.
     /// </summary>
     public sealed class StreetView : MonoBehaviour
     {
-        public void Build()
+        public void Build(SceneDressing dressing)
+        {
+            if (dressing != null && dressing.Loaded) return;   // ground, road, houses, lamps all come from the dressing
+            BuildPlaceholder();
+        }
+
+        private void BuildPlaceholder()
         {
             Transform root = transform;
             PlaceholderFactory.Ground("Ground", root, new Vector3(0f, 0f, 0f), 160f, 120f, new Color(0.47f, 0.66f, 0.35f));

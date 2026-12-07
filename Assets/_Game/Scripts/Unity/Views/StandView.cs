@@ -7,7 +7,9 @@ namespace Cafe.Unity
     /// <summary>
     /// Builds and updates the hot dog stand: counter, grill, roof (can be hidden with R), the table(s)
     /// with seats, the cook, and the extras you buy (street sign, fryer, lemonade pitcher, second table).
-    /// It only READS the game state; nothing here changes the rules.
+    /// With a loaded <see cref="SceneDressing"/> the stand itself comes from scene_dressing.json and this
+    /// script only switches its flags and animates the cook, Marco and the warmer dots. Without it, the old
+    /// placeholder boxes are built instead. It only READS the game state; nothing here changes the rules.
     /// </summary>
     public sealed class StandView : MonoBehaviour
     {
@@ -29,23 +31,154 @@ namespace Cafe.Unity
         private Vector3 _cookTarget;
         private bool _built;
 
+        // ---- real art (set when a SceneDressing is loaded)
+        private SceneDressing _dressing;
+        private bool _roofOn = true;
+        private CharacterRig _cookRig;
+        private CharacterRig _marcoRig;
+        private float _cookYaw;
+        private readonly List<Renderer[]>[] _dressDots = { new List<Renderer[]>(), new List<Renderer[]>(), new List<Renderer[]>() };
+        private static readonly Color DotFresh = new Color(0.545f, 0.765f, 0.290f);   // #8BC34A
+        private static readonly Color DotOld = new Color(0.941f, 0.627f, 0.251f);     // #F0A040
+        // where the cook stands (x, z): at the grill, facing the back wall, or at the window, facing the street
+        private static readonly Vector3 GrillSpot = new Vector3(-1.2f, 0f, 1.2f);
+        private const float CookSpeed = 2.0f;
+
         private static readonly Color SeatFree = new Color(0.77f, 0.33f, 0.25f);
         private static readonly Color SeatTaken = new Color(0.45f, 0.18f, 0.14f);
 
         /// <summary>Is the roof currently shown?</summary>
-        public bool RoofVisible { get { return _roof == null || _roof.gameObject.activeSelf; } }
+        public bool RoofVisible { get { return _dressing != null ? _roofOn : (_roof == null || _roof.gameObject.activeSelf); } }
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
+        /// <summary>Use the real scene from scene_dressing.json (call before <see cref="Build"/>).</summary>
+        public void UseDressing(SceneDressing dressing) { _dressing = dressing; }
+
         public void ToggleRoof()
         {
-            if (_roof != null) _roof.gameObject.SetActive(!_roof.gameObject.activeSelf);
+            if (_dressing != null) _roofOn = !_roofOn;
+            else if (_roof != null) _roof.gameObject.SetActive(!_roof.gameObject.activeSelf);
         }
 
         public void Build()
         {
             if (_built) return;
             _built = true;
+            if (_dressing != null) BuildDressed();
+            else BuildPlaceholder();
+        }
+
+        // ------------------------------------------------------------------ real art
+
+        private void BuildDressed()
+        {
+            Transform root = transform;
+
+            // warmer trays: one little bun per portion on the front counter top (green = fresh, orange = getting old)
+            _matFresh = PlaceholderFactory.MakeMaterial(DotFresh);
+            _matOld = PlaceholderFactory.MakeMaterial(DotOld);
+            float[] trayX = { -2.25f, -1.4f, 0.0f };
+            for (int t = 0; t < 3; t++)
+            {
+                for (int k = 0; k < Balance.Warmer.TargetMax; k++)
+                {
+                    Transform bun = PlaceholderFactory.Group("Warmer item " + t + "." + k, root, new Vector3(trayX[t] + k * 0.1f, 0.82f, 2.15f));
+                    GameObject body = PlaceholderFactory.Box("Body", bun, new Vector3(0f, 0.03f, 0f), new Vector3(0.09f, 0.06f, 0.07f), DotFresh);
+                    GameObject top = PlaceholderFactory.Box("Top", bun, new Vector3(0f, 0.075f, 0f), new Vector3(0.07f, 0.03f, 0.05f), DotFresh);
+                    _dressDots[t].Add(new[] { body.GetComponent<Renderer>(), top.GetComponent<Renderer>() });
+                    body.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    top.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+
+            // the cook (your relative): a white mannequin
+            Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
+            _cookRig = CharacterRig.Create("Cook", root, Color.white);
+            _cookRig.transform.position = window;
+            _cookYaw = 0f;
+            _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);
+            _cookRig.Play("Idle_A");
+
+            // Marco across the road, facing it (yaw 180), only while his stand is open
+            _marcoRig = CharacterRig.Create("Marco", root, new Color(0.357f, 0.518f, 0.788f));   // #5B84C9
+            _marcoRig.transform.position = new Vector3((float)Balance.Layout.RivalX, 0f, 17.6f);
+            _marcoRig.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            _marcoRig.Play("Idle_A");
+            _marcoRig.gameObject.SetActive(false);
+        }
+
+        private void UpdateDressed(Simulation sim)
+        {
+            SceneDressing d = _dressing;
+            d.SetFlag("roof", _roofOn);
+            d.SetFlag("sign", sim.HasSign);
+            d.SetFlag("fryer", sim.HasFryer);
+            d.SetFlag("nofryer", !sim.HasFryer);
+            d.SetFlag("lemonade", sim.HasLemonade);
+            d.SetFlag("table2", sim.HasSecondTable);
+            d.SetFlag("specials", sim.Specials.AnyOnBoard);
+            bool rival = sim.State.Rival.Active;
+            d.SetFlag("rival", rival);
+            if (_marcoRig.gameObject.activeSelf != rival) _marcoRig.gameObject.SetActive(rival);
+
+            UpdateWarmerDots(sim, _dressDots);
+
+            // the cook: grill (Working_A, facing the grill) while cooking, otherwise at the window facing the street
+            Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
+            bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
+            Vector3 target = cooking ? GrillSpot : window;
+            Vector3 cur = _cookRig.transform.position;
+            Vector3 next = Vector3.MoveTowards(cur, target, CookSpeed * Time.deltaTime);
+            bool moving = Vector3.Distance(next, target) > 0.02f;
+            _cookRig.transform.position = next;
+            float yaw = _cookYaw;
+            if (moving)
+            {
+                Vector3 step = target - cur;
+                if (step.sqrMagnitude > 0.0001f) yaw = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg;
+                _cookRig.Play("Walking_A", true, 0.2f, CookSpeed / 1.4f);
+            }
+            else if (cooking)
+            {
+                yaw = 180f;   // facing the grill (-z)
+                _cookRig.Play("Working_A");
+            }
+            else
+            {
+                yaw = 0f;     // facing the street (+z)
+                _cookRig.Play("Idle_A");
+            }
+            _cookYaw = Mathf.LerpAngle(_cookYaw, yaw, Mathf.Clamp01(Time.deltaTime * 10f));
+            _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);
+        }
+
+        /// <summary>Shows one dot per portion in each warmer tray (green fresh, orange old).</summary>
+        private void UpdateWarmerDots(Simulation sim, List<Renderer[]>[] dots)
+        {
+            string[] trayItems = { Catalog.HotDog, Catalog.Burger, Catalog.Fries };
+            for (int t = 0; t < 3; t++)
+            {
+                Tray tray = sim.Warmer.Get(trayItems[t]);
+                double fresh = sim.FreshLimit(trayItems[t]);
+                for (int k = 0; k < dots[t].Count; k++)
+                {
+                    bool has = sim.OwnsItem(trayItems[t]) && k < tray.Count;
+                    Renderer[] parts = dots[t][k];
+                    if (parts[0].transform.parent.gameObject.activeSelf != has) parts[0].transform.parent.gameObject.SetActive(has);
+                    if (has)
+                    {
+                        Material m = tray.Items[k].Age < fresh ? _matFresh : _matOld;
+                        for (int p = 0; p < parts.Length; p++) parts[p].sharedMaterial = m;
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ placeholder boxes (fallback)
+
+        private void BuildPlaceholder()
+        {
             Transform root = transform;
             Color wood = new Color(0.62f, 0.45f, 0.28f);
             Color red = new Color(0.85f, 0.25f, 0.18f);
@@ -144,6 +277,7 @@ namespace Cafe.Unity
         {
             if (!_built || _runner == null || _runner.Sim == null) return;
             Simulation sim = _runner.Sim;
+            if (_dressing != null) { UpdateDressed(sim); return; }
 
             _sign.SetActive(sim.HasSign);
             _fryer.SetActive(sim.HasFryer);

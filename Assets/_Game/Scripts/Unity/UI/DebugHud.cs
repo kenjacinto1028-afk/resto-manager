@@ -139,6 +139,7 @@ namespace Cafe.Unity
                 case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
                 case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
                 case KeyCode.R: if (_stand != null) _stand.ToggleRoof(); e.Use(); break;
+                case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;
                 case KeyCode.Escape: _panel = Panel.None; _armed = ""; e.Use(); break;
             }
         }
@@ -204,7 +205,14 @@ namespace Cafe.Unity
             bool clicked = GUI.Button(R(x, y, w, h), text, _button);
             GUI.enabled = prevEnabled;
             GUI.backgroundColor = prevBg;
+            if (clicked && enabled) Snd("ui_click");
             return clicked && enabled;
+        }
+
+        /// <summary>Plays a sound effect (does nothing if the audio director is not there).</summary>
+        private static void Snd(string name)
+        {
+            if (AudioDirector.Instance != null) AudioDirector.Instance.Play(name);
         }
 
         private bool Btn(float x, float y, float w, float h, string text, bool enabled) { return Btn(x, y, w, h, text, enabled, false); }
@@ -577,6 +585,33 @@ namespace Cafe.Unity
             {
                 if (_armed != "new") _armed = "new";
                 else { _armed = ""; _runner.StartNewGame(); _panel = Panel.None; }
+            }
+            y += 40;
+            DrawSoundSliders(x, y, w);
+        }
+
+        /// <summary>Four volume sliders (Master, Music, Ambience, Effects). The M key mutes everything.</summary>
+        private void DrawSoundSliders(float x, float y, float w)
+        {
+            AudioDirector a = AudioDirector.Instance;
+            if (a == null) return;
+            LblStyle(x, y, w, a.Muted ? "Sound (muted, press M)" : "Sound (M mutes)", _labelBold);
+            y += 26;
+            string[] names = { "Master", "Music", "Ambience", "Effects" };
+            float[] vals = { a.Master, a.MusicVolume, a.AmbienceVolume, a.EffectsVolume };
+            for (int i = 0; i < 4; i++)
+            {
+                Small(x, y + 2, 90, names[i]);
+                float v = GUI.HorizontalSlider(R(x + 96, y + 6, 250, 16), vals[i], 0f, 1f);
+                Small(x + 356, y + 2, 50, Mathf.RoundToInt(v * 100f) + "%");
+                if (Mathf.Abs(v - vals[i]) > 0.0001f)
+                {
+                    if (i == 0) a.Master = v;
+                    else if (i == 1) a.MusicVolume = v;
+                    else if (i == 2) a.AmbienceVolume = v;
+                    else a.EffectsVolume = v;
+                }
+                y += 24;
             }
         }
 
@@ -1362,7 +1397,7 @@ namespace Cafe.Unity
                 string tag = g.Name != null ? g.Name : "Regular?";
                 Fill(R(sx - 62, sy - 12, 124, 22), new Color(0.15f, 0.1f, 0.2f, 0.85f));
                 GUI.Label(R(sx - 62, sy - 12, 124, 22), tag, _labelSmall);
-                if (sim.GreetBlockReason(g.Id) == null && Btn(sx - 50, sy + 12, 100, 24, "Greet (+1)", true)) sim.Greet(g.Id);
+                if (sim.GreetBlockReason(g.Id) == null && Btn(sx - 50, sy + 12, 100, 24, "Greet (+1)", true)) { sim.Greet(g.Id); Snd("greet"); }
             }
         }
 
@@ -1381,23 +1416,12 @@ namespace Cafe.Unity
             return string.Join(", ", parts.ToArray());
         }
 
-        /// <summary>Simple rain for the placeholder scene: a grey-blue tint and falling streaks (real rain comes with 0.4).</summary>
+        /// <summary>A grey-blue tint over the screen while it rains (the falling rain itself is <see cref="RainView"/>).</summary>
         private void DrawRain(float vw)
         {
             double k = Sim.Weather.Intensity;
             if (k < 0.02) return;
             Fill(R(0, 0, vw, VH), new Color(0.35f, 0.42f, 0.52f, 0.18f * (float)k));
-            int drops = Mathf.RoundToInt(110 * (float)k);
-            float t = Time.unscaledTime;
-            Color c = new Color(0.78f, 0.86f, 0.95f, 0.45f * (float)k);
-            for (int i = 0; i < drops; i++)
-            {
-                float fx = Mathf.Repeat(i * 0.6180339f, 1f);
-                float speed = 380f + (i % 7) * 40f;
-                float y = Mathf.Repeat(t * speed + i * 97f, VH + 40f) - 40f;
-                float x = fx * vw + y * 0.12f;
-                Fill(R(Mathf.Repeat(x, vw), y, 1.6f, 22f), c);
-            }
         }
 
         /// <summary>The tutorial card (RULES §16): step, what to do, Skip step / End tutorial (asks twice) / Hide.</summary>
@@ -1485,7 +1509,7 @@ namespace Cafe.Unity
         private void DrawKeyHints()
         {
             float vw = Screen.width / _u;
-            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | R roof | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | Esc close panel", _labelSmall);
+            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | R roof | M mute | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | Esc close panel", _labelSmall);
         }
     }
 }

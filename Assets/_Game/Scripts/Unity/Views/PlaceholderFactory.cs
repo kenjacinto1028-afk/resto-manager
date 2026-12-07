@@ -14,7 +14,7 @@ namespace Cafe.Unity
         private static Shader _shader;
         private static bool _shaderSearched;
 
-        private static Shader FindShader()
+        public static Shader FindShader()
         {
             if (_shaderSearched) return _shader;
             _shaderSearched = true;

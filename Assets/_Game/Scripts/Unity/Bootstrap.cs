@@ -5,8 +5,9 @@ namespace Cafe.Unity
     /// <summary>
     /// Makes "press Play" work from a completely empty scene. When the game starts it looks for a
     /// GameRunner; if there is none it builds everything in code: the GameRoot object (runner, HUD),
-    /// the street, the stand with its table and seats, a sun, and the isometric camera. All the boxes
-    /// and capsules come from <see cref="PlaceholderFactory"/>. If you later build a real scene that
+    /// the street and the stand (from scene_dressing.json via <see cref="SceneDressing"/>; if that fails, the
+    /// old placeholder boxes from <see cref="PlaceholderFactory"/>), guests, traffic, rain, sound, a sun that
+    /// follows the clock, and the isometric camera. If you later build a real scene that
     /// already contains a GameRunner, this script does nothing.
     /// </summary>
     public static class Bootstrap
@@ -22,13 +23,24 @@ namespace Cafe.Unity
             GameObject world = new GameObject("World");
             world.transform.SetParent(root.transform, false);
 
+            // the real scene first; if the file or most models are missing we fall back to placeholder boxes
+            GameObject dressGo = new GameObject("Dressing");
+            dressGo.transform.SetParent(world.transform, false);
+            SceneDressing dressing = dressGo.AddComponent<SceneDressing>();
+            if (!dressing.Build())
+            {
+                Object.Destroy(dressGo);
+                dressing = null;
+            }
+
             StreetView street = world.AddComponent<StreetView>();
-            street.Build();
+            street.Build(dressing);
 
             GameObject standGo = new GameObject("Stand");
             standGo.transform.SetParent(world.transform, false);
             StandView stand = standGo.AddComponent<StandView>();
             stand.Bind(runner);
+            stand.UseDressing(dressing);
             stand.Build();
 
             GameObject guestsGo = new GameObject("Guests");
@@ -36,16 +48,35 @@ namespace Cafe.Unity
             GuestView guests = guestsGo.AddComponent<GuestView>();
             guests.Bind(runner);
 
+            GameObject trafficGo = new GameObject("Traffic");
+            trafficGo.transform.SetParent(world.transform, false);
+            TrafficView traffic = trafficGo.AddComponent<TrafficView>();
+            traffic.Bind(runner);
+            traffic.Build();
+
+            GameObject rainGo = new GameObject("Rain");
+            rainGo.transform.SetParent(world.transform, false);
+            RainView rain = rainGo.AddComponent<RainView>();
+            rain.Bind(runner);
+            rain.Build();
+
+            AudioDirector audio = root.AddComponent<AudioDirector>();
+            audio.Bind(runner);
+
             DebugHud hud = root.AddComponent<DebugHud>();
             hud.Bind(runner, stand);
 
-            EnsureLight();
-            EnsureCamera();
+            Light sunLight = EnsureLight();
+            Camera cam = EnsureCamera();
+
+            DayNightLight daynight = root.AddComponent<DayNightLight>();
+            daynight.Bind(runner, sunLight, cam, dressing != null ? dressing.StreetlightHeads : null);
         }
 
-        private static void EnsureLight()
+        private static Light EnsureLight()
         {
-            if (Object.FindFirstObjectByType<Light>() == null)
+            Light existing = Object.FindFirstObjectByType<Light>();
+            if (existing == null)
             {
                 GameObject sun = new GameObject("Sun");
                 Light l = sun.AddComponent<Light>();
@@ -54,12 +85,14 @@ namespace Cafe.Unity
                 l.color = new Color(1f, 0.96f, 0.88f);
                 l.shadows = LightShadows.Soft;
                 sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                existing = l;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.66f);
+            return existing;   // DayNightLight moves and colours it from the game clock
         }
 
-        private static void EnsureCamera()
+        private static Camera EnsureCamera()
         {
             Camera cam = Camera.main;
             if (cam == null) cam = Object.FindFirstObjectByType<Camera>();
@@ -71,9 +104,10 @@ namespace Cafe.Unity
                 go.AddComponent<AudioListener>();
             }
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.62f, 0.80f, 0.93f);
+            cam.backgroundColor = new Color(0.62f, 0.80f, 0.93f);   // DayNightLight changes it with the time of day
             cam.orthographic = true;
             if (cam.GetComponent<IsoCameraRig>() == null) cam.gameObject.AddComponent<IsoCameraRig>();
+            return cam;
         }
     }
 }
