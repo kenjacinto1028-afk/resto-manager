@@ -28,6 +28,8 @@ namespace Cafe.Unity
             if (e == null) return;
             UiRoot ui = UiRoot.Instance;
             bool newUi = ui != null && ui.Active;
+            if (ui != null && (e.isMouse || e.type == EventType.Repaint)) { ui.MouseGui = e.mousePosition; ui.MouseKnown = true; }
+            if (newUi && e.type == EventType.MouseDown) UI.Tooltip.OnClick();
             bool overUi = newUi && e.isMouse && ui.IsPointerOverUi(e.mousePosition);
             if (newUi && e.type == EventType.ScrollWheel && ui.IsPointerOverUi(e.mousePosition)) return;
             if (overUi && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown)) return;

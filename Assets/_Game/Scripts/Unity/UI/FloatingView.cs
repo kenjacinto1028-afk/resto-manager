@@ -113,7 +113,7 @@ namespace Cafe.Unity
             if (id < 0) return;
 
             VisualElement card = Ui.Card("side-card", "guest-card");
-            VisualElement head = Ui.Row();
+            VisualElement head = Ui.Row("card-head");
             Label title = Ui.Bold(Ui.Text("", "t-big"));
             head.Add(Ui.Icon("people", "icon-teal"));
             head.Add(title);

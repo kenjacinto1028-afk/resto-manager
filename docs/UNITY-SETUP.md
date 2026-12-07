@@ -24,8 +24,9 @@ Easiest way, with GitHub Desktop:
 ## 4. Play
 1. At the bottom, in the **Project** panel, you'll see `Assets`. You don't need to open any scene.
 2. Press the **Play ▶** button at the top middle.
-3. The game builds the street, the stand and the on-screen panels by itself (grey/coloured boxes and capsules for now; real art comes once you pick a style).
-4. Controls: keys **1-5** = speed, **Space** = pause, **R** = hide the roof, **mouse wheel** = zoom, **arrow keys / WASD** = move the camera.
+3. The game builds the street, the stand, the people and the windows by itself.
+4. Controls: keys **1-5** = speed, **Space** = pause, **R** = hide the roof, **mouse wheel** = zoom, **arrow keys / WASD** = move the camera, **Esc** = close a window, **Backspace** = back to the previous window. The buttons along the bottom open the windows.
+6. If the new windows don't show up (or look broken), press **F12** to switch to the old plain panel, and send the first red Console line.
 5. Press **Play** again to stop.
 
 ## Getting updates later

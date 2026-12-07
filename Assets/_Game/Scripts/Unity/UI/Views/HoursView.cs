@@ -1,0 +1,210 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    // Staff window, Hours tab: opening times and the 24-hour schedule grid.
+    public static partial class GameWindows
+    {
+        private static string _brush = "";       // the person whose name is "painted" into the grid
+        private static string _hoursHint = "";
+
+        private static string SigHours()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            System.Collections.Generic.List<Employee> p = Sim.Staff.People;
+            for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
+            sb.Append(Sim.HasFryer);
+            return sb.ToString();
+        }
+
+        private static Color PersonColor(string id)
+        {
+            int h = 17;
+            for (int i = 0; i < id.Length; i++) h = h * 31 + id[i];
+            float hue = ((h & 0x7fffffff) % 360) / 360f;
+            return Color.HSVToRGB(hue, 0.45f, 0.75f);
+        }
+
+        private static void ClickCell(Simulation sim, string station, int hour, string current)
+        {
+            if (current != "" && current == _brush) { sim.ClearShift(station, hour); _hoursHint = ""; return; }
+            if (_brush == "")
+            {
+                if (current != "") { sim.ClearShift(station, hour); _hoursHint = ""; }
+                else _hoursHint = "Pick a person first.";
+                return;
+            }
+            string reason = sim.ShiftBlockReason(station, hour, _brush);
+            if (reason != null) { _hoursHint = reason; return; }
+            sim.SetShift(station, hour, _brush);
+            _hoursHint = "";
+        }
+
+        private static void BuildHours(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            root.Add(Ui.SectionTitle("Opening hours"));
+
+            VisualElement opens = Ui.Stepper(c,
+                () => GameClock.Format(c.Sim.Clock.PlannedOpenMinute),
+                () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 - 1),
+                () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 + 1),
+                () => c.Sim.Clock.PlannedOpenMinute / 60 > 0,
+                () => c.Sim.Clock.PlannedOpenMinute / 60 < 11,
+                "Open earlier", "Open later");
+            root.Add(LabeledRow("Opens", opens, "When the stand opens. A change applies tomorrow."));
+
+            VisualElement closes = Ui.Stepper(c,
+                () => GameClock.Format(c.Sim.Clock.WantedCloseMinute),
+                () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 - 1),
+                () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 + 1),
+                () => c.Sim.Clock.WantedCloseMinute / 60 > Balance.Time.EarliestCloseHour,
+                () => c.Sim.Clock.WantedCloseMinute / 60 < 24,
+                "Close earlier", "Close later");
+            root.Add(LabeledRow("Closes", closes, "When the stand closes. After closing, the line is still served, then the clock fast-forwards to midnight."));
+
+            Label until = Ui.Text("", "t-small", "t-soft");
+            c.Text(until, () => "Staff scheduled until " + GameClock.Format(c.Sim.MaxCloseHour * 60));
+            Tooltip.Add(until, "You cannot stay open past the last hour someone is scheduled.");
+            root.Add(until);
+            root.Add(Ui.Note("Opening time changes apply tomorrow. Closing is cut back each morning to the hours someone is scheduled."));
+
+            // who to paint
+            root.Add(Ui.SectionTitle("Schedule"));
+            root.Add(Ui.Text("Pick a person, then click an hour:", "t-soft"));
+            VisualElement people = Ui.Row("wrap");
+            people.style.marginTop = 4;
+            Roster roster = sim.Staff;
+            for (int i = 0; i < roster.People.Count; i++)
+            {
+                Employee e = roster.People[i];
+                string id = e.Id, nm = e.Name;
+                Button b = Ui.Btn(nm, () => { _brush = _brush == id ? "" : id; }, "");
+                b.style.marginLeft = 0;
+                b.style.borderBottomColor = PersonColor(id);
+                c.BtnText(b, () => nm + " " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
+                c.Class(b, "btn-on", () => _brush == id);
+                Tooltip.Add(b, "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
+                people.Add(b);
+            }
+            c.Add(() => { if (_brush != "" && c.Sim.Staff.Find(_brush) == null) _brush = ""; });
+            root.Add(people);
+
+            VisualElement actions = Ui.Row();
+            actions.style.marginTop = 6;
+            Button auto = Ui.Btn("Auto-fill", () => { c.Sim.AutoFillSchedule(); _hoursHint = "Filled the empty hours: grill first, then counter, then fryer."; }, "warm");
+            auto.style.marginLeft = 0;
+            Tooltip.Add(auto, "Fill the empty hours for you: grill first, then counter, then fryer.");
+            Button clear = Ui.Btn("Clear picked person", () => { c.Sim.ClearShiftsOf(_brush); _hoursHint = ""; }, "");
+            c.Enabled(clear, () => _brush != "");
+            Tooltip.Add(clear, "Take the picked person off every hour of the schedule.");
+            actions.Add(auto);
+            actions.Add(clear);
+            root.Add(actions);
+
+            // the grid
+            VisualElement grid = Ui.Col();
+            grid.style.marginTop = 8;
+            VisualElement hoursRow = Ui.El("grid-row");
+            hoursRow.Add(Ui.Text("", "grid-label"));
+            for (int h = 0; h < Schedule.Hours; h++) hoursRow.Add(Ui.Text(h.ToString("00"), "grid-hour"));
+            grid.Add(hoursRow);
+
+            VisualElement openRow = Ui.El("grid-row");
+            openRow.Add(Ui.Text("Open", "grid-label"));
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                int hh = h;
+                VisualElement cell = Ui.El("grid-cell");
+                c.Class(cell, "open", () => hh >= c.Sim.Clock.OpenMinute / 60 && hh < c.Sim.Clock.CloseMinute / 60);
+                Tooltip.Add(cell, () => hh >= c.Sim.Clock.OpenMinute / 60 && hh < c.Sim.Clock.CloseMinute / 60 ? "Open for guests." : "Closed.");
+                openRow.Add(cell);
+            }
+            grid.Add(openRow);
+
+            for (int s = 0; s < Stations.All.Length; s++)
+            {
+                string st = Stations.All[s];
+                bool exists = st != Stations.Fryer || sim.HasFryer;
+                VisualElement row = Ui.El("grid-row");
+                Label lab = Ui.Text(Stations.Label(st) + (exists ? "" : " (locked)"), "grid-label");
+                if (!exists) lab.AddToClassList("t-faint");
+                row.Add(lab);
+                for (int h = 0; h < Schedule.Hours; h++)
+                {
+                    int hh = h;
+                    Button cell = new Button();
+                    cell.AddToClassList("grid-cell");
+                    if (!exists) cell.AddToClassList("locked");
+                    string shown = null;
+                    c.Class(cell, "now", () => c.Sim.Phase == DayPhase.Open && hh == Mathf.Min(23, (int)Math.Floor(c.Sim.Clock.Hour)));
+                    c.Add(() =>
+                    {
+                        string occId = c.Sim.Staff.Schedule.At(st, hh);
+                        if (occId == shown) return;
+                        shown = occId;
+                        Employee occ = occId == "" ? null : c.Sim.Staff.Find(occId);
+                        if (occ == null)
+                        {
+                            cell.style.backgroundColor = StyleKeyword.Null;
+                            cell.style.color = StyleKeyword.Null;
+                            cell.text = "";
+                        }
+                        else
+                        {
+                            cell.style.backgroundColor = PersonColor(occ.Id);
+                            cell.style.color = new Color(0.18f, 0.13f, 0.1f);
+                            cell.text = occ.Name.Length > 2 ? occ.Name.Substring(0, 2) : occ.Name;
+                        }
+                    });
+                    Tooltip.Add(cell, () =>
+                    {
+                        if (!exists) return "Buy the fryer to use this station.";
+                        string occId = c.Sim.Staff.Schedule.At(st, hh);
+                        Employee occ = occId == "" ? null : c.Sim.Staff.Find(occId);
+                        return Stations.Label(st) + " at " + hh.ToString("00") + ":00: " + (occ == null ? "nobody. Click to put the picked person here." : occ.Name + ". Click to change.");
+                    });
+                    if (exists)
+                    {
+                        cell.clicked += () =>
+                        {
+                            Ui.Click();
+                            ClickCell(c.Sim, st, hh, c.Sim.Staff.Schedule.At(st, hh));
+                            UiRoot.MarkDirty();
+                        };
+                    }
+                    row.Add(cell);
+                }
+                grid.Add(row);
+            }
+
+            VisualElement wages = Ui.El("grid-row");
+            Label wl = Ui.Text("Wages/h", "grid-label");
+            Tooltip.Add(wl, "What the people scheduled in each hour cost you for that hour.");
+            wages.Add(wl);
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                int hh = h;
+                Label w = Ui.Text("", "grid-hour");
+                c.Text(w, () =>
+                {
+                    double wg = c.Sim.Staff.WagesPerHour(hh, c.Sim.HasFryer);
+                    return wg > 0 ? wg.ToString(wg % 1 == 0 ? "0" : "0.##") : "";
+                });
+                wages.Add(w);
+            }
+            grid.Add(wages);
+            root.Add(grid);
+
+            Label hint = Ui.Note("");
+            c.Text(hint, () => _hoursHint != "" ? _hoursHint
+                : "Pick a person, then click an hour to put them on that station. Click a filled hour to empty it. Max 8 hours a day each; after 6 hours people get tired (15% slower). Night hours (00:00-06:00) pay 1.5x and everyone except Night owls works 10% slower. Your relative only works 09:00-17:00 and is unpaid.");
+            c.Class(hint, "t-bad", () => _hoursHint != "" && _hoursHint != "Pick a person first." && !_hoursHint.StartsWith("Filled"));
+            root.Add(hint);
+        }
+    }
+}

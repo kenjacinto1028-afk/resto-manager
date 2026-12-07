@@ -51,6 +51,10 @@ namespace Cafe.Unity
         /// <summary>True while the new UI is the one on screen (false when the old panel is used).</summary>
         public bool Active { get { return _built && !_failed && _root != null && _root.style.display != DisplayStyle.None; } }
 
+        /// <summary>Last mouse position (IMGUI pixels, top-left origin), set by InputFeeder every event.</summary>
+        public Vector2 MouseGui;
+        public bool MouseKnown;
+
         /// <summary>The guest whose card is open (-1 = none).</summary>
         public int CardGuestId = -1;
 
@@ -58,6 +62,7 @@ namespace Cafe.Unity
         private FloatingView _floating;
         private WorldOverlay _overlay;
         private VisualElement _rainTint;
+        private VisualElement _nightScrim;
         private DayPhase _lastPhase = DayPhase.Open;
         private int _lastGeneration = -1;
 
@@ -145,6 +150,8 @@ namespace Cafe.Unity
             _rainTint = Layer("rain-tint");
             OverlayLayer = Layer("overlay");
             HudLayer = Layer("hud");
+            _nightScrim = Layer("night-scrim");
+            _nightScrim.style.display = DisplayStyle.None;
             WindowLayer = Layer("windows");
             CenterLayer = Layer("center-layer");
             CenterLayer.RemoveFromClassList("layer");
@@ -222,8 +229,9 @@ namespace Cafe.Unity
             Windows.Tick(now);
             _hud.Tick(now);
             _floating.Tick(now);
-            Tooltip.Tick();
+            if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
+            Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }

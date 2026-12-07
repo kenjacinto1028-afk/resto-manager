@@ -1,6 +1,6 @@
 # Art and sound credits
 
-Everything below is **CC0** (public domain): free to use, change and sell, no credit required. We credit anyway.
+Everything below is **CC0** (public domain) or ours unless the row says otherwise (the font is OFL: free to use and ship, just keep its licence file). We credit anyway.
 
 | What | Where in the project | Source | License |
 |---|---|---|---|
@@ -10,6 +10,8 @@ Everything below is **CC0** (public domain): free to use, change and sell, no cr
 | Character Animations 1.1 (mannequin + Rig_Medium animations) | `.../Art/KayKit/Characters` | Kay Lousberg | CC0 |
 | Interface Sounds, RPG Audio, Impact Sounds, Music Jingles | `.../Audio/Sfx`, `.../Audio/Jingles` (renamed by use) | Kenney, kenney.nl | CC0 (`Audio/Sfx/License-Kenney.txt`) |
 | Music: "Families", "Opinions", "Autumn", "City In The Rearview", "Dream Pop" (album *Chill Beats*) | `.../Audio/Music` (re-encoded, loudness-matched) | HoliznaCC0, via OpenGameArt ("Chill Beats Collection") | CC0 |
+| Font: Nunito (Regular 600 and Bold 800, cut from the variable font) | `.../Resources/UI/Fonts` | Vernon Adams, Cyreal, Jacques Le Bailly (Google Fonts) | SIL Open Font License 1.1 (`Nunito-OFL.txt` next to the files): free to use and ship in games |
+| UI icons (37 line icons) | `.../Resources/UI/Icons` | Made for this project (some shapes follow the browser demo's toolbar icons) | ours |
 | Street day/night, rain, grill sizzle, soda pop | `.../Audio/Ambience`, `.../Audio/Sfx` | Made for this project (synthesised, `tools` not needed) | CC0 / ours |
 
 Swapping a sound: replace the file with another one of the **same name** (any .ogg/.wav). The game picks it up by name.
