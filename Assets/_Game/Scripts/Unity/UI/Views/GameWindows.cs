@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The list of every window, its tabs and its dock button. The content of each tab lives in the other
+    /// files of this folder (one partial file per subject: MenuViews, KitchenViews, StockViews...).
+    ///
+    /// Layout (step 0.4b, docs/UI-STYLE.md):
+    ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
+    ///   Staff (Team, Hire, Hours) · Upgrades (Equipment, Recipes, Bigger venue) · Bank (Loans) ·
+    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival) · Game (Saves, Sound, Controls)
+    ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
+    /// </summary>
+    public static partial class GameWindows
+    {
+        public const string Menu = "menu";
+        public const string Kitchen = "kitchen";
+        public const string Stock = "stock";
+        public const string Staff = "staff";
+        public const string Upgrades = "upgrades";
+        public const string BankWin = "bank";
+        public const string Regulars = "regulars";
+        public const string Goals = "goals";
+        public const string Game = "game";
+        public const string EndOfDay = "eod";
+        public const string TabReport = "report";
+
+        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Game };
+
+        private static UiRoot _ui;
+        private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
+
+        public static IEnumerable<WindowDef> DockOrder(WindowManager wm)
+        {
+            for (int i = 0; i < Dock.Length; i++)
+            {
+                WindowDef d = wm.Def(Dock[i]);
+                if (d != null && d.InDock) yield return d;
+            }
+        }
+
+        public static void Register(WindowManager wm, UiRoot ui)
+        {
+            _ui = ui;
+
+            WindowDef menu = new WindowDef { Id = Menu, Title = "Menu", Icon = "menu", Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale." };
+            menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
+            menu.Tab("prices", "Prices", BuildPrices, SigOwnedItems);
+            wm.Register(menu);
+
+            WindowDef kitchen = new WindowDef { Id = Kitchen, Title = "Kitchen", Icon = "kitchen", Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials." };
+            kitchen.Tab("prep", "Prep ahead", BuildPrep, SigPrep);
+            kitchen.Tab("specials", "Specials board", BuildSpecials, SigOwnedItems);
+            wm.Register(kitchen);
+
+            WindowDef stock = new WindowDef { Id = Stock, Title = "Stock", Icon = "stock", Help = "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight." };
+            stock.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
+            stock.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
+            wm.Register(stock);
+
+            WindowDef staff = new WindowDef { Id = Staff, Title = "Staff", Icon = "staff", Help = "Staff: your team, job ads and applicants, and the hour-by-hour schedule.", Wide = true };
+            staff.Subtitle = () => Sim.TeamCount + " / " + Sim.TeamMax + " on the team";
+            staff.Badge = () => Sim.Staff.Applicants.Count;
+            staff.Tab("team", "Team", BuildTeam, SigTeam);
+            staff.Tab("hire", () => "Hire" + (Sim.Staff.Applicants.Count > 0 ? " (" + Sim.Staff.Applicants.Count + ")" : ""), BuildHire, SigHire);
+            staff.Tab("hours", "Hours", BuildHours, SigHours);
+            wm.Register(staff);
+
+            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Upgrades", Icon = "shop", Help = "Upgrades: equipment and recipes that grow your menu, and the move to a bigger venue." };
+            upg.Tab("equipment", "Equipment", (c, r) => BuildUpgrades(c, r, false), SigUpgrades);
+            upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
+            upg.Tab("venue", "Bigger venue", BuildVenue, null);
+            wm.Register(upg);
+
+            WindowDef bank = new WindowDef { Id = BankWin, Title = "Bank", Icon = "bank", Help = "Bank: cash, loans and payments. Below $0 at midnight two nights in a row means bankruptcy." };
+            bank.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
+            bank.Tab("loans", "Loans", BuildBank, SigBank);
+            wm.Register(bank);
+
+            WindowDef regs = new WindowDef { Id = Regulars, Title = "Regulars", Icon = "people", Help = "Regulars: the five locals who come by most days. Keep them happy and greet them to make friends." };
+            regs.Subtitle = () => Sim.State.Regulars.MetCount + " of " + Sim.State.Regulars.All.Count + " met";
+            regs.Tab("people", "Regulars", (c, r) => BuildRegulars(c, r, false), SigRegulars);
+            wm.Register(regs);
+
+            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Help = "Goals: chapters with rewards, achievements, and how you are doing against the rival." };
+            goals.Subtitle = () => "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
+            goals.Tab("chapters", "Chapters", BuildChapters, SigChapters);
+            goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
+            goals.Tab("rival", "Rival", BuildRival, SigRival);
+            wm.Register(goals);
+
+            WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
+            game.Tab("saves", "Saves", BuildSaves, SigSaves);
+            game.Tab("sound", "Sound", BuildSound, null);
+            game.Tab("controls", "Controls", BuildControls, null);
+            wm.Register(game);
+
+            WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
+            eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" : "End of day";
+            eod.Subtitle = () => "Plan tomorrow, then open the stand";
+            eod.Tab(TabReport, "Report", BuildReport, null);
+            eod.Tab("news", "News", BuildNews, null);
+            eod.Tab("restock", "Restock", BuildOrder, SigOwnedItems);
+            eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
+            eod.Tab("staff", "Staff", BuildTeamAndHire, SigTeamAndHire);
+            eod.Tab("hours", "Hours", BuildHours, SigHours);
+            eod.Tab("bank", "Bank", BuildBank, SigBank);
+            eod.Tab("regulars", "Regulars", (c, r) => BuildRegulars(c, r, true), SigRegulars);
+            eod.Tab("rival", "Rival", BuildRival, SigRival);
+            eod.Footer = BuildEndOfDayFooter;
+            wm.Register(eod);
+        }
+
+        // ------------------------------------------------------------------ tutorial "Show me"
+
+        /// <summary>Where a tutorial step's panel name ("Menu", "Hours"...) lives in the new UI: window id and tab id.</summary>
+        public static string[] ForTutorial(string panel)
+        {
+            switch (panel)
+            {
+                case "Menu": return new[] { Menu, "prices" };
+                case "Restock": return new[] { EndOfDay, "restock" };
+                case "Staff": return new[] { Staff, "hire" };
+                case "Hours": return new[] { Staff, "hours" };
+                case "Kitchen": return new[] { Kitchen, "prep" };
+                case "Upgrades": return new[] { Upgrades, "equipment" };
+                case "Regulars": return new[] { Regulars, "people" };
+                default: return null;
+            }
+        }
+
+        public static bool CanOpenForTutorial(Simulation sim, string panel)
+        {
+            string[] t = ForTutorial(panel);
+            if (t == null) return false;
+            // the overnight order only exists at midnight; the normal windows only during the day
+            return t[0] == EndOfDay ? sim.Phase == DayPhase.Midnight : sim.Phase == DayPhase.Open;
+        }
+
+        public static void OpenForTutorial(WindowManager wm, string panel)
+        {
+            string[] t = ForTutorial(panel);
+            if (t != null) wm.Open(t[0], t[1]);
+        }
+
+        // ------------------------------------------------------------------ shared signatures
+
+        /// <summary>Changes when an item is bought (new rows in item lists).</summary>
+        private static string SigOwnedItems()
+        {
+            Simulation sim = Sim;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < Catalog.Items.Length; i++) if (sim.OwnsItem(Catalog.Items[i].Id)) sb.Append(Catalog.Items[i].Id).Append(',');
+            sb.Append(sim.Phase);
+            return sb.ToString();
+        }
+    }
+}

@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Cafe.Unity.UI
+{
+    /// <summary>One column of a <see cref="DataTable{T}"/>.</summary>
+    public sealed class Column<T>
+    {
+        public string Title;
+        /// <summary>Fixed width in pixels; 0 = share the free space (see Grow).</summary>
+        public float Width;
+        public float Grow = 1f;
+        public bool Right;
+        /// <summary>Makes the column sortable (click the header). Return a number or a string.</summary>
+        public Func<T, IComparable> SortKey;
+        /// <summary>First click sorts high to low (good for money, skills, hearts).</summary>
+        public bool DescFirst;
+        /// <summary>Simple text cell, kept up to date while the window is open.</summary>
+        public Func<T, string> Text;
+        /// <summary>Optional small grey second line under Text.</summary>
+        public Func<T, string> Sub;
+        /// <summary>Use instead of Text for anything richer (buttons, steppers, bars, hearts).</summary>
+        public Func<UiCtx, T, VisualElement> Cell;
+        /// <summary>Tooltip on the header explaining the column.</summary>
+        public string Tip;
+        public bool BoldText;
+
+        public Column(string title, float width = 0f) { Title = title; Width = width; }
+    }
+
+    /// <summary>
+    /// A sortable, filterable table: filter chips (with counts), an optional search box, clickable column
+    /// headers (click again to flip the order) and an empty-state message. The chosen sort, filter and
+    /// search are remembered per table Id while the game runs, so reopening a window keeps them.
+    /// </summary>
+    public sealed class DataTable<T>
+    {
+        private sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; }
+        private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
+
+        public string Id;
+        public readonly List<Column<T>> Columns = new List<Column<T>>();
+        public readonly List<KeyValuePair<string, Func<T, bool>>> Filters = new List<KeyValuePair<string, Func<T, bool>>>();
+        /// <summary>When set, a search box filters rows whose text contains what was typed.</summary>
+        public Func<T, string> Search;
+        public string Empty = "Nothing to show here yet.";
+        public int DefaultSort = -1;
+        public bool DefaultDesc;
+        public Func<T, bool> Dim;
+        public Func<T, bool> Highlight;
+        public Func<T, string> RowTip;
+        /// <summary>Most rows shown before "and N more" (keeps long lists quick).</summary>
+        public int MaxRows = 60;
+
+        private UiCtx _ctx;
+        private Func<IEnumerable<T>> _source;
+        private VisualElement _body, _head, _filterBar;
+        private State _state;
+
+        public DataTable(string id) { Id = id; }
+
+        public DataTable<T> Col(Column<T> c) { Columns.Add(c); return this; }
+
+        public DataTable<T> Filter(string label, Func<T, bool> test) { Filters.Add(new KeyValuePair<string, Func<T, bool>>(label, test)); return this; }
+
+        /// <summary>Builds the table. rows is read again whenever the sort, filter or search changes.</summary>
+        public VisualElement Build(UiCtx parent, Func<IEnumerable<T>> rows)
+        {
+            if (!States.TryGetValue(Id, out _state)) { _state = new State(); States[Id] = _state; }
+            if (_state.Sort == -2) { _state.Sort = DefaultSort; _state.Desc = DefaultDesc; }
+            if (_state.Filter >= Filters.Count) _state.Filter = 0;
+            _ctx = parent.Child();
+            _source = rows;
+
+            VisualElement root = Ui.Col("tbl");
+            if (Filters.Count > 0 || Search != null)
+            {
+                VisualElement tools = Ui.El("tbl-tools");
+                _filterBar = Ui.Row("seg", "seg-small");
+                if (Filters.Count > 0) tools.Add(_filterBar);
+                tools.Add(Ui.Spacer());
+                if (Search != null)
+                {
+                    TextField tf = new TextField();
+                    tf.AddToClassList("tbl-search");
+                    tf.value = _state.Search;
+                    tf.RegisterValueChangedCallback(ev => { _state.Search = ev.newValue ?? ""; Render(); });
+                    tools.Add(Ui.Icon("search", "icon-soft"));
+                    tools.Add(tf);
+                }
+                root.Add(tools);
+            }
+            _head = Ui.El("tbl-head");
+            root.Add(_head);
+            _body = Ui.Col("tbl-body");
+            root.Add(_body);
+            Render();
+            return root;
+        }
+
+        private static void Size(VisualElement e, Column<T> c)
+        {
+            if (c.Width > 0f) { e.style.width = c.Width; e.style.flexShrink = 0; }
+            else { e.style.flexGrow = c.Grow; e.style.flexShrink = 1; e.style.flexBasis = 0; }
+        }
+
+        private void Render()
+        {
+            _ctx.Clear();
+            List<T> all = new List<T>();
+            foreach (T r in _source()) all.Add(r);
+
+            // filters with counts
+            if (_filterBar != null && Filters.Count > 0)
+            {
+                _filterBar.Clear();
+                for (int i = 0; i < Filters.Count; i++)
+                {
+                    int idx = i;
+                    int n = 0;
+                    for (int k = 0; k < all.Count; k++) if (Filters[i].Value(all[k])) n++;
+                    Button b = new Button();
+                    b.AddToClassList("seg-item");
+                    b.text = Filters[i].Key + "  " + n;
+                    b.EnableInClassList("on", _state.Filter == i);
+                    b.clicked += () => { Ui.Click(); _state.Filter = idx; Render(); };
+                    _filterBar.Add(b);
+                }
+            }
+
+            List<T> list = new List<T>();
+            string q = (_state.Search ?? "").Trim().ToLowerInvariant();
+            for (int i = 0; i < all.Count; i++)
+            {
+                T r = all[i];
+                if (Filters.Count > 0 && !Filters[_state.Filter].Value(r)) continue;
+                if (q.Length > 0 && Search != null)
+                {
+                    string s = Search(r);
+                    if (s == null || s.ToLowerInvariant().IndexOf(q, StringComparison.Ordinal) < 0) continue;
+                }
+                list.Add(r);
+            }
+
+            if (_state.Sort >= 0 && _state.Sort < Columns.Count && Columns[_state.Sort].SortKey != null)
+            {
+                Func<T, IComparable> key = Columns[_state.Sort].SortKey;
+                bool desc = _state.Desc;
+                List<KeyValuePair<int, T>> indexed = new List<KeyValuePair<int, T>>();
+                for (int i = 0; i < list.Count; i++) indexed.Add(new KeyValuePair<int, T>(i, list[i]));
+                indexed.Sort((a, b) =>
+                {
+                    int c = Compare(key(a.Value), key(b.Value));
+                    if (desc) c = -c;
+                    return c != 0 ? c : a.Key.CompareTo(b.Key);   // stable
+                });
+                list.Clear();
+                for (int i = 0; i < indexed.Count; i++) list.Add(indexed[i].Value);
+            }
+
+            // header
+            _head.Clear();
+            for (int i = 0; i < Columns.Count; i++)
+            {
+                Column<T> c = Columns[i];
+                int idx = i;
+                VisualElement th = Ui.Row("tbl-th");
+                Size(th, c);
+                if (c.Right) th.style.justifyContent = Justify.FlexEnd;
+                Label l = new Label(c.Title);
+                l.pickingMode = PickingMode.Ignore;
+                th.Add(l);
+                if (c.SortKey != null)
+                {
+                    th.AddToClassList("sortable");
+                    if (_state.Sort == i)
+                    {
+                        th.AddToClassList("sorted");
+                        th.Add(Ui.Icon(_state.Desc ? "down" : "up"));
+                    }
+                    th.RegisterCallback<ClickEvent>(ev =>
+                    {
+                        Ui.Click();
+                        if (_state.Sort == idx) _state.Desc = !_state.Desc;
+                        else { _state.Sort = idx; _state.Desc = Columns[idx].DescFirst; }
+                        Render();
+                    });
+                }
+                string tip = c.Tip;
+                if (c.SortKey != null) tip = (tip != null ? tip + "\n" : "") + "Click to sort.";
+                if (tip != null) Tooltip.Add(th, tip);
+                _head.Add(th);
+            }
+
+            // rows
+            _body.Clear();
+            if (list.Count == 0)
+            {
+                _body.Add(Ui.Text(all.Count > 0 ? "Nothing matches this filter." : Empty, "tbl-empty"));
+                return;
+            }
+            int shown = Mathf.Min(list.Count, MaxRows);
+            for (int i = 0; i < shown; i++)
+            {
+                T r = list[i];
+                VisualElement row = Ui.El("tbl-row");
+                if (Dim != null) _ctx.Class(row, "dim", () => Dim(r));
+                if (Highlight != null) _ctx.Class(row, "hi", () => Highlight(r));
+                if (RowTip != null) Tooltip.Add(row, () => RowTip(r));
+                for (int k = 0; k < Columns.Count; k++)
+                {
+                    Column<T> c = Columns[k];
+                    VisualElement td = Ui.Col("tbl-td");
+                    if (c.Right) td.AddToClassList("right");
+                    Size(td, c);
+                    if (c.Cell != null)
+                    {
+                        VisualElement inner = c.Cell(_ctx, r);
+                        if (inner != null) td.Add(inner);
+                    }
+                    else if (c.Text != null)
+                    {
+                        Label l = Ui.Text(c.Text(r));
+                        if (c.BoldText) Ui.Bold(l);
+                        if (c.Right) l.AddToClassList("t-right");
+                        Func<T, string> f = c.Text;
+                        _ctx.Text(l, () => f(r));
+                        td.Add(l);
+                        if (c.Sub != null)
+                        {
+                            Label s = Ui.Text(c.Sub(r), "tbl-sub");
+                            if (c.Right) s.AddToClassList("t-right");
+                            Func<T, string> fs = c.Sub;
+                            _ctx.Text(s, () => fs(r));
+                            td.Add(s);
+                        }
+                    }
+                    row.Add(td);
+                }
+                _body.Add(row);
+            }
+            if (list.Count > shown) _body.Add(Ui.Text("and " + (list.Count - shown) + " more (use the filters or search)", "tbl-empty"));
+            _ctx.Refresh();
+        }
+
+        private static int Compare(IComparable a, IComparable b)
+        {
+            if (a == null && b == null) return 0;
+            if (a == null) return -1;
+            if (b == null) return 1;
+            if (a is string && b is string) return string.Compare((string)a, (string)b, StringComparison.OrdinalIgnoreCase);
+            try { return a.CompareTo(b); }
+            catch (ArgumentException) { return string.CompareOrdinal(a.ToString(), b.ToString()); }
+        }
+    }
+}

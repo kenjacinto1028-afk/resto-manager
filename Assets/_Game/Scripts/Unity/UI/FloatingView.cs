@@ -1,0 +1,334 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Everything that floats over the scene: toasts (short messages), the guest card, the tutorial card,
+    /// and the pop-ups that need an answer: manager moments and the game-over screen.
+    /// </summary>
+    public sealed class FloatingView
+    {
+        private readonly UiRoot _ui;
+        private readonly VisualElement _cards, _toasts, _modals;
+        private readonly UiCtx _cardCtx, _tutCtx, _modalCtx;
+        private Simulation Sim { get { return _ui.Sim; } }
+
+        // toasts
+        private readonly Dictionary<GameRunner.Toast, Label> _toastViews = new Dictionary<GameRunner.Toast, Label>();
+        private readonly List<GameRunner.Toast> _gone = new List<GameRunner.Toast>();
+
+        // guest card
+        private VisualElement _guestCard;
+        private int _guestShown = -2;
+
+        // tutorial
+        private VisualElement _tut;
+        private string _tutShown;
+        private bool _tutEndArmed;
+        private float _tutEndArmedUntil;
+
+        // modal
+        private VisualElement _modal;
+        private object _modalFor;
+        private float _next;
+
+        public FloatingView(UiRoot ui, VisualElement cards, VisualElement toasts, VisualElement modals)
+        {
+            _ui = ui;
+            _cards = cards;
+            _toasts = toasts;
+            _modals = modals;
+            _cardCtx = new UiCtx(ui.Runner, ui);
+            _tutCtx = new UiCtx(ui.Runner, ui);
+            _modalCtx = new UiCtx(ui.Runner, ui);
+        }
+
+        public void Tick(bool now)
+        {
+            TickToasts();
+            if (!now && Time.unscaledTime < _next) return;
+            _next = Time.unscaledTime + 0.15f;
+            TickModal();
+            TickGuestCard();
+            TickTutorial();
+            _cardCtx.Refresh();
+            _tutCtx.Refresh();
+            _modalCtx.Refresh();
+        }
+
+        // ------------------------------------------------------------------ toasts
+
+        private void TickToasts()
+        {
+            List<GameRunner.Toast> list = _ui.Runner.Toasts;
+            for (int i = 0; i < list.Count; i++)
+            {
+                GameRunner.Toast t = list[i];
+                Label l;
+                if (!_toastViews.TryGetValue(t, out l))
+                {
+                    VisualElement box = Ui.Row("toast");
+                    box.pickingMode = PickingMode.Ignore;
+                    l = Ui.Text(t.Text);
+                    l.pickingMode = PickingMode.Ignore;
+                    box.Add(l);
+                    box.AddToClassList("fade");
+                    _toasts.Add(box);
+                    VisualElement b = box;
+                    box.schedule.Execute(() => b.RemoveFromClassList("fade")).StartingIn(20);
+                    _toastViews[t] = l;
+                }
+                // fade out during the last half second
+                if (t.ExpiresAt - Time.unscaledTime < 0.5f && l.parent != null) l.parent.AddToClassList("fade");
+            }
+            _gone.Clear();
+            foreach (KeyValuePair<GameRunner.Toast, Label> kv in _toastViews)
+            {
+                if (!list.Contains(kv.Key)) _gone.Add(kv.Key);
+            }
+            for (int i = 0; i < _gone.Count; i++)
+            {
+                Label l = _toastViews[_gone[i]];
+                if (l.parent != null) l.parent.RemoveFromHierarchy();
+                _toastViews.Remove(_gone[i]);
+            }
+        }
+
+        // ------------------------------------------------------------------ guest card
+
+        private void TickGuestCard()
+        {
+            int id = _ui.CardGuestId;
+            if (id >= 0 && (Sim.Phase != DayPhase.Open || Sim.InspectGuest(id) == null)) { id = -1; _ui.CardGuestId = -1; }
+            if (id == _guestShown) return;
+            _guestShown = id;
+            _cardCtx.Clear();
+            if (_guestCard != null) _guestCard.RemoveFromHierarchy();
+            _guestCard = null;
+            if (id < 0) return;
+
+            VisualElement card = Ui.Card("side-card", "guest-card");
+            VisualElement head = Ui.Row();
+            Label title = Ui.Bold(Ui.Text("", "t-big"));
+            head.Add(Ui.Icon("people", "icon-teal"));
+            head.Add(title);
+            head.Add(Ui.Spacer());
+            Button close = Ui.IconBtn("close", () => { _ui.CardGuestId = -1; }, "Close (Esc)", "ghost");
+            close.AddToClassList("btn-small");
+            head.Add(close);
+            card.Add(head);
+            Label doing = Ui.Text("", "t-soft", "t-wrap");
+            card.Add(doing);
+            VisualElement patRow = Ui.Row();
+            patRow.Add(Ui.Text("Patience", "t-small", "t-soft"));
+            VisualElement bar = Ui.Bar(1f, "good");
+            bar.style.marginLeft = 8;
+            patRow.Add(bar);
+            card.Add(patRow);
+            Label order = Ui.Text("", "t-small", "t-wrap");
+            card.Add(order);
+            VisualElement starsRow = Ui.Row();
+            card.Add(starsRow);
+            Label note = Ui.Text("", "note");
+            card.Add(note);
+
+            Func<GuestCard> get = () => Sim.InspectGuest(id);
+            int lastStars = -1;
+            _cardCtx.Add(() =>
+            {
+                GuestCard c = get();
+                if (c == null) return;
+                if (title.text != c.Title) title.text = c.Title;
+                if (doing.text != c.Doing) doing.text = c.Doing;
+                Ui.Show(patRow, c.Patience >= 0);
+                if (c.Patience >= 0)
+                {
+                    Ui.SetBar(bar, (float)c.Patience);
+                    bar.EnableInClassList("bar-good", c.Patience > 0.35);
+                    bar.EnableInClassList("bar-bad", c.Patience <= 0.35);
+                }
+                Ui.Show(order, c.Order != null);
+                if (c.Order != null) order.text = "Order: " + c.Order;
+                if (c.Stars != lastStars)
+                {
+                    lastStars = c.Stars;
+                    starsRow.Clear();
+                    if (c.Stars > 0) { starsRow.Add(Ui.Text("Rated the visit", "t-small", "t-soft")); starsRow.Add(Ui.Stars(c.Stars)); }
+                }
+                Ui.Show(note, c.Note != null);
+                if (c.Note != null && note.text != c.Note) note.text = c.Note;
+            });
+            _cards.Add(card);
+            _guestCard = card;
+        }
+
+        // ------------------------------------------------------------------ tutorial
+
+        private void TickTutorial()
+        {
+            Tutorial t = Sim.Tutorial;
+            TutorialStepDef step = t.Current;
+            bool show = step != null && Sim.Phase != DayPhase.GameOver;
+            string key = show ? (t.Step + "|" + t.Hidden) : null;
+            if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) { _tutEndArmed = false; key += "|x"; _tutShown = null; }
+            if (key == _tutShown) return;
+            _tutShown = key;
+            _tutCtx.Clear();
+            if (_tut != null) _tut.RemoveFromHierarchy();
+            _tut = null;
+            if (!show) return;
+
+            int n = Tutorial.Steps.Length;
+            if (t.Hidden)
+            {
+                VisualElement mini = Ui.Card("side-card", "tutorial-mini");
+                VisualElement r = Ui.Row();
+                r.Add(Ui.Icon("help", "icon-mustard"));
+                Label l = Ui.Text("Tutorial " + (t.Step + 1) + "/" + n + ": " + step.Title, "t-small");
+                l.style.marginLeft = 6;
+                l.AddToClassList("grow");
+                r.Add(l);
+                Button showBtn = Ui.Btn("Show", () => { t.Hidden = false; }, "", null);
+                showBtn.AddToClassList("btn-small");
+                r.Add(showBtn);
+                mini.Add(r);
+                _cards.Add(mini);
+                _tut = mini;
+                return;
+            }
+
+            VisualElement card = Ui.Card("side-card", "tutorial-card");
+            VisualElement head = Ui.Row();
+            head.Add(Ui.Icon("help", "icon-mustard"));
+            Label stepL = Ui.Bold(Ui.Text("TUTORIAL  " + (t.Step + 1) + " / " + n, "t-small", "t-soft"));
+            stepL.style.marginLeft = 6;
+            head.Add(stepL);
+            head.Add(Ui.Spacer());
+            Button hide = Ui.IconBtn("down", () => { t.Hidden = true; }, "Hide the tutorial card", "ghost");
+            hide.AddToClassList("btn-small");
+            head.Add(hide);
+            card.Add(head);
+            card.Add(Ui.Bold(Ui.Text(step.Title, "t-big", "t-wrap")));
+            card.Add(Ui.Text(step.Text, "t-soft", "t-wrap"));
+            VisualElement bar = Ui.Bar(t.Step / (float)n, "warm");
+            bar.style.marginTop = 8;
+            bar.style.marginBottom = 8;
+            card.Add(bar);
+            VisualElement btns = Ui.Row();
+            string target = step.Panel;
+            if (target != null && GameWindows.ForTutorial(target) != null)
+            {
+                Button go = Ui.Btn("Show me", () => GameWindows.OpenForTutorial(_ui.Windows, target), "primary");
+                go.AddToClassList("btn-small");
+                _tutCtx.Enabled(go, () => GameWindows.CanOpenForTutorial(Sim, target));
+                Tooltip.Add(go, "Opens " + target + ".");
+                btns.Add(go);
+            }
+            Button skip = Ui.Btn("Skip step", () => Sim.SkipTutorialStep());
+            skip.AddToClassList("btn-small");
+            btns.Add(skip);
+            Button end = Ui.Btn(_tutEndArmed ? "Sure?" : "End tutorial", () =>
+            {
+                if (_tutEndArmed) { Sim.EndTutorial(); _tutEndArmed = false; }
+                else { _tutEndArmed = true; _tutEndArmedUntil = Time.unscaledTime + 3f; }
+                _tutShown = null;
+            }, _tutEndArmed ? "danger" : "ghost");
+            end.AddToClassList("btn-small");
+            btns.Add(end);
+            card.Add(btns);
+            _cards.Add(card);
+            _tut = card;
+        }
+
+        // ------------------------------------------------------------------ pop-ups: manager moment, game over
+
+        private void TickModal()
+        {
+            object want = null;
+            if (Sim.Phase == DayPhase.GameOver) want = "gameover";
+            else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
+            if (want == _modalFor) return;
+            _modalFor = want;
+            _modalCtx.Clear();
+            if (_modal != null) _modal.RemoveFromHierarchy();
+            _modal = null;
+            if (want == null) return;
+
+            VisualElement scrim = Ui.El("scrim");
+            VisualElement card = Ui.Card("modal");
+            if (want is Moment) BuildMoment(card, (Moment)want);
+            else BuildGameOver(card);
+            scrim.Add(card);
+            _modals.Add(scrim);
+            _modal = scrim;
+        }
+
+        private void BuildMoment(VisualElement card, Moment m)
+        {
+            card.Add(Ui.Bold(Ui.Text(m.Title, "modal-title", "t-wrap")));
+            card.Add(Ui.Text(m.Text, "modal-text"));
+            for (int i = 0; i < m.Options.Count; i++)
+            {
+                int idx = i;
+                MomentOption o = m.Options[i];
+                Button b = new Button();
+                b.AddToClassList("btn");
+                b.AddToClassList("choice");
+                if (i == 0) b.AddToClassList("btn-primary");
+                b.text = "";
+                Label l = Ui.Bold(new Label(o.Label));
+                l.pickingMode = PickingMode.Ignore;
+                l.style.whiteSpace = WhiteSpace.Normal;
+                b.Add(l);
+                Label d = new Label(o.DisabledReason ?? o.Detail ?? "");
+                d.AddToClassList("choice-detail");
+                d.pickingMode = PickingMode.Ignore;
+                d.style.whiteSpace = WhiteSpace.Normal;
+                b.Add(d);
+                b.SetEnabled(o.DisabledReason == null);
+                b.clicked += () => { Ui.Click(); Sim.ChooseMoment(idx); UiRoot.MarkDirty(); };
+                card.Add(b);
+            }
+        }
+
+        private void BuildGameOver(VisualElement card)
+        {
+            Simulation sim = Sim;
+            card.Add(Ui.Bold(Ui.Text("Game over", "modal-title")));
+            DayReport r = sim.LastReport;
+            card.Add(Ui.Text(r != null && r.RedWarning != null ? r.RedWarning : "The bank has closed the stand.", "modal-text"));
+            VisualElement stats = Ui.El("card-sunken");
+            Ui.KeyValue(stats, "Days open", sim.Day.ToString());
+            Ui.KeyValue(stats, "Guests served", sim.State.LifetimeServed.ToString());
+            Ui.KeyValue(stats, "Best day", sim.State.BestDayServed + " guests");
+            card.Add(stats);
+            card.Add(Ui.SectionTitle("Load a save"));
+            List<SlotInfo> slots = _ui.Runner.Saves.List();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                SlotInfo s = slots[i];
+                VisualElement row = Ui.Row("kv");
+                row.Add(Ui.Bold(Ui.Text(GameRunner.SlotTitle(s.Name))));
+                Label lab = Ui.Text(s.Exists ? s.Label : "Empty", "t-soft", "t-small");
+                lab.style.marginLeft = 10;
+                lab.AddToClassList("grow");
+                row.Add(lab);
+                Button load = Ui.Btn("Load", () => _ui.Runner.LoadSlot(s.Name));
+                load.AddToClassList("btn-small");
+                load.SetEnabled(s.Exists && !s.Damaged);
+                row.Add(load);
+                card.Add(row);
+            }
+            VisualElement foot = Ui.Row();
+            foot.style.marginTop = 12;
+            foot.Add(Ui.Spacer());
+            foot.Add(Ui.Btn("Start a new stand", () => _ui.Runner.StartNewGame(), "primary"));
+            card.Add(foot);
+        }
+    }
+}
