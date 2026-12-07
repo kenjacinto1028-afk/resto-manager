@@ -87,7 +87,7 @@ namespace Cafe.Core
                 case ServicePhase.Drink:
                     if (o.Coffee)
                         return help != null ? (help.Quirk == "multi" ? Balance.Drinks.CoffeeMultitasker : Balance.Drinks.CoffeeHelper) : Balance.Drinks.CoffeeAlone;
-                    if (o.Lemon || o.Cocoa)   // hot cocoa takes as long as lemonade
+                    if (o.Lemon || o.Cocoa || IsSeasonalDrink(o.Drink))   // hot cocoa and the seasonal drinks take as long as lemonade
                         return help != null ? (help.Quirk == "multi" ? Balance.Service.LemonadeMultitasker : Balance.Service.LemonadeHelper) : Balance.Service.LemonadeAlone;
                     return help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone;   // soda and iced coffee
                 case ServicePhase.HandOff:
@@ -176,7 +176,7 @@ namespace Cafe.Core
                 if (rng.Chance(fOnly)) wDog = false;
                 else
                 {
-                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, pr.Get(Catalog.Burger)));
+                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, pr.Get(Catalog.Burger), _sim.BurgerCrave));   // step 1.2: autumn x1.15
                     wDog = !wBur;
                 }
                 wFr = fo && ((!wDog && !wBur) || rng.Chance(friesP));
@@ -197,7 +197,7 @@ namespace Cafe.Core
 
             // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one. Regulars stick to their usual.
             Specials sp = _sim.State.Specials;
-            bool spD = reg == null && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance);
+            bool spD = reg == null && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance * Balance.Seasons.ChiliPick[(int)_sim.Season]);   // step 1.2: autumn x1.15
             bool spF = reg == null && sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
 
             string sub = null;
@@ -242,7 +242,19 @@ namespace Cafe.Core
             else if (dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
             if (bur) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
             if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += SpecialQuality(Catalog.SpecialFries); _sim.Stats.SpecialsSold++; }
-            else if (fr) qSum += TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
+            else if (fr)
+            {
+                double fq = TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
+                // step 1.2: in spring, with the recipe and herbs in stock, some fries eaters take spring herb fries (dice only rolled then)
+                if (reg == null && _sim.Sellable(Catalog.HerbFries) && stock.Qty(Catalog.HerbFries) > 0 && rng.Chance(_sim.HerbFriesChance()))
+                {
+                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(Catalog.HerbFries);
+                    stock.TakeOne(Catalog.HerbFries);
+                    od.Herb = true;
+                    fq = Math.Min(Balance.Suppliers.QualityCap, fq + Balance.Seasons.HerbQualityBonus);
+                }
+                qSum += fq;
+            }
             double quality = qSum / Math.Max(1, od.FoodCount);
             f.Stale = stale;
             if (stale) _sim.Stats.StaleServed++;
@@ -258,13 +270,13 @@ namespace Cafe.Core
 
             // drink (regulars: their usual soda, always; no dice)
             bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda
-                : rng.Chance(Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso));
+                : rng.Chance(Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso, _sim.Season));
             if (wantsDrink)
             {
                 string pref = Catalog.Soda;
                 string fancy = reg == null ? PickNewDrink() : null;   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
-                else if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
+                else if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
                 else if (fancy != null)
@@ -298,20 +310,33 @@ namespace Cafe.Core
         }
 
         /// <summary>
-        /// A drinker may want coffee, iced coffee or hot cocoa (in that order, first hit wins). Only drinks you own roll a die,
+        /// A drinker may want a seasonal drink (step 1.2: berry tea, pumpkin lemonade, peppermint cocoa, only in season),
+        /// then coffee, iced coffee or hot cocoa (in that order, first hit wins). Only drinks you can sell roll a die,
         /// so without them the random sequence is exactly the old one. Returns the drink id or null.
         /// </summary>
         private string PickNewDrink()
         {
-            string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             Rng rng = _sim.State.Rng;
+            for (int i = 0; i < Catalog.SeasonalDrinks.Length; i++)
+            {
+                string sid = Catalog.SeasonalDrinks[i];
+                if (!_sim.Sellable(sid)) continue;
+                if (rng.Chance(_sim.SeasonalDrinkChance(sid))) return sid;
+            }
+            string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {
                 if (!_sim.OwnsItem(ids[i])) continue;
-                double c = Demand.NewDrinkChance(ids[i], _sim.State.Clock.Hour, _sim.State.Prices.Get(ids[i]), _sim.TodayEvent, _sim.Raining);
+                double c = Demand.NewDrinkChance(ids[i], _sim.State.Clock.Hour, _sim.State.Prices.Get(ids[i]), _sim.TodayEvent, _sim.Raining, _sim.Season);
                 if (rng.Chance(c)) return ids[i];
             }
             return null;
+        }
+
+        private static bool IsSeasonalDrink(string id)
+        {
+            MenuItemDef d = id != null ? Catalog.Item(id) : null;
+            return d != null && d.IsDrink && d.OnlyIn != null;
         }
 
         /// <summary>Quality of a day-old special when it is sold: 3.8, +0.5 if cheese is in stock (step 1.1).</summary>
@@ -357,7 +382,11 @@ namespace Cafe.Core
             Specials sp = _sim.State.Specials;
             if (o.Dog) { food += o.Chili ? sp.DogPrice : pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
             if (o.Burger) { food += pr.Get(Catalog.Burger); fair += Pricing.Fair(Catalog.Burger); }
-            if (o.Fries) { food += o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
+            if (o.Fries)
+            {
+                if (o.Herb) { food += pr.Get(Catalog.HerbFries); fair += Pricing.Fair(Catalog.HerbFries); }   // step 1.2
+                else { food += o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
+            }
             double bill = food + (o.Drink != null ? pr.Get(o.Drink) : 0.0);
             g.FoodPaid = food;
             g.FoodFair = fair;
@@ -368,7 +397,7 @@ namespace Cafe.Core
             st.Served++;
             if (o.Dog) st.CountItem(o.Chili ? Catalog.SpecialDog : Catalog.HotDog);
             if (o.Burger) st.CountItem(Catalog.Burger);
-            if (o.Fries) st.CountItem(o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
+            if (o.Fries) st.CountItem(o.Herb ? Catalog.HerbFries : o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
             if (o.Drink != null) st.CountItem(o.Drink);
             BandDef band = Catalog.BandAt(_sim.State.Clock.Hour);
             if (band != null)

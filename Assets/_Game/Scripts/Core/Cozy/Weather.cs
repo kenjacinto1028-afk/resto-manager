@@ -52,8 +52,11 @@ namespace Cafe.Core
             ResetLive();
         }
 
-        /// <summary>Plan the rain for a day with this event (RULES §11). Uses its own dice so the main game is not disturbed.</summary>
-        internal void Plan(EventDef ev, Rng rng)
+        /// <summary>
+        /// Plan the rain for a day with this event (RULES §11). Uses its own dice so the main game is not disturbed.
+        /// The shower chance depends on the season (step 1.2: spring 15%, summer 10%, autumn 20%, winter none). No showers on heat-wave or snow days.
+        /// </summary>
+        internal void Plan(EventDef ev, Rng rng, double showerChance = Balance.Weather.ShowerChance)
         {
             Clear();
             if (ev.Rain)
@@ -61,7 +64,7 @@ namespace Cafe.Core
                 Start = Balance.Weather.ForecastStartMinute;
                 End = rng.Range(Balance.Weather.ForecastEndMinHour, Balance.Weather.ForecastEndMaxHour) * 60.0;
             }
-            else if (!ev.HeatWave && rng.Chance(Balance.Weather.ShowerChance))
+            else if (!ev.HeatWave && !ev.Snow && rng.Chance(showerChance))
             {
                 Start = rng.Range(Balance.Weather.ShowerStartMinHour, Balance.Weather.ShowerStartMaxHour) * 60.0;
                 End = Start + rng.Range(Balance.Weather.ShowerMinMinutes, Balance.Weather.ShowerMaxMinutes);

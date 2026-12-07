@@ -75,6 +75,9 @@ namespace Cafe.Core
     {
         public int Day;
         public string TodayEventHeadline;
+        /// <summary>Step 1.2: the season of this day, and the holiday's name (null on a normal day).</summary>
+        public Season Season;
+        public string Holiday;
         public double OpenCash;
         public double Sales;
         public double Wages;

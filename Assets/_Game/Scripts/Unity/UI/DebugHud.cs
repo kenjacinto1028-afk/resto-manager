@@ -223,7 +223,7 @@ namespace Cafe.Unity
             else if (sim.Clock.FastForward) status = "Closed, fast-forward";
             else if (sim.Clock.Closed) status = "Closing: last orders";
             else status = "Open until " + GameClock.Format(sim.Clock.CloseMinute);
-            LblStyle(90, 4, 330, sim.Clock.Text + "   " + status, _label);
+            LblStyle(90, 4, 330, sim.Clock.Text + "   " + Calendar.Name(sim.Season) + "   " + status, _label);
 
             double cash = sim.Cash;
             LblStyle(430, 4, 150, "Cash " + M(cash), cash < 0 ? _labelRed : _labelBold);

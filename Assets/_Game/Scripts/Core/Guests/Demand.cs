@@ -54,12 +54,12 @@ namespace Cafe.Core
         }
 
         /// <summary>How much people want your food right now = 0.6 x best item + 0.4 x average of your food items.</summary>
-        public static double MenuFit(double hour, bool hasBurger, bool hasFries)
+        public static double MenuFit(double hour, bool hasBurger, bool hasFries, double burgerCrave = 1.0)
         {
             int i = CraveIndex(hour);
             List<double> c = new List<double>();
             c.Add(Catalog.CraveHotDog[i]);
-            if (hasBurger) c.Add(Catalog.CraveBurger[i]);
+            if (hasBurger) c.Add(Catalog.CraveBurger[i] * burgerCrave);   // step 1.2: autumn comfort food x1.15
             if (hasFries) c.Add(Catalog.CraveFries[i]);
             double best = 0, sum = 0;
             for (int k = 0; k < c.Count; k++) { best = Math.Max(best, c[k]); sum += c[k]; }
@@ -75,10 +75,10 @@ namespace Cafe.Core
         }
 
         /// <summary>Chance a passerby stops, before the sign bonus: 0.40 x cravings x fryer x burger x price.</summary>
-        public static double StopChance(double hour, double dogPrice, bool hasFryer, bool hasBurger)
+        public static double StopChance(double hour, double dogPrice, bool hasFryer, bool hasBurger, double burgerCrave = 1.0)
         {
             return Balance.Guests.BaseStopChance
-                * MenuFit(hour, hasBurger, hasFryer)
+                * MenuFit(hour, hasBurger, hasFryer, burgerCrave)
                 * (hasFryer ? Balance.Upgrades.FryerInterestMultiplier : 1.0)
                 * (hasBurger ? Balance.Upgrades.BurgerInterestMultiplier : 1.0)
                 * StopPriceFactor(dogPrice);
@@ -100,10 +100,10 @@ namespace Cafe.Core
         }
 
         /// <summary>Chance a guest with the burger recipe wants a burger (instead of a hot dog).</summary>
-        public static double BurgerChance(bool hasFryer, double dogPrice, double burgerPrice)
+        public static double BurgerChance(bool hasFryer, double dogPrice, double burgerPrice, double burgerCrave = 1.0)
         {
             double basePct = hasFryer ? Balance.Guests.BurgerChanceWithFryer : Balance.Guests.BurgerChance;
-            return Math.Min(Balance.Guests.BurgerChanceMax, basePct * BurgerPriceAdjust(dogPrice, burgerPrice));
+            return Math.Min(Balance.Guests.BurgerChanceMax, basePct * burgerCrave * BurgerPriceAdjust(dogPrice, burgerPrice));
         }
 
         /// <summary>Chance of a drink: 0.45 x event soda factor x (2 / soda price)^1.2 (cap 95%).</summary>
@@ -115,17 +115,18 @@ namespace Cafe.Core
         }
 
         /// <summary>Of the drinkers, the share who want lemonade (35%, x1.6 on heat-wave days).</summary>
-        public static double LemonadeChance(double sodaPrice, double lemonPrice, EventDef ev)
+        public static double LemonadeChance(double sodaPrice, double lemonPrice, EventDef ev, Season season = Season.Spring)
         {
             double adj = (sodaPrice / Pricing.Fair(Catalog.Soda)) / (lemonPrice / Pricing.Fair(Catalog.Lemonade));
             adj = Math.Max(Balance.Guests.LemonadePriceFactorMin, Math.Min(Balance.Guests.LemonadePriceFactorMax, adj));
-            return Math.Min(Balance.Guests.LemonadeCap, Balance.Guests.LemonadeShare * (ev.HeatWave ? Balance.Guests.LemonadeHeatMultiplier : 1.0) * adj);
+            return Math.Min(Balance.Guests.LemonadeCap, Balance.Guests.LemonadeShare * (ev.HeatWave ? Balance.Guests.LemonadeHeatMultiplier : 1.0) * adj
+                * Balance.Seasons.ColdDrinks[(int)season]);   // step 1.2: x1.3 summer, x0.6 winter
         }
 
         /// <summary>Drink chance with the espresso machine's morning boost: +0.20 before 10:00, never above the usual cap (step 1.1).</summary>
-        public static double DrinkChanceWithBoost(double sodaPrice, EventDef ev, double hour, bool hasEspresso)
+        public static double DrinkChanceWithBoost(double sodaPrice, EventDef ev, double hour, bool hasEspresso, Season season = Season.Spring)
         {
-            double c = DrinkChance(sodaPrice, ev);
+            double c = Math.Min(Balance.Guests.DrinkCap, DrinkChance(sodaPrice, ev) * Balance.Seasons.DrinkChance[(int)season]);   // step 1.2: summer x1.15
             if (hasEspresso && hour < Balance.Drinks.MorningBoostBeforeHour) c = Math.Min(Balance.Guests.DrinkCap, c + Balance.Drinks.CoffeeMorningBoost);
             return c;
         }
@@ -134,7 +135,7 @@ namespace Cafe.Core
         /// Chance that a drinker picks one of the new drinks (coffee, iced coffee, hot cocoa): the share for the time of
         /// day, x the weather factor, x a price factor (fair / price, 0.6-1.4), at most 60% (step 1.1).
         /// </summary>
-        public static double NewDrinkChance(string drinkId, double hour, double price, EventDef ev, bool raining)
+        public static double NewDrinkChance(string drinkId, double hour, double price, EventDef ev, bool raining, Season season = Season.Spring)
         {
             int band = CraveIndex(hour);
             double share;
@@ -143,15 +144,18 @@ namespace Cafe.Core
             {
                 case Catalog.Coffee:
                     share = Balance.Drinks.CoffeeShare[band];
+                    weather = Balance.Seasons.HotDrinks[(int)season];
                     break;
                 case Catalog.IcedCoffee:
                     share = Balance.Drinks.IcedCoffeeShare[band];
                     if (ev.HeatWave) weather = Balance.Drinks.IcedCoffeeHeatMultiplier;
+                    weather *= Balance.Seasons.ColdDrinks[(int)season];
                     break;
                 case Catalog.Cocoa:
                     share = Balance.Drinks.CocoaShare[band];
-                    if (raining || ev.Rain) weather = Balance.Drinks.CocoaRainMultiplier;
+                    if (raining || ev.Rain || ev.Snow) weather = Balance.Drinks.CocoaRainMultiplier;
                     else if (ev.HeatWave) weather = Balance.Drinks.CocoaHeatMultiplier;
+                    weather *= Balance.Seasons.HotDrinks[(int)season] * ev.CocoaMultiplier;
                     break;
                 default:
                     return 0.0;

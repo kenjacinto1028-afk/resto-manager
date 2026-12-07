@@ -62,10 +62,10 @@ namespace Cafe.Unity
             clock.Add(Ui.Icon("clock", "icon-teal"));
             clock.Add(time);
             clock.Add(dayCol);
-            _ctx.Text(day, () => "DAY " + Sim.Day);
+            _ctx.Text(day, () => Calendar.Name(Sim.Season).ToUpperInvariant() + " · DAY " + Sim.Day);
             _ctx.Text(time, () => Sim.Clock.Text);
             _ctx.Text(status, StatusText);
-            Tooltip.Add(clock, () => "Opens " + GameClock.Format(Sim.Clock.OpenMinute) + ", closes " + GameClock.Format(Sim.Clock.CloseMinute) + ".\nAfter closing the line is still served, then the clock fast-forwards to midnight.");
+            Tooltip.Add(clock, () => "Opens " + GameClock.Format(Sim.Clock.OpenMinute) + ", closes " + GameClock.Format(Sim.Clock.CloseMinute) + ".\nAfter closing the line is still served, then the clock fast-forwards to midnight.\n\n" + SeasonTip());
             bar.Add(clock);
 
             // cash
@@ -135,6 +135,15 @@ namespace Cafe.Unity
             return card;
         }
 
+        /// <summary>Step 1.2: "Spring, day 5 of 14, year 1. Next holiday: Spring street fair in 4 days."</summary>
+        private string SeasonTip()
+        {
+            int until;
+            EventDef h = Calendar.NextHoliday(Sim.Day, out until);
+            string next = h == null ? "" : until == 0 ? " Today: " + h.HolidayName + "!" : " Next holiday: " + h.HolidayName + " in " + until + (until == 1 ? " day." : " days.");
+            return Calendar.Describe(Sim.Day) + ", year " + Sim.Year + "." + next + "\nSee Goals, Calendar.";
+        }
+
         private string StatusText()
         {
             Simulation sim = Sim;
@@ -159,6 +168,9 @@ namespace Cafe.Unity
 
             AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
                 "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");
+            AddChip(row, "rain", "cool", () => Sim.Snowing ? "Snowing" : null, "Snow day: fewer people out, but guests sit and stay longer, and hot drinks sell twice as well.");
+            AddChip(row, "goals", "warm", () => Sim.CandyGiven ? "Candy handed out" : null, "You gave the trick-or-treaters candy: more passersby stop for the rest of the day.");
+            AddChip(row, "sun", "warm", () => Sim.Phase == DayPhase.Open && Sim.SeasonLaunch && Sim.SeasonalOnSale ? "Seasonal menu: limited time!" : null, "The first 3 days of a season: seasonal items are extra popular.");
             AddChip(row, "sound", "warm", () => Sim.SingAlongOn ? "Sing-along!" : null, "Evening sing-along: better ratings and more guests stop.");
             AddChip(row, "sound", "warm", () => Sim.MusicianPlaying ? "Musician playing" : null, "A street musician draws more passersby for a while.");
             AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");

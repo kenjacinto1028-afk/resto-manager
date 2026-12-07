@@ -60,6 +60,13 @@ namespace Cafe.Unity
             rain.Bind(runner);
             rain.Build();
 
+            // step 1.2: petals, leaves and snow
+            GameObject seasonGo = new GameObject("Season");
+            seasonGo.transform.SetParent(world.transform, false);
+            SeasonView season = seasonGo.AddComponent<SeasonView>();
+            season.Bind(runner);
+            season.Build();
+
             AudioDirector audio = root.AddComponent<AudioDirector>();
             audio.Bind(runner);
 

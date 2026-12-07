@@ -171,6 +171,41 @@ namespace Cafe.Core
             // hot cocoa uses the lemonade times, iced coffee uses the soda times (Balance.Service)
         }
 
+        /// <summary>Step 1.2 seasons, seasonal menu and holidays. Arrays are indexed by season: spring, summer, autumn, winter.</summary>
+        public static class Seasons
+        {
+            public static readonly double[] Walkers = { 1.0, 1.1, 1.0, 0.85 };          // B6: walkers by season
+            public static readonly double[] EveningWalkers = { 1.0, 1.2, 1.0, 1.0 };     // B6: summer evenings x1.2 more
+            public const double EveningFromHour = 18.0;                                  // "evening" = 18:00-22:00
+            public const double EveningToHour = 22.0;
+            public static readonly double[] ShowerChance = { 0.15, 0.10, 0.20, 0.0 };    // B6: spring 15%, autumn 20%, winter none (snow days instead)
+            public static readonly double[] FoodInterest = { 1.0, 0.9, 1.0, 1.0 };       // B6: summer hot food x0.9 (stop chance)
+            public static readonly double[] BurgerCrave = { 1.0, 1.0, 1.15, 1.0 };       // B6: autumn comfort food x1.15 (burger craving, burger choice)
+            public static readonly double[] ChiliPick = { 1.0, 1.0, 1.15, 1.0 };         // B6: autumn chili dog special picked x1.15
+            public static readonly double[] DrinkChance = { 1.0, 1.15, 1.0, 1.0 };       // summer: more people want a drink (cap stays 95%)
+            public static readonly double[] ColdDrinks = { 1.0, 1.3, 1.0, 0.6 };         // B6: lemonade, iced coffee x1.3 summer, x0.6 winter
+            public static readonly double[] HotDrinks = { 1.0, 1.0, 1.0, 1.5 };          // B6: coffee, cocoa x1.5 winter
+            public const double SnowLingerFactor = 1.5;          // B6: snow day: guests linger as often as in rain, and x1.5 longer
+            public const int LaunchDays = 3;                     // B6: "limited time!" first 3 days of the season...
+            public const double LaunchBoost = 1.15;              // ... x1.15 interest in seasonal items
+            public const double SeasonalStopBoost = 1.05;        // a seasonal item on sale (in stock) makes the stand a bit more interesting
+            // seasonal drinks: share of drinkers by band (breakfast, lunch, afternoon, dinner, late)
+            public static readonly double[] BerryTeaShare = { 0.05, 0.20, 0.28, 0.15, 0.05 };
+            public static readonly double[] PumpkinShare = { 0.05, 0.15, 0.25, 0.15, 0.05 };
+            public static readonly double[] PeppermintShare = { 0.15, 0.10, 0.15, 0.28, 0.20 };
+            public const double BerryHeatMultiplier = 1.5;       // berry iced tea x1.5 on heat-wave days
+            public const double PeppermintWeatherMultiplier = 1.5;   // peppermint cocoa x1.5 in rain or snow
+            // spring herb fries
+            public const double HerbPickChance = 0.35;           // fries eaters who switch to herb fries (x price factor x launch)
+            public const double HerbPickCap = 0.6;
+            public const double HerbQualityBonus = 0.5;          // fresh herbs: +0.5 quality (cap 5)
+            // holiday moments
+            public const double CandyCost = 5.0;                 // trick-or-treat: candy for the kids
+            public const double CandyStopBoost = 1.15;           // +15% passersby stop for the rest of the day
+            public const double GiftCostEach = 4.0;              // winter holidays: a small gift per regular met
+            public const int NewYearCountdownMinute = 23 * 60 + 59;
+        }
+
         /// <summary>RULES §6 "Place" (foot traffic) numbers for the Corner street.</summary>
         public static class Place
         {

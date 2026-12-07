@@ -14,6 +14,8 @@ namespace Cafe.Core
         public bool IsDrink;
         public string RequiresUpgrade; // null = on the menu from the start
         public string RushLabel;     // for the Rush delivery list
+        /// <summary>Seasonal items (step 1.2) are only sold in this season; null = all year.</summary>
+        public Season? OnlyIn;
     }
 
     /// <summary>A pack you can order overnight from a supplier (RULES §4).</summary>
@@ -27,6 +29,8 @@ namespace Cafe.Core
         public int Portions;
         public double PackPrice;
         public int Quality;          // stars 1-5
+        /// <summary>Seasonal stock (step 1.2) can only be ordered for a delivery in this season; null = all year.</summary>
+        public Season? OnlyIn;
 
         public double PerPortion { get { return PackPrice / Portions; } }
     }
@@ -75,6 +79,7 @@ namespace Cafe.Core
         public double Price;
         public bool IsRecipe;        // recipes live under Menu > Research
         public string NeedsSupplier; // null, or the id of a supplier that must be unlocked first
+        public string NeedsUpgrade;  // null, or the id of an upgrade you must own first (step 1.2: herb fries need the fryer)
     }
 
     /// <summary>A bank loan (RULES §21).</summary>
@@ -102,6 +107,14 @@ namespace Cafe.Core
         public double SodaMultiplier;
         public bool HeatWave;        // lemonade x1.6
         public bool Rain;            // rain-forecast day: people prefer to sit
+        public bool Snow;            // step 1.2: snow day (winter only): snow falls all day, people linger
+        /// <summary>Step 1.2 holidays: the day of the year (1-56) this holiday falls on; 0 = not a holiday.</summary>
+        public int HolidayDay;
+        public string HolidayName;   // "Spring street fair" (holidays only)
+        public double LateMultiplier = 1.0;     // holidays: extra walkers from 20:00 to midnight
+        public double CocoaMultiplier = 1.0;    // holidays: hot cocoa and peppermint cocoa
+        public double PumpkinMultiplier = 1.0;  // holidays: pumpkin lemonade
+        public bool IsHoliday { get { return HolidayDay > 0; } }
     }
 
     /// <summary>A neighbourhood. Different numbers = different foot traffic (RULES §6).</summary>
@@ -155,6 +168,23 @@ namespace Cafe.Core
         public const string Buns = "buns";
         public const string Cheese = "cheese";
 
+        /// <summary>Step 1.2 seasonal menu items, their recipes and the new supplier.</summary>
+        public const string HerbFries = "herb_fries";
+        public const string BerryTea = "berry_tea";
+        public const string PumpkinLemonade = "pumpkin_lemonade";
+        public const string PeppermintCocoa = "peppermint_cocoa";
+        public const string UpHerbFries = "herb_fries_recipe";
+        public const string UpBerryTea = "berry_tea_recipe";
+        public const string UpPumpkin = "pumpkin_recipe";
+        public const string UpPeppermint = "peppermint_recipe";
+        public const string SupMarket = "market";
+        public const string EventSnow = "snow";
+        public const string HolSpringFair = "hol_spring_fair";
+        public const string HolSummerNight = "hol_summer_night";
+        public const string HolHarvest = "hol_harvest";
+        public const string HolWinter = "hol_winter";
+        public const string HolNewYear = "hol_new_year";
+
         public const string LoanSmall = "loan_small";
         public const string LoanBusiness = "loan_business";
         public const string LoanExpansion = "loan_expansion";
@@ -171,7 +201,12 @@ namespace Cafe.Core
             new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade" },
             new MenuItemDef { Id = Cocoa,       Name = "Hot cocoa",   DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpCocoaPot, RushLabel = "cocoa" },
             new MenuItemDef { Id = Coffee,      Name = "Coffee",      DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "coffee" },
-            new MenuItemDef { Id = IcedCoffee,  Name = "Iced coffee", DefaultPrice = 4.0, MinPrice = 0.5, MaxPrice = 10.0, IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "iced coffee" }
+            new MenuItemDef { Id = IcedCoffee,  Name = "Iced coffee", DefaultPrice = 4.0, MinPrice = 0.5, MaxPrice = 10.0, IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "iced coffee" },
+            // step 1.2 seasonal menu (only sold in their season; no rush deliveries)
+            new MenuItemDef { Id = HerbFries,       Name = "Spring herb fries", DefaultPrice = 3.5,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpHerbFries,  RushLabel = "herbs",      OnlyIn = Season.Spring },
+            new MenuItemDef { Id = BerryTea,        Name = "Berry iced tea",    DefaultPrice = 2.75, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpBerryTea,   RushLabel = "berry tea",  OnlyIn = Season.Summer },
+            new MenuItemDef { Id = PumpkinLemonade, Name = "Pumpkin lemonade",  DefaultPrice = 3.25, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPumpkin,    RushLabel = "pumpkin lemonade", OnlyIn = Season.Autumn },
+            new MenuItemDef { Id = PeppermintCocoa, Name = "Peppermint cocoa",  DefaultPrice = 3.5,  MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPeppermint, RushLabel = "peppermint cocoa", OnlyIn = Season.Winter }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -183,7 +218,8 @@ namespace Cafe.Core
             new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties." },
             new SupplierDef { Id = "bakery",  Name = "Rosa's Bakery",   UnlockChapters = 1, Delivers = "brioche buns",                Blurb = "Brioche buns make every hot dog and burger better." },
             new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
-            new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." }
+            new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
+            new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." }
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -209,7 +245,12 @@ namespace Cafe.Core
             new ProductDef { Id = "dairy_cheese",      ItemId = Cheese,      Name = "Cheese slices",          Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 30, PackPrice = 15, Quality = 4 },
             new ProductDef { Id = "dairy_cocoa",       ItemId = Cocoa,       Name = "Milk + cocoa",           Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 20, PackPrice = 12, Quality = 4 },
             new ProductDef { Id = "roaster_beans",     ItemId = Coffee,      Name = "Coffee beans",           Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 30, PackPrice = 18, Quality = 4 },
-            new ProductDef { Id = "roaster_coldbrew",  ItemId = IcedCoffee,  Name = "Cold brew",              Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 20, PackPrice = 20, Quality = 5 }
+            new ProductDef { Id = "roaster_coldbrew",  ItemId = IcedCoffee,  Name = "Cold brew",              Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 20, PackPrice = 20, Quality = 5 },
+            // step 1.2 seasonal stock: only for deliveries in its season
+            new ProductDef { Id = "farm_herbs",        ItemId = HerbFries,       Name = "Fresh spring herbs",     Supplier = "Farm stand",      SupplierId = "farm",    Portions = 20, PackPrice = 8,  Quality = 5, OnlyIn = Season.Spring },
+            new ProductDef { Id = "market_berries",    ItemId = BerryTea,        Name = "Summer berries + tea",   Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Summer },
+            new ProductDef { Id = "market_pumpkin",    ItemId = PumpkinLemonade, Name = "Pumpkin spice + lemons", Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Autumn },
+            new ProductDef { Id = "dairy_peppermint",  ItemId = PeppermintCocoa, Name = "Peppermint cocoa mix",   Supplier = "Dairy co-op",     SupplierId = "dairy",   Portions = 20, PackPrice = 14, Quality = 5, OnlyIn = Season.Winter }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -234,7 +275,12 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpBurger,   Name = "Cheeseburger recipe", Where = "Menu > Research",  Price = 200, IsRecipe = true,  Description = "Adds burgers (uses the grill). Comes with 8 patties. +10% passerby interest." },
             new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Menu > Research",  Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." },
             new UpgradeDef { Id = UpCocoaPot, Name = "Cocoa pot",        Where = "Menu > Research",  Price = 120, IsRecipe = true,  Description = "Adds hot cocoa. Comes with 10 cups.", NeedsSupplier = "dairy" },
-            new UpgradeDef { Id = UpEspresso, Name = "Espresso machine", Where = "Menu > Research",  Price = 900, IsRecipe = true,  Description = "Adds coffee and iced coffee. Comes with 10 coffees. More early birds and night owls stop.", NeedsSupplier = "roaster" }
+            new UpgradeDef { Id = UpEspresso, Name = "Espresso machine", Where = "Menu > Research",  Price = 900, IsRecipe = true,  Description = "Adds coffee and iced coffee. Comes with 10 coffees. More early birds and night owls stop.", NeedsSupplier = "roaster" },
+            // step 1.2 seasonal recipes: buy any time, sold only in their season
+            new UpgradeDef { Id = UpHerbFries,  Name = "Herb fries recipe",       Where = "Menu > Research", Price = 60, IsRecipe = true, Description = "Spring only. Fresh herbs from the Farm stand on your fries: +0.5 quality, $3.50.", NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpBerryTea,   Name = "Berry iced tea recipe",   Where = "Menu > Research", Price = 40, IsRecipe = true, Description = "Summer only. A cold afternoon favourite, best in a heat wave.", NeedsSupplier = SupMarket },
+            new UpgradeDef { Id = UpPumpkin,    Name = "Pumpkin lemonade recipe", Where = "Menu > Research", Price = 40, IsRecipe = true, Description = "Autumn only. A harvest twist on your lemonade.", NeedsSupplier = SupMarket, NeedsUpgrade = UpLemonade },
+            new UpgradeDef { Id = UpPeppermint, Name = "Peppermint cocoa recipe", Where = "Menu > Research", Price = 50, IsRecipe = true, Description = "Winter only. Hot cocoa with a candy-cane kick, huge on cold evenings.", NeedsSupplier = "dairy", NeedsUpgrade = UpCocoaPot }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -255,6 +301,43 @@ namespace Cafe.Core
             new EventDef { Id = "office_lunch", Headline = "Office lunch rush",                    Text = "A big firm nearby has a staff day. The lunch peak will be busier than usual.",                                              GuestMultiplier = 1.25, SodaMultiplier = 1.0 },
             new EventDef { Id = "marathon",     Headline = "Marathon through the neighbourhood",   Text = "Runners and spectators everywhere. Plenty of thirsty visitors.",                                                             GuestMultiplier = 1.3,  SodaMultiplier = 1.3 }
         };
+
+        /// <summary>Step 1.2 snow day: only rolled in winter (it takes the heat wave's place).</summary>
+        public static readonly EventDef SnowDay = new EventDef
+        {
+            Id = EventSnow, Headline = "Snow day", Text = "Snow is falling all day. Fewer people out, but anyone who sits down will want to stay warm a while. Hot drinks will fly.",
+            GuestMultiplier = 0.6, SodaMultiplier = 0.7, Snow = true
+        };
+
+        /// <summary>Step 1.2 holidays: fixed days of the year, they replace the random event of that day.</summary>
+        public static readonly EventDef[] Holidays =
+        {
+            new EventDef { Id = HolSpringFair,  HolidayDay = 9,  HolidayName = "Spring street fair",  Headline = "Holiday: Spring street fair",  Text = "Stalls, music and blossoms all along Main Street. Big crowds all day.", GuestMultiplier = 1.5, SodaMultiplier = 1.0 },
+            new EventDef { Id = HolSummerNight, HolidayDay = 23, HolidayName = "Summer night",        Headline = "Holiday: Summer night",        Text = "The longest evening of the year. The whole town is out late: stay open past 20:00 for the night crowd.", GuestMultiplier = 1.1, SodaMultiplier = 1.2, LateMultiplier = 2.0 },
+            new EventDef { Id = HolHarvest,     HolidayDay = 40, HolidayName = "Harvest & Halloween", Headline = "Holiday: Harvest & Halloween", Text = "Pumpkins on every step and kids in costumes. Have some candy ready.", GuestMultiplier = 1.2, SodaMultiplier = 1.0, PumpkinMultiplier = 1.5 },
+            new EventDef { Id = HolWinter,      HolidayDay = 52, HolidayName = "Winter holidays",     Headline = "Holiday: Winter holidays",     Text = "Lights on every window and shoppers everywhere. Cocoa weather, and a good day to thank your regulars.", GuestMultiplier = 1.3, SodaMultiplier = 0.9, CocoaMultiplier = 2.0 },
+            new EventDef { Id = HolNewYear,     HolidayDay = 56, HolidayName = "New Year's Eve",      Headline = "Holiday: New Year's Eve",      Text = "The last day of the year. Crowds build all evening for the midnight countdown.", GuestMultiplier = 1.1, SodaMultiplier = 1.2, LateMultiplier = 1.8 }
+        };
+
+        /// <summary>The random events a season can roll (25% quiet is rolled before this): summer has two heat waves, winter has snow days instead.</summary>
+        public static EventDef[] EventPool(Season s)
+        {
+            if (s == Season.Summer)
+            {
+                EventDef[] l = new EventDef[Events.Length + 1];
+                Array.Copy(Events, l, Events.Length);
+                l[Events.Length] = Event("heat_wave");
+                return l;
+            }
+            if (s == Season.Winter)
+            {
+                EventDef[] l = new EventDef[Events.Length + 1];
+                for (int i = 0; i < Events.Length; i++) l[i] = Events[i].HeatWave ? SnowDay : Events[i];
+                l[Events.Length] = SnowDay;
+                return l;
+            }
+            return Events;
+        }
 
         /// <summary>RULES §6 the corner street (the demo place).</summary>
         public static readonly PlaceDef CornerStreet = new PlaceDef { Name = "Corner street", Night = 0.3, AfterBars = 0.45, Commute = 0.8 };
@@ -344,8 +427,16 @@ namespace Cafe.Core
         public static EventDef Event(string id)
         {
             for (int i = 0; i < Events.Length; i++) if (Events[i].Id == id) return Events[i];
+            if (id == EventSnow) return SnowDay;
+            for (int i = 0; i < Holidays.Length; i++) if (Holidays[i].Id == id) return Holidays[i];
             return Events[0];
         }
+
+        /// <summary>True when this item or product is sold in this season (all-year ones always).</summary>
+        public static bool InSeason(Season? onlyIn, Season now) { return onlyIn == null || onlyIn.Value == now; }
+
+        /// <summary>The seasonal drinks, in the order a drinker considers them (before coffee, iced coffee and cocoa).</summary>
+        public static readonly string[] SeasonalDrinks = { BerryTea, PumpkinLemonade, PeppermintCocoa };
 
         public static BandDef BandAt(double hour)
         {

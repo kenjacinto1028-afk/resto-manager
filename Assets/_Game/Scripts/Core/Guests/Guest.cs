@@ -47,6 +47,8 @@ namespace Cafe.Core
         public bool Chili;
         /// <summary>The fries are the day-old loaded fries special (RULES §15).</summary>
         public bool Loaded;
+        /// <summary>The fries are spring herb fries (step 1.2, spring only).</summary>
+        public bool Herb;
         /// <summary>This food came out of the warmer (RULES §8), so it is served almost instantly.</summary>
         public bool DogPre;
         public bool BurgerPre;
@@ -59,6 +61,9 @@ namespace Cafe.Core
             {
                 case Catalog.Cocoa: return "hot cocoa";
                 case Catalog.IcedCoffee: return "iced coffee";
+                case Catalog.BerryTea: return "berry iced tea";
+                case Catalog.PumpkinLemonade: return "pumpkin lemonade";
+                case Catalog.PeppermintCocoa: return "peppermint cocoa";
                 default: return drinkId;   // "soda", "lemonade", "coffee"
             }
         }
@@ -73,7 +78,7 @@ namespace Cafe.Core
                 List<string> parts = new List<string>();
                 if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
-                if (Fries) parts.Add(Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
+                if (Fries) parts.Add(Herb ? (Dog || Burger ? "herb fries" : "Herb fries") : Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
                 if (Drink != null) parts.Add(DrinkWord(Drink));
                 return string.Join(" + ", parts.ToArray());
             }

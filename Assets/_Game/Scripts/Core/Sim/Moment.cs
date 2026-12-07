@@ -36,5 +36,7 @@ namespace Cafe.Core
         public const string Musician = "busker";
         public const string Sweep = "sweep";
         public const string Idea = "wish";
+        public const string TrickOrTreat = "trick_or_treat";   // step 1.2: Harvest & Halloween
+        public const string Gifts = "holiday_gifts";           // step 1.2: Winter holidays
     }
 }
