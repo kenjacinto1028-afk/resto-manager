@@ -29,6 +29,7 @@ resto-manager/                     ← the Unity project folder (open this in Un
       Rules/Catalog.cs             ← menu items, products/suppliers, upgrades, loans, events (data tables, string ids)
       Sim/GameState.cs             ← the one root object that holds everything a save needs
       Sim/Simulation.cs            ← Tick(simSeconds), the day loop, midnight, StartNextDay
+      Sim/Simulation.Clean.cs      ← cleanliness score, spills and messes, idle cleaning, closing clean-up (step 1.3)
       Sim/Rng.cs                   ← seeded random (state saved, so loads replay the same)
       Sim/GameEvents.cs            ← simple C# events the view listens to (GuestSpawned, Served, DayEnded…)
       Time/GameClock.cs            ← game minutes, speed, open/close, fast-forward
@@ -117,6 +118,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - Regulars (0.3) add the optional block `regulars` (greetings, usualReady, people: id, hearts, met, visits, what they last saw). No version bump; old saves load with nobody met. Who comes today is not saved: it is rolled each morning from the seed and the day number, so a loaded morning plays the same.
 - The rival (0.3) adds the optional block `rival` (announced, open, price, rating, signature dish, mood, record, last day for the paper). No version bump. Today's dice (signature-dish day, "stops by") are rolled each morning from the seed and day, like the regulars. Manager moments (`Simulation.PendingMoment` / `ChooseMoment`) are not saved: a save is always a morning.
 - Goals and achievements (0.3) add the optional block `progress` (ticked goal ids, achievements with the day earned, best profit, midnight streak, best crew hours, 4.5-star day). Finished chapters stay in the top-level `chaptersCompleted` (the bank and the venue read it). Old saves load with nothing ticked.
+- Cleanliness (1.3) adds the optional block `clean` (score 0-100, messes 0-4 as a count, spotlessStreak). No version bump; it is left out while everything is at the defaults (90, none, 0). Which seat a mess is on is not saved: loaded messes go on the first seats. The rules live in `Sim/Simulation.Clean.cs`; `CleanView` draws puddles, scraps and the litter bin.
 - Later systems (tutorial, weather…) each add their own block under `state`.
 
 ## 5. Phase 0 split (each ends with something Kenneth can press Play on)
@@ -141,7 +143,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - **The static scene is data:** `Art/scene_dressing.json` lists every model or box (position, turn, scale, colour, and an optional `when` flag such as `roof`, `fryer`, `rival`). `SceneDressing` builds it; the views only switch the flags from the game state (`SceneDressing.SetFlag`). `Art/model_sizes.json` holds the real size of each model. To move something, edit `tools/ScenePreview/make_layout.py`, regenerate the JSON and check it with `tools/ScenePreview` (see its README). If the JSON or most models are missing, Bootstrap falls back to the old placeholder boxes (`StreetView`/`StandView`).
 - **ArtLibrary** (`Views/ArtLibrary.cs`) is the only code that loads models: `Spawn(model, parent, pos, yaw, scale, tint)`. It scales by the pack (`packScale` in the JSON), gives all models of a pack ONE shared material (atlas picture), turns shadows on, removes colliders, and rescales a model that came in the wrong size (FBX unit setting). A missing model returns null with one warning.
 - **People:** `CharacterRig` wraps the mannequin in a single pastel colour and plays animations from the four `Rig_Medium_*` files by short name (`Play("Walking_A")`). It uses a PlayableGraph with a two-input mixer for 0.2 s blends and loops the clips itself. `GuestView` (pooled guests, umbrellas, musician) and `StandView` (cook, Marco) choose the animation from the game state.
-- **Atmosphere:** `TrafficView` (4 cars), `DayNightLight` (sun, moon, ambient, camera colour, lamp lights, rain dimming), `RainView` (falling streaks while it rains).
+- **Atmosphere:** `TrafficView` (4 cars), `DayNightLight` (sun, moon, ambient, camera colour, lamp lights, rain dimming), `RainView` (falling streaks while it rains), `SeasonView` (petals, leaves, snow), `CleanView` (puddles on messy seats, paper scraps, the litter bin).
 - **Sound:** `AudioDirector` (on GameRoot, `AudioDirector.Instance.Play("name")`). Music changes by time of day with a 3 s crossfade, ambience (street, rain, grill) fades in and out, effects come from `GameEvents` plus a once-a-second check for things without an event (achievement, moment, sing-along, unhappy guest). Volumes are in PlayerPrefs (`vol_master`, `vol_music`, `vol_ambience`, `vol_effects`) and set with the sliders in the Game panel; M mutes.
 - **How to swap a sound:** replace the file in `Resources/Audio/...` and keep the same name (any format Unity reads). Nothing in the code changes. A missing sound only logs one warning.
 

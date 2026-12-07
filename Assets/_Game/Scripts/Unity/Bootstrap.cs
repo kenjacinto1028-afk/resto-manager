@@ -67,6 +67,13 @@ namespace Cafe.Unity
             season.Bind(runner);
             season.Build();
 
+            // step 1.3: puddles, paper scraps and the litter bin
+            GameObject cleanGo = new GameObject("Clean");
+            cleanGo.transform.SetParent(world.transform, false);
+            CleanView clean = cleanGo.AddComponent<CleanView>();
+            clean.Bind(runner);
+            clean.Build();
+
             AudioDirector audio = root.AddComponent<AudioDirector>();
             audio.Bind(runner);
 

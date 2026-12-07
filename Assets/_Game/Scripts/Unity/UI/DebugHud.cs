@@ -1225,7 +1225,8 @@ namespace Cafe.Unity
             string cozyLine = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
             if (r.DuckedIn > 0) cozyLine += " | " + r.DuckedIn + " ducked in from the rain";
             if (r.SingAlong) cozyLine += " | evening sing-along";
-            Wrap(x, by, w, 24, cozyLine); by += 28;
+            Wrap(x, by, w, 24, cozyLine); by += 22;
+            Wrap(x, by, w, 24, r.CleanLine); by += 28;
 
             if (r.RedWarning != null)
             {

@@ -86,6 +86,17 @@ namespace Cafe.Unity
             Tooltip.Add(rep, "Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants.");
             bar.Add(rep);
 
+            // step 1.3: cleanliness
+            VisualElement cleanCard = Stat("sun", "icon-teal", "CLEAN", () => Sim.CleanlinessShown.ToString(), out Label cleanVal);
+            _ctx.Class(cleanVal, "t-good", () => Simulation.CleanBand(Sim.Cleanliness) == 0);
+            _ctx.Class(cleanVal, "t-warn", () => Simulation.CleanBand(Sim.Cleanliness) == 1);
+            _ctx.Class(cleanVal, "t-orange", () => Simulation.CleanBand(Sim.Cleanliness) == 2);
+            _ctx.Class(cleanVal, "t-bad", () => Simulation.CleanBand(Sim.Cleanliness) == 3);
+            Tooltip.Add(cleanCard, () => "Cleanliness " + Sim.CleanlinessShown + "/100. Idle staff clean +1 every 2 minutes. 80+: no effect.\nNow: " + Sim.CleanEffectText()
+                + (Sim.MessCount > 0 ? "\n" + Sim.MessCount + (Sim.MessCount == 1 ? " table has" : " tables have") + " a spill: idle staff wipe it first." : "")
+                + "\nThe kid with the broom, the closing clean-up and a litter bin all help.");
+            bar.Add(cleanCard);
+
             // price label
             VisualElement price = Stat("menu", "icon-teal", "PRICES", () => Sim.PriceLabel.ToString(), out Label priceVal);
             Tooltip.Add(price, () => "How guests see your prices compared with fair prices (ratio " + Sim.State.Prices.LabelRatio(Sim.HasFryer).ToString("0.00") + "). Cheaper brings more guests; pricier earns more per sale. Change prices in Menu.");
@@ -173,6 +184,7 @@ namespace Cafe.Unity
             AddChip(row, "sun", "warm", () => Sim.Phase == DayPhase.Open && Sim.SeasonLaunch && Sim.SeasonalOnSale ? "Seasonal menu: limited time!" : null, "The first 3 days of a season: seasonal items are extra popular.");
             AddChip(row, "sound", "warm", () => Sim.SingAlongOn ? "Sing-along!" : null, "Evening sing-along: better ratings and more guests stop.");
             AddChip(row, "sound", "warm", () => Sim.MusicianPlaying ? "Musician playing" : null, "A street musician draws more passersby for a while.");
+            AddChip(row, "info", "bad", () => Sim.Cleanliness < Balance.Clean.MessyChipBelow ? "Messy tables" : null, "Cleanliness is under 60: ratings suffer (and under 40, fewer passersby stop). Keep someone idle to wipe up, or hire help.");
             AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");
             AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open && Sim.LingeringNow > 0 ? Sim.LingeringNow + " lingering" : null, "Guests staying at the tables a little longer. They make the stand look busy and inviting.");
             AddChip(row, "kitchen", "", () => Sim.Phase == DayPhase.Open ? WindowText() : null, "What the serving window is doing right now.");
