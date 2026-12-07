@@ -152,7 +152,14 @@ namespace Cafe.Core
         {
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
-            return d.RequiresUpgrade == null || Owns(d.RequiresUpgrade);
+            // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
+            for (string up = d.RequiresUpgrade; up != null; )
+            {
+                if (!Owns(up)) return false;
+                UpgradeDef u = Catalog.Upgrade(up);
+                up = u == null ? null : u.NeedsUpgrade;
+            }
+            return true;
         }
 
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>

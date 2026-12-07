@@ -25,7 +25,8 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Old checks changed:** none.
 - **Differences from the spec:** the money earned in total is saved in the `rescue` block (the spec had no place for it). Open tomorrow is blocked by the screen only, not by the game rules, so old rules and checks stay. Family loan repayments appear in the report as loan payments.
 - **Not checked yet:** real Unity (the card layout and the game over buttons).
-- **Models:** Opus wrote the spec, Sonnet built it
+- **Review (Haiku) fixes:** selling the fryer, lemonade pitcher or cocoa pot now also takes herb fries, pumpkin lemonade or peppermint cocoa off the menu (you keep the recipe for when you buy the machine again). Known gap: a rescue loan adds money the next morning but does not show as "Borrowed" in any day report.
+- **Models:** Opus wrote the spec, Sonnet built it, Haiku reviewed.
 
 ## 2026-12-07 · Step 1.5 Seated-guest moments (branch `claude/project-thread-yu3o4r-seated`, on top of 1.4)
 - **Why:** Phase 1 "Living stand", part 5 (UNITY-PLAN C8). Spec: `docs/specs/1.5-seated-moments.md`. Looks only: nothing here changes how the game plays.

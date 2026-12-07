@@ -84,6 +84,10 @@ namespace CoreCheck
             Check("Selling the fryer gives 50% of $400 and removes it", ok && Near(s.Cash - c0, 200, 1e-9) && !s.Owns(Catalog.UpFryer), F(s.Cash - c0));
             Check("...fries leave the menu", !s.HasFryer && !s.OwnsItem(Catalog.Fries), "");
             Check("Selling does not close the moment (sell several)", s.RescueOpen, "");
+            Simulation h = RedSim(16011, Catalog.UpFryer, Catalog.UpHerbFries);
+            bool herbBefore = h.OwnsItem(Catalog.HerbFries);
+            h.SellBack(Catalog.UpFryer);
+            Check("Selling the fryer also takes herb fries off the menu (recipe kept)", herbBefore && !h.OwnsItem(Catalog.HerbFries) && h.Owns(Catalog.UpHerbFries), "");
             Check("...and the extra table: 50% of $150, back to 2 seats", s.Seats.Count == 4 && s.SellBack(Catalog.UpTable) && s.Seats.Count == 2 && !s.HasSecondTable, s.Seats.Count.ToString());
             double c1 = s.Cash;
             s.SellBack(Catalog.UpSign);
