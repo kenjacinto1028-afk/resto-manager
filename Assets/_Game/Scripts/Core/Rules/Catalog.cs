@@ -109,6 +109,10 @@ namespace Cafe.Core
         public const string Burger = "burger";
         public const string Lemonade = "lemonade";
 
+        /// <summary>Day-old specials (RULES §15). Not menu items: they only exist as leftovers.</summary>
+        public const string SpecialDog = "chili_dog";
+        public const string SpecialFries = "loaded_fries";
+
         public const string UpSign = "street_sign";
         public const string UpTable = "extra_table";
         public const string UpLemonade = "lemonade";

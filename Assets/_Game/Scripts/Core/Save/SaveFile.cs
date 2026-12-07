@@ -69,6 +69,26 @@ namespace Cafe.Core
         [JsonProperty("daysLeft")] public int DaysLeft;
     }
 
+    /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
+    public sealed class PrepSave
+    {
+        [JsonProperty("prepAhead")] public bool PrepAhead;
+        [JsonProperty("target")] public int Target = Balance.Warmer.TargetDefault;
+        [JsonProperty("refill")] public string Refill = "empty";
+    }
+
+    /// <summary>The specials board (Phase 0.2b): what is on it this morning and the prices.</summary>
+    public sealed class SpecialsSave
+    {
+        [JsonProperty("on")] public bool On = true;
+        [JsonProperty("dog")] public int Dog;
+        [JsonProperty("fries")] public int Fries;
+        [JsonProperty("dogCost")] public double DogCost;
+        [JsonProperty("friesCost")] public double FriesCost;
+        [JsonProperty("dogPrice")] public double DogPrice = Balance.Specials.DogPrice;
+        [JsonProperty("friesPrice")] public double FriesPrice = Balance.Specials.FriesPrice;
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -100,6 +120,11 @@ namespace Cafe.Core
         [JsonProperty("nextStaffNumber")] public int NextStaffNumber = 1;
         /// <summary>Station id to 24 person ids ("" = nobody). Null in saves from before the schedule existed.</summary>
         [JsonProperty("schedule")] public SortedDictionary<string, List<string>> Schedule;
+
+        /// <summary>Warmer settings per item id (Phase 0.2b). Missing in older saves: everything "Cook to order".</summary>
+        [JsonProperty("prep")] public SortedDictionary<string, PrepSave> Prep = new SortedDictionary<string, PrepSave>(StringComparer.Ordinal);
+        /// <summary>The specials board (Phase 0.2b). Null in older saves: board on, nothing on it.</summary>
+        [JsonProperty("specials")] public SpecialsSave Specials;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();

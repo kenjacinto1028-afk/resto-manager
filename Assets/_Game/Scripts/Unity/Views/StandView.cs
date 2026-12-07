@@ -19,6 +19,10 @@ namespace Cafe.Unity
         private GameObject _table2;
         private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
+        private GameObject _board;
+        private Material _matFresh;
+        private Material _matOld;
+        private readonly List<Renderer>[] _trayDots = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         private Material _matFree;
         private Material _matTaken;
         private Vector3 _cookTarget;
@@ -86,6 +90,27 @@ namespace Cafe.Unity
                 _seatRenderers.Add(seat.GetComponent<Renderer>());
             }
 
+            // warmer trays on the counter (one little dot per portion: green = fresh, orange = getting old)
+            _matFresh = PlaceholderFactory.MakeMaterial(new Color(0.45f, 0.85f, 0.45f));
+            _matOld = PlaceholderFactory.MakeMaterial(new Color(0.95f, 0.6f, 0.2f));
+            for (int t = 0; t < 3; t++)
+            {
+                float tz = 2.05f;
+                float tx = -1.7f + t * 1.15f;
+                PlaceholderFactory.Box("Warmer " + t, root, new Vector3(tx + 0.45f, 1.2f, tz), new Vector3(1.0f, 0.1f, 0.3f), new Color(0.7f, 0.72f, 0.75f));
+                for (int k = 0; k < Balance.Warmer.TargetMax; k++)
+                {
+                    GameObject dot = PlaceholderFactory.Box("Warmer item " + t + "." + k, root, new Vector3(tx + 0.07f + k * 0.12f, 1.31f, tz), new Vector3(0.1f, 0.12f, 0.1f), new Color(0.45f, 0.85f, 0.45f));
+                    _trayDots[t].Add(dot.GetComponent<Renderer>());
+                }
+            }
+
+            // the chalkboard for the day-old specials (shown only when something is on the board)
+            Transform board = PlaceholderFactory.Group("Specials board", root, new Vector3(3.3f, 0f, 3.4f));
+            PlaceholderFactory.Box("Board front", board, new Vector3(0f, 0.55f, 0f), new Vector3(0.9f, 1.1f, 0.06f), new Color(0.16f, 0.2f, 0.18f));
+            PlaceholderFactory.Box("Board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
+            _board = board.gameObject;
+
             // the cook (your relative)
             Vector3 home = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             _cook = PlaceholderFactory.Capsule("Cook", root, home, 1.6f, 0.6f, new Color(0.25f, 0.5f, 0.85f));
@@ -111,6 +136,20 @@ namespace Cafe.Unity
             _fryer.SetActive(sim.HasFryer);
             _pitcher.SetActive(sim.HasLemonade);
             _table2.SetActive(sim.HasSecondTable);
+            _board.SetActive(sim.Specials.AnyOnBoard);
+
+            string[] trayItems = { Catalog.HotDog, Catalog.Burger, Catalog.Fries };
+            for (int t = 0; t < 3; t++)
+            {
+                Tray tray = sim.Warmer.Get(trayItems[t]);
+                double fresh = sim.FreshLimit(trayItems[t]);
+                for (int k = 0; k < _trayDots[t].Count; k++)
+                {
+                    bool has = sim.OwnsItem(trayItems[t]) && k < tray.Count;
+                    _trayDots[t][k].gameObject.SetActive(has);
+                    if (has) _trayDots[t][k].sharedMaterial = tray.Items[k].Age < fresh ? _matFresh : _matOld;
+                }
+            }
 
             for (int i = 0; i < _seatRenderers.Count; i++)
             {

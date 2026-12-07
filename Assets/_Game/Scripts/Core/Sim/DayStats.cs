@@ -13,6 +13,12 @@ namespace Cafe.Core
         public int SoldOut;              // food sold out
         public int SignNoticed;          // passersby who noticed the sign
         public int Substitutions;        // took a second choice
+        public int FromWarmer;           // portions served out of the warmer (RULES §8)
+        public int StaleServed;          // warmer food served past "fresh"
+        public int SpecialsSold;         // chili dogs + loaded fries (RULES §15)
+        public int Tossed;               // portions thrown in the bin (too old, unsold specials, burgers at closing)
+        public double TossedCost;        // what those portions cost
+        public int SavedForTomorrow;     // leftovers kept as tomorrow's specials
         public readonly List<int> Ratings = new List<int>();
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
         public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
@@ -72,5 +78,10 @@ namespace Cafe.Core
         public Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
         public Dictionary<string, int> StockLeft = new Dictionary<string, int>();
         public double LoanOwed;          // principal still owed after tonight's payment
+        public int FromWarmer;
+        public int SpecialsSold;
+        public int Tossed;
+        public double TossedCost;
+        public int SavedForTomorrow;
     }
 }

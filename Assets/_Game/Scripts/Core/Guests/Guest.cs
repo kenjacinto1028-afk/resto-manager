@@ -25,6 +25,14 @@ namespace Cafe.Core
         public bool Fries;
         public bool Soda;
         public bool Lemon;
+        /// <summary>The hot dog is the day-old chili dog special (RULES §15).</summary>
+        public bool Chili;
+        /// <summary>The fries are the day-old loaded fries special (RULES §15).</summary>
+        public bool Loaded;
+        /// <summary>This food came out of the warmer (RULES §8), so it is served almost instantly.</summary>
+        public bool DogPre;
+        public bool BurgerPre;
+        public bool FriesPre;
 
         public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0); } }
 
@@ -34,9 +42,9 @@ namespace Cafe.Core
             get
             {
                 List<string> parts = new List<string>();
-                if (Dog) parts.Add("Hot dog");
+                if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
-                if (Fries) parts.Add(Dog || Burger ? "fries" : "Fries");
+                if (Fries) parts.Add(Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
                 if (Soda) parts.Add("soda");
                 if (Lemon) parts.Add("lemonade");
                 return string.Join(" + ", parts.ToArray());
@@ -84,6 +92,8 @@ namespace Cafe.Core
         internal double EatTimer;
         internal bool Rated;
         internal bool ToGo;
+        /// <summary>Some of the food had sat too long in the warmer ("Tasted like it sat in a warmer").</summary>
+        internal bool Stale;
         internal double FoodPaid;         // food part of the bill (for the price rating)
         internal double FoodFair;         // fair price of the same food
     }
