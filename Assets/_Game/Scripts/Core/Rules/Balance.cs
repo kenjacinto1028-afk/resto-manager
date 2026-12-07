@@ -425,6 +425,22 @@ namespace Cafe.Core
             public const int PhotoUnlockDay = 3;                 // photo mode: tutorial finished or skipped, or from day 3
         }
 
+        /// <summary>Step 1.5 seated-guest moments (looks only, spec 1.5-seated-moments.md).</summary>
+        public static class Seated
+        {
+            public const double ChangeMin = 6.0, ChangeMax = 10.0;   // an activity lasts 6-10 sim seconds
+            public const double ChatChance = 0.35;               // a table-mate is seated
+            public const double LaughChance = 0.20;              // of Chat changes while lingering
+            public const double LaughSeconds = 2.0;
+            public const double PhotoChance = 0.15;              // once, first 3 s, not raining
+            public const double PhotoSeconds = 3.0;
+            public const double PigeonChance = 0.10;             // lingering, not raining
+            public const double CardsChance = 0.30;              // two lingering at one table
+            public const double FriesChance = 0.40;              // two at a table, one ordered fries
+            public const double UmbrellaSeconds = 2.0;           // raining when they sit down
+            public const int SeatsPerTable = 2;
+        }
+
         /// <summary>RULES §15 lingering, sing-along and moment effects (Phase 0.3e).</summary>
         public static class Cozy
         {

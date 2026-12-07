@@ -20,6 +20,12 @@ namespace Cafe.Core
         Lingering        // finished eating at a seat but staying a while (RULES §15)
     }
 
+    /// <summary>What a seated guest is doing for show (step 1.5, spec 1.5-seated-moments.md). Looks only: never changes how the game plays.</summary>
+    public enum SeatActivity
+    {
+        Eat, Chat, Laugh, ReadPaper, Photo, FeedPigeon, PlayCards, ShareFries, ShakeUmbrella
+    }
+
     /// <summary>What a guest ordered: which food and which drink.</summary>
     public sealed class Order
     {
@@ -128,6 +134,16 @@ namespace Cafe.Core
         /// <summary>Ducked in from a rain shower.</summary>
         public bool DuckedIn { get; internal set; }
 
+        /// <summary>What a seated guest is doing right now (view state, not saved). Eat when not seated.</summary>
+        public SeatActivity Activity
+        {
+            get { return SeatIndex >= 0 && (State == GuestState.EatingAtSeat || State == GuestState.Lingering) ? _activity : SeatActivity.Eat; }
+            internal set { _activity = value; }
+        }
+        private SeatActivity _activity;
+        /// <summary>Sim seconds left before the activity may change.</summary>
+        public double ActivityTimer { get; internal set; }
+
         /// <summary>True if the order includes a soda (the view plays a pop sound when it is served).</summary>
         public bool OrderedSoda { get { return Order != null && Order.Soda; } }
 
@@ -158,6 +174,9 @@ namespace Cafe.Core
         internal double LingerTimer;      // seconds left at the table
         internal double ExtraAt = -1;     // when LingerTimer drops below this they may buy one more soda (-1 = done)
         internal bool RainLinger;         // started lingering because of the rain
+        internal double SatFor;           // seconds seated (step 1.5)
+        internal bool ActInit;            // the sit-down activity was picked
+        internal GuestState ActState;     // state when the activity was last picked
         internal double MaxPatience;      // patience when they joined (for the guest card)
     }
 }

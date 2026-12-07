@@ -118,6 +118,10 @@ namespace CoreCheck
             CheckScrapbook();
 
             Console.WriteLine();
+            Console.WriteLine("=== Seated moments (step 1.5) ===");
+            CheckSeated();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

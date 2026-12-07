@@ -228,6 +228,13 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>True if an animation clip with this short name was imported (so a caller can pick a fallback instead of a warning).</summary>
+        public bool HasClip(string clip)
+        {
+            LoadClips();
+            return _clips.ContainsKey(clip);
+        }
+
         private void BuildGraph()
         {
             _graph = PlayableGraph.Create("Character " + name);
