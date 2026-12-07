@@ -39,6 +39,8 @@ namespace Cafe.Core
         public readonly Tutorial Tutorial = new Tutorial();
         /// <summary>Guests who lingered at the tables yesterday (RULES §6: +2% each today, max +15%).</summary>
         public int LingeredYesterday;
+        /// <summary>This year's running totals (step 1.2), printed on New Year's Eve.</summary>
+        public readonly YearTotals Year = new YearTotals();
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -109,6 +111,7 @@ namespace Cafe.Core
             Weather.Save(s);
             Tutorial.Save(s);
             s.LingeredYesterday = LingeredYesterday;
+            s.Year = Year.Served > 0 || Year.Sales > 0 ? new YearSave { Served = Year.Served, Sales = Year.Sales, BestDay = Year.BestDay, BestDayNumber = Year.BestDayNumber } : null;
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -146,7 +149,14 @@ namespace Cafe.Core
             g.Progress.Load(s);
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
-            if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u));
+            if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);
+            if (s.Year != null)
+            {
+                g.Year.Served = Math.Max(0, s.Year.Served);
+                g.Year.Sales = Math.Max(0, s.Year.Sales);
+                g.Year.BestDay = Math.Max(0, s.Year.BestDay);
+                g.Year.BestDayNumber = Math.Max(0, s.Year.BestDayNumber);
+            }
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

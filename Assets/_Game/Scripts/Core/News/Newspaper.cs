@@ -160,7 +160,43 @@ namespace Cafe.Core
                     });
                 }
             }
+            AddSeasonStories(sim, r, paper);
             return paper;
+        }
+
+        /// <summary>Step 1.2: a new season starts tomorrow; New Year's Eve prints the year in review.</summary>
+        private static void AddSeasonStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            int tomorrow = r.Day + 1;
+            if (!r.GameOver && Calendar.IsFirstDayOfSeason(tomorrow))
+            {
+                Season s = Calendar.SeasonOf(tomorrow);
+                string text = Simulation.SeasonBlurb(s);
+                List<string> menu = new List<string>();
+                for (int i = 0; i < Catalog.Items.Length; i++)
+                {
+                    MenuItemDef d = Catalog.Items[i];
+                    if (d.OnlyIn == s && sim.OwnsItem(d.Id)) menu.Add(d.Name);
+                }
+                if (menu.Count > 0) text += " Back on your menu: " + JoinNice(menu) + ". Order the seasonal stock tonight.";
+                EventDef h;
+                int until;
+                h = Calendar.NextHoliday(tomorrow, out until);
+                if (h != null && Calendar.SeasonOf(tomorrow + until) == s) text += " Coming up: " + h.HolidayName + " in " + (until + 1) + " days.";
+                paper.Add(new NewsStory { Section = "Seasons", Headline = Calendar.Name(s) + " arrives tomorrow", Text = text });
+            }
+            if (Calendar.DayOfYear(r.Day) == Calendar.DaysPerYear)
+            {
+                YearTotals y = sim.YearTotals;
+                int year = Calendar.YearOf(r.Day);
+                paper.Add(new NewsStory
+                {
+                    Section = "Year in review", Headline = "Year " + year + " at the corner",
+                    Text = "What a year. The corner stand served " + y.Served + " guest" + (y.Served == 1 ? "" : "s") + " and took " + Wallet.Money(y.Sales) + " at the window"
+                        + (y.BestDay > 0 ? ". The busiest day was day " + y.BestDayNumber + ", with " + y.BestDay + " guests" : "")
+                        + ". Here's to year " + (year + 1) + "!"
+                });
+            }
         }
 
         private static string JoinNice(List<string> items)

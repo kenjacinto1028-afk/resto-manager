@@ -74,6 +74,7 @@ namespace Cafe.Core
         private Moment BuildMoment(string id)
         {
             double cash = State.Wallet.Cash;
+            if (id == MomentIds.TrickOrTreat || id == MomentIds.Gifts) return BuildHolidayMoment(id);
             switch (id)
             {
                 case MomentIds.RivalVisit:
@@ -155,6 +156,7 @@ namespace Cafe.Core
         private void ApplyCozyMoment(Moment m, int index)
         {
             GameState st = State;
+            if (ApplyHolidayMoment(m, index)) return;
             switch (m.Id)
             {
                 case MomentIds.StaffLate:

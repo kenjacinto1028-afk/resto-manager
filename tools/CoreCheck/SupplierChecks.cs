@@ -77,8 +77,8 @@ namespace CoreCheck
 
         private static void CheckSupplierUnlocks()
         {
-            Check("Seven suppliers: four open at the start, then bakery (ch 1), dairy (ch 2), roaster (ch 3)",
-                Catalog.Suppliers.Length == 7 && Catalog.Supplier("bulk").UnlockChapters == 0 && Catalog.Supplier("butcher").UnlockChapters == 0
+            Check("Eight suppliers: four open at the start, then bakery (ch 1), dairy (ch 2), roaster (ch 3), seasonal market (ch 4, step 1.2)",
+                Catalog.Suppliers.Length == 8 && Catalog.Supplier("market").UnlockChapters == 4 && Catalog.Supplier("bulk").UnlockChapters == 0 && Catalog.Supplier("butcher").UnlockChapters == 0
                 && Catalog.Supplier("corner").UnlockChapters == 0 && Catalog.Supplier("farm").UnlockChapters == 0
                 && Catalog.Supplier("bakery").UnlockChapters == 1 && Catalog.Supplier("dairy").UnlockChapters == 2 && Catalog.Supplier("roaster").UnlockChapters == 3, "");
 

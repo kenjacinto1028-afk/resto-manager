@@ -223,6 +223,11 @@ namespace Cafe.Core
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
                 return "Needs the " + sup.Name + " (Chapter " + sup.UnlockChapters + " done).";
             }
+            if (u.NeedsUpgrade != null && !Owns(u.NeedsUpgrade))
+            {
+                UpgradeDef need = Catalog.Upgrade(u.NeedsUpgrade);
+                return "Needs the " + (need != null ? need.Name : u.NeedsUpgrade) + " first.";
+            }
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
             if (!State.Wallet.CanAfford(u.Price)) return "Not enough cash.";
@@ -307,10 +312,14 @@ namespace Cafe.Core
 
         // ---------- overnight order (RULES §4) ----------
 
+        /// <summary>The season of the next overnight delivery (tomorrow morning).</summary>
+        public Season DeliverySeason { get { return Calendar.SeasonOf(State.Day + 1); } }
+
         /// <summary>Can this product be ordered? Its supplier must be open, and it must be for a menu item you own or for an extra (buns, cheese).</summary>
         public bool CanOrderProduct(ProductDef p)
         {
-            return p != null && SupplierUnlocked(p.SupplierId) && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId));
+            return p != null && SupplierUnlocked(p.SupplierId) && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId))
+                && Catalog.InSeason(p.OnlyIn, DeliverySeason);   // step 1.2: seasonal stock only for a delivery in its season
         }
 
         /// <summary>The products that are on offer: supplier open, and the item is on your menu (or it is an extra).</summary>
@@ -332,7 +341,9 @@ namespace Cafe.Core
             {
                 ProductDef p = Catalog.Products[i];
                 if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) continue;
-                l.Add(new RestockRow { Product = p, Locked = SupplierLockedReason(p.SupplierId) });
+                string locked = SupplierLockedReason(p.SupplierId);
+                if (locked == null && !Catalog.InSeason(p.OnlyIn, DeliverySeason)) locked = "Only for " + Calendar.Name(p.OnlyIn.Value).ToLowerInvariant() + " deliveries";
+                l.Add(new RestockRow { Product = p, Locked = locked });
             }
             return l;
         }

@@ -93,7 +93,7 @@ namespace Cafe.Core
             unchecked
             {
                 Rng rng = new Rng(State.Rng.State ^ (uint)((State.Day + 1) * 2246822519u) ^ 0x3C6EF372u);
-                State.NextWeather.Plan(State.NextEvent, rng);
+                State.NextWeather.Plan(State.NextEvent, rng, Balance.Seasons.ShowerChance[(int)Calendar.SeasonOf(State.Day + 1)]);
             }
         }
 
@@ -206,18 +206,19 @@ namespace Cafe.Core
         {
             if (g.SeatIndex < 0) return false;
             bool raining = State.Weather.On;
+            bool snowing = Snowing;   // step 1.2: snow day: linger as often as in rain, x1.5 longer
             bool singing = SingAlongOn;
             bool paper = g.Regular != null && g.Regular.Def.Id == Balance.Cozy.PaperReaderId && State.Clock.Minute < Balance.Cozy.PaperBeforeMinute;
             if (!paper && !singing)
             {
-                double p = (raining ? Balance.Cozy.LingerChanceRain : Balance.Cozy.LingerChance)
+                double p = (raining || snowing ? Balance.Cozy.LingerChanceRain : Balance.Cozy.LingerChance)
                     + (stars >= 4 ? Balance.Cozy.LingerHappyBonus : 0.0)
                     + (g.Regular != null && g.Regular.Def.Cares == Cares.Chat ? Balance.Cozy.LingerChatBonus : 0.0);
                 if (!Rng.Chance(p)) return false;
             }
             g.State = GuestState.Lingering;
             g.Path.Clear();
-            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : 1.0);
+            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : snowing ? Balance.Seasons.SnowLingerFactor : 1.0);
             g.RainLinger = raining;
             if (paper)
             {
@@ -233,7 +234,7 @@ namespace Cafe.Core
             }
             else
             {
-                g.LingerText = singing ? "Singing along" : raining ? "Waiting out the rain" : Rng.Pick(LingerTexts);
+                g.LingerText = singing ? "Singing along" : raining ? "Waiting out the rain" : snowing ? "Warming up out of the snow" : Rng.Pick(LingerTexts);
                 Say(g, g.LingerText, 3.0);
             }
             if (singing) g.LingerTimer = Math.Max(g.LingerTimer, SecondsUntilSingEnds() + Rng.Range(Balance.Cozy.SingStayExtraMin, Balance.Cozy.SingStayExtraMax));

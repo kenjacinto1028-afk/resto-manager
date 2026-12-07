@@ -171,11 +171,12 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger)
+            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger, BurgerCrave)
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
-                * EspressoStopMultiplier();   // step 1.1: the espresso machine draws early birds and night owls
+                * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
+                * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
         }
 
         /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
@@ -192,6 +193,7 @@ namespace Cafe.Core
             double f = Demand.Walkers(State.Clock.Hour, Catalog.CornerStreet, State.Known, State.TodayEvent);
             if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
+            f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
             return f;
         }
 
@@ -352,6 +354,7 @@ namespace Cafe.Core
 
             TickRegulars();
             TickMoments();
+            TickSeasons();
             _progressTimer -= dt;
             if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
@@ -404,6 +407,7 @@ namespace Cafe.Core
             if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
             if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
             _momentNext++;
+            if (TryHolidayMoment()) return;   // step 1.2: trick-or-treat / gifts take the first free slot
             if (rv.Active && rv.StopsByToday) OfferMoment(MomentIds.RivalVisit);
             else OfferRandomMoment();
         }
@@ -487,6 +491,7 @@ namespace Cafe.Core
             }
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
+            YearMidnight();   // step 1.2: this year's totals (New Year's Eve prints them)
             State.LingeredYesterday = Stats.Lingered;   // tomorrow's small boost (RULES §6)
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
@@ -504,9 +509,7 @@ namespace Cafe.Core
 
             if (!over)
             {
-                State.NextEventId = Rng.Chance(Balance.Events.QuietDayChance)
-                    ? Catalog.EventQuiet
-                    : Rng.Pick(Catalog.Events).Id;
+                State.NextEventId = RollEvent(State.Day + 1);   // step 1.2: the season's list; holidays replace it
                 PlanTomorrowWeather();
             }
 
@@ -514,6 +517,7 @@ namespace Cafe.Core
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
+            if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
             Events.RaiseDayEnded(LastReport);
@@ -526,6 +530,8 @@ namespace Cafe.Core
             DayReport r = new DayReport();
             r.Day = State.Day;
             r.TodayEventHeadline = State.TodayEvent.Headline;
+            r.Season = Season;
+            r.Holiday = Holiday != null ? Holiday.HolidayName : null;
             r.OpenCash = l.OpenCash;
             r.Sales = l.Sales;
             r.Wages = l.Wages;
@@ -670,6 +676,7 @@ namespace Cafe.Core
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();
             CozyMorning();
+            SeasonMorning();
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
@@ -677,6 +684,8 @@ namespace Cafe.Core
 
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
+            if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));
+            if (Holiday != null) Events.RaiseNotice("Today is " + Holiday.HolidayName + "! " + Holiday.Text);
             if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");
         }
     }
