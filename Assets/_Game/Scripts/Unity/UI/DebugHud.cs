@@ -19,8 +19,8 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class DebugHud : MonoBehaviour
     {
-        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Game }
-        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars }
+        private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Rival, Game }
+        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival }
         private enum StaffTab { Team, Hire }
 
         private GameRunner _runner;
@@ -97,6 +97,7 @@ namespace Cafe.Unity
                 DrawPanel();
                 DrawBubbles();
                 DrawRegularTags();
+                DrawMoment(vw);
             }
             DrawToasts(vw);
             DrawKeyHints();
@@ -238,8 +239,8 @@ namespace Cafe.Unity
 
         private void DrawToolbar()
         {
-            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Regulars", "Game" };
-            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Regulars, Panel.Game };
+            string[] names = { "Menu", "Kitchen", "Staff", "Hours", "Restock", "Rush", "Upgrades", "Bank", "Regulars", "Rival", "Game" };
+            Panel[] panels = { Panel.Menu, Panel.Kitchen, Panel.Staff, Panel.Hours, Panel.Restock, Panel.Rush, Panel.Upgrades, Panel.Bank, Panel.Regulars, Panel.Rival, Panel.Game };
             for (int i = 0; i < names.Length; i++)
             {
                 if (Btn(10 + i * 96, 78, 92, 34, names[i], true, _panel == panels[i]))
@@ -271,6 +272,7 @@ namespace Cafe.Unity
                 case Panel.Upgrades: DrawUpgradesPanel(x, y, w); break;
                 case Panel.Bank: DrawBankPanel(x, y, w); break;
                 case Panel.Regulars: DrawRegularsPanel(x, y, w, false); break;
+                case Panel.Rival: DrawRivalPanel(x, y, w); break;
                 case Panel.Game: DrawGamePanel(x, y, w); break;
             }
         }
@@ -680,6 +682,69 @@ namespace Cafe.Unity
             }
         }
 
+        // ---- the rival (RULES §13)
+
+        private void DrawRivalPanel(float x, float y, float w)
+        {
+            Simulation sim = Sim;
+            Rival rv = sim.State.Rival;
+            LblStyle(x, y, w, Rival.ShopName, _title);
+            y += 36;
+            if (!rv.Active)
+            {
+                Wrap(x, y, w, 80, rv.Announced
+                    ? Rival.ShopName + " opens across the street on day " + rv.OpensDay + "."
+                    : "No rival yet. Word is someone wants to open a stand across the street. Expect them within your first week.");
+                return;
+            }
+            bool eod = sim.Phase == DayPhase.Midnight;
+            double me = sim.MyAppeal(false);
+            double steal = sim.RivalStealChance;
+            float colW = w * 0.5f - 10;
+            float lx = x, rx = x + colW + 20, ly = y, ry = y;
+            LblStyle(lx, ly, colW, "Your stand", _labelBold); ly += 26;
+            ly = Row(lx, ly, colW, "Hot dog price", M(sim.State.Prices.Get(Catalog.HotDog)), false);
+            ly = Row(lx, ly, colW, "Rating (last 3 days)", sim.Reputation.ToString("0.0") + " stars", false);
+            ly = Row(lx, ly, colW, "Appeal", me.ToString("0.00"), false);
+            LblStyle(rx, ry, colW, Rival.ShopName, _labelBold); ry += 26;
+            ry = Row(rx, ry, colW, "Hot dog price", M(rv.Price), false);
+            ry = Row(rx, ry, colW, "Rating", (rv.Known ? "" : "about ") + rv.ShownRating.ToString("0.0") + " stars", false);
+            ry = Row(rx, ry, colW, "Signature dish", rv.Signature == null ? "none yet" : rv.Signature + (rv.SignatureToday ? " (on today)" : " (not today)"), false);
+            ry = Row(rx, ry, colW, "Shared lunch special", rv.PactDays > 0 ? "on, " + rv.PactDays + " day(s) left" : "no", false);
+            ry = Row(rx, ry, colW, "Appeal", rv.Appeal.ToString("0.00"), false);
+            y = Mathf.Max(ly, ry) + 8;
+            Rect bar = R(x, y, w, 14);
+            Fill(bar, new Color(0.2f, 0.2f, 0.25f, 1f));
+            Fill(R(x, y, (float)(w * Math.Min(1.0, steal / 0.56)), 14), new Color(0.9f, 0.45f, 0.25f, 1f));
+            y += 20;
+            y = Row(x, y, w, "Interested guests who go to him right now", Mathf.RoundToInt((float)(steal * 100)) + "%", false);
+            y = Row(x, y, w, "Went to " + Rival.ShopName + " today", (eod && sim.LastReport != null ? sim.LastReport.WentToRival : sim.Stats.WentToRival).ToString(), false);
+            y = Row(x, y, w, "Days won / lost, streak", rv.Wins + " / " + rv.Losses + ", " + rv.Streak + " in a row (best " + rv.BestStreak + ")", false);
+            y = Row(x, y, w, "Marco's mood", HeartsText(rv.Mood), false);
+            Wrap(x, y + 6, w, 130, "Each night the stand with the higher appeal wins the day. Your appeal is your rating (today's counts once you have 5 ratings), minus a penalty when your hot dog costs more than his, plus a little for a bigger menu and for specials. His signature dish adds 0.25 on the days it is on. The lunch rush is where he hurts most. Regulars stay loyal unless their friendship drops to 1 heart or less. When you beat him he cuts prices or tries a new dish; when he wins he gets greedy.");
+        }
+
+        /// <summary>The window for a manager moment (the game is paused while it is open).</summary>
+        private void DrawMoment(float vw)
+        {
+            Moment m = Sim.PendingMoment;
+            if (m == null) return;
+            float ww = 560, wh = 200 + m.Options.Count * 56;
+            float wx = (vw - ww) * 0.5f, wy = 150;
+            Fill(R(0, 0, vw, VH), new Color(0f, 0f, 0f, 0.35f));
+            Fill(R(wx, wy, ww, wh), PanelColor);
+            LblStyle(wx + 16, wy + 10, ww - 32, m.Title, _title);
+            Wrap(wx + 16, wy + 46, ww - 32, 100, m.Text);
+            float by = wy + 150;
+            for (int i = 0; i < m.Options.Count; i++)
+            {
+                MomentOption o = m.Options[i];
+                if (Btn(wx + 16, by, ww - 32, 30, o.Label, o.DisabledReason == null)) { Sim.ChooseMoment(i); return; }
+                Small(wx + 20, by + 30, ww - 40, o.DisabledReason != null ? o.DisabledReason : o.Detail);
+                by += 56;
+            }
+        }
+
         private void DrawStaffPanel(float x, float y, float w)
         {
             Simulation sim = Sim;
@@ -903,10 +968,10 @@ namespace Cafe.Unity
             LblStyle(wx + 16, wy + 8, ww - 32, "Day " + r.Day + " is over", _title);
 
             // tabs
-            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank", "Regulars" };
+            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank", "Regulars", "Rival" };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (Btn(wx + 16 + i * 108, wy + 46, 104, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
+                if (Btn(wx + 16 + i * 94, wy + 46, 90, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
             }
 
             float cx = wx + 16, cy = wy + 90, cw = ww - 32;
@@ -919,6 +984,7 @@ namespace Cafe.Unity
                 case EodTab.Hours: DrawHoursPanel(cx, cy, cw); break;
                 case EodTab.Bank: DrawBankPanel(cx, cy, cw); break;
                 case EodTab.Regulars: DrawRegularsPanel(cx, cy, cw, true); break;
+                case EodTab.Rival: DrawRivalPanel(cx, cy, cw); break;
             }
 
             // open tomorrow
@@ -943,6 +1009,7 @@ namespace Cafe.Unity
             ly = Row(lx, ly, colW, "Sales", "+" + M(r.Sales), false);
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
+            if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (rival's hot dog)", "-" + M(r.OtherSpending), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);
             if (r.LoanPayment > 0) ly = Row(lx, ly, colW, "Loan payment", "-" + M(r.LoanPayment), false);
@@ -956,6 +1023,7 @@ namespace Cafe.Unity
             ry = Row(rx, ry, colW, "Left the line", r.LeftInLine.ToString(), false);
             ry = Row(rx, ry, colW, "Line too long", r.LineTooLong.ToString(), false);
             ry = Row(rx, ry, colW, "Sold out", r.SoldOut.ToString(), false);
+            if (r.RivalActive) ry = Row(rx, ry, colW, "Went to " + Rival.ShopName, r.WentToRival.ToString(), false);
             if (Sim.HasSign) ry = Row(rx, ry, colW, "Noticed the sign", r.SignNoticed.ToString(), false);
             ry = Row(rx, ry, colW, "Rating today", r.AverageRating > 0 ? Stars(r.AverageRating) : "no ratings", false);
             ry = Row(rx, ry, colW, "Reputation", r.Reputation.ToString("0.0") + " (last 3 days)", false);

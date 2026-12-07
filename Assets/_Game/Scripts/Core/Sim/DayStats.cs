@@ -19,6 +19,7 @@ namespace Cafe.Core
         public int Tossed;               // portions thrown in the bin (too old, unsold specials, burgers at closing)
         public double TossedCost;        // what those portions cost
         public int SavedForTomorrow;     // leftovers kept as tomorrow's specials
+        public int WentToRival;          // interested passersby who crossed the road to Marco's
         public int Greetings;            // regulars greeted today
         public int UsualReady;           // regulars whose whole usual came from the warmer
         public readonly List<GuestComment> Comments = new List<GuestComment>();
@@ -98,6 +99,11 @@ namespace Cafe.Core
         public int SavedForTomorrow;
         public int Greetings;
         public int UsualReady;
+        public double OtherSpending;
+        public int WentToRival;
+        public bool RivalActive;
+        public bool RivalWon;
+        public bool RivalAnnounced;       // the paper announced the rival tonight
         public List<RegularDayInfo> Regulars = new List<RegularDayInfo>();
         public List<GuestComment> Comments = new List<GuestComment>();
     }

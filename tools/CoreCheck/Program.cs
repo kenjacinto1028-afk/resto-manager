@@ -74,6 +74,14 @@ namespace CoreCheck
             CheckRegularBot();
 
             Console.WriteLine();
+            Console.WriteLine("=== Rival checks (Phase 0.3) ===");
+            CheckRivalRules();
+            CheckRivalMoment();
+            CheckRivalFlow();
+            CheckRivalSaves();
+            CheckRivalBot();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

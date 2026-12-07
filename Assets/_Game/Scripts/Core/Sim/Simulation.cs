@@ -54,6 +54,8 @@ namespace Cafe.Core
         private List<Vec2> _seatPositions = new List<Vec2>();
         private bool[] _seatTaken = new bool[0];
         private double _spawnTimer;
+        private readonly double[] _momentTimes = new double[2];
+        private int _momentNext;
         private int _nextGuestId = 1;
 
         // ---------- creation ----------
@@ -84,6 +86,9 @@ namespace Cafe.Core
         }
 
         // ---------- read-only things the view needs ----------
+
+        /// <summary>A choice waiting for the player (the game pauses while this is not null), or null.</summary>
+        public Moment PendingMoment { get; private set; }
 
         public IReadOnlyList<Guest> Guests { get { return GuestList; } }
         public IReadOnlyList<Guest> Queue { get { return QueueList; } }
@@ -138,8 +143,29 @@ namespace Cafe.Core
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
         public double WalkerFactor()
         {
-            return Demand.Walkers(State.Clock.Hour, Catalog.CornerStreet, State.Known, State.TodayEvent);
+            double f = Demand.Walkers(State.Clock.Hour, Catalog.CornerStreet, State.Known, State.TodayEvent);
+            if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
+            return f;
         }
+
+        /// <summary>
+        /// How appealing your stand is compared with Marco's (RULES §13): your rating (the last 3 days; averaged with
+        /// today once you have 5 ratings today) minus a penalty when your hot dog costs more than his, plus a little for
+        /// a bigger menu and for specials. <paramref name="useToday"/> uses only today's rating (what decides the day at midnight).
+        /// </summary>
+        public double MyAppeal(bool useToday)
+        {
+            int n = Stats.Ratings.Count;
+            double today = n > 0 ? Stats.AverageRating : Reputation;
+            double r = useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
+            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0);
+            double ratio = State.Prices.Get(Catalog.HotDog) / State.Rival.Price;
+            return r - Balance.Rival.PricePenalty * (ratio - 1.0) + Balance.Rival.ExtraItemBonus * variety
+                + (State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0);
+        }
+
+        /// <summary>Share of interested passersby who go to Marco's right now (0 before he opens).</summary>
+        public double RivalStealChance { get { return State.Rival.StealChance(MyAppeal(false), State.Clock.Minute); } }
 
         public PriceLabel PriceLabel { get { return State.Prices.Label(HasFryer); } }
 
@@ -216,6 +242,7 @@ namespace Cafe.Core
             if (simSeconds > Balance.Time.MaxSimSecondsPerFrame) simSeconds = Balance.Time.MaxSimSecondsPerFrame;
             while (simSeconds > 1e-9 && Phase == DayPhase.Open)
             {
+                if (PendingMoment != null) return;   // the game waits for the player's answer
                 double dt = Math.Min(Balance.Time.MaxTickSeconds, simSeconds);
                 Tick(dt);
                 simSeconds -= dt;
@@ -265,6 +292,7 @@ namespace Cafe.Core
             }
 
             TickRegulars();
+            TickMoments();
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
             TickRush(dt);
             Service.Update(dt);
@@ -289,6 +317,50 @@ namespace Cafe.Core
                 if (minute >= Balance.Regulars.LastArriveMinute) continue;   // too late to bother
                 Ai.Spawn(r);
             }
+        }
+
+        /// <summary>Plan the day's two manager moments (RULES §15): about 10:24-12:36 and 14:12-18:42.</summary>
+        private void PlanMoments()
+        {
+            unchecked
+            {
+                Rng rng = new Rng(State.Rng.State ^ (uint)(State.Day * 3266489917u) ^ 0x2C1B3C6Du);
+                _momentTimes[0] = (10.4 + rng.Range(0, 2.2)) * 60.0;
+                _momentTimes[1] = (14.2 + rng.Range(0, 4.5)) * 60.0;
+            }
+            _momentNext = 0;
+            PendingMoment = null;
+            // Marco comes by in the morning, before the lunch rush (RULES §13)
+            if (State.Rival.Active && State.Rival.StopsByToday) _momentTimes[0] = Math.Min(_momentTimes[0], Balance.Rival.StopsByBeforeMinute - 10);
+        }
+
+        /// <summary>When a planned moment is due and the line is short, offer one that fits (only Marco's visit for now).</summary>
+        private void TickMoments()
+        {
+            if (PendingMoment != null || _momentNext >= _momentTimes.Length) return;
+            GameClock clock = State.Clock;
+            Rival rv = State.Rival;
+            if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
+            if (clock.Closed || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1) return;
+            _momentNext++;
+            if (rv.Active && rv.StopsByToday) OfferRivalVisit();
+        }
+
+        /// <summary>Marco stops by: open the "team up / buy / no thanks" moment (once a day).</summary>
+        internal void OfferRivalVisit()
+        {
+            Rival rv = State.Rival;
+            rv.StopsByToday = false;
+            Moment m = new Moment { Id = MomentIds.RivalVisit, Title = Rival.Owner + " from " + Rival.ShopName + " stops by",
+                Text = "\"Hey, neighbour. Instead of fighting over the lunch crowd, how about a shared lunch special for the next 2 days? We both put it on the board and send people each other's way.\"" };
+            m.Options.Add(new MomentOption { Label = "Deal, let's team up", Detail = "2 days: he sends no lunch guests away from you, +10% guests 11:30-14:00" });
+            m.Options.Add(new MomentOption
+            {
+                Label = "Buy one of his hot dogs", Detail = Wallet.Money(rv.Price) + ": see what you are up against",
+                DisabledReason = State.Wallet.Cash < rv.Price ? "Not enough cash." : null
+            });
+            m.Options.Add(new MomentOption { Label = "No thanks, may the best stand win", Detail = "Nothing changes (he likes you a bit less)" });
+            PendingMoment = m;
         }
 
         private void FlushRemovals()
@@ -354,6 +426,16 @@ namespace Cafe.Core
 
             if (Stats.Served > State.BestDayServed) State.BestDayServed = Stats.Served;
 
+            // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
+            PendingMoment = null;
+            bool rivalWon = false;
+            if (State.Rival.Active)
+            {
+                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
+                rivalWon = State.Rival.LastWon;
+            }
+            bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day);
+
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
 
             if (!over)
@@ -364,6 +446,8 @@ namespace Cafe.Core
             }
 
             LastReport = BuildReport(over);
+            LastReport.RivalAnnounced = rivalAnnounced;
+            LastReport.RivalWon = rivalWon;
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
             Events.RaiseDayEnded(LastReport);
@@ -404,6 +488,9 @@ namespace Cafe.Core
             r.Tossed = Stats.Tossed;
             r.TossedCost = Stats.TossedCost;
             r.SavedForTomorrow = Stats.SavedForTomorrow;
+            r.OtherSpending = l.Other;
+            r.WentToRival = Stats.WentToRival;
+            r.RivalActive = State.Rival.Active;
             r.Greetings = Stats.Greetings;
             r.UsualReady = Stats.UsualReady;
             r.Comments.AddRange(Stats.Comments);
@@ -498,6 +585,8 @@ namespace Cafe.Core
             RefreshSeats();
             Stats = new DayStats();
             State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
+            bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
+            PlanMoments();
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
@@ -505,6 +594,7 @@ namespace Cafe.Core
 
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
+            if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");
         }
     }
 }

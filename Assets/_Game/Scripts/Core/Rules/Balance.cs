@@ -282,6 +282,46 @@ namespace Cafe.Core
             public const int GreetingsForAchievement = 10;        // RULES §18 Good neighbour
         }
 
+        /// <summary>RULES §13 Rival: Marco's Dogs (Phase 0.3).</summary>
+        public static class Rival
+        {
+            public const int AnnounceFromDay = 3;                // announced in the paper at the end of day 3 or later
+            public const double StartPrice = 3.75;               // starts: hot dog $3.75
+            public const double StartRating = 3.9;               // rating 3.9
+            public const double MinPrice = 3.0;                  // they never go below $3...
+            public const double MaxPrice = 5.0;                  // ...or above $5
+            public const double PriceStep = 0.25;
+            public const double MinRating = 3.2, MaxRating = 4.6;
+            public const double RatingHome = 3.9;                // rating drifts 10% toward 3.9 each midnight
+            public const double RatingPull = 0.10;
+            public const double WinRatingGainMax = 0.12;         // if you win: rating creeps up 0-0.12 (max 4.6)
+            public const double LoseRatingDriftMin = -0.12, LoseRatingDriftMax = 0.06;
+            public const double WinCutPriceChance = 0.50;        // if you win: 50% they cut the price...
+            public const double WinNewDishChance = 0.40;         // ...otherwise a new dish (always if they have none yet; 40% if they do)
+            public const double LoseRaisePriceChance = 0.40;     // if they win: 40% they raise the price
+            public const double SignatureDayChance = 0.45;       // 45% of days once they have a signature dish
+            public const double SignatureBonus = 0.25;           // their appeal +0.25 on signature days
+            public const double PricePenalty = 1.2;              // my appeal - 1.2 x (my price / theirs - 1)
+            public const double ExtraItemBonus = 0.08;           // +0.08 per extra item (fries, burger, lemonade)
+            public const double SpecialsBonus = 0.05;            // +0.05 if specials are on the board
+            public const int MyTodayMinRatings = 5;              // today's ratings count once you have 5
+            public const double StealBase = 0.08;                // share who go to them = 8% + 30% x (theirs - yours)
+            public const double StealSlope = 0.30;
+            public const double StealMin = 0.02, StealMax = 0.40;
+            public const double LunchMultiplier = 1.4;           // x1.4 at lunch
+            public const int LunchStartMinute = 11 * 60 + 30, LunchEndMinute = 14 * 60;
+            public const double LoyalRegularFactor = 0.5;        // regulars at 1 heart or less go at half the chance
+            public const int LoyalHearts = 1;
+            public const double StopsByChance = 0.25;            // Marco stops by about 1 day in 4
+            public const int StopsByBeforeMinute = 11 * 60 + 30; // planned before this (the morning)
+            public const int StopsByLastMinute = 12 * 60 + 30;   // if the line stays busy until 12:30 he gives up for today
+            public const int PactDays = 2;                       // team up = 2 days
+            public const double PactLunchWalkers = 1.10;         // +10% guests 11:30-14:00 while a pact runs
+            public const int StartMood = 2;
+            public const int MaxMood = 5;
+            public const double AtRivalMinSeconds = 4.0, AtRivalMaxSeconds = 7.0;
+        }
+
         /// <summary>RULES §10 Staff and hiring (Phase 0.2).</summary>
         public static class Staff
         {
@@ -361,6 +401,10 @@ namespace Cafe.Core
             public const double StandSpotZ = 3.4;
             public const double StandSpotZRange = 0.5;
             public const double LeaveZ = 5.3;
+            public const double RivalX = -3.5;                   // Marco's stand across the road
+            public const double RivalStandZ = 17.6;
+            public const double RivalSpotZ = 15.9;               // where his customers stand
+            public const double RivalCurbZ = 8.3;
         }
 
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>

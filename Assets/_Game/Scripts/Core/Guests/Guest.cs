@@ -14,7 +14,9 @@ namespace Cafe.Core
         EatingAtSeat,
         ToStandSpot,     // walking to a standing spot nearby
         EatingStanding,
-        Leaving          // walking off the street (possibly still "eating" to go)
+        Leaving,         // walking off the street (possibly still "eating" to go)
+        ToRival,         // crossing the road to the rival stand (RULES §13)
+        AtRival          // buying at the rival stand
     }
 
     /// <summary>What a guest ordered: which food and which drink.</summary>
