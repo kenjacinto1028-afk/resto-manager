@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>What a guest is doing right now. The view uses this to colour the capsule.</summary>
+    public enum GuestState
+    {
+        Walking,         // strolling along the sidewalk, may decide to stop
+        ToQueue,         // walking to a spot in the line
+        Queued,          // standing in line
+        Ordering,        // at the window: order, cook, drink, hand-off
+        ToSeat,          // walking to a free seat
+        EatingAtSeat,
+        ToStandSpot,     // walking to a standing spot nearby
+        EatingStanding,
+        Leaving          // walking off the street (possibly still "eating" to go)
+    }
+
+    /// <summary>What a guest ordered: which food and which drink.</summary>
+    public sealed class Order
+    {
+        public bool Dog;
+        public bool Burger;
+        public bool Fries;
+        public bool Soda;
+        public bool Lemon;
+
+        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0); } }
+
+        /// <summary>Text for a speech bubble, e.g. "Hot dog + fries + soda".</summary>
+        public string Text
+        {
+            get
+            {
+                List<string> parts = new List<string>();
+                if (Dog) parts.Add("Hot dog");
+                if (Burger) parts.Add("Cheeseburger");
+                if (Fries) parts.Add(Dog || Burger ? "fries" : "Fries");
+                if (Soda) parts.Add("soda");
+                if (Lemon) parts.Add("lemonade");
+                return string.Join(" + ", parts.ToArray());
+            }
+        }
+    }
+
+    /// <summary>
+    /// One passerby / customer. The view reads Id, State, Pos, Bubble (and Look for a colour variety).
+    /// Everything else is private bookkeeping of the simulation: do not change anything from the view.
+    /// </summary>
+    public sealed class Guest
+    {
+        /// <summary>Unique number, never reused during a day. Use it to match a capsule to a guest.</summary>
+        public int Id { get; internal set; }
+        public GuestState State { get; internal set; }
+        /// <summary>Ground position in metres (x east, z south).</summary>
+        public Vec2 Pos { get; internal set; }
+        /// <summary>Speech bubble text, or null/empty when the guest says nothing.</summary>
+        public string Bubble { get; internal set; }
+        /// <summary>A number 0..1 for picking a clothes colour, so guests do not all look the same.</summary>
+        public double Look { get; internal set; }
+        /// <summary>The direction the guest is facing (unit-ish vector), for turning the capsule.</summary>
+        public Vec2 Heading { get; internal set; }
+        /// <summary>1-5 once the guest has rated the visit, else 0.</summary>
+        public int RatingGiven { get; internal set; }
+
+        internal int Dir;                 // +1 walking east, -1 west
+        internal double Speed;
+        internal List<Vec2> Path = new List<Vec2>();
+        internal double BubbleTimer;
+        internal double PatienceLeft;
+        internal double Waited;           // seconds in line + ordering
+        internal bool Decided;
+        internal bool SawSign;
+        internal bool Noticed;
+        internal int Slot;
+        internal bool AtSlot;
+        internal Order Order;
+        internal double Quality = Balance.Rating.FoodQualityFallback;
+        internal string SubFrom;          // "dog" or "burger" if they took their second choice
+        internal bool DrinkSub;
+        internal Employee Server;
+        internal int SeatIndex = -1;
+        internal double EatTimer;
+        internal bool Rated;
+        internal bool ToGo;
+        internal double FoodPaid;         // food part of the bill (for the price rating)
+        internal double FoodFair;         // fair price of the same food
+    }
+}

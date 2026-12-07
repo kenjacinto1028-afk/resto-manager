@@ -1,0 +1,35 @@
+using System;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// A diary of where money went today, by category. It is cleared each morning and read by the
+    /// end-of-day report. Wages are here already (always $0 in 0.1: the relative works for free).
+    /// </summary>
+    public sealed class Ledger
+    {
+        public double OpenCash;        // cash at opening (after the overnight restock was paid)
+        public double Sales;           // money from guests
+        public double Wages;           // staff pay (Phase 0.2)
+        public double Rush;            // rush deliveries
+        public double Equipment;       // "Ads and equipment": upgrades, recipes
+        public double Borrowed;        // loan money received
+        public double LoanPayment;     // nightly loan payment (principal + interest)
+        public double LoanPrincipalPaid; // the principal part of loan payments and early payoffs
+        public double RestockPaid;     // what last night's overnight order cost (already inside OpenCash)
+        public double StockUsedCost;   // food and drink sold, valued at what it cost (information only)
+
+        public void Reset(double openCash)
+        {
+            OpenCash = openCash;
+            Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Borrowed = 0;
+            LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0;
+        }
+
+        /// <summary>Profit that ignores borrowed money and loan principal (RULES §17).</summary>
+        public double ProfitToday(double cashNow)
+        {
+            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid;
+        }
+    }
+}

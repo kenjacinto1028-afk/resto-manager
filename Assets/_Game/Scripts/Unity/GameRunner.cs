@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using Cafe.Core;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The bridge between Unity and the game brain. It owns the <see cref="Simulation"/>, turns real
+    /// time into simulation time (with the speed buttons), keeps the autosave going and collects short
+    /// messages ("toasts") for the screen. Everything the player sees is drawn by other scripts that
+    /// read <see cref="Sim"/> from here.
+    /// </summary>
+    public sealed class GameRunner : MonoBehaviour
+    {
+        /// <summary>A short message shown on screen for a few seconds.</summary>
+        public sealed class Toast
+        {
+            public string Text;
+            public float ExpiresAt;
+        }
+
+        /// <summary>The running game (null for a moment before Start).</summary>
+        public Simulation Sim { get; private set; }
+        /// <summary>Reads and writes saves.</summary>
+        public SaveService Saves { get; private set; }
+        /// <summary>Goes up by one every time a different game is loaded or started (views reset themselves).</summary>
+        public int Generation { get; private set; }
+        /// <summary>Index into Balance.Time.SpeedSteps: 1 = 1x ... 5 = 16x.</summary>
+        public int SpeedIndex = 1;
+        public bool Paused;
+        public readonly List<Toast> Toasts = new List<Toast>();
+
+        /// <summary>Simulation seconds per real second right now (0 when paused).</summary>
+        public double SpeedMultiplier
+        {
+            get { return Paused ? 0.0 : Balance.Time.SpeedSteps[Mathf.Clamp(SpeedIndex, 1, Balance.Time.SpeedSteps.Length - 1)]; }
+        }
+
+        private void Start()
+        {
+            string folder = Path.Combine(Application.persistentDataPath, "saves");
+            Saves = new SaveService(new FileSaveStore(folder));
+            // Continue where the player left off if there is an autosave, else start fresh.
+            Simulation loaded = Saves.Load(Balance.Save.AutoSlot);
+            if (loaded != null) Attach(loaded, false);
+            else StartNewGame();
+        }
+
+        private void Update()
+        {
+            if (Sim == null) return;
+            double speed = SpeedMultiplier;
+            if (speed > 0.0) Sim.Advance(Time.unscaledDeltaTime * speed);
+
+            for (int i = Toasts.Count - 1; i >= 0; i--)
+            {
+                if (Time.unscaledTime > Toasts[i].ExpiresAt) Toasts.RemoveAt(i);
+            }
+        }
+
+        // ---------- speed ----------
+
+        public void SetSpeed(int index)
+        {
+            SpeedIndex = Mathf.Clamp(index, 1, Balance.Time.SpeedSteps.Length - 1);
+            Paused = false;
+        }
+
+        public void TogglePause() { Paused = !Paused; }
+
+        // ---------- game lifecycle ----------
+
+        public void StartNewGame()
+        {
+            uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
+            Attach(Simulation.NewGame(seed), true);
+        }
+
+        public bool LoadSlot(string slot)
+        {
+            Simulation s = Saves.Load(slot);
+            if (s == null)
+            {
+                AddToast("Could not load: " + Saves.LastError);
+                return false;
+            }
+            Attach(s, slot != Balance.Save.AutoSlot);
+            AddToast("Loaded. Day " + s.Day + " starts now.");
+            return true;
+        }
+
+        public bool SaveSlot(string slot)
+        {
+            if (Sim == null) return false;
+            bool ok = Saves.Save(slot, Sim);
+            AddToast(ok ? "Saved to " + SlotTitle(slot) + ". Day " + Sim.Day + ", morning." : "Could not save. " + Saves.LastError);
+            return ok;
+        }
+
+        public void DeleteSlot(string slot)
+        {
+            Saves.Delete(slot);
+        }
+
+        public static string SlotTitle(string slot)
+        {
+            switch (slot)
+            {
+                case "autosave": return "Autosave";
+                case "slot1": return "Slot 1";
+                case "slot2": return "Slot 2";
+                case "slot3": return "Slot 3";
+                default: return slot;
+            }
+        }
+
+        private void Attach(Simulation sim, bool autosaveNow)
+        {
+            if (Sim != null)
+            {
+                Sim.Events.DayStarted -= OnDayStarted;
+                Sim.Events.Notice -= AddToast;
+            }
+            Sim = sim;
+            Generation++;
+            Sim.Events.DayStarted += OnDayStarted;
+            Sim.Events.Notice += AddToast;
+            Paused = false;
+            if (autosaveNow) Saves.Save(Balance.Save.AutoSlot, Sim);
+        }
+
+        private void OnDayStarted(int day)
+        {
+            Saves.Save(Balance.Save.AutoSlot, Sim); // autosave each morning
+            EventDef ev = Sim.TodayEvent;
+            AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.Headline + "."));
+        }
+
+        public void AddToast(string text)
+        {
+            Toasts.Add(new Toast { Text = text, ExpiresAt = Time.unscaledTime + 6f });
+            while (Toasts.Count > 4) Toasts.RemoveAt(0);
+        }
+
+        private void OnDestroy()
+        {
+            if (Sim != null)
+            {
+                Sim.Events.DayStarted -= OnDayStarted;
+                Sim.Events.Notice -= AddToast;
+            }
+        }
+    }
+}

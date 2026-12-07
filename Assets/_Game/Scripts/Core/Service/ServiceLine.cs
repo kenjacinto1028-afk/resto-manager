@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>The four steps of serving one guest (RULES §7).</summary>
+    public enum ServicePhase { Idle, Order, Cook, Drink, HandOff }
+
+    /// <summary>
+    /// The window of the stand. One guest at a time goes through: take the order, cook, pour the
+    /// drink, hand over (and get paid). The step times come from RULES §7 and depend on the skills of
+    /// whoever is working. In Phase 0.1 your relative works alone, so they do everything; the code
+    /// already understands a counter helper and a fryer person for Phase 0.2.
+    /// </summary>
+    public sealed class ServiceLine
+    {
+        private readonly Simulation _sim;
+        internal Guest Current;
+
+        public ServicePhase Phase { get; private set; }
+        /// <summary>Seconds left in the current step.</summary>
+        public double TimeLeft { get; private set; }
+        /// <summary>Id of the guest being served, or -1.</summary>
+        public int CurrentGuestId { get { return Current == null ? -1 : Current.Id; } }
+        /// <summary>What is being made right now (for a bubble above the stand), or "".</summary>
+        public string CurrentOrderText { get { return Current == null || Current.Order == null ? "" : Current.Order.Text; } }
+        /// <summary>Who is serving the current guest.</summary>
+        public Employee CurrentServer { get { return Current == null ? null : Current.Server; } }
+
+        internal ServiceLine(Simulation sim) { _sim = sim; }
+
+        internal void Reset()
+        {
+            Current = null;
+            Phase = ServicePhase.Idle;
+            TimeLeft = 0;
+        }
+
+        // ---------- the numbers of RULES §7 (static, so tests can check them) ----------
+
+        /// <summary>Hot dog grill time in seconds for a Cooking skill 1-5.</summary>
+        public static double GrillSeconds(int cookSkill)
+        {
+            int s = Math.Max(1, Math.Min(5, cookSkill));
+            return Balance.Service.GrillSeconds[s];
+        }
+
+        /// <summary>Order/hand-off speed multiplier for a Service skill 1-5 (lower = faster).</summary>
+        public static double ServiceMultiplier(int serviceSkill)
+        {
+            int s = Math.Max(1, Math.Min(5, serviceSkill));
+            return Balance.Service.ServiceMultiplier[s];
+        }
+
+        public static double BurgerSeconds(int cookSkill) { return GrillSeconds(cookSkill) * Balance.Service.BurgerCookFactor; }
+        public static double FrySeconds(int cookSkill) { return GrillSeconds(cookSkill) * Balance.Service.FriesCookFactor; }
+
+        private static double QuirkOrderFactor(Employee e)
+        {
+            if (e.Quirk == "chatty") return Balance.Service.ChattyOrderFactor;
+            if (e.Quirk == "blunt") return Balance.Service.BluntOrderFactor;
+            return 1.0;
+        }
+
+        /// <summary>Time of one step for an order and a crew.</summary>
+        public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew)
+        {
+            Employee lead = crew.Lead;
+            Employee help = crew.Helper;
+            Employee front = help != null ? help : lead;
+            double sm = ServiceMultiplier(front.Service) * QuirkOrderFactor(front);
+            switch (phase)
+            {
+                case ServicePhase.Order:
+                    return Balance.Service.OrderSeconds * sm * (help != null ? Balance.Service.OrderHelperFactor : 1.0);
+                case ServicePhase.Cook:
+                {
+                    double dT = (o.Dog ? GrillSeconds(lead.Cook) : 0.0) + (o.Burger ? BurgerSeconds(lead.Cook) : 0.0);
+                    Employee fryer = crew.Fry != null ? crew.Fry : lead;
+                    double fT = o.Fries ? FrySeconds(fryer.Cook) : 0.0;
+                    double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
+                    return Math.Max(Balance.Service.MinCookSeconds, cook);
+                }
+                case ServicePhase.Drink:
+                    if (o.Lemon)
+                        return help != null ? (help.Quirk == "multi" ? Balance.Service.LemonadeMultitasker : Balance.Service.LemonadeHelper) : Balance.Service.LemonadeAlone;
+                    return help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone;
+                case ServicePhase.HandOff:
+                    return Balance.Service.HandOffSeconds * sm;
+                default:
+                    return 0.0;
+            }
+        }
+
+        // ---------- the live process ----------
+
+        internal void Update(double dt)
+        {
+            Crew crew = _sim.CurrentCrew();
+            if (crew.Lead == null) return;
+
+            // Everyone still waiting leaves when the food is all gone.
+            if (!_sim.FoodLeft() && _sim.QueueList.Count > 0)
+            {
+                List<Guest> waiting = new List<Guest>();
+                for (int i = 0; i < _sim.QueueList.Count; i++) if (_sim.QueueList[i] != Current) waiting.Add(_sim.QueueList[i]);
+                for (int i = 0; i < waiting.Count; i++)
+                {
+                    Guest q = waiting[i];
+                    _sim.RemoveFromQueue(q);
+                    _sim.Stats.SoldOut++;
+                    _sim.Say(q, "Sold out!", 2.6);
+                    _sim.Ai.Leave(q);
+                }
+            }
+
+            if (Current == null) TryStart(crew);
+            if (Current == null) return;
+
+            TimeLeft -= dt;
+            if (TimeLeft > 0) return;
+
+            Guest g = Current;
+            switch (Phase)
+            {
+                case ServicePhase.Order:
+                    Phase = ServicePhase.Cook;
+                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew);
+                    break;
+                case ServicePhase.Cook:
+                    if (g.Order.Soda || g.Order.Lemon)
+                    {
+                        Phase = ServicePhase.Drink;
+                        TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew);
+                    }
+                    else
+                    {
+                        Phase = ServicePhase.HandOff;
+                        TimeLeft = PhaseSeconds(ServicePhase.HandOff, g.Order, crew);
+                    }
+                    break;
+                case ServicePhase.Drink:
+                    Phase = ServicePhase.HandOff;
+                    TimeLeft = PhaseSeconds(ServicePhase.HandOff, g.Order, crew);
+                    break;
+                case ServicePhase.HandOff:
+                    HandOff(g);
+                    break;
+            }
+        }
+
+        /// <summary>The guest at the front of the line decides what to order (RULES §6) and the cook starts.</summary>
+        private void TryStart(Crew crew)
+        {
+            if (_sim.QueueList.Count == 0) return;
+            Guest f = _sim.QueueList[0];
+            if (f.State != GuestState.Queued || !f.AtSlot || f.Slot != 0 || !_sim.FoodLeft()) return;
+
+            Rng rng = _sim.State.Rng;
+            Pricing pr = _sim.State.Prices;
+            Inventory stock = _sim.State.Stock;
+            bool fo = _sim.HasFryer, bo = _sim.HasBurger;
+            double dogP = pr.Get(Catalog.HotDog);
+            double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
+
+            bool wDog, wBur = false, wFr;
+            if (bo)
+            {
+                double fOnly = fo ? Balance.Guests.FriesOnlyChanceWithBurger : 0.0;
+                if (rng.Chance(fOnly)) wDog = false;
+                else
+                {
+                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, pr.Get(Catalog.Burger)));
+                    wDog = !wBur;
+                }
+                wFr = fo && ((!wDog && !wBur) || rng.Chance(friesP));
+            }
+            else
+            {
+                wDog = !fo || rng.Chance(Balance.Guests.HotDogShareWithFryer);
+                wFr = fo && (!wDog || rng.Chance(friesP));
+            }
+
+            string sub = null;
+            bool declined = false;
+            if (bo)
+            {
+                if (wDog && stock.Qty(Catalog.HotDog) <= 0 && stock.Qty(Catalog.Burger) > 0)
+                {
+                    if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wDog = false; wBur = true; sub = "dog"; }
+                    else declined = true;
+                }
+                else if (wBur && stock.Qty(Catalog.Burger) <= 0 && stock.Qty(Catalog.HotDog) > 0)
+                {
+                    if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wBur = false; wDog = true; sub = "burger"; }
+                    else declined = true;
+                }
+            }
+
+            if (declined)
+            {
+                _sim.RemoveFromQueue(f);
+                _sim.Stats.SoldOut++;
+                _sim.Say(f, "Sold out!", 2.6);
+                _sim.Ai.Leave(f);
+                return;
+            }
+
+            bool dog = wDog && stock.Qty(Catalog.HotDog) > 0;
+            bool bur = wBur && stock.Qty(Catalog.Burger) > 0;
+            bool fr = wFr && stock.Qty(Catalog.Fries) > 0;
+            if (!dog && !bur && !fr)
+            {
+                if (stock.Qty(Catalog.HotDog) > 0) dog = true;
+                else if (bo && stock.Qty(Catalog.Burger) > 0) bur = true;
+                else fr = true;
+            }
+
+            Order od = new Order { Dog = dog, Burger = bur, Fries = fr };
+            double qSum = 0;
+            if (dog) qSum += TakeFood(Catalog.HotDog);
+            if (bur) qSum += TakeFood(Catalog.Burger);
+            if (fr) qSum += TakeFood(Catalog.Fries);
+            double quality = qSum / Math.Max(1, od.FoodCount);
+
+            // drink
+            if (rng.Chance(Demand.DrinkChance(pr.Get(Catalog.Soda), _sim.TodayEvent)))
+            {
+                string pref = Catalog.Soda;
+                if (_sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent))) pref = Catalog.Lemonade;
+                string drink = null;
+                if (stock.Qty(pref) > 0) drink = pref;
+                else
+                {
+                    string alt = pref == Catalog.Soda ? Catalog.Lemonade : Catalog.Soda;
+                    if (_sim.OwnsItem(alt) && stock.Qty(alt) > 0) { drink = alt; f.DrinkSub = true; }
+                }
+                if (drink != null)
+                {
+                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(drink);
+                    stock.TakeOne(drink);
+                    if (drink == Catalog.Soda) od.Soda = true; else od.Lemon = true;
+                }
+            }
+
+            if (sub != null) { f.SubFrom = sub; _sim.Stats.Substitutions++; }
+            f.Order = od;
+            f.Quality = quality;
+            f.Server = crew.Helper != null ? crew.Helper : crew.Lead;
+            f.State = GuestState.Ordering;
+            Current = f;
+            Phase = ServicePhase.Order;
+            TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
+            _sim.Say(f, od.Text + ", please", 2.2);
+        }
+
+        private double TakeFood(string itemId)
+        {
+            _sim.State.Ledger.StockUsedCost += _sim.State.Stock.AvgCost(itemId);
+            return _sim.State.Stock.TakeOne(itemId);
+        }
+
+        /// <summary>The guest gets the food, pays, and decides where to eat.</summary>
+        private void HandOff(Guest g)
+        {
+            Pricing pr = _sim.State.Prices;
+            Order o = g.Order;
+            double food = 0, fair = 0;
+            if (o.Dog) { food += pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
+            if (o.Burger) { food += pr.Get(Catalog.Burger); fair += Pricing.Fair(Catalog.Burger); }
+            if (o.Fries) { food += pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
+            double bill = food + (o.Soda ? pr.Get(Catalog.Soda) : 0.0) + (o.Lemon ? pr.Get(Catalog.Lemonade) : 0.0);
+            g.FoodPaid = food;
+            g.FoodFair = fair;
+
+            _sim.State.Wallet.Add(bill);
+            _sim.State.Ledger.Sales += bill;
+            DayStats st = _sim.Stats;
+            st.Served++;
+            if (o.Dog) st.CountItem(Catalog.HotDog);
+            if (o.Burger) st.CountItem(Catalog.Burger);
+            if (o.Fries) st.CountItem(Catalog.Fries);
+            if (o.Soda) st.CountItem(Catalog.Soda);
+            if (o.Lemon) st.CountItem(Catalog.Lemonade);
+            BandDef band = Catalog.BandAt(_sim.State.Clock.Hour);
+            if (band != null)
+            {
+                int n;
+                st.ServedByBand.TryGetValue(band.Id, out n);
+                st.ServedByBand[band.Id] = n + 1;
+            }
+            _sim.State.LifetimeServed++;
+
+            _sim.RemoveFromQueue(g);
+            Current = null;
+            Phase = ServicePhase.Idle;
+            TimeLeft = 0;
+            _sim.Ai.AfterOrder(g);
+            _sim.Say(g, "Thanks!", 1.8);
+            _sim.Events.RaiseServed(g, bill);
+        }
+    }
+}

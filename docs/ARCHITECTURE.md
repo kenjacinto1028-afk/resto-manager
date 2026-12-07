@@ -1,0 +1,120 @@
+# Architecture (Phase 0 plan)
+
+Written by Opus, 2026-12-07. This is the "hard to change later" part: how the code is split and how saves are stored. Builders (Sonnet) follow it; reviewers (Haiku) check against it.
+
+Sources of truth for game rules: `RULES.md` (settled numbers), `UNITY-PLAN.md`, and the browser demo `cafe-demo/src/index.html`. When this repo and RULES.md disagree, RULES.md wins until Kenneth changes it.
+
+---
+
+## 1. The big idea in plain words
+
+The game is split into two layers:
+
+1. **The brain (`Cafe.Core`)**: plain C# with no Unity code at all. It knows the clock, cash, stock, guests, staff, ratings, loans and saves. It runs the whole day as numbers. Because it doesn't need Unity, we can test it on any computer and run "bot" simulations of 20+ days in a second to check balance (the same trick the browser demo used).
+2. **The looks (`Cafe.Unity`)**: Unity scripts that *read* the brain each frame and draw it: placeholder boxes and capsules now, real art later. Clicks and buttons call the brain. Swapping art never touches the rules.
+
+```
+Player clicks ──► Cafe.Unity (views, UI, camera) ──calls──► Cafe.Core (Simulation)
+                         ▲                                        │
+                         └──────────── reads state ───────────────┘
+```
+
+## 2. Folder layout
+
+```
+resto-manager/                     ← the Unity project folder (open this in Unity Hub)
+  Assets/_Game/
+    Scripts/Core/                  ← Cafe.Core.asmdef (noEngineReferences = true)
+      Rules/Balance.cs             ← EVERY number from RULES.md, grouped by section, with a comment "RULES §n"
+      Rules/Catalog.cs             ← menu items, products/suppliers, upgrades, loans, events (data tables, string ids)
+      Sim/GameState.cs             ← the one root object that holds everything a save needs
+      Sim/Simulation.cs            ← Tick(simSeconds), the day loop, midnight, StartNextDay
+      Sim/Rng.cs                   ← seeded random (state saved, so loads replay the same)
+      Sim/GameEvents.cs            ← simple C# events the view listens to (GuestSpawned, Served, DayEnded…)
+      Time/GameClock.cs            ← game minutes, speed, open/close, fast-forward
+      Economy/Wallet.cs, Ledger.cs, Bank.cs
+      Stock/Inventory.cs           ← running average quality + cost per portion
+      Menu/Pricing.cs              ← prices, fair price, price label, price factors
+      Guests/Demand.cs             ← place curve × known bands × cravings × stop chance
+      Guests/Guest.cs, GuestAI.cs  ← state machine: Walk → Queue → Order → Wait → Eat (seat/stand/to-go) → Leave
+      Guests/Rating.cs             ← RULES §9
+      Service/ServiceLine.cs       ← order / cook / drink / hand-off timers (RULES §7)
+      Staff/Employee.cs, Schedule.cs, Hiring.cs     (Phase 0.2)
+      World/Layout.cs              ← logical positions: sidewalk, queue spots, seats, stand (metres)
+      Save/SaveFile.cs, SaveService.cs, ISaveStore.cs, Migrations.cs
+    Scripts/Unity/                 ← Cafe.Unity.asmdef (references Cafe.Core)
+      Bootstrap.cs                 ← builds the whole scene in code if it's empty (so Play works from a blank scene)
+      GameRunner.cs                ← owns Simulation, real time → sim time, speed keys
+      Views/PlaceholderFactory.cs  ← boxes/capsules/colours; one place to swap in real models later
+      Views/StandView.cs, GuestView.cs, StreetView.cs
+      Camera/IsoCameraRig.cs       ← fixed isometric angle, zoom, pan, rotate 90°
+      UI/DebugHud.cs               ← temporary on-screen panel (IMGUI) until the real window UI (Phase 0.4)
+      Save/FileSaveStore.cs        ← writes JSON to Application.persistentDataPath/saves
+    Scenes/                        ← Main.unity is created later in the Editor; not required for Phase 0.1
+  Packages/manifest.json
+  tools/CoreCheck/                 ← a small .NET console app that compiles Cafe.Core outside Unity and runs checks + a bot sim
+  docs/
+  PROGRESS.md
+```
+
+Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `Packages/`, so this lets us test the brain without opening Unity.
+
+## 3. Rules for the code (builders follow these)
+
+1. **Core never says `using UnityEngine`.** Math uses `System.Math` (double). Positions use a small `Vec2` struct (x, z on the ground).
+2. **All tunable numbers live in `Balance.cs`** (constants or static readonly), each with a `// RULES §n` comment. No magic numbers elsewhere. Haiku checks this file against RULES.md line by line.
+3. **Ids are strings, never enum positions**, for anything that is saved: `"hotdog"`, `"soda"`, `"bulk_hotdog"`, `"street_sign"`, `"loan_small"`. Adding a new item later never breaks old saves.
+4. **Time unit:** the sim runs in *sim-seconds* (= real seconds at 1x). `1 sim-second = 1.6 game minutes` (RULES §1). Durations written in RULES as "seconds" (patience, cook time, eat time) are sim-seconds. Ticks are capped at 0.1 sim-seconds; fast speeds run several ticks per frame.
+5. **Money is `double` dollars**, rounded to cents only when shown.
+6. **One seeded `Rng` owned by `GameState`.** No `System.Random` or `UnityEngine.Random` anywhere else. This makes bot sims and bug reports repeatable.
+7. **Core talks to Unity only through `GameEvents`** (plain C# events) and by Unity reading public state. Core never holds references to Unity objects.
+8. **Each system has a `Save(SaveState)` / `Load(SaveState)` pair**, mirroring the demo's `saveHooks`, so a new system adds itself without editing the save code.
+
+## 4. Save format (decided once)
+
+- **When:** like the demo (RULES §20): a save is the state at the *start of the current day*. Autosave each morning + 3 manual slots. Loading restarts that morning. This keeps the save small and avoids saving half-walked guests.
+- **Where:** `Application.persistentDataPath/saves/` → `autosave.json`, `slot1.json`, `slot2.json`, `slot3.json`.
+- **How it's written:** to `name.json.tmp` first, then the old file is kept as `name.json.bak` and the tmp is renamed. A crash mid-save never destroys a save.
+- **Library:** Newtonsoft JSON (`com.unity.nuget.newtonsoft-json`), because Unity's built-in JsonUtility can't do dictionaries.
+- **Shape:**
+
+```json
+{
+  "format": "isocafe-save",
+  "version": 1,
+  "gameVersion": "0.1.0",
+  "savedAtUtc": "2026-12-07T10:00:00Z",
+  "summary": { "day": 4, "cash": 312.5, "chapter": 1, "label": "Day 4 · $312" },
+  "state": {
+    "day": 4, "openMin": 540, "closeWantMin": 1020,
+    "cash": 312.5, "rngState": 123456789,
+    "prices": { "hotdog": 4.0, "soda": 2.0 },
+    "stock":  { "hotdog": { "qty": 22, "avgQuality": 3.4, "avgCost": 1.41 } },
+    "owned":  [ "street_sign", "lemonade" ],
+    "known":  { "late": 0.2, "night": 0.2, "morn": 0.2 },
+    "repHistory": [ 3.8, 4.1, 4.0 ],
+    "todayEvent": "street_fair", "nextEvent": "quiet",
+    "pendingOrder": { "bulk_hotdog": 1 },
+    "bank": { "loanId": null, "principalLeft": 0, "nightsLeft": 0, "redNights": 0 },
+    "lifetime": { "served": 120, "bestDay": 41 }
+  }
+}
+```
+
+- `summary` lets the Load screen list slots without reading the whole state.
+- **Versioning:** every change that renames or removes a field bumps `version` and adds one migration step `vN → vN+1` (works on the raw JSON object). New *optional* fields don't need a bump: missing fields get their new-game default when loading. Old saves always load.
+- Later systems (staff, regulars, rival, goals, achievements, tutorial, weather…) each add their own block under `state`.
+
+## 5. Phase 0 split (each ends with something Kenneth can press Play on)
+
+| Step | What | Model |
+|---|---|---|
+| **0.1 Core loop** (this PR) | Project skeleton; Balance + Catalog; clock with open/close/fast-forward/midnight; stock, suppliers, overnight restock, rush delivery; prices + price label; demand (place, known bands, cravings, stop chance); guests (walk, queue of 4, patience, order, eat at seat/stand/to-go, leave); service with your relative alone; ratings + reputation; newspaper events; upgrades/recipes (sign, table, lemonade, burger, fryer); bank loans + bankruptcy/game over; saves (autosave + 3 slots); placeholder scene, iso camera, debug panel; CoreCheck tests + 20-day bot | Opus plan → Sonnet build → Haiku review |
+| 0.2 Staff | Hiring, applicants, quirks, schedule grid, auto-fill, wages, tired/night rules, prep-ahead warmer, specials | Sonnet |
+| 0.3 Cozy + story | Regulars + hearts, lingering, rain showers, moments, sing-along, rival Marco, day 1 critic, goals/chapters, achievements, tutorial, full newspaper | Sonnet (Opus for any rule gaps) |
+| 0.4 Look and sound | Premium window UI (UI Toolkit: top bar, bottom toolbar, tabbed windows, back/forward, sortable tables, tooltips), basic sound + music, swap placeholders for the chosen art pack | Opus style guide → Sonnet |
+
+## 6. Testing
+
+- `tools/CoreCheck`: `dotnet run` compiles every file in `Assets/_Game/Scripts/Core` and runs: (a) spot checks of numbers (loan nightly payments $34.50 / $68.57 / $130, grill times, price label bands); (b) save → load → save gives identical JSON; (c) a 20-day bot ("normal player": restocks, buys upgrades when it has $60 spare) printing cash and guests per day, compared with RULES §5 pacing (pacing will be off until staff arrive in 0.2; that's expected).
+- In Unity: press Play in an empty scene; the bootstrap builds the street, stand and HUD.

@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// The brain of the guests. Each guest follows a little state machine:
+    /// Walk the sidewalk -> maybe stop (or see "Sold out" / "Line too long") -> Queue -> Order at the
+    /// window -> Eat (seat, standing or to go) -> rate the visit -> Leave. This class moves guests and
+    /// decides when they change state; the cooking itself is in <see cref="ServiceLine"/>.
+    /// </summary>
+    public sealed class GuestAI
+    {
+        private readonly Simulation _sim;
+
+        internal GuestAI(Simulation sim) { _sim = sim; }
+
+        private Rng Rng { get { return _sim.State.Rng; } }
+
+        // ---------- spawning ----------
+
+        /// <summary>A new passerby appears at one end of the sidewalk (50/50 left or right).</summary>
+        internal Guest Spawn()
+        {
+            bool fromLeft = Rng.Chance(Balance.Guests.LeftSideChance);
+            int dir = fromLeft ? 1 : -1;
+            double x = dir > 0 ? -Balance.Layout.ExitX + Rng.Range(0, Balance.Layout.EntryJitterX) : Balance.Layout.ExitX - Rng.Range(0, Balance.Layout.EntryJitterX);
+            double z = Rng.Pick(Balance.Layout.LaneZ) + Rng.Range(-Balance.Layout.LaneJitter, Balance.Layout.LaneJitter);
+            Guest g = new Guest();
+            g.Id = _sim.NextGuestId();
+            g.Dir = dir;
+            g.Pos = new Vec2(x, z);
+            g.Heading = new Vec2(dir, 0);
+            g.Speed = Rng.Range(Balance.Guests.WalkSpeedMin, Balance.Guests.WalkSpeedMax);
+            g.PatienceLeft = Rng.Range(Balance.Guests.PatienceMin, Balance.Guests.PatienceMax);
+            g.Look = Rng.NextDouble();
+            g.State = GuestState.Walking;
+            g.Path.Add(new Vec2(dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, z));
+            _sim.GuestList.Add(g);
+            _sim.Stats.Passersby++;
+            _sim.Events.RaiseGuestSpawned(g);
+            return g;
+        }
+
+        // ---------- per-frame update ----------
+
+        internal void Update(Guest g, double dt)
+        {
+            if (g.BubbleTimer > 0)
+            {
+                g.BubbleTimer -= dt;
+                if (g.BubbleTimer <= 0) g.Bubble = null;
+            }
+            StepLogic(g, dt);
+            StepMove(g, dt);
+        }
+
+        private void StepLogic(Guest g, double dt)
+        {
+            switch (g.State)
+            {
+                case GuestState.Walking:
+                    WalkLogic(g);
+                    break;
+                case GuestState.ToQueue:
+                case GuestState.Queued:
+                    g.Waited += dt;
+                    g.PatienceLeft -= dt;
+                    if (g.PatienceLeft <= 0 && _sim.Service.Current != g)
+                    {
+                        _sim.RemoveFromQueue(g);
+                        _sim.Stats.LeftInLine++;
+                        _sim.Say(g, "Too slow...", 2.8);
+                        Leave(g);
+                    }
+                    break;
+                case GuestState.Ordering:
+                    g.Waited += dt;
+                    break;
+                case GuestState.EatingAtSeat:
+                case GuestState.EatingStanding:
+                    g.EatTimer -= dt;
+                    if (g.EatTimer <= 0)
+                    {
+                        Rate(g);
+                        Leave(g);
+                    }
+                    break;
+                case GuestState.Leaving:
+                    if (g.EatTimer > 0)
+                    {
+                        g.EatTimer -= dt;
+                        if (g.EatTimer <= 0) Rate(g);
+                    }
+                    break;
+            }
+        }
+
+        private void WalkLogic(Guest g)
+        {
+            double ax = Math.Abs(g.Pos.X);
+            GameClock clock = _sim.State.Clock;
+
+            // Did they notice the street sign?
+            if (_sim.HasSign && !g.SawSign && !clock.Closed && ax < Balance.Upgrades.SignNoticeRangeX)
+            {
+                g.SawSign = true;
+                if (Rng.Chance(Balance.Upgrades.SignNoticeChance)) { g.Noticed = true; _sim.Stats.SignNoticed++; }
+            }
+
+            // Decide whether to stop, once, when close to the stand.
+            if (!g.Decided && ax < Balance.Guests.StopDecisionFarX && ax > Balance.Guests.StopDecisionNearX)
+            {
+                g.Decided = true;
+                if (clock.Closed)
+                {
+                    if (Rng.Chance(Balance.Guests.ClosedBubbleChance)) _sim.Say(g, "Closed for today", 2.4);
+                    return;
+                }
+                double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
+                if (!Rng.Chance(chance)) return;
+
+                if (g.Noticed) _sim.Say(g, "Ooh, hot dogs!", 2.2);
+                if (!_sim.FoodLeft())
+                {
+                    _sim.Stats.SoldOut++;
+                    _sim.Say(g, "Sold out", 2.4);
+                }
+                else if (_sim.QueueList.Count >= Balance.Guests.MaxQueue)
+                {
+                    _sim.Stats.LineTooLong++;
+                    _sim.Say(g, "Line's too long", 2.4);
+                }
+                else
+                {
+                    g.State = GuestState.ToQueue;
+                    _sim.QueueList.Add(g);
+                    g.Slot = _sim.QueueList.Count - 1;
+                    g.Path.Clear();
+                    g.Path.Add(Layout.QueueSpot(g.Slot));
+                    g.AtSlot = false;
+                }
+            }
+        }
+
+        // ---------- movement ----------
+
+        private void StepMove(Guest g, double dt)
+        {
+            if (g.Path.Count == 0) return;
+            Vec2 target = g.Path[0];
+            double dx = target.X - g.Pos.X, dz = target.Z - g.Pos.Z;
+            double d = Math.Sqrt(dx * dx + dz * dz);
+            double step = g.Speed * dt;
+            if (d <= step || d < 1e-9)
+            {
+                g.Pos = target;
+                g.Path.RemoveAt(0);
+                if (g.Path.Count == 0) Arrive(g);
+            }
+            else
+            {
+                g.Pos = new Vec2(g.Pos.X + dx / d * step, g.Pos.Z + dz / d * step);
+                g.Heading = new Vec2(dx / d, dz / d);
+            }
+        }
+
+        private void Arrive(Guest g)
+        {
+            switch (g.State)
+            {
+                case GuestState.Walking:
+                case GuestState.Leaving:
+                    _sim.MarkForRemoval(g);
+                    break;
+                case GuestState.ToQueue:
+                case GuestState.Queued:
+                    g.State = GuestState.Queued;
+                    g.AtSlot = true;
+                    g.Heading = new Vec2(0, -1);
+                    break;
+                case GuestState.ToSeat:
+                    g.State = GuestState.EatingAtSeat;
+                    g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
+                    break;
+                case GuestState.ToStandSpot:
+                    g.State = GuestState.EatingStanding;
+                    g.EatTimer = Rng.Range(Balance.Guests.EatStandMin, Balance.Guests.EatStandMax);
+                    break;
+            }
+        }
+
+        // ---------- after the hand-off ----------
+
+        /// <summary>Where to eat: free seat 70% (95% in the rain), else 40% stand nearby, else to go.</summary>
+        internal void AfterOrder(Guest g)
+        {
+            int free = _sim.PickFreeSeat();
+            double seatChance = _sim.TodayEvent.Rain ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
+            if (free >= 0 && Rng.Chance(seatChance))
+            {
+                _sim.TakeSeat(free);
+                g.SeatIndex = free;
+                g.State = GuestState.ToSeat;
+                g.Path.Clear();
+                g.Path.Add(_sim.SeatPositions[free]);
+            }
+            else if (Rng.Chance(Balance.Guests.StandChance))
+            {
+                g.State = GuestState.ToStandSpot;
+                g.Path.Clear();
+                g.Path.Add(new Vec2(Balance.Layout.StandSpotX + Rng.Range(0, Balance.Layout.StandSpotXRange), Balance.Layout.StandSpotZ + Rng.Range(0, Balance.Layout.StandSpotZRange)));
+            }
+            else
+            {
+                g.ToGo = true;
+                Leave(g);
+                g.EatTimer = Balance.Guests.ToGoDelaySeconds;
+            }
+        }
+
+        /// <summary>Walk off the street toward the exit on their own side.</summary>
+        internal void Leave(Guest g)
+        {
+            if (g.SeatIndex >= 0) { _sim.FreeSeat(g.SeatIndex); g.SeatIndex = -1; }
+            g.State = GuestState.Leaving;
+            g.AtSlot = false;
+            g.Path.Clear();
+            double z = g.Pos.Z < Balance.Layout.SidewalkZ0 ? Balance.Layout.LeaveZ : g.Pos.Z;
+            g.Path.Add(new Vec2(g.Pos.X, z));
+            g.Path.Add(new Vec2(g.Dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, Rng.Pick(Balance.Layout.LaneZ)));
+        }
+
+        // ---------- rating ----------
+
+        /// <summary>The guest gives 1-5 stars for the visit (RULES §9). Done once.</summary>
+        internal void Rate(Guest g)
+        {
+            if (g.Rated || g.Order == null) return;
+            g.Rated = true;
+            double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng);
+            int stars = Rating.Stars(raw);
+            g.RatingGiven = stars;
+            _sim.Stats.Ratings.Add(stars);
+            _sim.Say(g, stars.ToString() + "/5", 2.4);
+        }
+    }
+}
