@@ -13,6 +13,7 @@ namespace Cafe.Core
         public double Wages;           // staff pay (Phase 0.2)
         public double Rush;            // rush deliveries
         public double Equipment;       // "Ads and equipment": upgrades, recipes
+        public double Rewards;         // chapter rewards (cash that is not profit)
         public double Other;           // small extras, e.g. buying a hot dog from the rival
         public double Borrowed;        // loan money received
         public double LoanPayment;     // nightly loan payment (principal + interest)
@@ -23,14 +24,14 @@ namespace Cafe.Core
         public void Reset(double openCash)
         {
             OpenCash = openCash;
-            Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Other = 0; Borrowed = 0;
+            Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Rewards = 0; Other = 0; Borrowed = 0;
             LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0;
         }
 
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17).</summary>
         public double ProfitToday(double cashNow)
         {
-            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid;
+            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards;
         }
     }
 }

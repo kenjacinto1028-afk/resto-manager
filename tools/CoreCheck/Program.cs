@@ -82,6 +82,15 @@ namespace CoreCheck
             CheckRivalBot();
 
             Console.WriteLine();
+            Console.WriteLine("=== Goals and achievements checks (Phase 0.3) ===");
+            CheckGoalCatalog();
+            CheckChapters();
+            CheckGoalValues();
+            CheckAchievements();
+            CheckProgressFlow();
+            CheckProgressSaves();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

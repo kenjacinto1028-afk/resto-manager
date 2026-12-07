@@ -2,10 +2,18 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Haiku reviews.
 
-## Next up (0.3 in progress: regulars + rival done, then goals + achievements, newspaper)
+## Next up (0.3 in progress: regulars, rival, goals + achievements done; newspaper is last)
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors.
 - **0.3 Cozy + story** (Sonnet): regulars, rain, moments, rival, critic, goals, achievements, tutorial.
 - **0.4 Look + sound** (Opus style guide → Sonnet): bring in the KayKit models (Unity "fbx (unity)" versions), premium window UI, sound.
+
+## 2026-12-07 · Step 0.3c Goals, chapters and achievements (branch `claude/project-thread-aag1rz-goals`, on top of 0.3b)
+- **Built (Sonnet):** three chapters of four goals (RULES §17) that unlock in order; finishing one pays $100 / $250 / $500 (not counted as profit). Chapter 2 also gives +5% guests for good (stop chance x1.05) and is what the bigger venue and the expansion loan already read; chapter 3 gives the "Street Legend" title. Goals tick once and stay ticked. Cash goals use cash minus the loan still owed. "Every station staffed 12 hours" counts open hours where grill, counter (and fryer) all had someone. Checked twice a second and at midnight.
+- **19 achievements** (RULES §18). 17 can be earned now (first sale, hundred club, street institution, lunch rush, night owl, rain or shine on a rain-forecast day, just how I like it, good neighbour, know the whole street, chalkboard hero, zero waste, cleaned out, full house, dream team, fully equipped, penny pincher, worth every penny). **Any port in a storm** and **Sing-along** show as "coming later": they need rain showers and the sing-along, which are not built yet.
+- **Save:** new optional block `progress`; no version bump. Old saves load with nothing ticked (finished chapters still count).
+- **Screens (temporary):** new **Goals** button with three tabs: Chapters (progress bars), Achievements (filter All / Earned / Not yet, sort by list, name or day earned) and Rival (moved here from its own button). The day report lists chapter rewards, goals reached and achievements earned.
+- **Tested:** `dotnet run --project tools/CoreCheck` passes (411 checks, up from 352): chapter order, loans not counting, rewards and profit, +5% guests, every achievement's rule, midnight records, station-hours counter, save round trip, old and silly saves.
+- **Not done / next:** the 11-step tutorial (it would open Goals and pay $50) and the "milestone story in the paper" for earned achievements (next step, the newspaper).
 
 ## 2026-12-07 · Step 0.3b Rival: Marco's Dogs (branch `claude/project-thread-aag1rz-rival`, on top of 0.3a)
 - **Built (Sonnet):** the paper announces Marco at the end of day 3 (or any later day) and he opens the next morning across the road (hot dog $3.75, rating 3.9, no signature dish). Of the passersby who decide to stop, a share go to him instead: 8% + 30% x (his appeal - yours), kept 2-40%, x1.4 at lunch (11:30-14:00). They cross the road, stand at his counter 4-7 seconds and walk off. **Your appeal** = rating (last 3 days; averaged with today once you have 5 ratings) - 1.2 x (your hot dog price / his - 1) + 0.08 per extra item + 0.05 for specials. **His appeal** = his rating (+0.25 on signature-dish days, 45% of days once he has one). Regulars only go if they are at 1 heart or less, and at half the chance. Each midnight the higher appeal wins the day: if you win he cuts his price $0.25 (min $3) or launches a signature dish and his rating creeps up; if he wins he may raise his price (max $5). His rating always drifts 10% toward 3.9 (kept 3.2-4.6). Win/loss record and streak are kept.

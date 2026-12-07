@@ -340,6 +340,10 @@ namespace Cafe.Core
                 st.ServedByBand[band.Id] = n + 1;
             }
             _sim.State.LifetimeServed++;
+            double hr = _sim.State.Clock.Hour;
+            if (hr >= 12 && hr < 14) st.ServedLunch++;
+            if (hr >= 23) st.ServedNight++;
+            if (_sim.TodayEvent.Rain) st.ServedRain++;
 
             _sim.RemoveFromQueue(g);
             Current = null;

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// How far you have come: which goals are ticked, which achievements are earned and the few
+    /// lifetime numbers the goals need. <see cref="Check"/> runs about twice a second and at midnight.
+    /// The number of finished chapters lives in <see cref="GameState.ChaptersCompleted"/> (the bank and
+    /// the venue read it).
+    /// </summary>
+    public sealed class Progress
+    {
+        private readonly HashSet<string> _goalsDone = new HashSet<string>();
+        private readonly Dictionary<string, int> _earned = new Dictionary<string, int>();
+
+        public double BestProfit { get; internal set; }
+        public int MidStreak { get; internal set; }
+        public bool Star45 { get; internal set; }
+        public double BestCrewHours { get; internal set; }
+
+        // set at midnight, used by the "Zero waste" and "Worth every penny" achievements, cleared each morning
+        public bool ZeroWasteToday { get; internal set; }
+        public bool PremiumToday { get; internal set; }
+
+        /// <summary>Goals reached today (their text), for the report. Cleared each morning.</summary>
+        public readonly List<string> GoalsToday = new List<string>();
+        /// <summary>Achievements earned today (ids), for the newspaper. Cleared each morning.</summary>
+        public readonly List<string> AchievementsToday = new List<string>();
+        /// <summary>Chapters finished today (their names).</summary>
+        public readonly List<string> ChaptersToday = new List<string>();
+
+        public bool GoalDone(string id) { return _goalsDone.Contains(id); }
+        public bool Earned(string id) { return _earned.ContainsKey(id); }
+        /// <summary>The day an achievement was earned, or 0.</summary>
+        public int EarnedDay(string id) { int d; return _earned.TryGetValue(id, out d) ? d : 0; }
+        public int EarnedCount { get { return _earned.Count; } }
+        public int AvailableCount { get { int n = 0; for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) if (ProgressCatalog.Achievements[i].Available) n++; return n; } }
+
+        internal void NewMorning()
+        {
+            GoalsToday.Clear();
+            AchievementsToday.Clear();
+            ChaptersToday.Clear();
+            ZeroWasteToday = false;
+            PremiumToday = false;
+        }
+
+        /// <summary>Tick off goals, finish chapters (paying the reward) and award achievements.</summary>
+        internal void Check(Simulation sim)
+        {
+            GameState st = sim.State;
+            // a chapter at a time; finishing one may let the next one's goals count straight away
+            for (int guard = 0; guard < ProgressCatalog.Chapters.Length && st.ChaptersCompleted < ProgressCatalog.Chapters.Length; guard++)
+            {
+                ChapterDef c = ProgressCatalog.Chapters[st.ChaptersCompleted];
+                bool all = true;
+                for (int i = 0; i < c.Goals.Length; i++)
+                {
+                    GoalDef g = c.Goals[i];
+                    if (_goalsDone.Contains(g.Id)) continue;
+                    if (g.Value(sim) >= g.Target - 1e-9)
+                    {
+                        _goalsDone.Add(g.Id);
+                        GoalsToday.Add(g.Text);
+                        sim.Events.RaiseNotice("Goal reached: " + g.Text + ".");
+                    }
+                    else all = false;
+                }
+                if (!all) break;
+                st.ChaptersCompleted++;
+                st.Wallet.Add(c.Cash);
+                st.Ledger.Rewards += c.Cash;
+                ChaptersToday.Add(c.Name);
+                sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
+                    + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : " You are a " + ProgressCatalog.LegendTitle + "."));
+            }
+            for (int i = 0; i < ProgressCatalog.Achievements.Length; i++)
+            {
+                AchievementDef a = ProgressCatalog.Achievements[i];
+                if (!a.Available || _earned.ContainsKey(a.Id) || !a.Check(sim)) continue;
+                _earned[a.Id] = st.Day;
+                AchievementsToday.Add(a.Id);
+                sim.Events.RaiseNotice("Achievement: " + a.Name + ". " + a.Description);
+            }
+        }
+
+        /// <summary>Midnight: the day's records (best profit, midnight streak, best crew hours, 4.5-star day), then a last check.</summary>
+        internal void Midnight(Simulation sim)
+        {
+            DayStats s = sim.Stats;
+            GameState st = sim.State;
+            BestProfit = Math.Max(BestProfit, sim.ProfitToday);
+            BestCrewHours = Math.Max(BestCrewHours, s.FullCrewMinutes / 60.0);
+            MidStreak = st.Clock.CloseMinute >= Balance.Time.MidnightMinute && s.Served > 0 ? MidStreak + 1 : 0;
+            if (s.AverageRating >= 4.5 && s.Served >= 30) Star45 = true;
+            ZeroWasteToday = st.Warmer.Get(Catalog.HotDog).PrepAhead && s.Served >= 20 && s.Tossed == 0;
+            PremiumToday = sim.PriceLabel == PriceLabel.Premium && s.AverageRating >= 4.5 && s.Served >= 20;
+            Check(sim);
+        }
+
+        public void Save(SaveState s)
+        {
+            ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours };
+            List<string> ids = new List<string>(_goalsDone);
+            ids.Sort(StringComparer.Ordinal);
+            p.Goals.AddRange(ids);
+            foreach (KeyValuePair<string, int> kv in _earned) p.Achievements[kv.Key] = kv.Value;
+            s.Progress = p;
+        }
+
+        public void Load(SaveState s)
+        {
+            if (s.Progress == null) return;   // old save: nothing ticked yet
+            BestProfit = Math.Max(0, s.Progress.BestProfit);
+            MidStreak = Math.Max(0, s.Progress.MidStreak);
+            Star45 = s.Progress.Star45;
+            BestCrewHours = Math.Max(0, s.Progress.BestCrewHours);
+            _goalsDone.Clear();
+            for (int i = 0; i < s.Progress.Goals.Count; i++) if (ProgressCatalog.Goal(s.Progress.Goals[i]) != null) _goalsDone.Add(s.Progress.Goals[i]);
+            _earned.Clear();
+            foreach (KeyValuePair<string, int> kv in s.Progress.Achievements)
+            {
+                AchievementDef a = ProgressCatalog.Achievement(kv.Key);
+                if (a != null && a.Available) _earned[kv.Key] = Math.Max(1, kv.Value);
+            }
+        }
+    }
+}
