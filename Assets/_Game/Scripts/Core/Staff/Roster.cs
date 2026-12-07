@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// Everything about your team: the people on the payroll, the applicants waiting to be hired, the
+    /// job ad that is running, and the hour grid (<see cref="Schedule"/>). It knows the rules (team
+    /// limit, who may work when, tired and night slowdowns, wages) but never touches the clock or
+    /// the cash itself: <see cref="Simulation"/> asks it questions and does the paying.
+    /// </summary>
+    public sealed class Roster
+    {
+        public const string RelativeId = "relative";
+
+        public readonly List<Employee> People = new List<Employee>();
+        public readonly List<Employee> Applicants = new List<Employee>();
+        public readonly Schedule Schedule = new Schedule();
+        /// <summary>Id of the job ad that is running (applicants arrive tomorrow morning), or "".</summary>
+        public string PendingAdId = "";
+        /// <summary>Counter used to give every new person a unique id.</summary>
+        public int NextNumber = 1;
+
+        public static Roster NewGame()
+        {
+            Roster r = new Roster();
+            r.People.Add(Employee.NewRelative());
+            r.DefaultSchedule();
+            return r;
+        }
+
+        /// <summary>RULES §2: the relative works the grill 09:00-17:00.</summary>
+        private void DefaultSchedule()
+        {
+            Schedule.ClearAll();
+            for (int h = Balance.Staff.FamilyFromHour; h < Balance.Staff.FamilyToHour; h++) Schedule.Put(Stations.Grill, h, RelativeId);
+        }
+
+        public Employee Find(string id)
+        {
+            for (int i = 0; i < People.Count; i++) if (People[i].Id == id) return People[i];
+            return null;
+        }
+
+        public Employee FindApplicant(string id)
+        {
+            for (int i = 0; i < Applicants.Count; i++) if (Applicants[i].Id == id) return Applicants[i];
+            return null;
+        }
+
+        // ---------- the team limit (RULES §10) ----------
+
+        /// <summary>Shifts = planned open hours / 8, rounded up, 1 to 3.</summary>
+        public static int ShiftsNeeded(double plannedHours)
+        {
+            int n = (int)Math.Ceiling(plannedHours / Balance.Staff.ShiftHours - 1e-9);
+            return Math.Max(1, Math.Min(Balance.Staff.MaxShifts, n));
+        }
+
+        /// <summary>Number of work stations you have (grill and counter, plus the fryer once bought).</summary>
+        public static int StationCount(bool hasFryer) { return hasFryer ? 3 : 2; }
+
+        /// <summary>Team limit: 1 person per piece of equipment per shift (your relative counts).</summary>
+        public static int TeamMax(double plannedHours, bool hasFryer)
+        {
+            return StationCount(hasFryer) * ShiftsNeeded(plannedHours) + Balance.Staff.VenueExtraPeople;
+        }
+
+        // ---------- who is where ----------
+
+        /// <summary>The first hour at or after fromHour with somebody scheduled.</summary>
+        public int FirstStaffedHour(int fromHour, bool hasFryer) { return Schedule.FirstStaffedHour(fromHour, hasFryer); }
+
+        /// <summary>The last hour (exclusive) that someone is scheduled, counting from the opening hour.</summary>
+        public int CoverEndHour(int openHour, bool hasFryer) { return Schedule.CoverEnd(openHour, hasFryer); }
+
+        /// <summary>
+        /// The crew for a given hour (RULES §7): grill person leads (counter, then fryer, if the grill is
+        /// empty), counter person helps, fryer person fries. If nobody is scheduled (e.g. finishing the
+        /// line after the shift) the relative stays on.
+        /// </summary>
+        public Crew CrewAt(int hour, bool hasFryer)
+        {
+            Employee g = Find(Schedule.At(Stations.Grill, hour));
+            Employee c = Find(Schedule.At(Stations.Counter, hour));
+            Employee f = hasFryer ? Find(Schedule.At(Stations.Fryer, hour)) : null;
+            Employee lead = g != null ? g : (c != null ? c : f);
+            Crew crew = new Crew();
+            if (lead == null)
+            {
+                if (People.Count > 0) crew.Lead = People[0];
+                return crew;
+            }
+            crew.Lead = lead;
+            if (c != null && c != lead) crew.Helper = c;
+            if (f != null && f != lead) crew.Fry = f;
+            return crew;
+        }
+
+        /// <summary>People scheduled at a station that exists at this hour (the ones who are "on duty" and get paid).</summary>
+        public List<Employee> OnDuty(int hour, bool hasFryer)
+        {
+            List<Employee> res = new List<Employee>();
+            for (int i = 0; i < Stations.All.Length; i++)
+            {
+                string st = Stations.All[i];
+                if (st == Stations.Fryer && !hasFryer) continue;
+                Employee e = Find(Schedule.At(st, hour));
+                if (e != null && !res.Contains(e)) res.Add(e);
+            }
+            return res;
+        }
+
+        public bool IsOnDuty(Employee e, int hour, bool hasFryer) { return OnDuty(hour, hasFryer).Contains(e); }
+
+        /// <summary>Wages for one game hour at this hour of the day (night hours pay more, RULES §10).</summary>
+        public double WagesPerHour(int hour, bool hasFryer)
+        {
+            double sum = 0;
+            List<Employee> duty = OnDuty(hour, hasFryer);
+            for (int i = 0; i < duty.Count; i++) sum += duty[i].Wage;
+            return sum * (hour < Balance.Staff.NightEndHour ? Balance.Staff.NightWageFactor : 1.0);
+        }
+
+        /// <summary>Recalculate everybody's speed for the current hour: tired, night, Night owl, Early bird.</summary>
+        public void UpdateFactors(int hour, int openHour)
+        {
+            bool night = hour < Balance.Staff.NightEndHour;
+            for (int i = 0; i < People.Count; i++)
+            {
+                Employee e = People[i];
+                int worked = Schedule.HoursBetween(e.Id, openHour, hour);
+                e.Tired = worked >= Balance.Staff.TiredAfterHours;
+                double common = (e.Tired ? Balance.Staff.TiredFactor : 1.0)
+                              * (night && e.Quirk != StaffCatalog.QuirkNightOwl ? Balance.Staff.NightSlowFactor : 1.0);
+                double quirk = 1.0;
+                if (e.Quirk == StaffCatalog.QuirkNightOwl && (hour >= Balance.Staff.NightOwlFromHour || night)) quirk = Balance.Staff.QuirkFastFactor;
+                else if (e.Quirk == StaffCatalog.QuirkEarlyBird && !night && hour < Balance.Staff.EarlyBirdUntilHour) quirk = Balance.Staff.QuirkFastFactor;
+                e.ServeMult = common;
+                e.CookMult = common * quirk;
+            }
+        }
+
+        // ---------- scheduling rules ----------
+
+        /// <summary>Why this person cannot go on this station at this hour, or null when it is fine.</summary>
+        public string AssignBlockReason(string station, int hour, string empId, bool hasFryer)
+        {
+            if (hour < 0 || hour >= Schedule.Hours) return "That hour does not exist.";
+            if (Array.IndexOf(Stations.All, station) < 0) return "Unknown station.";
+            if (station == Stations.Fryer && !hasFryer) return "You do not own a fryer yet.";
+            Employee e = Find(empId);
+            if (e == null) return "Unknown person.";
+            if (Schedule.At(station, hour) == empId) return null;
+            if (!e.CanWorkAt(hour)) return e.Name + " only works 09:00-17:00.";
+            if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
+            if (Schedule.HoursOf(empId) >= Balance.Staff.MaxHoursPerDay) return e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours (the maximum).";
+            return null;
+        }
+
+        /// <summary>Put a person on a station for one hour (replacing whoever was there). Returns false if not allowed.</summary>
+        public bool Assign(string station, int hour, string empId, bool hasFryer)
+        {
+            if (AssignBlockReason(station, hour, empId, hasFryer) != null) return false;
+            Schedule.Put(station, hour, empId);
+            return true;
+        }
+
+        public void ClearHour(string station, int hour) { Schedule.Put(station, hour, ""); }
+
+        /// <summary>Put a person on a station for a run of hours from "fromHour" (stops at the first thing that blocks them). Returns hours added.</summary>
+        public int AssignRun(string station, int fromHour, int toHourExclusive, string empId, bool hasFryer)
+        {
+            int n = 0;
+            for (int h = fromHour; h < toHourExclusive && h < Schedule.Hours; h++)
+            {
+                if (Schedule.At(station, h) == empId) continue;
+                if (Schedule.At(station, h) != "") break;
+                if (!Assign(station, h, empId, hasFryer)) break;
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Auto-fill (RULES §10): fills one station at a time, grill for every hour first, then counter,
+        /// then fryer, so a small team covers the whole day before helpers are added. Only fills empty hours.
+        /// </summary>
+        public void AutoFill(int fromHour, bool hasFryer)
+        {
+            for (int s = 0; s < Stations.All.Length; s++)
+            {
+                string st = Stations.All[s];
+                if (st == Stations.Fryer && !hasFryer) continue;
+                for (int h = Math.Max(0, fromHour); h < Schedule.Hours; h++)
+                {
+                    if (Schedule.At(st, h) != "") continue;
+                    Employee best = null;
+                    for (int i = 0; i < People.Count; i++)
+                    {
+                        Employee e = People[i];
+                        if (AssignBlockReason(st, h, e.Id, hasFryer) != null) continue;
+                        if (h > 0 && Schedule.At(st, h - 1) == e.Id) { best = e; break; }   // keep the same person going
+                        if (best == null || Better(st, e, best)) best = e;
+                    }
+                    if (best != null) Schedule.Put(st, h, best.Id);
+                }
+            }
+        }
+
+        private static bool Better(string station, Employee a, Employee b)
+        {
+            int sa = station == Stations.Counter ? a.Service : a.Cook;
+            int sb = station == Stations.Counter ? b.Service : b.Cook;
+            if (sa != sb) return sa > sb;
+            return a.Wage < b.Wage;
+        }
+
+        // ---------- hiring ----------
+
+        /// <summary>Make one random applicant (RULES §10). Skills depend on reputation; wage on skills.</summary>
+        public Employee MakeApplicant(Rng rng, double reputation)
+        {
+            double b = Balance.Staff.SkillBase + (reputation - Balance.Staff.ReputationBaseline) * Balance.Staff.SkillPerReputation + Balance.Staff.HrLevel * Balance.Staff.SkillPerHrLevel;
+            Employee e = new Employee();
+            e.Id = "emp" + (NextNumber++);
+            e.Cook = RollSkill(rng, b);
+            e.Service = RollSkill(rng, b);
+            e.Charm = RollSkill(rng, b);
+            List<string> free = new List<string>();
+            for (int i = 0; i < StaffCatalog.FirstNames.Length; i++) if (!NameUsed(StaffCatalog.FirstNames[i])) free.Add(StaffCatalog.FirstNames[i]);
+            e.Name = free.Count > 0 ? rng.Pick(free) : "Temp " + e.Id;
+            e.Role = rng.Pick(StaffCatalog.Roles);
+            e.Quirk = rng.Pick(StaffCatalog.ApplicantQuirks);
+            e.Personality = rng.Pick(StaffCatalog.Personalities);
+            double raw = Balance.Staff.WageBase + (e.Cook + e.Service + e.Charm) * Balance.Staff.WagePerSkillPoint + rng.Range(-Balance.Staff.WageSpread, Balance.Staff.WageSpread);
+            e.Wage = Math.Floor(raw / Balance.Staff.WageStep + 0.5) * Balance.Staff.WageStep;
+            e.DaysLeft = Balance.Staff.ApplicantDays;
+            return e;
+        }
+
+        private static int RollSkill(Rng rng, double baseValue)
+        {
+            double v = baseValue + rng.Range(-Balance.Staff.SkillSpread, Balance.Staff.SkillSpread);
+            int r = (int)Math.Floor(v + 0.5);
+            return Math.Max(Balance.Staff.SkillMin, Math.Min(Balance.Staff.SkillMax, r));
+        }
+
+        private bool NameUsed(string n)
+        {
+            for (int i = 0; i < People.Count; i++) if (People[i].Name == n) return true;
+            for (int i = 0; i < Applicants.Count; i++) if (Applicants[i].Name == n) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// A new morning: applicants lose a day (and leave after 3), and the job ad that ran yesterday
+        /// brings new applicants. Returns how many arrived.
+        /// </summary>
+        public int NewMorning(Rng rng, double reputation)
+        {
+            for (int i = Applicants.Count - 1; i >= 0; i--)
+            {
+                Applicants[i].DaysLeft--;
+                if (Applicants[i].DaysLeft <= 0) Applicants.RemoveAt(i);
+            }
+            int arrived = 0;
+            AdDef ad = StaffCatalog.Ad(PendingAdId);
+            if (ad != null)
+            {
+                int n = rng.Int(ad.Min, ad.Max);
+                for (int i = 0; i < n; i++) Applicants.Add(MakeApplicant(rng, reputation));
+                arrived = n;
+            }
+            PendingAdId = "";
+            return arrived;
+        }
+
+        /// <summary>Hire an applicant: they move onto the payroll (not yet scheduled).</summary>
+        public Employee Hire(string applicantId)
+        {
+            Employee e = FindApplicant(applicantId);
+            if (e == null) return null;
+            Applicants.Remove(e);
+            e.DaysLeft = 0;
+            People.Add(e);
+            return e;
+        }
+
+        /// <summary>Let someone go (never the relative). They also come off the schedule.</summary>
+        public bool LetGo(string empId)
+        {
+            Employee e = Find(empId);
+            if (e == null || e.IsRelative) return false;
+            Schedule.Remove(empId);
+            People.Remove(e);
+            return true;
+        }
+
+        // ---------- saving ----------
+
+        public void Save(SaveState s)
+        {
+            s.Staff.Clear();
+            for (int i = 0; i < People.Count; i++) s.Staff.Add(People[i].ToSave());
+            s.Applicants.Clear();
+            for (int i = 0; i < Applicants.Count; i++) s.Applicants.Add(Applicants[i].ToSave());
+            s.PendingAd = PendingAdId;
+            s.NextStaffNumber = NextNumber;
+            Schedule.Save(s);
+        }
+
+        public void Load(SaveState s)
+        {
+            People.Clear();
+            Applicants.Clear();
+            for (int i = 0; i < s.Staff.Count; i++) People.Add(Employee.FromSave(s.Staff[i]));
+            if (Find(RelativeId) == null) People.Insert(0, Employee.NewRelative());
+            for (int i = 0; i < s.Applicants.Count; i++) Applicants.Add(Employee.FromSave(s.Applicants[i]));
+            PendingAdId = StaffCatalog.Ad(s.PendingAd) != null ? s.PendingAd : "";
+            NextNumber = Math.Max(1, s.NextStaffNumber);
+            List<string> ids = new List<string>();
+            for (int i = 0; i < People.Count; i++) ids.Add(People[i].Id);
+            if (s.Schedule == null) DefaultSchedule();   // saves from before the schedule existed
+            else Schedule.Load(s, ids);
+        }
+    }
+}

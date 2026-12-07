@@ -67,7 +67,7 @@ namespace Cafe.Core
         public void Save(SaveState s)
         {
             s.Day = Day;
-            s.OpenMin = Clock.OpenMinute;
+            s.OpenMin = Clock.PlannedOpenMinute;
             s.CloseWantMin = Clock.WantedCloseMinute;
             s.Cash = Wallet.Cash;
             s.RngState = Rng.State;
@@ -120,6 +120,7 @@ namespace Cafe.Core
             g.Staff.Load(s);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
+            g.Clock.PlannedOpenMinute = s.OpenMin;
             g.Clock.WantedCloseMinute = s.CloseWantMin;
             return g;
         }

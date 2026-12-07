@@ -14,8 +14,10 @@ namespace Cafe.Core
     {
         /// <summary>Game minutes since midnight. 540 = 09:00, 1440 = midnight.</summary>
         public double Minute;
-        /// <summary>Minute the stand opened today.</summary>
+        /// <summary>Minute the stand opened today (later than planned when nobody was scheduled at the planned time).</summary>
         public int OpenMinute = Balance.Time.DefaultOpenMinute;
+        /// <summary>The opening time the player chose in Hours (what a save stores). A change applies from the next morning.</summary>
+        public int PlannedOpenMinute = Balance.Time.DefaultOpenMinute;
         /// <summary>Minute the stand closes today (what is actually used).</summary>
         public int CloseMinute = Balance.Time.DefaultCloseMinute;
         /// <summary>The closing time the player asked for; each morning it is cut back to staff coverage.</summary>

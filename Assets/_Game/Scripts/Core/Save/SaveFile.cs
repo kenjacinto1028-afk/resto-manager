@@ -54,18 +54,19 @@ namespace Cafe.Core
         [JsonProperty("bestDay")] public int BestDay;
     }
 
-    /// <summary>One staff member (Phase 0.2 will add more people; 0.1 only has the relative).</summary>
+    /// <summary>One person: a staff member or an applicant (Phase 0.2).</summary>
     public sealed class EmployeeSave
     {
         [JsonProperty("id")] public string Id = "";
         [JsonProperty("name")] public string Name = "";
+        [JsonProperty("role")] public string Role = "";
+        [JsonProperty("personality")] public string Personality = "Calm";
         [JsonProperty("cook")] public int Cook = 1;
         [JsonProperty("service")] public int Service = 1;
         [JsonProperty("charm")] public int Charm = 1;
         [JsonProperty("quirk")] public string Quirk = "";
         [JsonProperty("wage")] public double Wage;
-        [JsonProperty("shiftStartHour")] public int ShiftStartHour;
-        [JsonProperty("shiftEndHour")] public int ShiftEndHour;
+        [JsonProperty("daysLeft")] public int DaysLeft;
     }
 
     /// <summary>
@@ -94,6 +95,11 @@ namespace Cafe.Core
         [JsonProperty("lifetime")] public LifetimeSave Lifetime = new LifetimeSave();
         [JsonProperty("chaptersCompleted")] public int ChaptersCompleted;
         [JsonProperty("staff")] public List<EmployeeSave> Staff = new List<EmployeeSave>();
+        [JsonProperty("applicants")] public List<EmployeeSave> Applicants = new List<EmployeeSave>();
+        [JsonProperty("pendingAd")] public string PendingAd = "";
+        [JsonProperty("nextStaffNumber")] public int NextStaffNumber = 1;
+        /// <summary>Station id to 24 person ids ("" = nobody). Null in saves from before the schedule existed.</summary>
+        [JsonProperty("schedule")] public SortedDictionary<string, List<string>> Schedule;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();

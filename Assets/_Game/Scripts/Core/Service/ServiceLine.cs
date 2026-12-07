@@ -68,16 +68,16 @@ namespace Cafe.Core
             Employee lead = crew.Lead;
             Employee help = crew.Helper;
             Employee front = help != null ? help : lead;
-            double sm = ServiceMultiplier(front.Service) * QuirkOrderFactor(front);
+            double sm = ServiceMultiplier(front.Service) * QuirkOrderFactor(front) * front.ServeMult;   // ServeMult: tired / night (RULES §10)
             switch (phase)
             {
                 case ServicePhase.Order:
                     return Balance.Service.OrderSeconds * sm * (help != null ? Balance.Service.OrderHelperFactor : 1.0);
                 case ServicePhase.Cook:
                 {
-                    double dT = (o.Dog ? GrillSeconds(lead.Cook) : 0.0) + (o.Burger ? BurgerSeconds(lead.Cook) : 0.0);
+                    double dT = ((o.Dog ? GrillSeconds(lead.Cook) : 0.0) + (o.Burger ? BurgerSeconds(lead.Cook) : 0.0)) * lead.CookMult;
                     Employee fryer = crew.Fry != null ? crew.Fry : lead;
-                    double fT = o.Fries ? FrySeconds(fryer.Cook) : 0.0;
+                    double fT = o.Fries ? FrySeconds(fryer.Cook) * fryer.CookMult : 0.0;
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
                     return Math.Max(Balance.Service.MinCookSeconds, cook);
                 }

@@ -218,6 +218,44 @@ namespace Cafe.Core
             public const double FoodQualityFallback = 3.0;        // demo: q || 3
         }
 
+        /// <summary>RULES §10 Staff and hiring (Phase 0.2).</summary>
+        public static class Staff
+        {
+            public const int MaxHoursPerDay = 8;                  // RULES §10: max 8 hours per person per day
+            public const int ShiftHours = 8;                      // RULES §10: shifts = planned open hours / 8, rounded up
+            public const int MaxShifts = 3;                       // RULES §10: shifts 1-3
+            public const int VenueExtraPeople = 0;                // RULES §10: walk-up stand has no extra roles
+            public const int TiredAfterHours = 6;                 // RULES §10: after 6 hours worked that day...
+            public const double TiredFactor = 1.15;               // ...15% slower (time x 1.15)
+            public const int NightEndHour = 6;                    // RULES §10: night hours 00:00-06:00
+            public const double NightWageFactor = 1.5;            // wages x 1.5 at night
+            public const double NightSlowFactor = 1.1;            // everyone except Night owls 10% slower at night
+            public const double QuirkFastFactor = 0.75;           // Night owl / Early bird: grill 25% faster (time x 0.75)
+            public const int NightOwlFromHour = 18;               // Night owl: after 18:00 and before 06:00
+            public const int EarlyBirdUntilHour = 12;             // Early bird: 06:00-12:00
+            public const int FamilyFromHour = 9;                  // Relative only works 09:00...
+            public const int FamilyToHour = 17;                   // ...to 17:00 (free)
+            public const double SkillBase = 2.6;                  // RULES §10: skill = round(2.6 + (rep-3) x 0.8 + HR x 0.5 +-1.4)
+            public const double SkillPerReputation = 0.8;
+            public const double SkillPerHrLevel = 0.5;
+            public const double SkillSpread = 1.4;
+            public const double ReputationBaseline = 3.0;         // RULES §10: (reputation - 3)
+            public const int HrLevel = 0;                         // RULES §10: HR level is 0 in the demo
+            public const int SkillMin = 1;
+            public const int SkillMax = 5;
+            public const double WageBase = 2.0;                   // RULES §10: wage/h = 2.0 + 0.5 x (Cook+Service+Charm) +-0.5
+            public const double WagePerSkillPoint = 0.5;
+            public const double WageSpread = 0.5;
+            public const double WageStep = 0.25;                  // rounded to $0.25
+            public const int ApplicantDays = 3;                   // RULES §10: they leave after 3 days if not hired
+            public const double WindowAdCost = 0.0;               // RULES §10: note in the window, free, 1-2 applicants
+            public const int WindowAdMin = 1;
+            public const int WindowAdMax = 2;
+            public const double PaperAdCost = 20.0;               // RULES §10: newspaper ad $20, 3-5 applicants
+            public const int PaperAdMin = 3;
+            public const int PaperAdMax = 5;
+        }
+
         /// <summary>RULES §21 Bank.</summary>
         public static class Bank
         {

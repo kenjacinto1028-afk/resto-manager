@@ -49,12 +49,26 @@ namespace CoreCheck
             CheckUpgradesAndRush();
 
             Console.WriteLine();
+            Console.WriteLine("=== Staff checks (Phase 0.2) ===");
+            CheckStaffLimits();
+            CheckApplicants();
+            CheckHiringFlow();
+            CheckScheduleRules();
+            CheckSpeedRules();
+            CheckWagesAndOpening();
+            CheckStaffSaves();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
             Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");
             CheckBot();
+
+            Console.WriteLine();
+            Console.WriteLine("=== 20-day bot with staff ===");
+            CheckStaffBot();
 
             Console.WriteLine();
             Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed.");
@@ -466,6 +480,414 @@ namespace CoreCheck
         {
             System.Reflection.FieldInfo f = typeof(SaveService).GetField("_store", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             return (ISaveStore)f.GetValue(s);
+        }
+
+
+        // ------------------------------------------------------------------ staff (Phase 0.2)
+
+        /// <summary>Make a new game and force-hire a person with chosen skills (skips the ad wait).</summary>
+        private static Employee AddPerson(Simulation sim, string name, int cook, int service, int charm, string quirk, double wage)
+        {
+            Employee e = sim.State.Staff.MakeApplicant(sim.State.Rng, 3.0);
+            e.Name = name; e.Cook = cook; e.Service = service; e.Charm = charm; e.Quirk = quirk; e.Wage = wage;
+            sim.State.Staff.Applicants.Add(e);
+            sim.State.Staff.Hire(e.Id);
+            return e;
+        }
+
+        private static void CheckStaffLimits()
+        {
+            Check("Team limit: walk-up stand 8h = 2, 9-16h = 4, 17-24h = 6", Roster.TeamMax(8, false) == 2 && Roster.TeamMax(9, false) == 4 && Roster.TeamMax(16, false) == 4 && Roster.TeamMax(17, false) == 6 && Roster.TeamMax(24, false) == 6, "");
+            Check("Team limit with fryer: 3 / 6 / 9", Roster.TeamMax(8, true) == 3 && Roster.TeamMax(12, true) == 6 && Roster.TeamMax(20, true) == 9, "");
+            Check("Shifts are capped at 3", Roster.ShiftsNeeded(100) == 3 && Roster.ShiftsNeeded(0.5) == 1, "");
+
+            Simulation sim = Simulation.NewGame(5);
+            Check("New game: limit is 2 (relative counts), team is 1", sim.TeamMax == 2 && sim.TeamCount == 1, sim.TeamMax + "/" + sim.TeamCount);
+            Roster r = sim.State.Staff;
+            Employee rel = r.Find(Roster.RelativeId);
+            Check("Relative: Cook 2, Service 2, Charm 4, Family, unpaid", rel != null && rel.Cook == 2 && rel.Service == 2 && rel.Charm == 4 && rel.Quirk == "family" && rel.Wage == 0, "");
+            Check("Relative is on the grill 09:00-17:00 (8 hours)", r.Schedule.HoursOf("relative") == 8 && r.Schedule.At(Stations.Grill, 9) == "relative" && r.Schedule.At(Stations.Grill, 16) == "relative" && r.Schedule.At(Stations.Grill, 17) == "", "");
+
+            // planned hours grow with the closing time you ask for
+            sim.SetCloseHour(24);
+            Check("Asking for 09:00-24:00 plans 15 hours = 2 shifts = limit 4", Near(sim.PlannedHours, 15, 1e-9) && sim.Shifts == 2 && sim.TeamMax == 4, sim.PlannedHours + " h, limit " + sim.TeamMax);
+        }
+
+        private static void CheckApplicants()
+        {
+            Rng rng = new Rng(77);
+            Roster r = Roster.NewGame();
+            int n = 600;
+            double sum3 = 0;
+            bool inRange = true, wageOk = true, quirkOk = true, namesOk = true, wageGrid = true;
+            for (int i = 0; i < n; i++)
+            {
+                Employee e = r.MakeApplicant(rng, 3.0);
+                int[] sk = { e.Cook, e.Service, e.Charm };
+                for (int k = 0; k < 3; k++) { if (sk[k] < 1 || sk[k] > 5) inRange = false; sum3 += sk[k]; }
+                double mid = 2.0 + 0.5 * (e.Cook + e.Service + e.Charm);
+                if (e.Wage < mid - 0.5 - 0.125 - 1e-9 || e.Wage > mid + 0.5 + 0.125 + 1e-9) wageOk = false;
+                if (Math.Abs(e.Wage * 4 - Math.Round(e.Wage * 4)) > 1e-9) wageGrid = false;
+                if (e.Quirk == "family" || StaffCatalog.Quirk(e.Quirk) == null) quirkOk = false;
+                if (e.Name == "" || e.Role == "" || e.Personality == "") namesOk = false;
+            }
+            double avg3 = sum3 / (n * 3.0);
+            Check("Applicant skills are always 1-5", inRange, "");
+            Check("Applicant skill average at reputation 3 is about 2.6 (+-0.25)", Math.Abs(avg3 - 2.6) < 0.25, F(avg3));
+            Check("Applicant wage = 2.0 + 0.5 x skills +-0.5, on the $0.25 grid", wageOk && wageGrid, "");
+            Check("Applicants never get the Family quirk and always have name, role, personality", quirkOk && namesOk, "");
+
+            double lo = 0, hi = 0;
+            Rng r2 = new Rng(3);
+            for (int i = 0; i < 300; i++) { Employee a = r.MakeApplicant(r2, 1.0); lo += a.Cook + a.Service + a.Charm; Employee b = r.MakeApplicant(r2, 5.0); hi += b.Cook + b.Service + b.Charm; }
+            Check("Better reputation brings better applicants", hi / 900.0 > lo / 900.0 + 0.8, F(lo / 900.0) + " vs " + F(hi / 900.0));
+
+            Roster r3 = Roster.NewGame();
+            HashSet<string> names = new HashSet<string>();
+            Rng r4 = new Rng(9);
+            for (int i = 0; i < 20; i++) names.Add(NameAdd(r3, r4, names));
+            Check("20 applicants in a row all have different names", names.Count == 20, names.Count.ToString());
+        }
+
+        private static string NameAdd(Roster r, Rng rng, HashSet<string> names)
+        {
+            Employee e = r.MakeApplicant(rng, 3.0);
+            r.Applicants.Add(e);
+            return e.Name;
+        }
+
+        private static void CheckHiringFlow()
+        {
+            Simulation sim = Simulation.NewGame(11);
+            Check("No applicants at the start (you must run an ad)", sim.Staff.Applicants.Count == 0, "");
+            Check("Window note is free and can be placed", sim.AdBlockReason(StaffCatalog.AdWindow) == null, "");
+            double cash0 = sim.Cash;
+            Check("Place the free note", sim.RunAd(StaffCatalog.AdWindow) && Near(sim.Cash, cash0, 1e-9), "");
+            Check("Only one ad at a time", sim.AdBlockReason(StaffCatalog.AdPaper) != null && !sim.RunAd(StaffCatalog.AdPaper), "");
+            Check("Applicants do not appear before tomorrow", sim.Staff.Applicants.Count == 0, "");
+            RunDay(sim, null);
+            Check("No ads at midnight", sim.AdBlockReason(StaffCatalog.AdPaper) != null, "");
+            sim.StartNextDay();
+            int got = sim.Staff.Applicants.Count;
+            Check("Free note brings 1-2 applicants next morning", got >= 1 && got <= 2 && sim.Staff.PendingAdId == "", got.ToString());
+            Check("Morning snapshot already contains the applicants", sim.MorningSnapshot.Applicants.Count == got, "");
+
+            // newspaper ad: $20, 3-5
+            double c1 = sim.Cash;
+            Check("Newspaper ad costs $20", sim.RunAd(StaffCatalog.AdPaper) && Near(sim.Cash, c1 - 20, 1e-9), F(sim.Cash));
+            Check("Ad money counts as 'ads and equipment' in the ledger", Near(sim.State.Ledger.Equipment, 20, 1e-9), "");
+            RunDay(sim, null);
+            sim.StartNextDay();
+            Check("Newspaper ad brings 3-5 more (older ones are still there)", sim.Staff.Applicants.Count >= got + 3 && sim.Staff.Applicants.Count <= got + 5, sim.Staff.Applicants.Count + " (had " + got + ")");
+
+            // hire
+            Employee first = sim.Staff.Applicants[0];
+            string id = first.Id;
+            Check("Hire is allowed (team 1 of 2)", sim.HireBlockReason(id) == null, "");
+            Check("Hire moves them to the team, unscheduled", sim.Hire(id) && sim.Staff.Find(id) != null && sim.Staff.FindApplicant(id) == null && sim.Staff.Schedule.HoursOf(id) == 0, "");
+            Check("Team is now full at the 8-hour limit (2)", sim.TeamCount == 2 && sim.TeamMax == 2, "");
+            string blocked = sim.Staff.Applicants.Count > 0 ? sim.HireBlockReason(sim.Staff.Applicants[0].Id) : "none";
+            Check("Hiring is blocked when the team is full", blocked != null && blocked.StartsWith("Team is full"), blocked);
+
+            // planning longer hours makes room; shortening again never fires anyone
+            sim.SetCloseHour(24);
+            Check("Planning to 24:00 makes room (limit 4)", sim.TeamMax == 4 && sim.Staff.Applicants.Count > 0 && sim.HireBlockReason(sim.Staff.Applicants[0].Id) == null, sim.TeamMax.ToString());
+            sim.Hire(sim.Staff.Applicants[0].Id);
+            sim.SetCloseHour(12);
+            Check("Shortening your hours never fires anyone", sim.TeamCount == 3, sim.TeamCount.ToString());
+
+            // let go
+            Check("The relative cannot be let go", sim.LetGoBlockReason(Roster.RelativeId) != null && !sim.LetGo(Roster.RelativeId), "");
+            sim.SetShift(Stations.Counter, 10, id);
+            Check("Let someone go: removed from team and schedule", sim.LetGo(id) && sim.Staff.Find(id) == null && sim.Staff.Schedule.At(Stations.Counter, 10) == "", "");
+
+            // applicants leave after 3 days
+            Simulation s2 = Simulation.NewGame(12);
+            s2.RunAdAndNextMorning();
+            int a0 = s2.Staff.Applicants.Count;
+            int daysSeen = 0;
+            while (s2.Staff.Applicants.Count > 0 && daysSeen < 6) { RunDay(s2, null); s2.StartNextDay(); daysSeen++; }
+            Check("Applicants leave after 3 days if not hired", a0 > 0 && daysSeen == 3, "arrived " + a0 + ", gone after " + daysSeen + " more mornings");
+        }
+
+        private static void RunAdAndNextMorning(this Simulation sim)
+        {
+            sim.RunAd(StaffCatalog.AdWindow);
+            RunDay(sim, null);
+            sim.StartNextDay();
+        }
+
+        private static void CheckScheduleRules()
+        {
+            Simulation sim = Simulation.NewGame(21);
+            Employee a = AddPerson(sim, "Ann", 4, 3, 3, "none", 6.0);
+            Employee b = AddPerson(sim, "Bob", 2, 5, 2, "multi", 5.5);
+            Check("The relative cannot be put on at 18:00 (works 09:00-17:00 only)", sim.ShiftBlockReason(Stations.Counter, 18, Roster.RelativeId) != null, "");
+            Check("The relative can be put on at 10:00 on the counter? Not while on the grill at 10", sim.ShiftBlockReason(Stations.Counter, 10, Roster.RelativeId) != null, "");
+            Check("One station at a time: Ann on grill 17:00 blocks Ann on counter 17:00", sim.SetShift(Stations.Grill, 17, a.Id) && sim.ShiftBlockReason(Stations.Counter, 17, a.Id) != null, "");
+            Check("Fryer row is locked until you own a fryer", sim.ShiftBlockReason(Stations.Fryer, 10, a.Id) != null, "");
+
+            int added = sim.SetShiftRun(Stations.Grill, 17, 24, a.Id);
+            Check("Run of hours: Ann gets 17-24 on the grill (7 hours total)", sim.Staff.Schedule.HoursOf(a.Id) == 7 && added == 6, sim.Staff.Schedule.HoursOf(a.Id) + " h");
+            Check("Max 8 hours a day: a ninth hour is refused", sim.SetShift(Stations.Counter, 9, a.Id) && sim.ShiftBlockReason(Stations.Counter, 10, a.Id) != null && !sim.SetShift(Stations.Counter, 10, a.Id) && sim.Staff.Schedule.HoursOf(a.Id) == 8, "");
+            Check("Replacing someone: Bob onto the grill at 9 pushes the relative off that hour", sim.SetShift(Stations.Grill, 9, b.Id) && sim.Staff.Schedule.At(Stations.Grill, 9) == b.Id && sim.Staff.Schedule.HoursOf("relative") == 7, "");
+            sim.ClearShift(Stations.Grill, 9);
+            Check("Clearing an hour empties it", sim.Staff.Schedule.At(Stations.Grill, 9) == "", "");
+            sim.ClearShiftsOf(a.Id);
+            Check("Clearing a person empties all their hours", sim.Staff.Schedule.HoursOf(a.Id) == 0, "");
+
+            // crews
+            sim.Staff.Schedule.ClearAll();
+            sim.SetShift(Stations.Grill, 10, a.Id);
+            sim.SetShift(Stations.Counter, 10, b.Id);
+            Crew c = sim.Staff.CrewAt(10, false);
+            Check("Crew: grill person leads, counter person helps", c.Lead == a && c.Helper == b && c.Fry == null, "");
+            sim.ClearShift(Stations.Grill, 10);
+            c = sim.Staff.CrewAt(10, false);
+            Check("Crew: with an empty grill the counter person leads alone", c.Lead == b && c.Helper == null, "");
+            Crew none = sim.Staff.CrewAt(3, false);
+            Check("Crew: nobody scheduled -> the relative stays on to finish the line", none.Lead != null && none.Lead.IsRelative, "");
+
+            // fryer
+            sim.State.Owned.Add(Catalog.UpFryer);
+            Employee f = AddPerson(sim, "Fay", 3, 3, 3, "none", 5.0);
+            sim.SetShift(Stations.Grill, 10, a.Id);
+            sim.SetShift(Stations.Fryer, 10, f.Id);
+            c = sim.Staff.CrewAt(10, true);
+            Check("Crew: fryer person is separate", c.Lead == a && c.Helper == b && c.Fry == f, "");
+            Check("Three stations -> team limit 3 per shift", sim.TeamMax == 3 || sim.TeamMax == 6, sim.TeamMax.ToString());
+
+            // auto-fill
+            Simulation s2 = Simulation.NewGame(22);
+            Employee p = AddPerson(s2, "Pia", 5, 2, 2, "none", 6.5);
+            Employee q = AddPerson(s2, "Quin", 2, 5, 2, "none", 6.0);
+            s2.SetCloseHour(24);
+            s2.AutoFillSchedule();
+            Schedule sc = s2.Staff.Schedule;
+            bool grillCovered = true;
+            for (int h = 9; h < 24; h++) if (sc.At(Stations.Grill, h) == "") grillCovered = false;
+            Check("Auto-fill covers the grill 09:00-24:00 first (relative + best cook)", grillCovered && sc.At(Stations.Grill, 17) == p.Id, "");
+            bool counterAny = false;
+            for (int h = 0; h < 24; h++) if (sc.At(Stations.Counter, h) != "") counterAny = true;
+            Check("Auto-fill then adds a counter person with leftover hours", counterAny, "");
+            bool hoursOk = s2.Staff.People.TrueForAll(delegate (Employee e) { return sc.HoursOf(e.Id) <= 8; });
+            Check("Auto-fill never exceeds 8 hours each", hoursOk, "");
+            Check("MaxCloseHour follows the coverage (24:00)", s2.MaxCloseHour == 24, s2.MaxCloseHour.ToString());
+            s2.ClearShift(Stations.Grill, 20);
+            Check("A gap in the schedule cuts the coverage there", s2.MaxCloseHour == 20, s2.MaxCloseHour.ToString());
+        }
+
+        private static void CheckSpeedRules()
+        {
+            Simulation sim = Simulation.NewGame(31);
+            Employee a = AddPerson(sim, "Ann", 2, 2, 3, "none", 6.0);
+            sim.Staff.Schedule.ClearAll();
+            sim.SetShiftRun(Stations.Grill, 9, 17, a.Id);
+            Roster r = sim.Staff;
+            r.UpdateFactors(12, 9);
+            Check("Not tired after 3 hours", !a.Tired && Near(a.CookMult, 1.0, 1e-9) && Near(a.ServeMult, 1.0, 1e-9), "");
+            r.UpdateFactors(15, 9);
+            Check("Tired after 6 hours worked today: 15% slower", a.Tired && Near(a.CookMult, 1.15, 1e-9) && Near(a.ServeMult, 1.15, 1e-9), F(a.CookMult));
+            Crew crew = new Crew { Lead = a };
+            Order o = new Order { Dog = true };
+            double normal = ServiceLine.PhaseSeconds(ServicePhase.Cook, o, crew);
+            Check("A tired cook (Cook 2) grills a hot dog in 3.6 x 1.15 = 4.14 s", Near(normal, 3.6 * 1.15, 1e-9), F(normal));
+            Check("A tired person also orders slower (1.2 x 1.0 x 1.15)", Near(ServiceLine.PhaseSeconds(ServicePhase.Order, o, crew), 1.2 * 1.15, 1e-9), "");
+
+            Employee owl = AddPerson(sim, "Owl", 2, 2, 2, StaffCatalog.QuirkNightOwl, 5.0);
+            Employee lark = AddPerson(sim, "Lark", 2, 2, 2, StaffCatalog.QuirkEarlyBird, 5.0);
+            r.UpdateFactors(19, 17);
+            Check("Night owl grills 25% faster after 18:00", Near(owl.CookMult, 0.75, 1e-9) && Near(lark.CookMult, 1.0, 1e-9) && Near(owl.ServeMult, 1.0, 1e-9), F(owl.CookMult));
+            r.UpdateFactors(10, 9);
+            Check("Early bird grills 25% faster before 12:00", Near(lark.CookMult, 0.75, 1e-9) && Near(owl.CookMult, 1.0, 1e-9), F(lark.CookMult));
+            r.UpdateFactors(13, 12);
+            Check("Early bird bonus is over at noon", Near(lark.CookMult, 1.0, 1e-9), "");
+            r.UpdateFactors(3, 0);
+            Check("Night hours: everyone except Night owls is 10% slower, owls 25% faster", Near(a.CookMult, 1.1, 1e-9) && Near(owl.CookMult, 0.75, 1e-9) && Near(lark.CookMult, 1.1, 1e-9), F(a.CookMult) + "/" + F(owl.CookMult));
+        }
+
+        private static void CheckWagesAndOpening()
+        {
+            Simulation sim = Simulation.NewGame(41);
+            Employee a = AddPerson(sim, "Ann", 3, 3, 3, "none", 6.0);
+            sim.Staff.Schedule.ClearAll();
+            sim.SetShiftRun(Stations.Counter, 9, 17, a.Id);
+            sim.SetShiftRun(Stations.Grill, 9, 17, Roster.RelativeId);
+            Check("Wages per hour at 10:00 = Ann's wage, relative is free", Near(sim.Staff.WagesPerHour(10, false), 6.0, 1e-9), "");
+            Check("Night wages are x1.5 (00:00-06:00)", Near(sim.Staff.WagesPerHour(3, false), 0, 1e-9), "");
+            sim.ClearShift(Stations.Counter, 16);
+            sim.SetShiftRun(Stations.Counter, 2, 3, a.Id);
+            Check("A person on at 02:00 costs 6.0 x 1.5 = 9.0 that hour", Near(sim.Staff.WagesPerHour(2, false), 9.0, 1e-9), F(sim.Staff.WagesPerHour(2, false)));
+            sim.ClearShift(Stations.Counter, 2);
+            sim.SetShift(Stations.Counter, 16, a.Id);
+
+            RunDay(sim, null);
+            DayReport r = sim.LastReport;
+            Check("Paid per hour on duty: 8 hours x $6.00 = about $48 (wages " + F(r.Wages) + ")", r.Wages > 46.0 && r.Wages < 54.5, F(r.Wages));
+            Check("Wages are in the report and the cash adds up", Near(r.OpenCash + r.Sales - r.Wages - r.RushDeliveries - r.AdsAndEquipment + r.Borrowed - r.LoanPayment, r.CloseCash, 1e-6), "");
+            Check("Wages are not paid during the fast-forward after closing (no more than 9 paid hours)", r.Wages < 6.0 * 9, F(r.Wages));
+
+            // opening late
+            Simulation s2 = Simulation.NewGame(42);
+            Employee b = AddPerson(s2, "Bea", 3, 3, 3, "none", 6.0);
+            s2.Staff.Schedule.ClearAll();
+            s2.SetShiftRun(Stations.Grill, 11, 19, b.Id);
+            RunDay(s2, null);
+            s2.StartNextDay();
+            Check("Nobody at 09:00 -> opens at the first scheduled hour (11:00)", s2.OpenedLate && s2.Clock.OpenMinute == 11 * 60 && s2.Clock.PlannedOpenMinute == 9 * 60, s2.Clock.Text);
+            Check("Closes at the end of the staffed run (17:00 by default want)", s2.Clock.CloseMinute == 17 * 60, s2.Clock.CloseMinute.ToString());
+            s2.SetCloseHour(24);
+            Check("Staffed until 19:00 so closing can reach 19:00", s2.MaxCloseHour == 19, s2.MaxCloseHour.ToString());
+            s2.SetOpenHour(8);
+            Check("Opening time is chosen for tomorrow (08:00), not today", s2.Clock.PlannedOpenMinute == 8 * 60 && s2.Clock.OpenMinute == 11 * 60, "");
+            s2.SetOpenHour(20);
+            Check("Opening hour is limited to 00:00-11:00", s2.Clock.PlannedOpenMinute == 11 * 60, "");
+
+            Simulation s3 = Simulation.NewGame(43);
+            s3.ClearShiftsOf(Roster.RelativeId);
+            RunDay(s3, null);
+            s3.StartNextDay();
+            Check("Nobody scheduled at all -> the stand stays closed all day", s3.Clock.CloseMinute == s3.Clock.OpenMinute, "");
+            // removing coverage mid-day closes at the end of the hour
+            Simulation s4 = Simulation.NewGame(44);
+            RunUntilMinute(s4, 12 * 60 + 10);
+            s4.ClearShift(Stations.Grill, 13);
+            s4.ClearShift(Stations.Grill, 14);
+            s4.ClearShift(Stations.Grill, 15);
+            s4.ClearShift(Stations.Grill, 16);
+            Check("Emptying the schedule while open: closing moves to the end of the staffed hours", s4.Clock.CloseMinute == 13 * 60, s4.Clock.CloseMinute.ToString());
+        }
+
+        private static void CheckStaffSaves()
+        {
+            Func<string> fixedTime = delegate { return "2026-12-07T10:00:00Z"; };
+            Simulation sim = Simulation.NewGame(51);
+            sim.RunAd(StaffCatalog.AdPaper);
+            RunDay(sim, null);
+            sim.StartNextDay();
+            Employee h = sim.Staff.Applicants[0];
+            string hid = h.Id;
+            sim.SetCloseHour(24);
+            sim.Hire(hid);
+            sim.SetShiftRun(Stations.Grill, 17, 24, hid);
+            sim.SetOpenHour(8);
+            sim.RunAd(StaffCatalog.AdWindow);
+            RunDay(sim, null);
+            sim.StartNextDay();
+            sim.RunAd(StaffCatalog.AdWindow);
+
+            MemorySaveStore mem = new MemorySaveStore();
+            SaveService svc = new SaveService(mem, fixedTime);
+            svc.Save("slot1", sim);
+            string json1 = mem.Read("slot1");
+            Simulation loaded = svc.Load("slot1");
+            Check("Load keeps hired staff, applicants and the ad", loaded != null && loaded.TeamCount == sim.TeamCount && loaded.Staff.Applicants.Count == sim.MorningSnapshot.Applicants.Count, "");
+            Check("Load keeps the schedule", loaded != null && loaded.Staff.Schedule.At(Stations.Grill, 20) == hid && loaded.Staff.Schedule.HoursOf("relative") == 8, "");
+            Check("Load keeps the planned opening hour", loaded != null && loaded.Clock.PlannedOpenMinute == 8 * 60, "");
+            SaveService svc2 = new SaveService(new MemorySaveStore(), fixedTime);
+            svc2.Save("slot1", loaded);
+            string json2 = ((MemorySaveStore)GetStore(svc2)).Read("slot1");
+            Check("Staff: save -> load -> save gives identical JSON", json1 == json2, json1.Length + " chars");
+            Check("Save JSON has staff blocks", json1.Contains("\"schedule\"") && json1.Contains("\"applicants\"") && json1.Contains("\"nextStaffNumber\""), "");
+
+            // a loaded game replays the same, including the staff
+            bool same = true;
+            Simulation a = sim, b = loaded;
+            // both are at the start of the same morning only if we reload from the morning snapshot
+            Simulation fromSnap = Simulation.FromSave(sim.MorningSnapshot);
+            Simulation fromSnap2 = Simulation.FromSave(sim.MorningSnapshot);
+            RunDay(fromSnap, null); RunDay(fromSnap2, null);
+            same = Near(fromSnap.Cash, fromSnap2.Cash, 1e-9) && fromSnap.LastReport.Served == fromSnap2.LastReport.Served && Near(fromSnap.LastReport.Wages, fromSnap2.LastReport.Wages, 1e-9);
+            Check("Staffed day replays identically from the same save", same, F(fromSnap.Cash) + " / " + F(fromSnap2.Cash));
+
+            // old saves without a schedule get the default
+            string old = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"cash\":80}}";
+            SaveFile of = svc.FromJson(old);
+            Simulation oldSim = Simulation.FromSave(of.State);
+            Check("Old save without a schedule: relative on the grill 09:00-17:00", oldSim.Staff.Schedule.HoursOf("relative") == 8 && oldSim.Clock.CloseMinute == 17 * 60, "");
+            // a save that has an explicitly empty schedule must stay empty
+            Simulation empty = Simulation.NewGame(52);
+            empty.ClearShiftsOf("relative");
+            SaveState es = new SaveState();
+            empty.State.Save(es);
+            SaveService svc3 = new SaveService(new MemorySaveStore(), fixedTime);
+            Simulation emptyBack = Simulation.FromSave(svc3.FromJson(svc3.ToJson(svc3.CreateFile(es))).State);
+            Check("An empty schedule stays empty after save and load", emptyBack.Staff.Schedule.HoursOf("relative") == 0, "");
+            // unknown person ids in a schedule are dropped
+            string ghost = json1.Replace("\"grill\": [", "\"grill\": [\n        \"nobody\",");
+            SaveFile gf = svc.FromJson(ghost);
+            Check("A schedule that names someone unknown does not crash", gf != null && Simulation.FromSave(gf.State) != null, svc.LastError);
+        }
+
+        // ------------------------------------------------------------------ staffed bot
+
+        /// <summary>A bot that behaves like a normal player who uses the staff window.</summary>
+        private static void StaffBotDay(Simulation sim)
+        {
+            // morning: keep an ad running when there is room and cash
+            if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax + 2 && sim.Cash > 60)
+                sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
+        }
+
+        private static void StaffBotNight(Simulation sim)
+        {
+            // at midnight: plan longer hours, hire the best affordable person, schedule everyone
+            if (sim.Cash > 150) sim.SetCloseHour(24);
+            while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < Math.Min(5, sim.TeamMax) && sim.Cash > 150)
+            {
+                Employee best = null;
+                for (int i = 0; i < sim.Staff.Applicants.Count; i++)
+                {
+                    Employee e = sim.Staff.Applicants[i];
+                    if (best == null || (e.Cook + e.Service) - e.Wage * 0.5 > (best.Cook + best.Service) - best.Wage * 0.5) best = e;
+                }
+                if (best == null || !sim.Hire(best.Id)) break;
+            }
+            sim.AutoFillSchedule();
+            if (sim.Cash > 150) sim.SetCloseHour(sim.MaxCloseHour);
+        }
+
+        private static void CheckStaffBot()
+        {
+            double sumServed = 0, sumNoStaff = 0;
+            bool healthy = true, hired = true, wagesPaid = true, extraHours = false;
+            StringBuilder sb = new StringBuilder();
+            for (uint seed = 1; seed <= 4; seed++)
+            {
+                Simulation sim = Simulation.NewGame(seed * 7919);
+                BotState bot = new BotState();
+                int totalServed = 0; double wages = 0; double cash14 = 0; bool over = false; bool nan = false;
+                int days = 20;
+                for (int d = 1; d <= days; d++)
+                {
+                    BotBuy(sim);
+                    StaffBotDay(sim);
+                    RunDay(sim, BotBuy);
+                    DayReport r = sim.LastReport;
+                    totalServed += r.Served;
+                    wages += r.Wages;
+                    if (sim.Clock.CloseMinute > 17 * 60) extraHours = true;
+                    if (double.IsNaN(r.CloseCash)) nan = true;
+                    if (d == 14) cash14 += r.CloseCash;
+                    if (sim.IsGameOver) { over = true; break; }
+                    BotRestock(sim, bot);
+                    StaffBotNight(sim);
+                    if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+                }
+                BotResult plain = PlayBot(20, seed * 7919, null, false);
+                sumServed += totalServed / 20.0;
+                sumNoStaff += plain.AvgServed;
+                sb.Append("seed " + seed + ": team " + sim.TeamCount + ", served " + F(totalServed / 20.0) + "/day vs " + F(plain.AvgServed) + " alone, wages " + F(wages) + ", cash day14 " + F(cash14) + ", day20 " + F(sim.Cash) + "; ");
+                if (over || nan || sim.Cash < -500 || sim.Cash > 50000) healthy = false;
+                if (sim.TeamCount < 2) hired = false;
+                if (wages <= 0) wagesPaid = false;
+            }
+            Console.WriteLine(sb.ToString());
+            Check("Staff bot: nobody goes bankrupt, no NaN, cash sane", healthy, "");
+            Check("Staff bot: it managed to hire somebody on every seed", hired, "");
+            Check("Staff bot: wages were actually paid", wagesPaid, "");
+            Check("Staff bot: stayed open past 17:00 at least once", extraHours, "");
+            Check("Staff bot: serves more guests per day than the relative alone (" + F(sumServed / 4) + " vs " + F(sumNoStaff / 4) + ")", sumServed > sumNoStaff * 1.05, "");
         }
 
         // ------------------------------------------------------------------ bot

@@ -37,6 +37,8 @@ namespace Cafe.Core
         public GameEvents Events { get; private set; }
         public DayPhase Phase { get; private set; }
         public DayStats Stats { get; private set; }
+        /// <summary>True when today's opening is later than planned because nobody was scheduled at the planned time.</summary>
+        public bool OpenedLate { get; private set; }
         /// <summary>The report of the last midnight (null before the first one).</summary>
         public DayReport LastReport { get; private set; }
         /// <summary>The save-game snapshot of the current morning (what a save writes).</summary>
@@ -220,7 +222,19 @@ namespace Cafe.Core
             GameClock clock = State.Clock;
 
             clock.FastForward = clock.Closed && QueueList.Count == 0 && Service.Current == null;
-            clock.Advance(dt);
+            int hourBefore = (int)Math.Floor(clock.Hour);
+            double minutesAdded = clock.Advance(dt);
+
+            // wages are paid per hour on duty while the stand is running, not during fast-forward (RULES §10)
+            if (!clock.FastForward)
+            {
+                double pay = State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0;
+                if (pay > 0)
+                {
+                    State.Wallet.Spend(pay);
+                    State.Ledger.Wages += pay;
+                }
+            }
             if (clock.Minute >= Balance.Time.MidnightMinute)
             {
                 clock.Minute = Balance.Time.MidnightMinute;
@@ -241,6 +255,7 @@ namespace Cafe.Core
                 _spawnTimer = Rng.Range(Balance.Guests.SpawnMinSeconds, Balance.Guests.SpawnMaxSeconds) / Math.Max(0.05, WalkerFactor());
             }
 
+            State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
             TickRush(dt);
             Service.Update(dt);
 
@@ -405,9 +420,12 @@ namespace Cafe.Core
 
             State.Day++;
             State.TodayEventId = State.NextEventId;
+            int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
             Events.RaiseDayStarted(State.Day);
+            if (newApplicants > 0) Events.RaiseNotice(newApplicants + " new applicant" + (newApplicants > 1 ? "s" : "") + ". See Staff > Available to hire.");
+            if (OpenedLate) Events.RaiseNotice("Opening late. Nobody was scheduled at " + GameClock.Format(State.Clock.PlannedOpenMinute) + ", so the stand opens at " + GameClock.Format(State.Clock.OpenMinute) + ".");
             return true;
         }
 
@@ -415,8 +433,12 @@ namespace Cafe.Core
         private void BeginMorning()
         {
             GameClock clock = State.Clock;
-            int open = clock.OpenMinute;
-            int cover = State.Staff.CoverEndHour(open / 60) * 60;
+            int planned = clock.PlannedOpenMinute;
+            // nobody scheduled at the planned time: the stand opens at the first scheduled hour (RULES §1)
+            int open = State.Staff.FirstStaffedHour(planned / 60, HasFryer) * 60;
+            if (open < planned) open = planned;
+            OpenedLate = open > planned;
+            int cover = State.Staff.CoverEndHour(open / 60, HasFryer) * 60;
             int want = clock.WantedCloseMinute;
             int close = Math.Max(open + 60, Math.Min(want, cover));
             if (cover <= open) close = open;
@@ -433,6 +455,7 @@ namespace Cafe.Core
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
+            State.Staff.UpdateFactors(open / 60, open / 60);
 
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);

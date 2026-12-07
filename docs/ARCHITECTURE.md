@@ -39,7 +39,10 @@ resto-manager/                     ← the Unity project folder (open this in Un
       Guests/Guest.cs, GuestAI.cs  ← state machine: Walk → Queue → Order → Wait → Eat (seat/stand/to-go) → Leave
       Guests/Rating.cs             ← RULES §9
       Service/ServiceLine.cs       ← order / cook / drink / hand-off timers (RULES §7)
-      Staff/Employee.cs, Schedule.cs, Hiring.cs     (Phase 0.2)
+      Staff/Employee.cs            ← Employee, Crew, station ids
+      Staff/Roster.cs              ← team, applicants, hiring, team limit, auto-fill, tired/night speeds (Phase 0.2)
+      Staff/Schedule.cs            ← the 24-hour grid per station
+      Staff/StaffCatalog.cs        ← quirks, personalities, names, job ads
       World/Layout.cs              ← logical positions: sidewalk, queue spots, seats, stand (metres)
       Save/SaveFile.cs, SaveService.cs, ISaveStore.cs, Migrations.cs
     Scripts/Unity/                 ← Cafe.Unity.asmdef (references Cafe.Core)
@@ -103,14 +106,15 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 
 - `summary` lets the Load screen list slots without reading the whole state.
 - **Versioning:** every change that renames or removes a field bumps `version` and adds one migration step `vN → vN+1` (works on the raw JSON object). New *optional* fields don't need a bump: missing fields get their new-game default when loading. Old saves always load.
-- Later systems (staff, regulars, rival, goals, achievements, tutorial, weather…) each add their own block under `state`.
+- Staff (0.2) adds optional blocks `staff`, `applicants`, `pendingAd`, `nextStaffNumber`, `schedule` (station id → 24 person ids). No version bump: a save without `schedule` gets the relative on the grill 09-17. `openMin` is the *planned* opening time.
+- Later systems (regulars, rival, goals, achievements, tutorial, weather…) each add their own block under `state`.
 
 ## 5. Phase 0 split (each ends with something Kenneth can press Play on)
 
 | Step | What | Model |
 |---|---|---|
 | **0.1 Core loop** (this PR) | Project skeleton; Balance + Catalog; clock with open/close/fast-forward/midnight; stock, suppliers, overnight restock, rush delivery; prices + price label; demand (place, known bands, cravings, stop chance); guests (walk, queue of 4, patience, order, eat at seat/stand/to-go, leave); service with your relative alone; ratings + reputation; newspaper events; upgrades/recipes (sign, table, lemonade, burger, fryer); bank loans + bankruptcy/game over; saves (autosave + 3 slots); placeholder scene, iso camera, debug panel; CoreCheck tests + 20-day bot | Opus plan → Sonnet build → Haiku review |
-| 0.2 Staff | Hiring, applicants, quirks, schedule grid, auto-fill, wages, tired/night rules, prep-ahead warmer, specials | Sonnet |
+| 0.2 Staff (done) | Hiring, applicants, quirks, schedule grid, auto-fill, wages, tired/night rules. Warmer + specials moved to 0.2b | Sonnet |
 | 0.3 Cozy + story | Regulars + hearts, lingering, rain showers, moments, sing-along, rival Marco, day 1 critic, goals/chapters, achievements, tutorial, full newspaper | Sonnet (Opus for any rule gaps) |
 | 0.4 Look and sound | Premium window UI (UI Toolkit: top bar, bottom toolbar, tabbed windows, back/forward, sortable tables, tooltips), basic sound + music, swap placeholders for the chosen art pack | Opus style guide → Sonnet |
 
