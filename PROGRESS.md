@@ -23,7 +23,8 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Old checks changed:** none. All 806 old checks pass as they were, including the "plays exactly as before" one.
 - **Differences from the spec:** (1) The spec says to use the existing looks dice. Those are also used for the rain-stops and sing-along stay times, which do change play, so using them would have shifted the random numbers. I gave the moments their own looks-only dice instead. (2) The KayKit pack has no seated talk, laugh, photo or cheer clips (only standing ones plus `Sit_Chair_Idle`), so every guest plays `Sit_Chair_Idle` and the moments are small body motions (turn, lean, bounce) plus the props. Nothing T-poses. (3) "Swing legs" is skipped: the look system has no child size.
 - **Not checked yet:** real Unity. The prop sizes and the leaning angles are guesses.
-- **Models:** Opus wrote the spec, Sonnet built it
+- **Review (Haiku) fixes:** a guest reading the paper is no longer pulled into cards or shared fries by a table-mate; a guest who stands up and sits down again gets a fresh sit-down pick; the photo flash always shows once per photo, even at top game speed; the table-mate lookup is built once per tick; two unused bits of code removed.
+- **Models:** Opus wrote the spec, Sonnet built it, Haiku reviewed
 
 ## 2026-12-07 · Step 1.4 Scrapbook and photo mode (branch `claude/project-thread-yu3o4r-scrapbook`, on top of 1.3)
 - **Why:** Phase 1 "Living stand", part 4 (UNITY-PLAN B7). Spec: `docs/specs/1.4-scrapbook-photo.md`.

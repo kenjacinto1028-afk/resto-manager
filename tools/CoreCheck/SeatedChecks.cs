@@ -106,6 +106,21 @@ namespace CoreCheck
             for (int i = 0; i < 200; i++) { paper.PickActivity(a, i % 2 == 0); if (a.Activity != SeatActivity.ReadPaper) allPaper = false; }
             Check("The paper reader always reads the paper", allPaper, "");
 
+            // a table-mate who reads the paper is never pulled into cards or fries
+            Simulation rd = SeatedSim(15008, GuestState.Lingering, GuestState.Lingering, true, true, false, out a, out b);
+            b.ReadingPaper = true; b.Activity = SeatActivity.ReadPaper;
+            bool kept = true;
+            for (int i = 0; i < 2000; i++) { rd.PickActivity(a, false); if (b.Activity != SeatActivity.ReadPaper) kept = false; }
+            Check("A guest reading the paper is not pulled into cards or shared fries", kept, "");
+
+            // standing up forgets the sit-down: a new sit-down gets a new pick
+            Simulation again = SeatedSim(15009, GuestState.EatingAtSeat, GuestState.Walking, false, false, false, out a, out b);
+            again.Tick(0.1);
+            bool first = a.ActInit;
+            a.State = GuestState.Walking; a.SeatIndex = -1;
+            again.Tick(0.1);
+            Check("Standing up resets the sit-down pick", first && !a.ActInit, "");
+
             // live: the activity text on the guest card and a mate who leaves ends the chat
             Simulation live = SeatedSim(15007, GuestState.EatingAtSeat, GuestState.EatingAtSeat, false, false, false, out a, out b);
             a.ActInit = b.ActInit = true; a.ActState = a.State; b.ActState = b.State;

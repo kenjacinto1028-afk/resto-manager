@@ -27,7 +27,8 @@ namespace Cafe.Unity
             /// <summary>Little props for seated moments (phone, bird, cards, fries, umbrella), made when first needed.</summary>
             public Transform Props;
             public GameObject Phone, Flash, Bird, Cards, Fries, SeatUmbrella;
-            public SeatActivity LastActivity;
+            public float FlashUntil;      // real time when the photo flash ends
+            public bool FlashDone;        // the flash of this photo was shown
         }
 
         private GameRunner _runner;
@@ -250,7 +251,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>Props and flashes for what a seated guest does (phone, pigeon, cards, fries, umbrella).</summary>
-        private void SeatedMoment(Entry e, Guest g, Vector3 pos, Vec2 table, ref float targetYaw)
+        private void SeatedMoment(Entry e, Guest g, Vector3 pos, Vec2 table)
         {
             SeatActivity a = _runner.Sim.SingAlongOn ? SeatActivity.Eat : g.Activity;
             Vector3 centre = new Vector3((float)table.X, 0.78f, (float)table.Z);
@@ -266,10 +267,11 @@ namespace Cafe.Unity
                 // a white flash for a moment, a second after the phone comes up
                 float left = (float)g.ActivityTimer;
                 GameObject fl = Prop(e, ref e.Flash, "Flash", p => PlaceholderFactory.Cylinder("Flash", p, Vector3.zero, 0.12f, 0.12f, Color.white));
-                Show(fl, left < 2.0f && left > 1.8f);
+                if (!e.FlashDone && left < 2.0f) { e.FlashDone = true; e.FlashUntil = Time.unscaledTime + 0.2f; }   // once per photo, however fast the game runs
+                Show(fl, Time.unscaledTime < e.FlashUntil);
                 fl.transform.position = ph.transform.position + fwd * 0.12f;
             }
-            else { Show(e.Phone, false); Show(e.Flash, false); }
+            else { Show(e.Phone, false); Show(e.Flash, false); e.FlashDone = false; }
 
             if (a == SeatActivity.FeedPigeon)
             {
@@ -362,7 +364,7 @@ namespace Cafe.Unity
                 c = d0 <= d1 ? c0 : c1;
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.Rig.Play("Sit_Chair_Idle");
-                SeatedMoment(e, g, pos, c, ref targetYaw);
+                SeatedMoment(e, g, pos, c);
             }
             else if (e.Moving)
             {

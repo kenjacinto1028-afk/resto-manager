@@ -31,12 +31,23 @@ namespace Cafe.Core
             }
         }
 
+        private readonly Guest[] _seatMap = new Guest[16];
+        private bool _seatMapOn;
+
         private static int TableOf(int seat) { return seat / Balance.Seated.SeatsPerTable; }
 
         /// <summary>Another seated guest at the same table, or null.</summary>
         internal Guest TableMate(Guest g)
         {
             if (g.SeatIndex < 0) return null;
+            if (_seatMapOn)
+            {
+                // the cache built for this tick (one pass over the guests instead of one per call)
+                int first = TableOf(g.SeatIndex) * Balance.Seated.SeatsPerTable;
+                for (int k = first; k < first + Balance.Seated.SeatsPerTable && k < _seatMap.Length; k++)
+                    if (k != g.SeatIndex && _seatMap[k] != null) return _seatMap[k];
+                return null;
+            }
             for (int i = 0; i < GuestList.Count; i++)
             {
                 Guest o = GuestList[i];
@@ -91,13 +102,13 @@ namespace Cafe.Core
 
             if (sitDown && raining) { SetActivity(g, SeatActivity.ShakeUmbrella, Balance.Seated.UmbrellaSeconds); return; }
             if (sitDown && !raining && d.Chance(Balance.Seated.PhotoChance)) { SetActivity(g, SeatActivity.Photo, Balance.Seated.PhotoSeconds); return; }
-            if (mate != null && (FriesOrdered(g) || FriesOrdered(mate)) && d.Chance(Balance.Seated.FriesChance))
+            if (mate != null && !mate.ReadingPaper && (FriesOrdered(g) || FriesOrdered(mate)) && d.Chance(Balance.Seated.FriesChance))
             {
                 SetActivity(g, SeatActivity.ShareFries, secs);
                 SetActivity(mate, SeatActivity.ShareFries, secs);
                 return;
             }
-            if (mate != null && lingering && mate.State == GuestState.Lingering && d.Chance(Balance.Seated.CardsChance))
+            if (mate != null && !mate.ReadingPaper && lingering && mate.State == GuestState.Lingering && d.Chance(Balance.Seated.CardsChance))
             {
                 SetActivity(g, SeatActivity.PlayCards, secs);
                 SetActivity(mate, SeatActivity.PlayCards, secs);
@@ -115,12 +126,26 @@ namespace Cafe.Core
 
         private void TickSeatActivities(double dt)
         {
+            Array.Clear(_seatMap, 0, _seatMap.Length);
+            for (int i = 0; i < GuestList.Count; i++)
+            {
+                Guest s = GuestList[i];
+                if (Seated(s) && s.SeatIndex < _seatMap.Length) _seatMap[s.SeatIndex] = s;
+            }
+            _seatMapOn = true;
+            try { TickSeatActivitiesInner(dt); } finally { _seatMapOn = false; }
+        }
+
+        private void TickSeatActivitiesInner(double dt)
+        {
             for (int i = 0; i < GuestList.Count; i++)
             {
                 Guest g = GuestList[i];
                 if (!Seated(g) || !SeatActivitiesOn)
                 {
-                    if (g.Activity != SeatActivity.Eat) g.Activity = SeatActivity.Eat;
+                    g.Activity = SeatActivity.Eat;
+                    g.ActInit = false;   // a guest who sits down again is a new sit-down
+                    g.ActState = GuestState.Walking;
                     continue;
                 }
                 g.SatFor += dt;
