@@ -144,6 +144,8 @@ namespace Cafe.Core
             g.Rival.Load(s);
             g.Progress.Load(s);
             g.Weather.Load(s);
+            // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
+            if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u));
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

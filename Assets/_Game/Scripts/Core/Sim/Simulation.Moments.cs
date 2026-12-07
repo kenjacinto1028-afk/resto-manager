@@ -102,7 +102,7 @@ namespace Cafe.Core
                     Moment m = new Moment { Id = id, Subject = n, Title = "A guest comes back to the window",
                         Text = n + ": \"My hot dog was cold in the middle. Not great.\"" };
                     m.Options.Add(new MomentOption { Label = "Apologise and give a free soda", Detail = "Costs one soda, they leave okay (4 stars)", DisabledReason = State.Stock.Qty(Catalog.Soda) < 1 ? "No soda left." : null });
-                    m.Options.Add(new MomentOption { Label = "Refund them", Detail = Wallet.Money(refund) + ", they leave impressed (5 stars)" });
+                    m.Options.Add(new MomentOption { Label = "Refund them", Detail = Wallet.Money(refund) + ", they leave impressed (5 stars)", DisabledReason = cash < refund ? "Not enough cash." : null });
                     m.Options.Add(new MomentOption { Label = "That's how we make them", Detail = "Free, but they leave a 1-star rating" });
                     return m;
                 }
@@ -163,7 +163,7 @@ namespace Cafe.Core
                     if (e == null) return;
                     if (index == 0)
                     {
-                        e.LateUntil = Math.Ceiling(st.Clock.Minute / 60.0) * 60.0 + Balance.Cozy.LateMinutes;
+                        e.LateUntil = (Math.Floor(st.Clock.Minute / 60.0) + 1.0) * 60.0 + Balance.Cozy.LateMinutes;   // 30 min into their first hour
                         e.HappyToday = true;
                         Events.RaiseNotice(e.Name + " will be in a bit late, and in a good mood.");
                     }

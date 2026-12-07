@@ -161,6 +161,8 @@ namespace CoreCheck
             string old = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":4,\"cash\":80}}";
             Simulation oldSim = Simulation.FromSave(svc.FromJson(old).State);
             Check("Old save without weather: dry day, no lingerers yesterday", !oldSim.Weather.AnyRainToday && oldSim.State.LingeredYesterday == 0, "");
+            Simulation oldRain = Simulation.FromSave(svc.FromJson("{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":4,\"todayEvent\":\"rain\"}}").State);
+            Check("Old save on a rain-forecast day: today's rain is planned on load", oldRain.Weather.AnyRainToday && !oldRain.Weather.Shower && oldRain.Weather.Start == 9 * 60, "");
             string silly = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":4,\"weather\":{\"start\":2000,\"end\":-5,\"shower\":true},\"lingeredYesterday\":-3}}";
             Simulation sillySim = Simulation.FromSave(svc.FromJson(silly).State);
             Check("Silly weather block: times kept inside the day, negatives clamped", sillySim.Weather.Start <= 24 * 60 && sillySim.Weather.End >= sillySim.Weather.Start && sillySim.State.LingeredYesterday == 0, "");
@@ -388,6 +390,14 @@ namespace CoreCheck
             Crew c2 = l.CurrentCrew();
             Check("...not at the stand until 14:30, then on the counter", c1.Helper == null && c2.Helper == hire, "");
             Check("A happy-day server adds +0.3 to ratings", Balance.Cozy.HappyDayRating == 0.3, "");
+            Simulation onHour = MomentSim(3513);
+            Employee h4 = new Employee { Id = "e4", Name = "Ada", Quirk = "", Wage = 3, Cook = 3, Service = 3, Charm = 3 };
+            onHour.State.Staff.People.Add(h4);
+            onHour.SetShift(Stations.Counter, 14, "e4");
+            onHour.Clock.Minute = 13 * 60;
+            onHour.OfferMoment(MomentIds.StaffLate);
+            onHour.ChooseMoment(0);
+            Check("A late text exactly on the hour still makes them 30 min late for next hour's shift", Near(h4.LateUntil, 14 * 60 + 30, 1e-9), F(h4.LateUntil));
             Simulation t = MomentSim(3511);
             Employee h2 = new Employee { Id = "e2", Name = "Jo", Quirk = "", Wage = 3, Cook = 3, Service = 3, Charm = 3 };
             t.State.Staff.People.Add(h2);
@@ -425,6 +435,12 @@ namespace CoreCheck
             cp.OfferMoment(MomentIds.Complaint);
             cp.ChooseMoment(2);
             Check("Complaint, shrug: free, a 1-star rating", cp.Stats.Ratings[cp.Stats.Ratings.Count - 1] == 1, "");
+            double keep = cp.Cash;
+            cp.State.Wallet.Cash = 1.0;
+            cp.OfferMoment(MomentIds.Complaint);
+            Check("Not enough cash: the refund is greyed out", cp.PendingMoment.Options[1].DisabledReason != null && !cp.ChooseMoment(1), "");
+            cp.ChooseMoment(2);
+            cp.State.Wallet.Cash = keep;
             cp.OfferMoment(MomentIds.Butcher); cp.ChooseMoment(1);
             while (cp.State.Stock.Qty(Catalog.Soda) > 0) cp.State.Stock.TakeOne(Catalog.Soda);
             cp.OfferMoment(MomentIds.Complaint);
@@ -546,11 +562,12 @@ namespace CoreCheck
 
             double p = s.State.Prices.Get(Catalog.HotDog);
             s.SetPrice(Catalog.HotDog, p);
+            s.StepPrice(Catalog.Soda, 1);
             s.Tick(0.6);
             bool samePrice = t.Step == 2;
             s.StepPrice(Catalog.HotDog, 1);
             s.Tick(0.6);
-            Check("Step 3: setting the same price does not count, changing it does", samePrice && t.Step == 3, t.Step + "");
+            Check("Step 3: the same price or another item's price does not count, changing the hot dog does", samePrice && t.Step == 3, t.Step + "");
 
             s.NoteSpeedUsed();
             s.Tick(0.6);

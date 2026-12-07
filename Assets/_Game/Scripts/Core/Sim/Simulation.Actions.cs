@@ -19,7 +19,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
             double before = State.Prices.Get(itemId);
             State.Prices.Set(itemId, price);
-            if (State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
+            if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
         }
 
         /// <summary>Move a price by whole $0.25 steps (use +1 / -1).</summary>
@@ -28,7 +28,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
             double before = State.Prices.Get(itemId);
             State.Prices.Step(itemId, steps);
-            if (State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
+            if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
         }
 
         // ---------- hours (RULES §1) ----------
