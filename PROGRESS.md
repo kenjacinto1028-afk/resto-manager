@@ -4,7 +4,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors.
-- **0.3d Rest of cozy** (Sonnet): rain showers + lingering, the other manager moments (staff running late, complaint, butcher deal, musician, kid sweeping, regular's idea), sing-along, the 11-step tutorial. These also unlock the 2 "coming later" achievements.
+- **0.3e Rest of cozy** (Sonnet): rain showers + lingering, the other manager moments (staff running late, complaint, butcher deal, musician, kid sweeping, regular's idea), sing-along, the 11-step tutorial. These also unlock the 2 "coming later" achievements.
 - **0.4 Look + sound** (Opus style guide → Sonnet): bring in the KayKit models (Unity "fbx (unity)" versions), premium window UI, sound.
 
 ## 2026-12-07 · Step 0.3d Newspaper and day-1 critic (branch `claude/project-thread-aag1rz-news`, on top of 0.3c)
