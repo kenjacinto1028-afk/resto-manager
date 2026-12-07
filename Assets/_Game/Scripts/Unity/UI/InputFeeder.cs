@@ -40,14 +40,16 @@ namespace Cafe.Unity
             InputRouter.Feed(e);
             HandleKeys(e, ui, newUi);
 
-            if (newUi && e.type == EventType.MouseDown && e.button == 0) ui.WorldClick(e.mousePosition);
+            if (newUi && e.type == EventType.MouseDown && e.button == 0 && !PhotoMode.Active) ui.WorldClick(e.mousePosition);
         }
 
         private void HandleKeys(Event e, UiRoot ui, bool newUi)
         {
             if (e.type != EventType.KeyDown) return;
+            if (PhotoMode.Active) { PhotoMode.Instance.HandleKey(e); return; }   // photo mode has its own keys
             switch (e.keyCode)
             {
+                case KeyCode.P: if (newUi && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) { PhotoMode.Instance.Enter(); } e.Use(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: _runner.SetSpeed(2); e.Use(); break;
                 case KeyCode.Alpha3: case KeyCode.Keypad3: _runner.SetSpeed(3); e.Use(); break;

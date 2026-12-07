@@ -43,6 +43,8 @@ namespace Cafe.Unity
         public VisualElement ToastLayer { get; private set; }
         public VisualElement ModalLayer { get; private set; }
         public VisualElement TooltipLayer { get; private set; }
+        public VisualElement PhotoLayer { get; private set; }
+        public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
         public GameRunner Runner { get { return _runner; } }
         public StandView Stand { get { return _stand; } }
@@ -163,6 +165,8 @@ namespace Cafe.Unity
             ToastLayer = Layer("toasts");
             ToastLayer.RemoveFromClassList("layer");
             ModalLayer = Layer("modals");
+            PhotoLayer = Layer("photo-layer");   // step 1.4: the only UI left in photo mode
+            PhotoLayer.style.display = DisplayStyle.None;
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
 
@@ -173,6 +177,21 @@ namespace Cafe.Unity
             _overlay = new WorldOverlay(this, OverlayLayer);
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
+            Photo = new PhotoBar(this, PhotoLayer);
+        }
+
+        /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
+        public void SetPhotoUi(bool on)
+        {
+            Ui.Show(OverlayLayer, !on);
+            Ui.Show(HudLayer, !on);
+            Ui.Show(WindowLayer, !on);
+            Ui.Show(CenterLayer, !on);
+            Ui.Show(CardLayer, !on);
+            Ui.Show(ToastLayer, !on);
+            Ui.Show(ModalLayer, !on);
+            Ui.Show(PhotoLayer, on);
+            Tooltip.Hide();
         }
 
         private VisualElement Layer(string cls)
@@ -234,6 +253,7 @@ namespace Cafe.Unity
             Windows.Tick(now);
             _hud.Tick(now);
             _floating.Tick(now);
+            if (PhotoMode.Active) Photo.Tick();
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);

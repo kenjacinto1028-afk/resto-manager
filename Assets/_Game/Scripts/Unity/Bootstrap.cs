@@ -91,6 +91,16 @@ namespace Cafe.Unity
             Light sunLight = EnsureLight();
             Camera cam = EnsureCamera();
 
+            PhotoMode photo = root.AddComponent<PhotoMode>();   // step 1.4
+            photo.Bind(runner, cam.GetComponent<IsoCameraRig>());
+
+            // step 1.4: keepsakes from the regulars' stories
+            GameObject keepGo = new GameObject("Keepsakes");
+            keepGo.transform.SetParent(world.transform, false);
+            KeepsakeView keep = keepGo.AddComponent<KeepsakeView>();
+            keep.Bind(runner);
+            keep.Build();
+
             DayNightLight daynight = root.AddComponent<DayNightLight>();
             daynight.Bind(runner, sunLight, cam, dressing != null ? dressing.StreetlightHeads : null);
         }

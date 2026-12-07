@@ -23,6 +23,32 @@ namespace Cafe.Unity
         private float _targetYaw;
         private float _zoom = 9f;
 
+        // ---- photo mode (step 1.4): free camera, closer zoom, tilt and smooth turning; the old view comes back on exit ----
+        public const float PhotoMinZoom = 1.2f;
+        public const float PhotoMinPitch = 8f;      // low, almost street level
+        public const float PhotoMaxPitch = 85f;     // nearly top-down
+        private bool _photo;
+        private Vector3 _savedTarget;
+        private float _savedZoom, _savedYaw, _savedTargetYaw, _savedPitch;
+
+        public bool PhotoMode { get { return _photo; } }
+
+        public void BeginPhotoMode()
+        {
+            if (_photo) return;
+            _photo = true;
+            _savedTarget = _target; _savedZoom = _zoom; _savedYaw = Yaw; _savedTargetYaw = _targetYaw; _savedPitch = Pitch;
+            _targetYaw = Yaw;
+        }
+
+        public void EndPhotoMode()
+        {
+            if (!_photo) return;
+            _photo = false;
+            _target = _savedTarget; _zoom = _savedZoom; Yaw = _savedYaw; _targetYaw = _savedTargetYaw; Pitch = _savedPitch;
+            Apply();
+        }
+
         /// <summary>The ground point the camera looks at (the rain follows it).</summary>
         public Vector3 Target { get { return _target; } }
 
@@ -48,7 +74,7 @@ namespace Cafe.Unity
             // zoom with the mouse wheel
             if (Mathf.Abs(InputRouter.ScrollDelta) > 0.001f)
             {
-                _zoom = Mathf.Clamp(_zoom * (1f + Mathf.Sign(InputRouter.ScrollDelta) * 0.1f), MinZoom, MaxZoom);
+                _zoom = Mathf.Clamp(_zoom * (1f + Mathf.Sign(InputRouter.ScrollDelta) * 0.1f), _photo ? PhotoMinZoom : MinZoom, MaxZoom);
                 InputRouter.ScrollDelta = 0f;
             }
 
@@ -63,6 +89,25 @@ namespace Cafe.Unity
             if (move.sqrMagnitude > 0.0001f) _target += move.normalized * (PanSpeed * (_zoom / 9f) * dt);
 
             Vector2 drag = InputRouter.DragDelta;
+            if (_photo)
+            {
+                // photo mode: right-drag turns and tilts, Q/E turn smoothly, R/F tilt
+                if (drag.sqrMagnitude > 0f)
+                {
+                    _targetYaw += drag.x * 0.25f;
+                    Pitch = Mathf.Clamp(Pitch + drag.y * 0.2f, PhotoMinPitch, PhotoMaxPitch);
+                    InputRouter.DragDelta = Vector2.zero;
+                }
+                if (InputRouter.IsHeld(KeyCode.Q)) _targetYaw -= 70f * dt;
+                if (InputRouter.IsHeld(KeyCode.E)) _targetYaw += 70f * dt;
+                if (InputRouter.IsHeld(KeyCode.R)) Pitch = Mathf.Clamp(Pitch + 40f * dt, PhotoMinPitch, PhotoMaxPitch);
+                if (InputRouter.IsHeld(KeyCode.F)) Pitch = Mathf.Clamp(Pitch - 40f * dt, PhotoMinPitch, PhotoMaxPitch);
+                Yaw = Mathf.LerpAngle(Yaw, _targetYaw, Mathf.Clamp01(dt * 12f));
+                _target.x = Mathf.Clamp(_target.x, -30f, 30f);
+                _target.z = Mathf.Clamp(_target.z, -20f, 30f);
+                Apply();
+                return;
+            }
             if (drag.sqrMagnitude > 0f)
             {
                 float worldPerPixel = (_zoom * 2f) / Mathf.Max(1, Screen.height);

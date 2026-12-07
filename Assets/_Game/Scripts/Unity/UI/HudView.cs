@@ -273,6 +273,19 @@ namespace Cafe.Unity
             _ctx.Text(rl, () => _ui.Stand != null && !_ui.Stand.RoofVisible ? "Roof off" : "Roof");
             Tooltip.Add(roof, "Show or hide the awning so you can see inside (R).");
             dock.Add(roof);
+            // step 1.4: photo mode (hidden until it unlocks)
+            Button cam = new Button();
+            cam.AddToClassList("dock-btn");
+            cam.text = "";
+            cam.Add(Ui.Icon("camera"));
+            Label cl = Ui.Bold(new Label("Photo"));
+            cl.AddToClassList("dock-label");
+            cl.pickingMode = PickingMode.Ignore;
+            cam.Add(cl);
+            cam.clicked += () => { Ui.Click(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); UiRoot.MarkDirty(); };
+            _ctx.Visible(cam, () => Sim.PhotoModeUnlocked);
+            Tooltip.Add(cam, "Photo mode (P): the game pauses, the screen clears and you can move the camera freely and take pictures. They go in the Scrapbook.");
+            dock.Add(cam);
             wrap.Add(dock);
             // the dock is for the working day; at midnight and after a bankruptcy the big windows take over
             _ctx.Visible(wrap, () => Sim.Phase == DayPhase.Open);

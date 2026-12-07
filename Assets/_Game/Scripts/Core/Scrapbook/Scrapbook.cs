@@ -32,7 +32,7 @@ namespace Cafe.Core
             },
             new StoryDef
             {
-                RegularId = "dev", KeepsakeId = "mug", KeepsakeName = "Dev's lucky mug", KeepsakeSpot = "on the counter",
+                RegularId = "dev", KeepsakeId = "mug", KeepsakeName = "Dev's lucky mug", KeepsakeSpot = "sits on the counter",
                 Parts = new[]
                 {
                     "Twenty-minute lunch. Your stand is exactly six minutes from my desk. I've timed it.",
@@ -44,7 +44,7 @@ namespace Cafe.Core
             },
             new StoryDef
             {
-                RegularId = "pip", KeepsakeId = "painting", KeepsakeName = "Pip's painting of the stand", KeepsakeSpot = "on an easel beside the stand",
+                RegularId = "pip", KeepsakeId = "painting", KeepsakeName = "Pip's painting of the stand", KeepsakeSpot = "stands on an easel beside the stand",
                 Parts = new[]
                 {
                     "I sketch the people in your line. Don't worry, I make everyone look heroic.",
@@ -56,7 +56,7 @@ namespace Cafe.Core
             },
             new StoryDef
             {
-                RegularId = "sal", KeepsakeId = "spatula", KeepsakeName = "Sal's old spatula", KeepsakeSpot = "hung on a hook by the grill",
+                RegularId = "sal", KeepsakeId = "spatula", KeepsakeName = "Sal's old spatula", KeepsakeSpot = "hangs on a hook by the grill",
                 Parts = new[]
                 {
                     "Sal's Diner. Right where the laundromat is now. Thirty years. Best patty melt in the city.",
