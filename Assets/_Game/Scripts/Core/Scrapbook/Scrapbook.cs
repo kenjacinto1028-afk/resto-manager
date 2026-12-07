@@ -130,6 +130,18 @@ namespace Cafe.Core
 
         public int Level(string regularId) { int n; return StoryLevel.TryGetValue(regularId, out n) ? n : 0; }
 
+        /// <summary>Keep at most MaxPhotos records: drop the oldest unpinned one first, never <paramref name="keep"/>; only if nothing else is left, the oldest pinned.</summary>
+        internal static void TrimPhotos(List<PhotoRecord> list, PhotoRecord keep)
+        {
+            while (list.Count > Balance.Scrapbook.MaxPhotos)
+            {
+                int drop = -1;
+                for (int i = 0; i < list.Count && drop < 0; i++) if (list[i].PinnedTo == null && list[i] != keep) drop = i;
+                for (int i = 0; i < list.Count && drop < 0; i++) if (list[i] != keep) drop = i;
+                list.RemoveAt(drop < 0 ? 0 : drop);
+            }
+        }
+
         public static bool IsFilter(string id) { return Array.IndexOf(Filters, id) >= 0; }
 
         internal void Save(SaveState s)
@@ -188,7 +200,7 @@ namespace Cafe.Core
                         PinnedTo = !string.IsNullOrEmpty(p.PinnedTo) && StoryCatalog.ForRegular(p.PinnedTo) != null ? p.PinnedTo : null
                     });
                 }
-            while (Photos.Count > Balance.Scrapbook.MaxPhotos) Photos.RemoveAt(0);
+            TrimPhotos(Photos, null);
         }
     }
 }

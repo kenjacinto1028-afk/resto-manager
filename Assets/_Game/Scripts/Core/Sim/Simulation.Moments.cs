@@ -235,7 +235,7 @@ namespace Cafe.Core
                     if (r == null) return;
                     if (index == 0)
                     {
-                        if (r.Hearts < Balance.Regulars.MaxHearts) r.Hearts++;
+                        GainHeart(r);
                         Events.RaiseNotice(r.Name + " beams. +1 heart.");
                     }
                     else Events.RaiseNotice(r.Name + " nods. \"Fair enough.\"");

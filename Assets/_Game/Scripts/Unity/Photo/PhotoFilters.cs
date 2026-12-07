@@ -152,7 +152,7 @@ namespace Cafe.Unity
             Texture2D t;
             if (Thumbs.TryGetValue(file, out t) && t != null) return t;
             t = Load(file, 360);
-            if (Thumbs.Count > 120) ClearThumbs();
+            if (Thumbs.Count > 120) Thumbs.Clear();   // just drop them: one may still be on screen, Unity frees unused textures later
             if (t != null) Thumbs[file] = t;
             return t;
         }
@@ -161,7 +161,6 @@ namespace Cafe.Unity
         public static Texture2D Big(string file)
         {
             if (_bigFile == file && _big != null) return _big;
-            if (_big != null) Object.Destroy(_big);
             _big = Load(file, 1100);
             _bigFile = _big != null ? file : null;
             return _big;
@@ -169,15 +168,14 @@ namespace Cafe.Unity
 
         public static void ClearThumbs()
         {
-            foreach (System.Collections.Generic.KeyValuePair<string, Texture2D> kv in Thumbs) if (kv.Value != null) Object.Destroy(kv.Value);
             Thumbs.Clear();
         }
 
         public static void Forget(string file)
         {
             Texture2D t;
-            if (Thumbs.TryGetValue(file, out t)) { if (t != null) Object.Destroy(t); Thumbs.Remove(file); }
-            if (_bigFile == file) { if (_big != null) Object.Destroy(_big); _big = null; _bigFile = null; }
+            if (Thumbs.TryGetValue(file, out t)) Thumbs.Remove(file);   // not destroyed: the old page may still show it until it rebuilds
+            if (_bigFile == file) { _big = null; _bigFile = null; }
         }
 
         private static Texture2D Load(string file, int maxWidth)

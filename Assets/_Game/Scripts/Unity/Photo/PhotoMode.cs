@@ -141,11 +141,19 @@ namespace Cafe.Unity
             int day = sim.Day;
             int minute = (int)Math.Floor(sim.Clock.Minute) % (24 * 60);
 
+            Texture2D shot = null;
             ui.Photo.HideForCapture(true);
-            yield return null;                          // let the panel draw once without the bar
-            yield return new WaitForEndOfFrame();
-            Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
-            ui.Photo.HideForCapture(false);
+            try
+            {
+                yield return null;                          // let the panel draw once without the bar
+                yield return new WaitForEndOfFrame();
+                shot = ScreenCapture.CaptureScreenshotAsTexture();
+            }
+            finally
+            {
+                ui.Photo.HideForCapture(false);
+                if (shot == null) _busy = false;
+            }
 
             string error = null;
             string file = null;
@@ -193,7 +201,9 @@ namespace Cafe.Unity
                 if (string.IsNullOrEmpty(pictures)) return;
                 string dir = Path.Combine(pictures, "Isometric Cafe");
                 Directory.CreateDirectory(dir);
-                File.WriteAllBytes(Path.Combine(dir, file), png);
+                string name = file;
+                for (int k = 1; File.Exists(Path.Combine(dir, name)); k++) name = Path.GetFileNameWithoutExtension(file) + "_" + k + Path.GetExtension(file);
+                File.WriteAllBytes(Path.Combine(dir, name), png);
             }
             catch (Exception) { }
         }

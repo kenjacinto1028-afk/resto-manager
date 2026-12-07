@@ -29,7 +29,8 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Differences from the spec:** the spec says filter keys 1-4 but lists five filters, so the keys are 1-5. The polaroid frame writes the day as "DAY 7" in a tiny built-in pixel font, because we have no font to draw into a picture. The preview of "Black & white" and "Film" in photo mode is only a tint; the saved picture is processed pixel by pixel as specified. Photo mode only starts while the stand is open and no manager moment is waiting. I added two small dock icons (book and camera).
 - **Not done:** the Chapter 3 extra filters, depth of field at Chapter 5 and seasonal frames (later, per the spec). No shutter sound yet (there is no sound file for it).
 - **Not checked yet:** real Unity. Taking a photo uses the screen capture and PNG code; if the picture comes out wrong (or the preview tint looks off), tell me what you see.
-- **Models:** Opus wrote the spec and the stories, Sonnet built it
+- **Review (Haiku) fixes:** every heart gain (greeting, a regular beaming in a moment, holiday gifts, ratings) now goes through one helper that opens the next story part, so none are skipped; a photo copy in Pictures never overwrites an earlier one; the scrapbook no longer destroys pictures that may still be on screen; the photo bar always comes back if a capture fails; a new photo is never the one dropped at the 500 cap, and pinned photos are kept (also when loading) unless nothing else is left.
+- **Models:** Opus wrote the spec and the stories, Sonnet built it, Haiku reviewed
 
 ## 2026-12-07 · Step 1.3 Cleanliness (branch `claude/project-thread-yu3o4r`, on top of 1.2)
 - **Why:** Phase 1 "Living stand", part 3 (UNITY-PLAN B5, no inspector yet: that is Phase 2). Spec: `docs/specs/1.3-cleanliness.md`.

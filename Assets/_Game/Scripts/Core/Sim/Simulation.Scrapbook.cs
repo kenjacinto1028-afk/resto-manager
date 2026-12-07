@@ -32,6 +32,14 @@ namespace Cafe.Core
             get { int n = 0; for (int i = 0; i < StoryCatalog.All.Length; i++) if (HasKeepsake(StoryCatalog.All[i].RegularId)) n++; return n; }
         }
 
+        /// <summary>The one way a regular gains a heart (max 5): opens the next story part. Every heart gain must go through here.</summary>
+        internal void GainHeart(Regular r)
+        {
+            if (r.Hearts >= Balance.Regulars.MaxHearts) return;
+            r.Hearts++;
+            StoryHearts(r);
+        }
+
         /// <summary>Called when a regular's hearts went up: unlocks the next part once (never again after hearts drop and rise).</summary>
         internal void StoryHearts(Regular reg)
         {
@@ -90,13 +98,7 @@ namespace Cafe.Core
             List<PhotoRecord> list = State.Scrapbook.Photos;
             PhotoRecord p = new PhotoRecord { File = file, Day = State.Day, Minute = (int)Math.Floor(State.Clock.Minute) % (24 * 60), Filter = ScrapbookState.IsFilter(filter) ? filter : "none" };
             list.Add(p);
-            while (list.Count > Balance.Scrapbook.MaxPhotos)
-            {
-                int drop = 0;
-                while (drop < list.Count - 1 && list[drop].PinnedTo != null) drop++;   // oldest unpinned (else the oldest)
-                if (list[drop].PinnedTo != null) drop = 0;
-                list.RemoveAt(drop);
-            }
+            ScrapbookState.TrimPhotos(list, p);
             return p;
         }
 

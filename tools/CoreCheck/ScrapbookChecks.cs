@@ -16,6 +16,7 @@ namespace CoreCheck
             CheckPhotoUnlock();
             CheckPhotoRecords();
             CheckScrapbookSaves();
+            CheckReviewFixes();
             CheckScrapbookBot();
         }
 
@@ -174,6 +175,34 @@ namespace CoreCheck
             int fresh = cap.LastReport.News.FindAll(n => n.Section == "Grand opening" || n.Section == "Critic's corner" || n.Section == "Milestones" || n.Section == "Around town").Count;
             Check("Only the latest 200 clippings are kept (oldest dropped, tonight's last)",
                 cap.Scrapbook.Clips.Count == 200 && cap.Scrapbook.Clips[0].Headline == "h" + (210 + fresh - 200) && cap.Scrapbook.Clips[199].Day == 1, cap.Scrapbook.Clips.Count + " first " + cap.Scrapbook.Clips[0].Headline);
+        }
+
+        private static void CheckReviewFixes()
+        {
+            // 1: every heart gain opens the next story part (greet, moments, gifts and ratings all use GainHeart)
+            Simulation sim = FreshSim(9460);
+            Regular r = sim.State.Regulars.Get("pip");
+            r.Met = true;
+            for (int h = 1; h <= 6; h++) sim.GainHeart(r);
+            Check("GainHeart: each heart opens the next part, stops at 5 hearts / 5 parts", r.Hearts == 5 && sim.StoryLevel("pip") == 5 && sim.HasKeepsake("pip") && sim.Stats.NewStories.Count == 5, sim.Stats.NewStories.Count.ToString());
+
+            // 5: a new photo is never the one dropped; pinned ones survive while anything else is left
+            Simulation a = FreshSim(9461);
+            for (int i = 0; i < 500; i++) a.AddPhoto("a" + i + ".png", "none");
+            for (int i = 0; i < 500; i++) a.PinPhoto(a.Scrapbook.Photos[i], "sal");
+            PhotoRecord fresh = a.AddPhoto("new.png", "none");
+            Check("500 pinned photos and a new one: the new one stays, the oldest pinned goes", a.Scrapbook.Photos.Count == 500 && a.Scrapbook.Photos.Contains(fresh) && a.Scrapbook.Photos[0].File == "a1.png", a.Scrapbook.Photos[0].File);
+            Simulation b = FreshSim(9462);
+            for (int i = 0; i < 500; i++) b.AddPhoto("b" + i + ".png", "none");
+            b.PinPhoto(b.Scrapbook.Photos[0], "dev");
+            PhotoRecord keep = b.AddPhoto("newb.png", "none");
+            Check("Old pinned photo and an unpinned one: the unpinned goes, the new one stays", b.Scrapbook.Photos.Contains(keep) && b.Scrapbook.Photos[0].File == "b0.png" && !b.Scrapbook.Photos.Exists(x => x.File == "b1.png"), "");
+            // load: 505 records, the oldest pinned, must keep that pin
+            System.Text.StringBuilder ph = new System.Text.StringBuilder();
+            for (int i = 0; i < 505; i++) ph.Append(i == 0 ? "" : ",").Append("{\"file\":\"l").Append(i).Append(".png\"").Append(i == 0 ? ",\"pinnedTo\":\"nina\"" : "").Append("}");
+            SaveService svc = new SaveService(new MemorySaveStore());
+            Simulation l = Simulation.FromSave(svc.FromJson("{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":5,\"scrapbook\":{\"photos\":[" + ph + "]}}}").State);
+            Check("Load with 505 records: capped at 500, the pinned oldest one is kept", l.Scrapbook.Photos.Count == 500 && l.Scrapbook.Photos[0].File == "l0.png" && l.Scrapbook.Photos[0].PinnedTo == "nina", l.Scrapbook.Photos.Count.ToString());
         }
 
         // ------------------------------------------------------------------ photos
