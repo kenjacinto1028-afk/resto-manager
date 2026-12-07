@@ -123,7 +123,7 @@ namespace Cafe.Unity
             switch (panel)
             {
                 case "Menu": return new[] { Menu, "prices" };
-                case "Restock": return new[] { EndOfDay, "restock" };
+                case "Restock": return new[] { Stock, "onhand" };   // the order itself is the Restock tab at midnight
                 case "Staff": return new[] { Staff, "hire" };
                 case "Hours": return new[] { Staff, "hours" };
                 case "Kitchen": return new[] { Kitchen, "prep" };

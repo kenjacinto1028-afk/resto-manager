@@ -4,9 +4,23 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
-- **0.4b Premium window UI** (Opus design → Sonnet): replace the temporary on-screen panels with the real window UI (tabs, filters, sortable tables, back/forward).
+- **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
 - **0.4a check in Unity (Kenneth):** on first Play, look for: people animating (not frozen in a T-pose), models the right size, sound playing. Send a screenshot or the first red Console line.
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-07 · Step 0.4b Premium window UI (branch `claude/project-thread-lhrkhj`, on top of 0.4a)
+- **Look (Opus):** cozy "toy box" style to match KayKit: cream cards, pastel teal/mustard/berry, chunky rounded buttons that press down, the rounded Nunito font (OFL licence), 37 new line icons. Style guide: `docs/UI-STYLE.md`. Preview pictures: project files `unity-0.4b/`.
+- **Layout:** top bar (clock, cash, rating, price label, speed) with status chips under it (today's event, rain, lingering, what the window is cooking, line, seats, served); a dock at the bottom with Menu, Kitchen, Stock, Staff, Upgrades, Bank, Regulars, Goals, Game and Roof (a red badge shows waiting applicants). One window at a time on the left, so the stand stays visible.
+- **Navigation:** back and forward arrows in every window (Backspace / Shift+Backspace), like a web browser; Esc closes. Panels are grouped into tabs: Kitchen (Prep ahead, Specials board), Stock (On hand, Rush delivery), Staff (Team, Hire, Hours), Upgrades (Equipment, Recipes, Bigger venue), Goals (Chapters, Achievements, Rival), Game (Saves, Sound, Controls). End of day: one big window with Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival and "Open tomorrow".
+- **Tables:** click a column header to sort (again to flip), filter chips with counts (e.g. Achievements All / Earned / Not yet), a search box on long lists. Lists keep their sort while the game runs.
+- **Tooltips:** hover almost any number or button for a plain explanation; greyed-out buttons say why.
+- **Also new:** the guest card, tutorial card (with a "Show me" button that opens the right window), manager moments and game over are restyled pop-ups; speech bubbles and regulars' name tags with "Greet +1" follow people; toasts fade in and out; a soft dim at midnight. Two-step "Sure?" on Let go, Delete, Load, Overwrite and New game.
+- **Tutorial texts** now point to the new tabs (for example "Staff, Hire tab").
+- **Safety net:** the old panel is still in the project. If the new UI fails to start it comes back by itself; **F12** switches between them.
+- **Tested:** CoreCheck 532 passed. **New, stricter Unity check:** `dotnet build tools/UnityTypeCheck` now compiles every script against Unity's real code libraries (2021.3 LTS reference assemblies from NuGet) instead of our hand-made fake; 0 errors. Asset check passes.
+- **Review (Haiku) fixes:** UI waits for the game to exist before building; lists re-count and re-sort live; save slots refresh after an autosave; Load asks "Sure?"; one main (teal) button per area; tooltip for Let go; toasts clear of the wide Staff window; tutorial card only during the day.
+- **Not checked yet:** real Unity. Biggest unknowns: the font and stylesheet loading from Resources, and tooltips on greyed-out buttons.
+- **Models:** Opus designed the look and built the window framework; Sonnet ported every panel; Haiku reviewed.
 
 ## 2026-12-07 · Step 0.4a Look and sound (branch `claude/project-thread-oi1nf2`, on top of 0.3e)
 - **Art (your pick: KayKit + City Builder Bits):** all KayKit models are now in the game (`Assets/_Game/Resources/Art/KayKit`). The street, buildings, stand, tables, chairs, sign, specials board, fryer, lemonade jar, striped awning (R hides it) and Marco's stand are built from one layout file, `Art/scene_dressing.json`. Preview pictures: project files `unity-0.4/`.

@@ -78,7 +78,11 @@ namespace Cafe.Unity
             Instance = this;
         }
 
-        private void Start()
+        /// <summary>
+        /// Builds the UI on the first frame the game exists (GameRunner makes the game in its own Start, and
+        /// Unity does not promise which Start runs first).
+        /// </summary>
+        private void TryBuild()
         {
             try
             {
@@ -186,7 +190,8 @@ namespace Cafe.Unity
 
         private void Update()
         {
-            if (!_built || _failed || _runner == null || Sim == null) return;
+            if (_failed || _runner == null || Sim == null) return;
+            if (!_built) { TryBuild(); if (!_built) return; }
             if (_root.style.display == DisplayStyle.None) return;
             Simulation sim = Sim;
 

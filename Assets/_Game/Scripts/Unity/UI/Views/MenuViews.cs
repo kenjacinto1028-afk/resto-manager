@@ -17,14 +17,13 @@ namespace Cafe.Unity
 
         private static void BuildPrices(UiCtx c, VisualElement root)
         {
-            Simulation sim = c.Sim;
             root.Add(Ui.SectionTitle("Your prices"));
 
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
             t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice), Grow = 1.4f });
             t.Col(new Column<MenuItemDef>("Price", 150)
             {
-                SortKey = d => sim.State.Prices.Get(d.Id),
+                SortKey = d => c.Sim.State.Prices.Get(d.Id),
                 DescFirst = true,
                 Tip = "What guests pay. Steps of $0.25.",
                 Cell = (cx, d) => Ui.Stepper(cx,
@@ -35,12 +34,12 @@ namespace Cafe.Unity
                     () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9,
                     "Cheaper", "Pricier")
             });
-            t.Col(new Column<MenuItemDef>("Cost", 70) { Right = true, SortKey = d => sim.State.Stock.AvgCost(d.Id), Text = d => Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)), Tip = "Average cost of one portion of what is in stock now." });
+            t.Col(new Column<MenuItemDef>("Cost", 70) { Right = true, SortKey = d => c.Sim.State.Stock.AvgCost(d.Id), Text = d => Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)), Tip = "Average cost of one portion of what is in stock now." });
             t.Col(new Column<MenuItemDef>("Margin", 76)
             {
                 Right = true,
                 DescFirst = true,
-                SortKey = d => sim.State.Prices.Get(d.Id) - sim.State.Stock.AvgCost(d.Id),
+                SortKey = d => c.Sim.State.Prices.Get(d.Id) - c.Sim.State.Stock.AvgCost(d.Id),
                 Tip = "Price minus cost: what you keep from each sale (before wages).",
                 Cell = (cx, d) =>
                 {
@@ -50,7 +49,7 @@ namespace Cafe.Unity
                     return l;
                 }
             });
-            t.Col(new Column<MenuItemDef>("Stock", 64) { Right = true, DescFirst = true, SortKey = d => sim.State.Stock.Qty(d.Id), Text = d => c.Sim.State.Stock.Qty(d.Id).ToString(), Tip = "Portions on hand." });
+            t.Col(new Column<MenuItemDef>("Stock", 64) { Right = true, DescFirst = true, SortKey = d => c.Sim.State.Stock.Qty(d.Id), Text = d => c.Sim.State.Stock.Qty(d.Id).ToString(), Tip = "Portions on hand." });
             root.Add(t.Build(c, OwnedItems));
 
             VisualElement label = Ui.Card("card-sunken");

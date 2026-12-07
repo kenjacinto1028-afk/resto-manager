@@ -13,7 +13,13 @@ namespace Cafe.Unity
 
         private static string SigSaves()
         {
-            return _savesBump + "|" + (_ui != null && _ui.Runner != null ? _ui.Runner.Generation : 0);
+            string slots = "";
+            if (_ui != null && _ui.Runner != null && _ui.Runner.Saves != null)
+            {
+                List<SlotInfo> l = _ui.Runner.Saves.List();
+                for (int i = 0; i < l.Count; i++) slots += l[i].Name + (l[i].Exists ? l[i].Label : "-") + (l[i].Damaged ? "!" : "") + ";";
+            }
+            return _savesBump + "|" + (_ui != null && _ui.Runner != null ? _ui.Runner.Generation : 0) + "|" + slots;
         }
 
         private static void BuildSaves(UiCtx c, VisualElement root)
@@ -46,15 +52,15 @@ namespace Cafe.Unity
                 buttons.style.marginTop = 6;
                 if (manual)
                 {
-                    Button save = ConfirmBtn(c, "Save here", "Overwrite?", "primary", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
+                    Button save = ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
                         "Save your stand as it was this morning in this slot.");
                     save.style.marginLeft = 0;
                     buttons.Add(save);
                 }
-                Button load = Ui.Btn("Load", () =>
+                Button load = ConfirmBtn(c, "Load", "Sure?", "", () =>
                 {
                     if (!runner.LoadSlot(name)) _savesBump++;
-                }, "");
+                }, () => true);
                 load.SetEnabled(s.Exists && !s.Damaged);
                 Tooltip.Add(load, s.Damaged ? "This save cannot be read." : s.Exists ? "Go back to the morning of this save. Today's progress is lost." : "This slot is empty.");
                 buttons.Add(load);

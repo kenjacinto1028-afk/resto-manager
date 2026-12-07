@@ -97,6 +97,8 @@ namespace Cafe.Unity.UI
             _body = Ui.Col("tbl-body");
             root.Add(_body);
             Render();
+            // keep filter counts and the sort order right while the game runs (re-render only when they change)
+            parent.Add(() => { if (root.panel != null && DataKey() != _lastKey) Render(); });
             return root;
         }
 
@@ -106,8 +108,26 @@ namespace Cafe.Unity.UI
             else { e.style.flexGrow = c.Grow; e.style.flexShrink = 1; e.style.flexBasis = 0; }
         }
 
+        private string _lastKey;
+
+        /// <summary>A short text that changes when a row appears or goes, a filter result flips, or a sort value changes.</summary>
+        private string DataKey()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            Func<T, IComparable> key = _state.Sort >= 0 && _state.Sort < Columns.Count ? Columns[_state.Sort].SortKey : null;
+            foreach (T r in _source())
+            {
+                sb.Append(r == null ? 0 : r.GetHashCode()).Append(':');
+                for (int i = 0; i < Filters.Count; i++) sb.Append(Filters[i].Value(r) ? '1' : '0');
+                if (key != null) { IComparable k = key(r); sb.Append(':').Append(k == null ? "" : k.ToString()); }
+                sb.Append('|');
+            }
+            return sb.ToString();
+        }
+
         private void Render()
         {
+            _lastKey = DataKey();
             _ctx.Clear();
             List<T> all = new List<T>();
             foreach (T r in _source()) all.Add(r);

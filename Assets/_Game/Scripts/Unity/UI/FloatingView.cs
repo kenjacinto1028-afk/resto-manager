@@ -173,7 +173,7 @@ namespace Cafe.Unity
         {
             Tutorial t = Sim.Tutorial;
             TutorialStepDef step = t.Current;
-            bool show = step != null && Sim.Phase != DayPhase.GameOver;
+            bool show = step != null && Sim.Phase == DayPhase.Open;
             string key = show ? (t.Step + "|" + t.Hidden) : null;
             if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) { _tutEndArmed = false; key += "|x"; _tutShown = null; }
             if (key == _tutShown) return;

@@ -19,7 +19,7 @@ namespace Cafe.Unity.UI
         public readonly UiRoot Root;
         private readonly List<Action> _updaters = new List<Action>();
         private readonly List<UiCtx> _children = new List<UiCtx>();
-        private bool _loggedError;
+        private readonly HashSet<Action> _logged = new HashSet<Action>();
 
         public UiCtx(GameRunner runner, UiRoot root)
         {
@@ -52,7 +52,7 @@ namespace Cafe.Unity.UI
                 try { _updaters[i](); }
                 catch (Exception ex)
                 {
-                    if (!_loggedError) { _loggedError = true; Debug.LogException(ex); }
+                    if (_logged.Add(_updaters[i])) Debug.LogException(ex);
                 }
             }
             for (int i = 0; i < _children.Count; i++) _children[i].Refresh();

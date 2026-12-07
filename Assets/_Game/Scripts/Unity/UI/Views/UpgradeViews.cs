@@ -58,7 +58,7 @@ namespace Cafe.Unity
                 Cell = (cx, u) =>
                 {
                     VisualElement box = Ui.Row();
-                    Button buy = ReasonBtn(cx, "Buy " + Ui.Money(u.Price), () => cx.Sim.BuyUpgrade(u.Id), () => cx.Sim.BuyBlockReason(u.Id), "primary", u.Description);
+                    Button buy = ReasonBtn(cx, "Buy " + Ui.Money(u.Price), () => cx.Sim.BuyUpgrade(u.Id), () => cx.Sim.BuyBlockReason(u.Id), "warm", u.Description);
                     buy.AddToClassList("btn-small");
                     cx.Visible(buy, () => !cx.Sim.Owns(u.Id));
                     VisualElement owned = Ui.Chip("Owned", "check", "good");

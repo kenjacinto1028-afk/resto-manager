@@ -102,7 +102,7 @@ namespace Cafe.Unity
                     Button b = ConfirmBtn(cx, "Let go", "Sure?", "", () => cx.Sim.LetGo(e.Id), null, "Let this person go. They leave the team and the schedule.");
                     b.AddToClassList("btn-small");
                     cx.Enabled(b, () => cx.Sim.LetGoBlockReason(e.Id) == null);
-                    Tooltip.Add(b, () => cx.Sim.LetGoBlockReason(e.Id));
+                    Tooltip.Add(b, () => cx.Sim.LetGoBlockReason(e.Id) ?? (b.Q<Label>() != null && b.Q<Label>().text == "Sure?" ? "Click again within 3 seconds to confirm." : "Let this person go. They leave the team and the schedule."));
                     return b;
                 }
             });
@@ -180,7 +180,7 @@ namespace Cafe.Unity
             {
                 Cell = (cx, e) =>
                 {
-                    Button b = ReasonBtn(cx, "Hire", () => cx.Sim.Hire(e.Id), () => cx.Sim.HireBlockReason(e.Id), "primary", "Hire this person for your team.");
+                    Button b = ReasonBtn(cx, "Hire", () => cx.Sim.Hire(e.Id), () => cx.Sim.HireBlockReason(e.Id), "warm", "Hire this person for your team.");
                     b.AddToClassList("btn-small");
                     return b;
                 }

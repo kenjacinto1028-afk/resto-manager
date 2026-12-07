@@ -193,7 +193,7 @@ namespace Cafe.Unity
                 c.Text(w, () =>
                 {
                     double wg = c.Sim.Staff.WagesPerHour(hh, c.Sim.HasFryer);
-                    return wg > 0 ? wg.ToString(wg % 1 == 0 ? "0" : "0.##") : "";
+                    return wg > 0 ? "$" + wg.ToString(wg % 1 == 0 ? "0" : "0.##") : "";
                 });
                 wages.Add(w);
             }
