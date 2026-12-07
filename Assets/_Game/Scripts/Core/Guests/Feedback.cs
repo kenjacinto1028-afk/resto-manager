@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>One line of guest feedback for the end-of-day report (RULES §19 / demo "Guest comments").</summary>
+    public sealed class GuestComment
+    {
+        public string Name;
+        public int Stars;          // 0 = a note (e.g. a regular noticing something), not a rating
+        public string Text;
+        public bool Note { get { return Stars == 0; } }
+    }
+
+    /// <summary>Builds the short comment a guest leaves after rating. No dice: the same visit gives the same words.</summary>
+    public static class Feedback
+    {
+        public static string Build(Guest g, int stars, double priceRatio)
+        {
+            Order o = g.Order;
+            List<string> bits = new List<string>();
+            if (g.Waited > 25) bits.Add("Waited a long time.");
+            else if (g.Waited < 10) bits.Add("Quick service.");
+            if (g.Stale) bits.Add("Tasted like it sat in a warmer.");
+            else if (g.Quality >= 4.5) bits.Add(o.Dog ? "The sausage was delicious." : o.Burger ? "A properly juicy burger." : "Crispy, golden fries.");
+            else if (g.Quality <= 3.2) bits.Add(o.Dog ? "The hot dog was just okay." : o.Burger ? "The burger was just okay." : "The fries were just okay.");
+            if (priceRatio > Balance.Rating.PriceHighRatio) bits.Add("A bit pricey.");
+            else if (priceRatio < Balance.Rating.PriceLowRatio) bits.Add("Great value.");
+            if (g.UsualReady) bits.Insert(0, "They had my usual ready!");
+            else if (g.Greeted) bits.Insert(0, "They greeted me by name.");
+            else if (g.OwnSeat) bits.Insert(0, "Got my favourite seat.");
+            if (o.Chili) bits.Insert(0, "Loved the chili dog special!");
+            else if (o.Loaded) bits.Insert(0, "Loaded fries special hit the spot.");
+            if (g.SubFrom != null) bits.Insert(0, g.SubFrom == "dog" ? "Wanted a hot dog, burger was fine." : "Wanted a burger, hot dog was fine.");
+            else if (g.DrinkSub) bits.Add("Their first drink was out, the other was fine.");
+            if (bits.Count == 0) bits.Add(o.Dog ? "A decent hot dog." : o.Burger ? "A decent burger." : "Decent fries.");
+            string text = bits[0];
+            if (bits.Count > 1) text += " " + bits[1];
+            return text;
+        }
+    }
+}

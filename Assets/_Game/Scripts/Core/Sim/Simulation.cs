@@ -131,7 +131,8 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger);
+            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger)
+                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends);   // RULES §6: each regular at 4+ hearts +4%
         }
 
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
@@ -263,6 +264,7 @@ namespace Cafe.Core
                 _spawnTimer = Rng.Range(Balance.Guests.SpawnMinSeconds, Balance.Guests.SpawnMaxSeconds) / Math.Max(0.05, WalkerFactor());
             }
 
+            TickRegulars();
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
             TickRush(dt);
             Service.Update(dt);
@@ -273,6 +275,20 @@ namespace Cafe.Core
                 Ai.Update(GuestList[i], dt);
             }
             FlushRemovals();
+        }
+
+        /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
+        private void TickRegulars()
+        {
+            double minute = State.Clock.Minute;
+            for (int i = 0; i < State.Regulars.All.Count; i++)
+            {
+                Regular r = State.Regulars.All[i];
+                if (!r.Plan || r.Came || minute < r.ArriveAt) continue;
+                r.Came = true;
+                if (minute >= Balance.Regulars.LastArriveMinute) continue;   // too late to bother
+                Ai.Spawn(r);
+            }
         }
 
         private void FlushRemovals()
@@ -388,6 +404,18 @@ namespace Cafe.Core
             r.Tossed = Stats.Tossed;
             r.TossedCost = Stats.TossedCost;
             r.SavedForTomorrow = Stats.SavedForTomorrow;
+            r.Greetings = Stats.Greetings;
+            r.UsualReady = Stats.UsualReady;
+            r.Comments.AddRange(Stats.Comments);
+            for (int i = 0; i < State.Regulars.All.Count; i++)
+            {
+                Regular rg = State.Regulars.All[i];
+                r.Regulars.Add(new RegularDayInfo
+                {
+                    Id = rg.Def.Id, Name = rg.Name, Met = rg.Met, Hearts = rg.Hearts,
+                    Note = rg.Note.Length > 0 ? rg.Note : (rg.Came ? "Came" : (rg.Plan ? "Did not make it" : "Not today"))
+                });
+            }
             if (r.InTheRed && !over)
             {
                 r.RedWarning = "You are " + Wallet.Money(-State.Wallet.Cash) + " in the red. Get back above $0 by tomorrow at midnight, or the stand goes bankrupt and the game is over. "
@@ -469,6 +497,7 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
+            State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;

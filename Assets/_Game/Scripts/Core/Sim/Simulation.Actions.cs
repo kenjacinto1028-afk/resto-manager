@@ -375,5 +375,41 @@ namespace Cafe.Core
             if (ok) Events.RaiseNotice("Loan paid off. No more nightly payments.");
             return ok;
         }
+
+        // ---------- regulars (RULES §12) ----------
+
+        private Guest FindGuest(int guestId)
+        {
+            for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Id == guestId) return GuestList[i];
+            return null;
+        }
+
+        /// <summary>Why you cannot greet this guest right now, or null when you can (a regular, in line or at the window, not greeted yet).</summary>
+        public string GreetBlockReason(int guestId)
+        {
+            Guest g = FindGuest(guestId);
+            if (g == null || g.Regular == null) return "Only regulars can be greeted.";
+            if (Phase != DayPhase.Open) return "The stand is closed.";
+            if (g.Greeted) return "Already greeted today.";
+            if (g.State != GuestState.ToQueue && g.State != GuestState.Queued && g.State != GuestState.Ordering) return "Greet them while they are in line.";
+            return null;
+        }
+
+        /// <summary>Greet a regular: +1 heart, once per visit. Meeting someone this way counts as meeting them.</summary>
+        public bool Greet(int guestId)
+        {
+            if (GreetBlockReason(guestId) != null) return false;
+            Guest g = FindGuest(guestId);
+            Regular r = g.Regular;
+            g.Greeted = true;
+            bool first = !r.Met;
+            r.Met = true;
+            if (r.Hearts < Balance.Regulars.MaxHearts) r.Hearts++;
+            State.Regulars.Greetings++;
+            Stats.Greetings++;
+            if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See the Regulars window.");
+            Say(g, first ? "Oh, hello! I'm " + r.Name + ". Nice to meet you!" : Rng.Pick(new[] { "You remembered me!", "Hello to you too!", "Always a warm welcome here." }), 2.8);
+            return true;
+        }
     }
 }

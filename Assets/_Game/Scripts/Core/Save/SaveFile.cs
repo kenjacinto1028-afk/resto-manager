@@ -89,6 +89,41 @@ namespace Cafe.Core
         [JsonProperty("friesPrice")] public double FriesPrice = Balance.Specials.FriesPrice;
     }
 
+    /// <summary>What a regular saw at the stand last time, so they can comment on what is new (RULES §12).</summary>
+    public sealed class RegularSeenSave
+    {
+        [JsonProperty("sign")] public bool Sign;
+        [JsonProperty("table")] public bool Table;
+        [JsonProperty("fryer")] public bool Fryer;
+        [JsonProperty("burger")] public bool Burger;
+        [JsonProperty("lemon")] public bool Lemon;
+        [JsonProperty("dog")] public double Dog;
+        [JsonProperty("special")] public bool Special;
+
+        public RegularSeenSave Copy()
+        {
+            return new RegularSeenSave { Sign = Sign, Table = Table, Fryer = Fryer, Burger = Burger, Lemon = Lemon, Dog = Dog, Special = Special };
+        }
+    }
+
+    /// <summary>One regular's saved story (Phase 0.3).</summary>
+    public sealed class RegularSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("hearts")] public int Hearts;
+        [JsonProperty("met")] public bool Met;
+        [JsonProperty("visits")] public int Visits;
+        [JsonProperty("seen")] public RegularSeenSave Seen;
+    }
+
+    /// <summary>The regulars block (Phase 0.3): the five people plus lifetime counters.</summary>
+    public sealed class RegularsSave
+    {
+        [JsonProperty("greetings")] public int Greetings;
+        [JsonProperty("usualReady")] public int UsualReady;
+        [JsonProperty("people")] public List<RegularSave> People = new List<RegularSave>();
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -125,6 +160,9 @@ namespace Cafe.Core
         [JsonProperty("prep")] public SortedDictionary<string, PrepSave> Prep = new SortedDictionary<string, PrepSave>(StringComparer.Ordinal);
         /// <summary>The specials board (Phase 0.2b). Null in older saves: board on, nothing on it.</summary>
         [JsonProperty("specials")] public SpecialsSave Specials;
+
+        /// <summary>The five regulars (Phase 0.3). Null in older saves: nobody met yet.</summary>
+        [JsonProperty("regulars")] public RegularsSave Regulars;
 
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
