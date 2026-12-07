@@ -112,6 +112,7 @@ namespace Cafe.Core
         public bool RivalActive;
         public bool RivalWon;
         public bool RivalAnnounced;       // the paper announced the rival tonight
+        public List<NewsStory> News = new List<NewsStory>();   // The Daily Bite
         public List<RegularDayInfo> Regulars = new List<RegularDayInfo>();
         public List<GuestComment> Comments = new List<GuestComment>();
     }

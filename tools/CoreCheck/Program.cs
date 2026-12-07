@@ -91,6 +91,11 @@ namespace CoreCheck
             CheckProgressSaves();
 
             Console.WriteLine();
+            Console.WriteLine("=== Newspaper and critic checks (Phase 0.3) ===");
+            CheckCritic();
+            CheckNewspaper();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

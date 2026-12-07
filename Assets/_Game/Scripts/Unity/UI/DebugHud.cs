@@ -20,7 +20,7 @@ namespace Cafe.Unity
     public sealed class DebugHud : MonoBehaviour
     {
         private enum Panel { None, Menu, Kitchen, Staff, Hours, Restock, Rush, Upgrades, Bank, Regulars, Goals, Game }
-        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival }
+        private enum EodTab { Report, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival, News }
         private enum StaffTab { Team, Hire }
         private enum GoalsTab { Chapters, Achievements, Rival }
         private enum AchFilter { All, Earned, NotYet }
@@ -833,6 +833,22 @@ namespace Cafe.Unity
             Wrap(x, y + 6, w, 130, "Each night the stand with the higher appeal wins the day. Your appeal is your rating (today's counts once you have 5 ratings), minus a penalty when your hot dog costs more than his, plus a little for a bigger menu and for specials. His signature dish adds 0.25 on the days it is on. The lunch rush is where he hurts most. Regulars stay loyal unless their friendship drops to 1 heart or less. When you beat him he cuts prices or tries a new dish; when he wins he gets greedy.");
         }
 
+        /// <summary>The end-of-day paper, "The Daily Bite" (RULES §19).</summary>
+        private void DrawNewsTab(DayReport r, float x, float y, float w)
+        {
+            LblStyle(x, y, w, "The Daily Bite", _title);
+            y += 38;
+            for (int i = 0; i < r.News.Count; i++)
+            {
+                NewsStory n = r.News[i];
+                Small(x, y, w, n.Section.ToUpperInvariant());
+                LblStyle(x, y + 18, w, n.Headline, _labelBold);
+                float h = Mathf.Max(44f, 20f * Mathf.Ceil(n.Text.Length / 78f));
+                Wrap(x, y + 42, w, h, n.Text);
+                y += 46 + h;
+            }
+        }
+
         /// <summary>The window for a manager moment (the game is paused while it is open).</summary>
         private void DrawMoment(float vw)
         {
@@ -1077,10 +1093,10 @@ namespace Cafe.Unity
             LblStyle(wx + 16, wy + 8, ww - 32, "Day " + r.Day + " is over", _title);
 
             // tabs
-            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank", "Regulars", "Rival" };
+            string[] tabs = { "Report", "Restock", "Kitchen", "Staff", "Hours", "Bank", "Regulars", "Rival", "News" };
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (Btn(wx + 16 + i * 94, wy + 46, 90, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
+                if (Btn(wx + 16 + i * 83, wy + 46, 80, 32, tabs[i], true, (int)_eodTab == i)) _eodTab = (EodTab)i;
             }
 
             float cx = wx + 16, cy = wy + 90, cw = ww - 32;
@@ -1094,6 +1110,7 @@ namespace Cafe.Unity
                 case EodTab.Bank: DrawBankPanel(cx, cy, cw); break;
                 case EodTab.Regulars: DrawRegularsPanel(cx, cy, cw, true); break;
                 case EodTab.Rival: DrawRivalPanel(cx, cy, cw); break;
+                case EodTab.News: DrawNewsTab(r, cx, cy, cw); break;
             }
 
             // open tomorrow
@@ -1314,7 +1331,7 @@ namespace Cafe.Unity
             for (int i = 0; i < guests.Count; i++)
             {
                 Guest g = guests[i];
-                if (!g.IsRegular) continue;
+                if (!g.IsRegular && !g.IsCritic) continue;
                 Vector3 sp = _cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 2.7f, (float)g.Pos.Z));
                 if (sp.z <= 0f) continue;
                 float sx = sp.x / _u, sy = (Screen.height - sp.y) / _u;

@@ -79,7 +79,9 @@ namespace Cafe.Core
         /// <summary>True for a regular (met or not). The view can show a wave button over them.</summary>
         public bool IsRegular { get { return Regular != null; } }
         /// <summary>The name to show above the guest: a regular's name once you have met them, otherwise null.</summary>
-        public string Name { get { return Regular != null && Regular.Met ? Regular.Name : null; } }
+        public string Name { get { return IsCritic ? "Food critic" : (Regular != null && Regular.Met ? Regular.Name : null); } }
+        /// <summary>The day-1 food critic from The Daily Bite (RULES §14).</summary>
+        public bool IsCritic { get; internal set; }
         /// <summary>The player has greeted this regular during this visit.</summary>
         public bool Greeted { get; internal set; }
         /// <summary>The whole usual came out of the warmer (RULES §12, +0.6 rating).</summary>
