@@ -425,6 +425,7 @@ namespace Cafe.Core
             Applicants.Remove(e);
             e.DaysLeft = 0;
             People.Add(e);
+            MarkTodayDirty();   // a new hire is a cover candidate at once (step 2.1)
             return e;
         }
 

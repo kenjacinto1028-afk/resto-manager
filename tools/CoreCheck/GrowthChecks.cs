@@ -290,6 +290,15 @@ namespace CoreCheck
             s3.SetShift(Stations.Grill, 8, h1.Id); s3.SetShift(Stations.Grill, 9, h1.Id); s3.SetShift(Stations.Grill, 20, h1.Id);
             h1.RestToday = 1; r3.MarkTodayDirty();
             Check("The relative covers only 09:00-17:00 (not 08:00 or 20:00)", r3.CoverFor(h1.Id, 8) == "" && r3.CoverFor(h1.Id, 9) == "relative" && r3.CoverFor(h1.Id, 20) == "", "");
+            Simulation s6 = FreshSim(21040);
+            Roster r6 = s6.State.Staff;
+            Employee nobody = GHire(s6, "Ned", 3, 3, 3, 4.0, "Calm", "");
+            r6.Schedule.ClearAll();
+            s6.SetShift(Stations.Grill, 10, nobody.Id);
+            nobody.RestToday = 1; r6.MarkTodayDirty();
+            Check("Before the hire, the relative (idle, 09-17) covers the grill hour", r6.CoverFor(nobody.Id, 10) == "relative", r6.CoverFor(nobody.Id, 10));
+            r6.Applicants.Add(new Employee { Id = "newbie", Name = "Nia", Cook = 3, Service = 3, Charm = 3, Wage = 4.0 });
+            Check("A hire during the day is a cover candidate at once: Nia (Cook 3, better than the relative's 2) takes the hour", s6.Hire("newbie") && r6.CoverFor(nobody.Id, 10) == "newbie", r6.CoverFor(nobody.Id, 10));
 
             // opening and closing times read today's grid
             Simulation s4 = FreshSim(21033);
