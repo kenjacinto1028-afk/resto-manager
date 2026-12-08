@@ -329,6 +329,7 @@ namespace Cafe.Core
             // wages are paid per hour on duty while the stand is running, not during fast-forward (RULES §10)
             if (!clock.FastForward)
             {
+                TickGrowth(Math.Min(23, hourBefore), minutesAdded);   // step 2.1: XP and the day's tallies, same minutes as the wages
                 double pay = State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0;
                 if (pay > 0)
                 {
@@ -367,7 +368,7 @@ namespace Cafe.Core
             TickSeasons();
             _progressTimer -= dt;
             if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
-            State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60);
+            State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60, HasFryer);
             TickRush(dt);
             Service.Update(dt);
 
@@ -514,6 +515,7 @@ namespace Cafe.Core
             }
             bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
             CleanMidnight();   // step 1.3: closing score and the spotless streak
+            GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
 
             RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
@@ -527,6 +529,8 @@ namespace Cafe.Core
             }
 
             LastReport = BuildReport(over);
+            LastReport.StaffLines.AddRange(Stats.StaffLines);
+            LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
@@ -657,6 +661,7 @@ namespace Cafe.Core
             if (State.TodayEvent.Snow) RainMudAtOpening();
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
+            GrowthMorning();   // step 2.1: who rests today (sick days roll the dice only for unhappy people)
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
             Events.RaiseDayStarted(State.Day);
@@ -690,6 +695,7 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
+            GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);
             State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
@@ -701,7 +707,7 @@ namespace Cafe.Core
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
-            State.Staff.UpdateFactors(open / 60, open / 60);
+            State.Staff.UpdateFactors(open / 60, open / 60, HasFryer);
 
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);

@@ -299,9 +299,12 @@ namespace Cafe.Core
             }
 
             if (sub != null) { f.SubFrom = sub; _sim.Stats.Substitutions++; }
+            double headBonus = _sim.HeadCookBonus();   // step 2.1: a head cook on the grill or fryer
+            if (headBonus > 0) quality = Math.Min(Balance.Suppliers.QualityCap, quality + headBonus);
             f.Order = od;
             f.Quality = quality;
             f.Server = crew.Helper != null ? crew.Helper : crew.Lead;
+            f.WrongOrder = _sim.RollWrongOrder(f.Server, crew.Lead);   // step 2.1: dice only when someone is burned out
             f.State = GuestState.Ordering;
             Current = f;
             Phase = ServicePhase.Order;

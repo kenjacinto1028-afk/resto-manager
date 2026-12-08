@@ -39,7 +39,7 @@ namespace Cafe.Core
             {
                 Employee e = st.People[i];
                 if (e.IsRelative || e.LateUntil > State.Clock.Minute) continue;
-                if (st.Schedule.IsBusy(e.Id, h) && !st.Schedule.IsBusy(e.Id, h - 1)) res.Add(e);
+                if (st.Today.IsBusy(e.Id, h) && !st.Today.IsBusy(e.Id, h - 1)) res.Add(e);
             }
             return res;
         }
@@ -63,6 +63,11 @@ namespace Cafe.Core
         public bool OfferMoment(string id)
         {
             if (PendingMoment != null || Phase != DayPhase.Open) return false;
+            if (id == MomentIds.StaffLate)
+            {
+                Employee lead = ShiftLeadOnDuty();   // step 2.1: a shift lead sorts it out without pausing the game
+                if (lead != null) return HandleLateWithLead(lead);
+            }
             Moment m = BuildMoment(id);
             if (m == null) return false;
             _lastMomentId = id;

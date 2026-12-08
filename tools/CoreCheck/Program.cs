@@ -126,6 +126,10 @@ namespace CoreCheck
             CheckRescue();
 
             Console.WriteLine();
+            Console.WriteLine("=== Staff growth (step 2.1) ===");
+            CheckGrowth();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
@@ -564,12 +568,12 @@ namespace CoreCheck
 
         private static void CheckStaffLimits()
         {
-            Check("Team limit: walk-up stand 8h = 2, 9-16h = 4, 17-24h = 6", Roster.TeamMax(8, false) == 2 && Roster.TeamMax(9, false) == 4 && Roster.TeamMax(16, false) == 4 && Roster.TeamMax(17, false) == 6 && Roster.TeamMax(24, false) == 6, "");
-            Check("Team limit with fryer: 3 / 6 / 9", Roster.TeamMax(8, true) == 3 && Roster.TeamMax(12, true) == 6 && Roster.TeamMax(20, true) == 9, "");
+            Check("Team limit (+1 relief place, step 2.1): walk-up stand 8h = 3, 9-16h = 5, 17-24h = 7", Roster.TeamMax(8, false) == 3 && Roster.TeamMax(9, false) == 5 && Roster.TeamMax(16, false) == 5 && Roster.TeamMax(17, false) == 7 && Roster.TeamMax(24, false) == 7, "");
+            Check("Team limit with fryer: 4 / 7 / 10", Roster.TeamMax(8, true) == 4 && Roster.TeamMax(12, true) == 7 && Roster.TeamMax(20, true) == 10, "");
             Check("Shifts are capped at 3", Roster.ShiftsNeeded(100) == 3 && Roster.ShiftsNeeded(0.5) == 1, "");
 
             Simulation sim = Simulation.NewGame(5);
-            Check("New game: limit is 2 (relative counts), team is 1", sim.TeamMax == 2 && sim.TeamCount == 1, sim.TeamMax + "/" + sim.TeamCount);
+            Check("New game: limit is 3 (relative counts, plus the relief place), team is 1", sim.TeamMax == 3 && sim.TeamCount == 1, sim.TeamMax + "/" + sim.TeamCount);
             Roster r = sim.State.Staff;
             Employee rel = r.Find(Roster.RelativeId);
             Check("Relative: Cook 2, Service 2, Charm 4, Family, unpaid", rel != null && rel.Cook == 2 && rel.Service == 2 && rel.Charm == 4 && rel.Quirk == "family" && rel.Wage == 0, "");
@@ -577,7 +581,7 @@ namespace CoreCheck
 
             // planned hours grow with the closing time you ask for
             sim.SetCloseHour(24);
-            Check("Asking for 09:00-24:00 plans 15 hours = 2 shifts = limit 4", Near(sim.PlannedHours, 15, 1e-9) && sim.Shifts == 2 && sim.TeamMax == 4, sim.PlannedHours + " h, limit " + sim.TeamMax);
+            Check("Asking for 09:00-24:00 plans 15 hours = 2 shifts = limit 5", Near(sim.PlannedHours, 15, 1e-9) && sim.Shifts == 2 && sim.TeamMax == 5, sim.PlannedHours + " h, limit " + sim.TeamMax);
         }
 
         private static void CheckApplicants()
@@ -650,18 +654,18 @@ namespace CoreCheck
             // hire
             Employee first = sim.Staff.Applicants[0];
             string id = first.Id;
-            Check("Hire is allowed (team 1 of 2)", sim.HireBlockReason(id) == null, "");
+            Check("Hire is allowed (team 1 of 3)", sim.HireBlockReason(id) == null, "");
             Check("Hire moves them to the team, unscheduled", sim.Hire(id) && sim.Staff.Find(id) != null && sim.Staff.FindApplicant(id) == null && sim.Staff.Schedule.HoursOf(id) == 0, "");
-            Check("Team is now full at the 8-hour limit (2)", sim.TeamCount == 2 && sim.TeamMax == 2, "");
+            Check("Hire a second one: team is now full at the 8-hour limit (3)", sim.Hire(sim.Staff.Applicants[0].Id) && sim.TeamCount == 3 && sim.TeamMax == 3, "");
             string blocked = sim.Staff.Applicants.Count > 0 ? sim.HireBlockReason(sim.Staff.Applicants[0].Id) : "none";
             Check("Hiring is blocked when the team is full", blocked != null && blocked.StartsWith("Team is full"), blocked);
 
             // planning longer hours makes room; shortening again never fires anyone
             sim.SetCloseHour(24);
-            Check("Planning to 24:00 makes room (limit 4)", sim.TeamMax == 4 && sim.Staff.Applicants.Count > 0 && sim.HireBlockReason(sim.Staff.Applicants[0].Id) == null, sim.TeamMax.ToString());
+            Check("Planning to 24:00 makes room (limit 5)", sim.TeamMax == 5 && sim.Staff.Applicants.Count > 0 && sim.HireBlockReason(sim.Staff.Applicants[0].Id) == null, sim.TeamMax.ToString());
             sim.Hire(sim.Staff.Applicants[0].Id);
             sim.SetCloseHour(12);
-            Check("Shortening your hours never fires anyone", sim.TeamCount == 3, sim.TeamCount.ToString());
+            Check("Shortening your hours never fires anyone", sim.TeamCount == 4, sim.TeamCount.ToString());
 
             // let go
             Check("The relative cannot be let go", sim.LetGoBlockReason(Roster.RelativeId) != null && !sim.LetGo(Roster.RelativeId), "");
@@ -722,7 +726,7 @@ namespace CoreCheck
             sim.SetShift(Stations.Fryer, 10, f.Id);
             c = sim.Staff.CrewAt(10, true);
             Check("Crew: fryer person is separate", c.Lead == a && c.Helper == b && c.Fry == f, "");
-            Check("Three stations -> team limit 3 per shift", sim.TeamMax == 3 || sim.TeamMax == 6, sim.TeamMax.ToString());
+            Check("Three stations -> team limit 3 per shift", sim.TeamMax == 4 || sim.TeamMax == 7, sim.TeamMax.ToString());
 
             // auto-fill
             Simulation s2 = Simulation.NewGame(22);

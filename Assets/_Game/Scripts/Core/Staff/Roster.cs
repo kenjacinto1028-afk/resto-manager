@@ -63,16 +63,115 @@ namespace Cafe.Core
         /// <summary>Team limit: 1 person per piece of equipment per shift (your relative counts).</summary>
         public static int TeamMax(double plannedHours, bool hasFryer)
         {
-            return StationCount(hasFryer) * ShiftsNeeded(plannedHours) + Balance.Staff.VenueExtraPeople;
+            return StationCount(hasFryer) * ShiftsNeeded(plannedHours) + Balance.Staff.VenueExtraPeople + Balance.Growth.ReliefPeople;   // step 2.1: one relief place so a rest day leaves no hole
+        }
+
+        // ---------- today's grid (step 2.1) ----------
+
+        private readonly Schedule _today = new Schedule();
+        private readonly Dictionary<string, string[]> _covers = new Dictionary<string, string[]>();
+        private int _builtVersion = -1;
+        private bool _todayDirty = true;
+
+        /// <summary>
+        /// Today's grid: the base grid you paint in Hours, minus the people resting today, plus the covers who
+        /// take their hours. Crew, on duty, wages, opening and closing, the Every-station goal and Tired all read it.
+        /// It is rebuilt by itself whenever the base grid or a rest changes.
+        /// </summary>
+        public Schedule Today
+        {
+            get
+            {
+                EnsureToday();
+                return _today;
+            }
+        }
+
+        /// <summary>Tell the roster a rest changed, so today's grid is rebuilt.</summary>
+        internal void MarkTodayDirty() { _todayDirty = true; }
+
+        /// <summary>Who covers this resting person at this hour today ("" = nobody, or they are not resting).</summary>
+        public string CoverFor(string restingId, int hour)
+        {
+            EnsureToday();
+            string[] row;
+            if (hour < 0 || hour >= Schedule.Hours || !_covers.TryGetValue(restingId, out row)) return "";
+            return row[hour] ?? "";
+        }
+
+        private void EnsureToday() { if (_todayDirty || _builtVersion != Schedule.Version) RebuildToday(); }
+
+        private void RebuildToday()
+        {
+            _todayDirty = false;
+            _builtVersion = Schedule.Version;
+            _today.CopyFrom(Schedule);
+            _covers.Clear();
+            List<string[]> stationOf = new List<string[]>();
+            List<Employee> resting = new List<Employee>();
+            for (int i = 0; i < People.Count; i++)
+            {
+                Employee e = People[i];
+                if (!e.Resting || e.IsRelative) continue;
+                string[] sts = new string[Schedule.Hours];
+                bool any = false;
+                for (int h = 0; h < Schedule.Hours; h++)
+                {
+                    sts[h] = Schedule.StationOf(e.Id, h);
+                    if (sts[h] != "") { _today.Put(sts[h], h, ""); any = true; }
+                }
+                if (!any) continue;
+                resting.Add(e);
+                stationOf.Add(sts);
+            }
+            for (int r = 0; r < resting.Count; r++)
+            {
+                string[] cov = new string[Schedule.Hours];
+                for (int h = 0; h < Schedule.Hours; h++)
+                {
+                    cov[h] = "";
+                    string st = stationOf[r][h];
+                    if (st == "") continue;
+                    Employee c = BestCover(st, h);
+                    if (c == null) continue;
+                    _today.Put(st, h, c.Id);
+                    cov[h] = c.Id;
+                }
+                _covers[resting[r].Id] = cov;
+            }
+            _builtVersion = Schedule.Version;
+            _todayDirty = false;
+        }
+
+        /// <summary>The cover for one station hour: not resting, allowed then, free then, under 8 hours; idle people first, then best skill, then lowest wage.</summary>
+        private Employee BestCover(string station, int hour)
+        {
+            Employee best = null;
+            bool bestIdle = false;
+            for (int i = 0; i < People.Count; i++)
+            {
+                Employee c = People[i];
+                if (c.Resting || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
+                int worked = _today.HoursOf(c.Id);
+                if (worked >= Balance.Growth.CoverMaxHours) continue;
+                bool idle = worked == 0;
+                if (best == null) { best = c; bestIdle = idle; continue; }
+                if (idle != bestIdle) { if (idle) { best = c; bestIdle = true; } continue; }
+                int sc = station == Stations.Counter ? c.Service : c.Cook;
+                int sb = station == Stations.Counter ? best.Service : best.Cook;
+                if (sc != sb) { if (sc > sb) best = c; continue; }
+                if (c.Wage < best.Wage) best = c;
+            }
+            return best;
         }
 
         // ---------- who is where ----------
 
         /// <summary>The first hour at or after fromHour with somebody scheduled.</summary>
-        public int FirstStaffedHour(int fromHour, bool hasFryer) { return Schedule.FirstStaffedHour(fromHour, hasFryer); }
+        public int FirstStaffedHour(int fromHour, bool hasFryer) { return Today.FirstStaffedHour(fromHour, hasFryer); }
 
         /// <summary>The last hour (exclusive) that someone is scheduled, counting from the opening hour.</summary>
-        public int CoverEndHour(int openHour, bool hasFryer) { return Schedule.CoverEnd(openHour, hasFryer); }
+        public int CoverEndHour(int openHour, bool hasFryer) { return Today.CoverEnd(openHour, hasFryer); }
 
         /// <summary>
         /// The crew for a given hour (RULES §7): grill person leads (counter, then fryer, if the grill is
@@ -81,15 +180,15 @@ namespace Cafe.Core
         /// </summary>
         public Crew CrewAt(int hour, bool hasFryer)
         {
-            Employee g = Here(Find(Schedule.At(Stations.Grill, hour)));
-            Employee c = Here(Find(Schedule.At(Stations.Counter, hour)));
-            Employee f = hasFryer ? Here(Find(Schedule.At(Stations.Fryer, hour))) : null;
+            Employee g = Here(Find(Today.At(Stations.Grill, hour)));
+            Employee c = Here(Find(Today.At(Stations.Counter, hour)));
+            Employee f = hasFryer ? Here(Find(Today.At(Stations.Fryer, hour))) : null;
             Employee lead = g != null ? g : (c != null ? c : f);
             Crew crew = new Crew();
             if (lead == null)
             {
                 // everyone scheduled this hour is still on the way in (running late): nobody serves yet
-                for (int i = 0; i < Stations.All.Length; i++) if (Find(Schedule.At(Stations.All[i], hour)) != null) return crew;
+                for (int i = 0; i < Stations.All.Length; i++) if (Find(Today.At(Stations.All[i], hour)) != null) return crew;
                 if (People.Count > 0) crew.Lead = People[0];
                 return crew;
             }
@@ -111,7 +210,13 @@ namespace Cafe.Core
         /// <summary>A new morning: everyone on time and in a normal mood again.</summary>
         internal void ResetDay()
         {
-            for (int i = 0; i < People.Count; i++) { People[i].Away = false; People[i].LateUntil = 0; People[i].HappyToday = false; }
+            for (int i = 0; i < People.Count; i++)
+            {
+                Employee e = People[i];
+                e.Away = false; e.LateUntil = 0; e.HappyToday = false;
+                e.WorkedMinutes = 0; e.NightMinutes = 0; e.BusyMinutes = 0; e.LevelsPending = 0;
+            }
+            MarkTodayDirty();
         }
 
         /// <summary>True when every station (grill, counter and the fryer if you own it) has somebody scheduled this hour.</summary>
@@ -121,7 +226,7 @@ namespace Cafe.Core
             {
                 string st = Stations.All[i];
                 if (st == Stations.Fryer && !hasFryer) continue;
-                if (Find(Schedule.At(st, hour)) == null) return false;
+                if (Find(Today.At(st, hour)) == null) return false;
             }
             return true;
         }
@@ -134,7 +239,7 @@ namespace Cafe.Core
             {
                 string st = Stations.All[i];
                 if (st == Stations.Fryer && !hasFryer) continue;
-                Employee e = Here(Find(Schedule.At(st, hour)));
+                Employee e = Here(Find(Today.At(st, hour)));
                 if (e != null && !res.Contains(e)) res.Add(e);
             }
             return res;
@@ -152,19 +257,26 @@ namespace Cafe.Core
         }
 
         /// <summary>Recalculate everybody's speed for the current hour: tired, night, Night owl, Early bird.</summary>
-        public void UpdateFactors(int hour, int openHour)
+        public void UpdateFactors(int hour, int openHour, bool hasFryer = true)
         {
             bool night = hour < Balance.Staff.NightEndHour;
+            List<Employee> duty = null;   // only looked up when a shift lead exists (step 2.1)
+            for (int i = 0; i < People.Count; i++)
+                if (People[i].Title == Balance.Growth.TitleLead) { duty = OnDuty(hour, hasFryer); break; }
+            Employee lead = null;
+            if (duty != null) for (int i = 0; i < duty.Count; i++) if (duty[i].Title == Balance.Growth.TitleLead) { lead = duty[i]; break; }
             for (int i = 0; i < People.Count; i++)
             {
                 Employee e = People[i];
-                int worked = Schedule.HoursBetween(e.Id, openHour, hour);
+                int worked = Today.HoursBetween(e.Id, openHour, hour);
                 e.Tired = worked >= Balance.Staff.TiredAfterHours;
                 double common = (e.Tired ? Balance.Staff.TiredFactor : 1.0)
                               * (night && e.Quirk != StaffCatalog.QuirkNightOwl ? Balance.Staff.NightSlowFactor : 1.0);
                 double quirk = 1.0;
                 if (e.Quirk == StaffCatalog.QuirkNightOwl && (hour >= Balance.Staff.NightOwlFromHour || night)) quirk = Balance.Staff.QuirkFastFactor;
                 else if (e.Quirk == StaffCatalog.QuirkEarlyBird && !night && hour < Balance.Staff.EarlyBirdUntilHour) quirk = Balance.Staff.QuirkFastFactor;
+                if (!e.IsRelative) common *= GrowthRules.MoodFactor(e);   // step 2.1: happy 5% faster, unhappy 10% slower, burned out 25% slower
+                if (lead != null && lead != e && duty.Contains(e)) common *= Balance.Growth.LeadFactor;   // step 2.1: shift lead
                 e.ServeMult = common;
                 e.CookMult = common * quirk;
             }
@@ -316,14 +428,22 @@ namespace Cafe.Core
             return e;
         }
 
-        /// <summary>Let someone go (never the relative). They also come off the schedule.</summary>
-        public bool LetGo(string empId)
+        /// <summary>Let someone go (never the relative). They also come off the schedule. Coworkers are upset (-5 morale) unless they quit by themselves.</summary>
+        public bool LetGo(string empId, bool upsetOthers = true)
         {
             Employee e = Find(empId);
             if (e == null || e.IsRelative) return false;
             Schedule.Remove(empId);
             People.Remove(e);
+            MarkTodayDirty();
+            if (upsetOthers) AddMorale(Balance.Growth.MoraleCoworkerLeft);
             return true;
+        }
+
+        /// <summary>Change everybody's morale (hired people only), kept between 0 and 100.</summary>
+        internal void AddMorale(int delta)
+        {
+            for (int i = 0; i < People.Count; i++) if (!People[i].IsRelative) People[i].Morale = Math.Max(0, Math.Min(100, People[i].Morale + delta));
         }
 
         // ---------- saving ----------
@@ -352,6 +472,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++) ids.Add(People[i].Id);
             if (s.Schedule == null) DefaultSchedule();   // saves from before the schedule existed
             else Schedule.Load(s, ids);
+            MarkTodayDirty();
         }
     }
 }

@@ -163,6 +163,8 @@ namespace Cafe.Core
         internal string SubFrom;          // "dog" or "burger" if they took their second choice
         internal bool DrinkSub;
         internal Employee Server;
+        /// <summary>Step 2.1: a burned-out person got this order wrong (rating -1).</summary>
+        internal bool WrongOrder;
         internal int SeatIndex = -1;
         internal double EatTimer;
         internal bool Rated;

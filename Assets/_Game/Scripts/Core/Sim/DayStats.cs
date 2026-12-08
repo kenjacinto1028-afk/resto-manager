@@ -39,6 +39,10 @@ namespace Cafe.Core
         public bool ClosingCleanUp;      // the closing clean-up happened
         public readonly List<string> NewStories = new List<string>();   // "New story: Mrs. Okafor, part 3" (step 1.4)
         public int UsualReady;           // regulars whose whole usual came from the warmer
+        public int LevelUps;             // skill level-ups today (step 2.1)
+        public int RaisesAsked;          // raise requests made at midnight
+        public readonly List<string> StaffLines = new List<string>();   // level-ups, raises, rests, sick days, notices, promotions
+        public readonly List<string> RestTomorrow = new List<string>();
         public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
@@ -155,5 +159,9 @@ namespace Cafe.Core
         /// <summary>Step 1.4: story parts unlocked today, e.g. "New story: Mrs. Okafor, part 3".</summary>
         public List<string> NewStories = new List<string>();
         public List<GuestComment> Comments = new List<GuestComment>();
+        /// <summary>Step 2.1: what happened to the team today (level-ups, raises, rest days, sick days, notices, promotions).</summary>
+        public List<string> StaffLines = new List<string>();
+        /// <summary>Step 2.1: the short "Team: ..." line for the Day summary ("" when nothing happened).</summary>
+        public string TeamLine = "";
     }
 }

@@ -60,7 +60,42 @@ namespace Cafe.Core
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
 
+        // ---- step 2.1 staff growth (saved, see EmployeeSave) ----
+        /// <summary>XP (in hours) towards the next level of each skill.</summary>
+        public double XpCook, XpService, XpCharm;
+        /// <summary>0-100, new hires 70. The relative has none.</summary>
+        public int Morale = Balance.Growth.MoraleStart;
+        /// <summary>0-100, starts at 0. The relative has none.</summary>
+        public double Stress;
+        /// <summary>Days worked in a row.</summary>
+        public int Streak;
+        /// <summary>Hours of the last 7 days, newest last.</summary>
+        public readonly List<double> Hours7 = new List<double>();
+        public double TotalHours;
+        /// <summary>"" or a title id ("lead", "head", "manager").</summary>
+        public string Title = "";
+        /// <summary>Rest setting id: "after5", "after6" or "manual".</summary>
+        public string RestSetting = Balance.Growth.RestFive;
+        /// <summary>The "Day off tomorrow" switch.</summary>
+        public bool OffTomorrow;
+        /// <summary>Forced rest days left (burnout).</summary>
+        public int ForcedRest;
+        /// <summary>0 = no notice, else days left before they leave.</summary>
+        public int NoticeDays;
+        /// <summary>Raise they ask for (dollars per hour), 0 = no request.</summary>
+        public double RaiseAsk;
+        public int RaiseDays;
+        /// <summary>Why they rest today: 0 working, 1 day off, 2 sick, 3 burned out (saved so a loaded morning matches).</summary>
+        public int RestToday;
+
+        // ---- today's tallies (reset every morning, not saved) ----
+        public double WorkedMinutes;
+        public double NightMinutes;
+        public double BusyMinutes;
+        public int LevelsPending;
+
         public bool IsRelative { get { return Id == "relative"; } }
+        public bool Resting { get { return RestToday != 0; } }
 
         /// <summary>May this person be put on the schedule at this hour? (The relative only works 09:00-17:00.)</summary>
         public bool CanWorkAt(int hour)
@@ -73,17 +108,49 @@ namespace Cafe.Core
 
         public EmployeeSave ToSave()
         {
-            return new EmployeeSave { Id = Id, Name = Name, Role = Role, Personality = Personality, Cook = Cook, Service = Service, Charm = Charm, Quirk = Quirk, Wage = Wage, DaysLeft = DaysLeft };
+            EmployeeSave s = new EmployeeSave { Id = Id, Name = Name, Role = Role, Personality = Personality, Cook = Cook, Service = Service, Charm = Charm, Quirk = Quirk, Wage = Wage, DaysLeft = DaysLeft };
+            s.GrowthV = 1;
+            s.XpCook = XpCook; s.XpService = XpService; s.XpCharm = XpCharm;
+            s.Morale = Morale; s.Stress = Stress; s.Streak = Streak;
+            s.Hours7 = new List<double>(Hours7);
+            s.TotalHours = TotalHours; s.Title = Title; s.Rest = RestSetting; s.OffTomorrow = OffTomorrow;
+            s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
+            return s;
         }
 
         public static Employee FromSave(EmployeeSave s)
         {
-            return new Employee
+            Employee e = new Employee
             {
                 Id = s.Id, Name = s.Name, Role = s.Role, Personality = s.Personality,
                 Cook = Clamp(s.Cook), Service = Clamp(s.Service), Charm = Clamp(s.Charm),
                 Quirk = s.Quirk, Wage = s.Wage, DaysLeft = s.DaysLeft
             };
+            if (s.GrowthV < 1) return e;   // old save: XP 0, morale 70, stress 0, rest after 5 days
+            e.XpCook = ClampXp(s.XpCook, e.Cook); e.XpService = ClampXp(s.XpService, e.Service); e.XpCharm = ClampXp(s.XpCharm, e.Charm);
+            e.Morale = Math.Max(0, Math.Min(100, s.Morale));
+            e.Stress = Math.Max(0, Math.Min(100, double.IsNaN(s.Stress) ? 0 : s.Stress));
+            e.Streak = Math.Max(0, Math.Min(60, s.Streak));
+            if (s.Hours7 != null)
+                for (int i = Math.Max(0, s.Hours7.Count - 7); i < s.Hours7.Count; i++)
+                    e.Hours7.Add(double.IsNaN(s.Hours7[i]) ? 0 : Math.Max(0, Math.Min(24, s.Hours7[i])));
+            e.TotalHours = double.IsNaN(s.TotalHours) ? 0 : Math.Max(0, s.TotalHours);
+            e.Title = GrowthRules.Title(s.Title) != null ? s.Title : "";
+            e.RestSetting = GrowthRules.IsRestSetting(s.Rest) ? s.Rest : Balance.Growth.RestFive;
+            e.OffTomorrow = s.OffTomorrow;
+            e.ForcedRest = Math.Max(0, Math.Min(Balance.Growth.ForcedRestDays, s.ForcedRest));
+            e.NoticeDays = Math.Max(0, Math.Min(Balance.Growth.QuitNoticeDays, s.NoticeDays));
+            e.RaiseAsk = double.IsNaN(s.RaiseAsk) ? 0 : Math.Max(0, Math.Min(10, s.RaiseAsk));
+            e.RaiseDays = e.RaiseAsk > 0 ? Math.Max(1, Math.Min(Balance.Growth.RaiseDays, s.RaiseDays)) : 0;
+            e.RestToday = s.RestToday >= 1 && s.RestToday <= 3 ? s.RestToday : 0;
+            if (e.IsRelative) { e.Morale = Balance.Growth.MoraleStart; e.Stress = 0; e.Streak = 0; e.Title = ""; e.OffTomorrow = false; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.RestToday = 0; }
+            return e;
+        }
+
+        private static double ClampXp(double xp, int level)
+        {
+            if (double.IsNaN(xp)) return 0;
+            return Math.Max(0, Math.Min(GrowthRules.XpNeeded(level), xp));
         }
 
         private static int Clamp(int v) { return Math.Max(Balance.Staff.SkillMin, Math.Min(Balance.Staff.SkillMax, v)); }

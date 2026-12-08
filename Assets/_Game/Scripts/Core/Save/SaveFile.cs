@@ -67,6 +67,25 @@ namespace Cafe.Core
         [JsonProperty("quirk")] public string Quirk = "";
         [JsonProperty("wage")] public double Wage;
         [JsonProperty("daysLeft")] public int DaysLeft;
+        // step 2.1 staff growth: all optional; growthV is 1 when written (old saves have 0 and load with the defaults)
+        [JsonProperty("growthV")] public int GrowthV;
+        [JsonProperty("xpCook")] public double XpCook;
+        [JsonProperty("xpService")] public double XpService;
+        [JsonProperty("xpCharm")] public double XpCharm;
+        [JsonProperty("morale")] public int Morale = 70;
+        [JsonProperty("stress")] public double Stress;
+        [JsonProperty("streak")] public int Streak;
+        [JsonProperty("hours7")] public List<double> Hours7 = new List<double>();
+        [JsonProperty("totalHours")] public double TotalHours;
+        [JsonProperty("title")] public string Title = "";
+        [JsonProperty("rest")] public string Rest = "after5";
+        [JsonProperty("offTomorrow")] public bool OffTomorrow;
+        [JsonProperty("forcedRest")] public int ForcedRest;
+        [JsonProperty("noticeDays")] public int NoticeDays;
+        [JsonProperty("raiseAsk")] public double RaiseAsk;
+        [JsonProperty("raiseDays")] public int RaiseDays;
+        /// <summary>0 working, 1 day off, 2 sick, 3 burned out: who rests this morning (so a loaded morning matches the saved one).</summary>
+        [JsonProperty("restToday")] public int RestToday;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>

@@ -381,6 +381,7 @@ namespace Cafe.Core
             if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
             string cleanNote;
             extra += _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
+            if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
