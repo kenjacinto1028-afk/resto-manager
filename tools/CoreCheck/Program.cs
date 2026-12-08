@@ -151,6 +151,9 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== City map and renting (step 3.2) ===");
             CheckCity();
+            Console.WriteLine();
+            Console.WriteLine("=== Restaurant interior and layout efficiency (step 3.3) ===");
+            CheckKitchen();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

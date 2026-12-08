@@ -220,7 +220,7 @@ namespace Cafe.Core
                 c.MovesInDay = 0;
                 c.NightsRented = 0;
                 ResetKnown();
-                State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id);
+                State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned);
                 Events.RaiseNotice("You moved into your restaurant in the " + p.Name + ".");
             }
             else if (!c.HasLease && c.AtRestaurant)

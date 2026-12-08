@@ -12,7 +12,9 @@ namespace BalanceSim
     /// with six opening windows, so "sensible" means the best window the player could pick for that street and "careless" the worst.
     /// The team is frozen after the move so the arms differ only by the street. Profit = cash at the end (the deposit counts as cash) minus cash before
     /// signing, furniture not bought (free tables only).
-    /// Run: dotnet run --project tools/BalanceSim -- city [seeds]
+    /// Step 3.3: the restaurant's kitchen layout matters (every tile past the first two adds 0.3 s a trip). By default the machines stay where the shell puts them
+    /// (grill 5 tiles, fryer 6, drinks 7). With the environment variable CITYLAYOUT=tidy the player moves them next to the counter on the first morning at the restaurant.
+    /// Run: dotnet run --project tools/BalanceSim -- city [seeds]        (CITYLAYOUT=tidy dotnet run --project tools/BalanceSim -- city 3)
     /// </summary>
     internal static partial class Program
     {
@@ -25,6 +27,20 @@ namespace BalanceSim
             public double Profit, Sales, Served, Wages, Cogs, Rent;
             public int N, Bankrupt;
             public double PerDay(double v) { return N == 0 ? 0 : v / N / PlayDays; }
+        }
+
+        private static readonly bool Tidy = Environment.GetEnvironmentVariable("CITYLAYOUT") == "tidy";
+
+        /// <summary>Machines right at the pass: grill 1 tile, drinks station 0, fryer 2 (nothing past the two free tiles).</summary>
+        private static void TidyKitchen(Simulation sim)
+        {
+            foreach (PlacedItem p in sim.Furniture.ToList())
+            {
+                if (!p.Def.IsMachine) continue;
+                if (p.Def.Machine == FurnitureDef.MachineGrill) sim.Move(p.Uid, -0.75, 1.0);
+                else if (p.Def.Machine == FurnitureDef.MachineFryer) sim.Move(p.Uid, 1.5, 1.0);
+                else if (p.Def.Machine == FurnitureDef.MachineDrinks) sim.Move(p.Uid, 0.5, 1.25);
+            }
         }
 
         private static int CityMain(int seeds)
@@ -40,6 +56,7 @@ namespace BalanceSim
                 foreach (string p in places)
                     for (int w = 0; w < Windows.Length; w++) PlayArm(morning, p, Windows[w][0], Windows[w][1], cells[p][w]);
             }
+            Console.WriteLine("Kitchen layout: " + (Tidy ? "tidy (machines next to the pass)" : "default (as the shell comes)"));
             Console.WriteLine("Same player, " + PreDays + " days at the stand, then day 25 and " + PlayDays + " more days (" + seeds + " seeds). Profit/day = (cash at the end + deposit - cash before signing) / " + PlayDays + ", no furniture bought.");
             Console.WriteLine("window".PadRight(8) + string.Join("", places.Select(p => p.PadLeft(12))));
             for (int w = 0; w < Windows.Length; w++)
@@ -136,6 +153,7 @@ namespace BalanceSim
             for (int d = PreDays + 1; d <= PreDays + 1 + PlayDays; d++)
             {
                 Routine(sim, false);
+                if (Tidy && sim.AtRestaurant) TidyKitchen(sim);
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == 7 && close == 24 && sim.State.Rng.State % 3 == 0)

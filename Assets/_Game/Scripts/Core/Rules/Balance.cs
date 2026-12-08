@@ -697,6 +697,27 @@ namespace Cafe.Core
             public const string ModeStaff = "staff";
         }
 
+        /// <summary>Step 3.3 restaurant interior and layout efficiency (spec docs/specs/3.3-restaurant-interior.md). Playtest starting points.</summary>
+        public static class Kitchen
+        {
+            // the kitchen: behind the counter, to the west of the dining room (same grid as the dining room, 16 cells further west)
+            public const double X0 = -4.5, X1 = 3.0;             // kitchen floor x -4.5 to 3.0 (15 cells)
+            public const double Z0 = -6.0, Z1 = 1.5;             // machines go at z -6.0 to 1.5 (15 cells)
+            public const double AisleZ1 = 2.0;                   // the aisle z 1.5 to 2.0 is walkable but nothing is placed there (the counter is at z 2.0 to 2.6)
+            public const int CellsX = 15, CellsZ = 16;           // the walk grid: the kitchen plus the aisle, 0.5 m cells
+            public const double PassX0 = 0.0, PassZ0 = 1.5;      // the pass: the cell x 0.0 to 0.5, z 1.5 to 2.0, where food is handed over (the old stand window)
+            public const double SecondsPerTile = 0.3;            // UNITY-PLAN C3: each tile of walking past the free ones adds 0.3 s per trip
+            public const int FreeTiles = 2;                      // the first two tiles cost nothing
+            public const int MaxPerMachine = 1;                  // one of each machine in 3.3 (step 3.4 raises this)
+            public const double LooksSecondsPerTile = 0.3;       // how fast staff walk for the looks: 1 tile per 0.3 s
+            // default spots (middles) that come with a new kitchen, clumsy on purpose: with the walking rules the grill is 5 tiles from the
+            // pass, the fryer 6 and the drinks station 7 (the Core checks count them)
+            public const double GrillX = -2.25, GrillZ = 0.5;    // 3 x 2 cells at x -3.0 to -1.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
+            public const double FryerX = 2.5, FryerZ = 0.0;      // 2 x 2 cells at x 2.0 to 3.0, z -0.5 to 0.5: worked from the row z 0.5 to 1.0
+            public const double DrinksX = 2.0, DrinksZ = -0.75;  // 2 x 1 cells at x 1.5 to 2.5, z -1.0 to -0.5: worked from the row z -0.5 to 0.0
+            public const double HeatBlue = 0.33, HeatYellow = 0.66;   // heat map colours: below a third of the busiest cell blue, up to two thirds yellow, then red
+        }
+
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>
         public static class Layout
         {

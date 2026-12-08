@@ -19,13 +19,18 @@ namespace Cafe.Core
         public const string KindTable = "table";
         public const string KindSeating = "seating";
         public const string KindDecor = "decor";
+        public const string KindMachine = "machine";      // step 3.3: the kitchen's grill, fryer and drinks station
+        public const string MachineGrill = "grill";
+        public const string MachineFryer = "fryer";
+        public const string MachineDrinks = "drinks";
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
 
         public string Id;
         public string Name;
-        public string Kind;          // table / seating / decor
+        public string Kind;          // table / seating / decor / machine
+        public string Machine = "";  // step 3.3: grill / fryer / drinks for a machine, "" for the rest. A machine is worked from its +z side at turn 0.
         public string Style;         // modern / rustic / cute
         public double Price;
         public int W, D;             // footprint in cells before turning (width along x, depth along z)
@@ -35,6 +40,9 @@ namespace Cafe.Core
         public string[] Venues = { Balance.Build.StandVenue };
 
         public int Seats { get { return SeatSpots.Length; } }
+        public bool IsMachine { get { return Kind == KindMachine; } }
+        /// <summary>The plural word for refusal texts: "Machines", "Tables", "Benches", "Decorations".</summary>
+        public string KindWord { get { return Kind == KindMachine ? "Machines" : Kind == KindTable ? "Tables" : Kind == KindSeating ? "Benches" : "Decorations"; } }
         public bool HasSeats { get { return SeatSpots.Length > 0; } }
         public int Colors { get { return ColorNames.Length; } }
         public bool SoldAt(string venue) { return Array.IndexOf(Venues, venue) >= 0; }
@@ -43,6 +51,22 @@ namespace Cafe.Core
         public int DepthCells(int rot) { return (rot & 1) == 0 ? D : W; }
         public double Width(int rot) { return WidthCells(rot) * Balance.Build.CellSize; }
         public double Depth(int rot) { return DepthCells(rot) * Balance.Build.CellSize; }
+    }
+
+    /// <summary>A part of a build area that only allows some kinds (step 3.3: the restaurant's kitchen and dining room).</summary>
+    public sealed class BuildZone
+    {
+        public string Name;          // "kitchen", "dining room"
+        public double X0, Z0, X1, Z1;
+        public string[] Kinds;
+
+        public bool Holds(double x0, double z0, double x1, double z1)
+        {
+            const double e = 1e-6;
+            return x0 >= X0 - e && z0 >= Z0 - e && x1 <= X1 + e && z1 <= Z1 + e;
+        }
+
+        public bool AllowsKind(string kind) { return Array.IndexOf(Kinds, kind) >= 0; }
     }
 
     /// <summary>A rectangle of ground where furniture can be placed (the stand's patio now, the restaurant's rooms later).</summary>
@@ -54,6 +78,8 @@ namespace Cafe.Core
         public double Cell = Balance.Build.CellSize;
         public string[] Kinds = { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor };
         public int SeatCap;
+        /// <summary>Step 3.3: rooms inside the area (null = the whole area allows <see cref="Kinds"/>). An item must fit whole inside one room that allows its kind.</summary>
+        public BuildZone[] Zones;
 
         public static readonly BuildArea StandPatio = new BuildArea
         {
@@ -66,18 +92,25 @@ namespace Cafe.Core
             SeatCap = Balance.Build.StandSeatCap
         };
 
-        /// <summary>Step 3.2: the dining room of a rented restaurant (one per neighbourhood; the same grid, wider and deeper than the patio).</summary>
+        /// <summary>Step 3.2/3.3: a rented restaurant. One area with two rooms: the kitchen (machines) and the dining room (tables, benches, decor).</summary>
         public static BuildArea Restaurant(string placeId)
         {
             return new BuildArea
             {
                 Id = Balance.City.AreaPrefix + placeId,
                 Venue = Balance.City.RestaurantVenue,
-                X0 = Balance.City.RoomX0,
+                X0 = Balance.Kitchen.X0,
                 Z0 = Balance.City.RoomZ0,
-                Width = Balance.City.RoomWidth,
+                Width = Balance.City.RoomX0 + Balance.City.RoomWidth - Balance.Kitchen.X0,   // x -4.5 to 12.0
                 Depth = Balance.City.RoomDepth,
-                SeatCap = Balance.City.RestaurantSeatCap
+                Kinds = new[] { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor, FurnitureDef.KindMachine },
+                SeatCap = Balance.City.RestaurantSeatCap,
+                Zones = new[]
+                {
+                    new BuildZone { Name = "kitchen", X0 = Balance.Kitchen.X0, Z0 = Balance.Kitchen.Z0, X1 = Balance.Kitchen.X1, Z1 = Balance.Kitchen.Z1, Kinds = new[] { FurnitureDef.KindMachine } },
+                    new BuildZone { Name = "dining room", X0 = Balance.City.RoomX0, Z0 = Balance.City.RoomZ0, X1 = Balance.City.RoomX0 + Balance.City.RoomWidth, Z1 = Balance.City.RoomZ0 + Balance.City.RoomDepth,
+                        Kinds = new[] { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor } }
+                }
             };
         }
 
@@ -109,6 +142,25 @@ namespace Cafe.Core
             double x0 = X0 + Math.Round((mx - w / 2.0 - X0) / Cell) * Cell;
             double z0 = Z0 + Math.Round((mz - dd / 2.0 - Z0) / Cell) * Cell;
             return new Vec2(x0 + w / 2.0, z0 + dd / 2.0);
+        }
+
+        /// <summary>
+        /// Why a footprint is not in a room that allows this kind (null = it is). "Machines go in the kitchen." when it is whole inside the other room,
+        /// "That is outside the dining room." when it is in neither (the aisle, the edge, a footprint across the partition).
+        /// </summary>
+        public string ZoneReason(FurnitureDef d, double x0, double z0, double x1, double z1)
+        {
+            if (Zones == null) return null;
+            BuildZone other = null;
+            for (int i = 0; i < Zones.Length; i++)
+            {
+                if (!Zones[i].Holds(x0, z0, x1, z1)) continue;
+                if (Zones[i].AllowsKind(d.Kind)) return null;
+                other = Zones[i];
+            }
+            if (other == null) return "That is outside the " + Word + ".";
+            for (int i = 0; i < Zones.Length; i++) if (Zones[i].AllowsKind(d.Kind)) return d.KindWord + " go in the " + Zones[i].Name + ".";
+            return "That does not fit here.";
         }
 
         /// <summary>Is a footprint whole inside the area?</summary>
@@ -220,7 +272,7 @@ namespace Cafe.Core
         /// Move into a rented restaurant: the patio's items are put away, the dining room starts with the two old tables (paid $0, they sell
         /// for $0). Whatever was left of an older lease is gone.
         /// </summary>
-        internal void EnterRestaurant(string areaId)
+        internal void EnterRestaurant(string areaId, ICollection<string> owned)
         {
             if (AtRestaurant) LeaveRestaurant();
             Other.Clear();
@@ -231,6 +283,79 @@ namespace Cafe.Core
             FurnitureDef d = Catalog.FurnitureItem(Catalog.FurnTableClassic);
             for (int i = 0; i < Balance.City.FreeTables; i++)
                 Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = Balance.City.FreeTableX, Z = i == 0 ? Balance.City.FreeTable1Z : Balance.City.FreeTable2Z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
+            EnsureMachines(owned);   // step 3.3: the kitchen comes with its machines
+        }
+
+        // ---------- machines (step 3.3) ----------
+
+        /// <summary>How many placed machines have this role.</summary>
+        public int MachineCount(string role)
+        {
+            int n = 0;
+            for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && Items[i].Def.Machine == role) n++;
+            return n;
+        }
+
+        /// <summary>The placed machine with this role (the first), or null.</summary>
+        public PlacedItem MachineOf(string role)
+        {
+            for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && Items[i].Def.Machine == role) return Items[i];
+            return null;
+        }
+
+        /// <summary>Does staff reach every machine if this item stood at this spot (an item that is being moved is ignored where it was)? Null = yes, otherwise the role that is cut off.</summary>
+        public string UnreachableWith(PlacedItem candidate)
+        {
+            List<PlacedItem> l = new List<PlacedItem>();
+            for (int i = 0; i < Items.Count; i++) if (candidate == null || Items[i].Uid != candidate.Uid) l.Add(Items[i]);
+            if (candidate != null) l.Add(candidate);
+            return KitchenMap.Compute(l).Unreachable;
+        }
+
+        /// <summary>
+        /// Put every missing machine at its default spot (the fryer only when you own it). A taken default spot is replaced by the first spot that fits,
+        /// scanning the kitchen from the back-left row by row. Returns true when something was added. Does nothing away from the restaurant.
+        /// </summary>
+        internal bool EnsureMachines(ICollection<string> owned)
+        {
+            if (!AtRestaurant) return false;
+            BuildArea area = BuildArea.ById(AreaId);
+            if (area == null || area.Zones == null) return false;
+            bool added = false;
+            for (int m = 0; m < Catalog.Machines.Length; m++)
+            {
+                FurnitureDef d = Catalog.Machines[m];
+                if (d.Machine == FurnitureDef.MachineFryer && !owned.Contains(Catalog.UpFryer)) continue;
+                while (MachineCount(d.Machine) < Balance.Kitchen.MaxPerMachine)
+                {
+                    double x, z;
+                    if (!FindMachineSpot(area, d, out x, out z)) break;
+                    Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = x, Z = z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
+                    added = true;
+                }
+            }
+            return added;
+        }
+
+        private bool FindMachineSpot(BuildArea area, FurnitureDef d, out double x, out double z)
+        {
+            double dx = d.Id == Catalog.FurnGrill ? Balance.Kitchen.GrillX : d.Id == Catalog.FurnFryer ? Balance.Kitchen.FryerX : Balance.Kitchen.DrinksX;
+            double dz = d.Id == Catalog.FurnGrill ? Balance.Kitchen.GrillZ : d.Id == Catalog.FurnFryer ? Balance.Kitchen.FryerZ : Balance.Kitchen.DrinksZ;
+            if (MachineSpotOk(area, d, dx, dz)) { x = dx; z = dz; return true; }
+            for (int iz = 0; iz < Balance.Kitchen.CellsZ; iz++)
+                for (int ix = 0; ix < Balance.Kitchen.CellsX; ix++)
+                {
+                    double cx = Balance.Kitchen.X0 + (ix + d.W / 2.0) * area.Cell, cz = Balance.Kitchen.Z0 + (iz + d.D / 2.0) * area.Cell;
+                    if (MachineSpotOk(area, d, cx, cz)) { x = cx; z = cz; return true; }
+                }
+            x = 0; z = 0;
+            return false;
+        }
+
+        private bool MachineSpotOk(BuildArea area, FurnitureDef d, double cx, double cz)
+        {
+            if (FitReason(area, d, 0, cx, cz, -1) != null) return false;
+            return UnreachableWith(new PlacedItem { Uid = -1, Id = d.Id, X = cx, Z = cz, Rot = 0 }) == null;
         }
 
         /// <summary>Back to the stand: the dining room's items go (the lease is over), the patio's items come back.</summary>
@@ -269,6 +394,8 @@ namespace Cafe.Core
             double w = d.Width(rot), dd = d.Depth(rot);
             double x0 = cx - w / 2.0, x1 = cx + w / 2.0, z0 = cz - dd / 2.0, z1 = cz + dd / 2.0;
             if (!area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
+            string zone = area.ZoneReason(d, x0, z0, x1, z1);
+            if (zone != null) return zone;
             const double e = 1e-6;
             for (int i = 0; i < Items.Count; i++)
             {
@@ -321,6 +448,7 @@ namespace Cafe.Core
                 {
                     Other.AddRange(Items); Items.Clear();
                     OtherAreaId = Balance.Build.StandAreaId; AreaId = restaurantAreaId;
+                    EnsureMachines(owned);   // step 3.3
                 }
                 return;
             }
@@ -344,12 +472,21 @@ namespace Cafe.Core
             {
                 Items.AddRange(room); AreaId = restaurantAreaId;
                 Other.AddRange(stand); OtherAreaId = Balance.Build.StandAreaId;
+                DropFryerMachine(owned);
+                EnsureMachines(owned);   // step 3.3: a restaurant save from before the machines gets the three defaults
             }
             else
             {
                 Items.AddRange(stand);
                 Other.AddRange(room); OtherAreaId = restaurantAreaId ?? "";
             }
+        }
+
+        /// <summary>A fryer machine without the Fryer upgrade is not a real thing: it goes.</summary>
+        internal void DropFryerMachine(ICollection<string> owned)
+        {
+            if (owned.Contains(Catalog.UpFryer)) return;
+            for (int i = Items.Count - 1; i >= 0; i--) if (Items[i].Def.IsMachine && Items[i].Def.Machine == FurnitureDef.MachineFryer) Items.RemoveAt(i);
         }
 
         /// <summary>The load fixes for one area (see <see cref="Load"/>); the original table only exists on the patio.</summary>
@@ -378,7 +515,7 @@ namespace Cafe.Core
             {
                 double a0, b0, a1, b1;
                 raw[i].Rect(out a0, out b0, out a1, out b1);
-                if (area.Contains(a0, b0, a1, b1)) inside.Add(raw[i]);
+                if (area.Contains(a0, b0, a1, b1) && area.ZoneReason(raw[i].Def, a0, b0, a1, b1) == null) inside.Add(raw[i]);   // step 3.3: also whole inside a room that allows it
             }
             // overlapping (first placed wins) and over the seat cap
             List<PlacedItem> kept = new List<PlacedItem>();
@@ -397,6 +534,17 @@ namespace Cafe.Core
                     if (x0 < a1 - e && a0 < x1 - e && z0 < b1 - e && b0 < z1 - e) clash = true;
                 }
                 if (clash) continue;
+                if (p.Def.IsMachine)
+                {
+                    // step 3.3: a second copy of a machine is dropped (first wins), and so is one that would cut staff off from a machine
+                    int same = 0;
+                    for (int k = 0; k < kept.Count; k++) if (kept[k].Def.IsMachine && kept[k].Def.Machine == p.Def.Machine) same++;
+                    if (same >= Balance.Kitchen.MaxPerMachine) continue;
+                    List<PlacedItem> test = new List<PlacedItem>(kept);
+                    test.Add(p);
+                    if (KitchenMap.Compute(test).Unreachable != null) continue;
+                    p.Paid = 0.0; p.Color = 0;   // machines are free and come in one colour
+                }
                 if (seats + p.Def.Seats > area.SeatCap) continue;
                 seats += p.Def.Seats;
                 if (p.Original && (haveOriginal || p.Id != Catalog.FurnTableClassic)) p.Original = false;

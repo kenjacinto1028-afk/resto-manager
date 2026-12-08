@@ -98,10 +98,13 @@ namespace Cafe.Core
             else if (t.ItemId == Catalog.Burger) need = ServiceLine.BurgerSeconds(cook.Cook);
             else need = ServiceLine.GrillSeconds(cook.Cook);
             need *= cook.CookMult;
+            string machine = MachineOfFood(t.ItemId);
+            need += KitchenExtra(machine);   // step 3.3: the walk to the machine and back is part of making a portion
             if (t.CookTimer < need) return;
             t.CookTimer = 0;
             Inventory stock = State.Stock;
             if (stock.Qty(t.ItemId) <= 0) return;   // service used the last one meanwhile
+            KitchenTrip(machine);
             double cost;
             double quality = MakePortion(t.ItemId, out cost);
             State.Ledger.StockUsedCost += cost;

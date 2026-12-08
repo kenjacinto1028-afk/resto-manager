@@ -9,6 +9,8 @@ namespace Cafe.Core
         public int Passersby;            // people who walked past (spawned)
         public double StandSales;        // step 3.2: what the stand earned by itself tonight (staff ran it)
         public string StandLine = "";    // step 3.2: "Stand (run by staff): +$84 sales", "Stand closed" or ""
+        public int TilesWalked;          // step 3.3: tiles staff walked in the restaurant kitchen today (there and back)
+        public double WalkSeconds;       // step 3.3: the seconds those walks added to orders
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -117,6 +119,10 @@ namespace Cafe.Core
         public double Rent;
         public double StandSales;
         public string StandLine = "";
+        /// <summary>Step 3.3: tiles staff walked in the kitchen today, the seconds that added, and the report line ("" at the stand).</summary>
+        public int TilesWalked;
+        public double WalkSeconds;
+        public string KitchenLine = "";
         /// <summary>The neighbourhood you worked in today.</summary>
         public string PlaceName = "";
         public double CloseCash;

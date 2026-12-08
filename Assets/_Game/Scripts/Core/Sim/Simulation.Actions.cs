@@ -256,6 +256,7 @@ namespace Cafe.Core
                     break;
                 case Catalog.UpFryer:
                     AcceptStock(Catalog.Fries, Balance.Upgrades.FryerBundlePortions, Balance.Upgrades.FryerBundleQuality, Balance.Upgrades.FryerBundleCost);
+                    SyncMachines();   // step 3.3: at a restaurant the fryer machine appears in the kitchen
                     break;
                 case Catalog.UpCocoaPot:
                     AcceptStock(Catalog.Cocoa, Balance.Suppliers.CocoaBundleCups, Balance.Suppliers.CocoaBundleQuality, Balance.Suppliers.CocoaBundleCost);
