@@ -583,7 +583,7 @@ namespace Cafe.Core
             public const double RaisePerLevel = 0.5;              // dollars per hour per level gained
             public const int RaiseDays = 3;                       // ignored for 3 days = declined
             public const int MoraleRaiseAccepted = 10;
-            public const int MoraleRaiseDeclined = -15;
+            public const int MoraleRaiseDeclined = -20;
             // §4 rest
             public const int RestAfterFive = 5;
             public const int RestAfterSix = 6;
@@ -604,10 +604,12 @@ namespace Cafe.Core
             public const int MoraleSettleGain = 1;
             public const int MoralePromoted = 20;
             public const int MoraleTitleRemoved = -10;
-            public const int MoraleGoodDay = 2;
+            public const int MoraleGoodDay = 1;
             public const double GoodDayRating = 4.0;
             public const int MoraleRestDay = 4;
             public const int MoraleFirstRestBonus = 5;
+            public const int MoraleBurnedOut = -15;               // once, when someone becomes burned out
+            public const int MoraleStressedDay = -3;              // each day worked while Stressed (70+)
             public const int MoraleFullDay = -3;
             public const double FullDayHours = 8.0;
             public const int MoraleNightHour = -1;
@@ -705,7 +707,7 @@ namespace Cafe.Core
             public const double FamilyPerNight = 20.0;           // paid back $20 a night...
             public const int FamilyStartsAfterNights = 3;        // ...starting 3 nights later
             public const double FamilyMinCash = 20.0;            // ...only on nights that end above $20
-            public static readonly string[] Sellable = { "street_sign", "extra_table", "lemonade", "fryer", "cocoa_pot", "espresso", "bin" };
+            public static readonly string[] Sellable = { "street_sign", "extra_table", "lemonade", "fryer", "cocoa_pot", "espresso", "bin", "fridge2" };
         }
 
         /// <summary>Step 2.2 stamp card and combos (spec docs/specs/2.2-loyalty-combos.md). Playtest starting points.</summary>
@@ -714,8 +716,8 @@ namespace Cafe.Core
             public const int UnlockChapter = 2;                  // both open when Chapter 2 is done
             public const int StampsNeeded = 10;                  // the 10th meal is free (cards hold 0-9)
             public const double RegularComeMultiplier = 1.10;    // regulars' come chance while the card is on
-            public const double StopMultiplier = 1.06;           // passersby stop chance while the card is on
-            public const double StrangerCardChance = 0.40;       // a served stranger has a card
+            public const double StopMultiplier = 1.08;           // passersby stop chance while the card is on
+            public const double StrangerCardChance = 0.15;       // a served stranger has a card
             public const double StrangerFreeChance = 0.10;       // ...and a card holder's meal is free
             public const int MaxCombosStand = 2;                 // restaurant tier: 4 later
             public const double PriceMinFactor = 0.50;           // combo price limits, of the usual total
@@ -732,10 +734,11 @@ namespace Cafe.Core
         public static class Loyalty
         {
             public const int UnlockChapter = 2;                  // levels, discounts and tiers only work once Chapter 2 is done (points count from day 1)
-            public const double PointsPerDollar = 1.0;           // dollars actually paid (after discount), rush gives none
+            public const double PointsPerDollar = 1.0;           // dollars actually paid (after discount), rush gives none (Bulk Foods Co.)
+            public const double LocalPointsPerDollar = 2.0;      // every other supplier
             public const int FadeEveryDays = 7;                  // every 7th midnight...
             public const double FadeShare = 0.02;                // ...an unused supplier loses 2% of its points (rounded down to whole points)
-            public static readonly int[] LevelPoints = { 0, 200, 600, 1500 };               // New customer, Regular, Valued, Partner
+            public static readonly int[] LevelPoints = { 0, 400, 1500, 4000 };               // New customer, Regular, Valued, Partner
             public static readonly double[] Discount = { 0.0, 0.03, 0.06, 0.10 };
             public static readonly double[] BadFactor = { 1.0, 0.8, 0.6, 0.4 };
             public static readonly string[] LevelNames = { "New customer", "Regular", "Valued", "Partner" };
@@ -761,7 +764,9 @@ namespace Cafe.Core
         /// <summary>Step 2.4 storage and spoilage: how long food keeps, and how much the stand cooler holds.</summary>
         public static class Storage
         {
-            public const int CoolerPortions = 120;               // the stand cooler: groups A-F (nights in the fridge) share this space
+            public const int CoolerPortions = 160;               // the stand cooler: groups A-F (nights in the fridge) share this space
+            public const int Fridge2Portions = 120;              // the Second fridge adds this much (280 in total)
+            public const int Fridge2Price = 250;
             public const int NightsA = 1;                        // A. very fresh
             public const int NightsB = 2;                        // B. made in-house
             public const int NightsC = 3;                        // C. bakery and soft fresh

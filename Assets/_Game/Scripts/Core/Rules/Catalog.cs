@@ -170,6 +170,7 @@ namespace Cafe.Core
         public const string UpCocoaPot = "cocoa_pot";
         public const string UpBin = "bin";   // step 1.3
         public const string UpEspresso = "espresso";
+        public const string UpFridge2 = "fridge2";   // step 2.6
 
         public const string Cocoa = "cocoa";
         public const string Coffee = "coffee";
@@ -283,6 +284,7 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpSign,     Name = "Street sign",         Where = "Upgrades",         Price = 120, IsRecipe = false, Description = "60% of passersby notice it and are 1.6x more likely to stop." },
             new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Upgrades",         Price = 150, IsRecipe = false, Description = "+2 seats (4 in total)." },
             new UpgradeDef { Id = UpBin,      Name = "Litter bin",          Where = "Upgrades",         Price = Balance.Clean.BinPrice, IsRecipe = false, Description = "Guests leaving with food to go make 20% less mess." },
+            new UpgradeDef { Id = UpFridge2,  Name = "Second fridge",       Where = "Upgrades",         Price = Balance.Storage.Fridge2Price, IsRecipe = false, Description = "Room for " + Balance.Storage.Fridge2Portions + " more portions of fresh food." },
             new UpgradeDef { Id = UpLemonade, Name = "Lemonade pitcher",    Where = "Menu > Research",  Price = 75,  IsRecipe = true,  Description = "Adds lemonade. Comes with 12 cups." },
             new UpgradeDef { Id = UpBurger,   Name = "Cheeseburger recipe", Where = "Menu > Research",  Price = 200, IsRecipe = true,  Description = "Adds burgers (uses the grill). Comes with 8 patties. +10% passerby interest." },
             new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Menu > Research",  Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." },

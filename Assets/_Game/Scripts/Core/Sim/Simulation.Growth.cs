@@ -128,6 +128,7 @@ namespace Cafe.Core
                 // morale
                 int d = 0;
                 if (e.WorkedMinutes >= Balance.Growth.FullDayHours * 60.0 - 0.5) d += Balance.Growth.MoraleFullDay;
+                if (worked && e.Stress >= Balance.Growth.StressStressedFrom) d += Balance.Growth.MoraleStressedDay;
                 if (e.Quirk != StaffCatalog.QuirkNightOwl) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
                 if (worked && Stats.Ratings.Count > 0 && Stats.AverageRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
                 if (rested)
@@ -162,6 +163,7 @@ namespace Cafe.Core
                 else if (e.Stress >= Balance.Growth.StressMax - 1e-9 && e.ForcedRest == 0)
                 {
                     e.ForcedRest = Balance.Growth.ForcedRestDays;
+                    ChangeMorale(e, Balance.Growth.MoraleBurnedOut);
                     Stats.StaffLines.Add(e.Name + " is burned out and needs " + Balance.Growth.ForcedRestDays + " days off.");
                 }
 

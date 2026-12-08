@@ -92,13 +92,13 @@ namespace Cafe.Unity
             VisualElement box = Ui.Card("card-sunken");
             box.style.marginBottom = 6;
             Label l = Ui.BoldText("", "t-small");
-            c.Text(l, () => "Cooler " + c.Sim.CoolerNow() + " / " + Simulation.CoolerSize);
+            c.Text(l, () => "Cooler " + c.Sim.CoolerNow() + " / " + c.Sim.CoolerSize);
             box.Add(l);
             VisualElement bar = Ui.Bar(0f, "warm");
             bar.style.marginTop = 3;
-            c.BarValue(bar, () => c.Sim.CoolerNow() / (float)Simulation.CoolerSize);
+            c.BarValue(bar, () => c.Sim.CoolerNow() / (float)c.Sim.CoolerSize);
             box.Add(bar);
-            Tooltip.Add(box, "The stand cooler holds " + Simulation.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
+            Tooltip.Add(box, "The stand cooler holds " + c.Sim.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
             root.Add(box);
         }
 
@@ -307,9 +307,9 @@ namespace Cafe.Unity
 
             Label cooler = Ui.Text("", "t-small", "t-wrap");
             cooler.style.marginTop = 6;
-            c.Text(cooler, () => c.Sim.OrderBlockReason() ?? ("Cooler: " + c.Sim.CoolerAfterDelivery() + " / " + Simulation.CoolerSize + " after delivery"));
+            c.Text(cooler, () => c.Sim.OrderBlockReason() ?? ("Cooler: " + c.Sim.CoolerAfterDelivery() + " / " + c.Sim.CoolerSize + " after delivery"));
             c.Class(cooler, "t-bad", () => c.Sim.OrderBlockReason() != null);
-            Tooltip.Add(cooler, "Fridge stock now, minus what spoils tonight, plus this order. The cooler holds " + Simulation.CoolerSize + " portions.");
+            Tooltip.Add(cooler, "Fridge stock now, minus what spoils tonight, plus this order. The cooler holds " + c.Sim.CoolerSize + " portions.");
             root.Add(cooler);
 
             VisualElement sum = Ui.Card("card-sunken");

@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cafe.Core;
+
+namespace BalanceSim
+{
+    /// <summary>
+    /// Step 2.6 balance pass (Opus). Plays 60-day games with three "player styles" on many seeds and
+    /// prints averages for the Phase 2 systems: staff growth, deals, supplier loyalty, spoilage, inspector.
+    /// Run: dotnet run --project tools/BalanceSim [-- days seeds]
+    /// </summary>
+    internal static class Program
+    {
+        private static bool Stamp = Environment.GetEnvironmentVariable("NOSTAMP") == null;
+        private static bool Trace = Environment.GetEnvironmentVariable("TRACE") != null;
+        private enum Style { Normal, Deals, Stingy }
+
+        private sealed class Stats
+        {
+            public int Games, Bankrupt;
+            public double Served, Cash14, Cash30, Cash60, Wages, Sales;
+            public double Ch1Day, Ch2Day, Ch3Day; public int Ch1N, Ch2N, Ch3N;
+            public double MoraleSum; public int MoraleN;
+            public int Burnouts, Quits, Sick, LevelUps, RaisesAsked, Promotions, Rested;
+            public double StressPeak;
+            public double SpoiledCost, StockCost; public int Spoiled;
+            public int SoldOutDays, CoolerTight;
+            public int Combos, FreeMeals; public double FreeWorth;
+            public int BadBatches;
+            public Dictionary<string, int> Grades = new Dictionary<string, int>();
+            public double BulkLevel; public int TeamEnd;
+            public double PerDayServedLate; public int LateN;   // days 31-60
+        }
+
+        private static int Main(string[] args)
+        {
+            int days = args.Length > 0 ? int.Parse(args[0]) : 60;
+            int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
+            foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })
+            {
+                Stats s = new Stats();
+                for (uint seed = 1; seed <= seeds; seed++) Play(st, seed * 7919 + 3, days, s);
+                Print(st, s, days);
+            }
+            return 0;
+        }
+
+        private static void Play(Style style, uint seed, int days, Stats s)
+        {
+            Simulation sim = Simulation.NewGame(seed);
+            sim.EndTutorial();
+            Dictionary<string, int> sold = new Dictionary<string, int>();
+            int prevChapters = 0;
+            bool combosSet = false;
+            s.Games++;
+            for (int d = 1; d <= days; d++)
+            {
+                Buy(sim);
+                if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60)
+                    sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
+                if (style == Style.Deals && sim.DealsBlockReason() == null)
+                {
+                    if (!sim.State.Deals.StampOn && Stamp) sim.SetStampCard(true);
+                    if (!combosSet && sim.HasFryer && sim.AddCombo(Catalog.HotDog, true, true))
+                    {
+                        sim.SetComboPrice(0, Math.Round(sim.ComboTotal(sim.State.Deals.Combos[0]) * 0.9 * 4) / 4);
+                        combosSet = true;
+                    }
+                }
+                RunDay(sim);
+                DayReport r = sim.LastReport;
+                s.Served += r.Served;
+                if (d > 30) { s.PerDayServedLate += r.Served; s.LateN++; }
+                s.Wages += r.Wages; s.Sales += r.Sales;
+                s.Spoiled += r.SpoiledPortions; s.SpoiledCost += r.SpoiledCost; s.StockCost += r.RestockPaidLastNight;
+                if (r.SoldOut > 0) s.SoldOutDays++;
+                s.Combos += r.CombosTotal; s.FreeMeals += r.FreeMeals; s.FreeWorth += r.FreeWorth;
+                if (r.Inspection != null) { int g; s.Grades.TryGetValue(r.Inspection.Grade, out g); s.Grades[r.Inspection.Grade] = g + 1; }
+                foreach (string line in r.StaffLines)
+                {
+                    string l = line.ToLowerInvariant();
+                    if (l.Contains("burned out")) s.Burnouts++;
+                    if (l.Contains("notice")) s.Quits++;
+                    if (l.Contains("sick")) s.Sick++;
+                    if (l.Contains("got better") || l.Contains("level")) s.LevelUps++;
+                    if (l.Contains("raise")) s.RaisesAsked++;
+                    if (l.Contains("promot")) s.Promotions++;
+                }
+                foreach (Employee e in sim.State.Staff.People)
+                {
+                    if (e.IsRelative) continue;
+                    s.MoraleSum += e.Morale; s.MoraleN++;
+                    s.StressPeak = Math.Max(s.StressPeak, e.Stress);
+                    if (e.Resting) s.Rested++;
+                }
+                if (Trace && seed == 7922) Console.WriteLine(style + " d" + d + " cash " + F(sim.Cash) + " sales " + F(r.Sales) + " wages " + F(r.Wages) + " served " + r.Served + " team " + sim.TeamCount + " wage/h " + string.Join(",", sim.State.Staff.People.Select(e => e.Wage.ToString("0.00") + e.Title)) + " open " + sim.Clock.OpenMinute/60 + "-" + sim.Clock.CloseMinute/60 + " stock " + F(r.RestockPaidLastNight) + " other " + F(r.OtherSpending+r.AdsAndEquipment) + " soldout " + r.SoldOut + " left " + string.Join(",", r.StockLeft.Where(k=>k.Value>0||sim.OwnsItem(k.Key)).Select(k=>k.Key+":"+k.Value)) + " sold " + string.Join(",", r.SoldByItem.Select(k=>k.Key+":"+k.Value)) + " owns fryer " + sim.HasFryer);
+                if (d == 14) s.Cash14 += sim.Cash;
+                if (d == 30) s.Cash30 += sim.Cash;
+                int ch = sim.State.ChaptersCompleted;
+                for (int k = prevChapters + 1; k <= ch; k++)
+                {
+                    if (k == 1) { s.Ch1Day += d; s.Ch1N++; }
+                    if (k == 2) { s.Ch2Day += d; s.Ch2N++; }
+                    if (k == 3) { s.Ch3Day += d; s.Ch3N++; }
+                }
+                prevChapters = ch;
+                if (sim.IsGameOver) { s.Bankrupt++; return; }
+
+                // night: people, then the order
+                foreach (Employee e in sim.State.Staff.People.ToList())
+                {
+                    if (e.IsRelative) continue;
+                    if (e.RaiseAsk > 0) { if (style == Style.Stingy) sim.DeclineRaise(e.Id); else sim.AcceptRaise(e.Id); }
+                    if (style == Style.Stingy) sim.SetRestSetting(e.Id, Balance.Growth.RestManual);
+                    if (style != Style.Stingy && e.Title == "")
+                    {
+                        if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleHead) == null) { sim.Promote(e.Id, Balance.Growth.TitleHead); s.Promotions++; }
+                        else if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleLead) == null) { sim.Promote(e.Id, Balance.Growth.TitleLead); s.Promotions++; }
+                    }
+                }
+                if (sim.Cash > 150) sim.SetCloseHour(24);
+                while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150)
+                {
+                    Employee best = sim.Staff.Applicants.OrderByDescending(e => (e.Cook + e.Service) - e.Wage * 0.5).First();
+                    if (!sim.Hire(best.Id)) break;
+                }
+                sim.AutoFillSchedule();
+                if (sim.Cash > 150) sim.SetCloseHour(sim.MaxCloseHour);
+                if (Restock(sim)) s.CoolerTight++;
+                if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+                if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) s.BadBatches++;
+            }
+            s.Cash60 += sim.Cash;
+            s.BulkLevel += sim.SupplierLevel("bulk");
+            s.TeamEnd += sim.TeamCount;
+        }
+
+        private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, "fridge2", Catalog.UpBin };
+
+        private static void Buy(Simulation sim)
+        {
+            foreach (string id in BuyOrder)
+            {
+                UpgradeDef u = Catalog.Upgrade(id);
+                if (sim.Owns(u.Id)) continue;
+                if (sim.Cash - u.Price >= 100.0) sim.BuyUpgrade(u.Id);
+                break;
+            }
+        }
+
+        private static void RunDay(Simulation sim)
+        {
+            int ticks = 0;
+            while (sim.Phase == DayPhase.Open && ticks < 300000)
+            {
+                if (sim.PendingMoment != null) sim.ChooseMoment(0);
+                sim.Tick(0.1);
+                ticks++;
+            }
+        }
+
+        private static readonly string[] OrderProducts = { "bulk_hotdog", "bulk_soda", "bulk_fries", "butcher_burger", "farm_lemons" };
+        private static readonly Dictionary<string, int> Baseline = new Dictionary<string, int> { { "hotdog", 25 }, { "soda", 18 }, { "fries", 10 }, { "burger", 8 }, { "lemonade", 8 } };
+
+        /// <summary>1.5 days of sales per item; if the cooler can't hold it all, every cooler item is cut by the same share. Returns true when the cooler forced a smaller order.</summary>
+        private static bool Restock(Simulation sim)
+        {
+            DayReport r = sim.LastReport;
+            sim.ClearOrder();
+            Dictionary<string, int> need = new Dictionary<string, int>();
+            int coolerNeed = 0;
+            foreach (string pid in OrderProducts)
+            {
+                ProductDef p = Catalog.Product(pid);
+                if (!sim.OwnsItem(p.ItemId)) continue;
+                int soldN; r.SoldByItem.TryGetValue(p.ItemId, out soldN);
+                int usage = Math.Max(soldN, Baseline[p.ItemId]);
+                if (r.SoldOut > 0) usage = (int)Math.Ceiling(usage * 1.3);
+                int n = (int)Math.Ceiling(usage * 1.5) - sim.State.Stock.Qty(p.ItemId);
+                if (n <= 0) continue;
+                need[pid] = n;
+                if (Simulation.UsesCooler(p.ItemId)) coolerNeed += n;
+            }
+            int room = sim.CoolerSize - sim.State.Stock.CoolerUsed(2);
+            double scale = coolerNeed > room ? Math.Max(0, room) / (double)coolerNeed : 1.0;
+            bool tight = scale < 1.0;
+            foreach (KeyValuePair<string, int> kv in need)
+            {
+                ProductDef p = Catalog.Product(kv.Key);
+                double n = Simulation.UsesCooler(p.ItemId) ? kv.Value * scale : kv.Value;
+                int packs = Simulation.UsesCooler(p.ItemId) ? (int)Math.Floor(n / p.Portions) : (int)Math.Ceiling(n / p.Portions);
+                if (packs == 0 && n > p.Portions * 0.4) packs = 1;
+                if (packs > 0) sim.SetPacks(p.Id, packs);
+            }
+            int guard = 0;
+            while (sim.OrderTotal() > sim.Cash && guard++ < 200)
+            {
+                ProductDef worst = null;
+                foreach (string pid in OrderProducts)
+                {
+                    ProductDef p = Catalog.Product(pid);
+                    if (sim.PacksOrdered(p.Id) > 0 && (worst == null || p.PackPrice * sim.PacksOrdered(p.Id) > worst.PackPrice * sim.PacksOrdered(worst.Id))) worst = p;
+                }
+                if (worst == null) break;
+                sim.AddPacks(worst.Id, -1);
+            }
+            return tight;
+        }
+
+        private static string F(double v) { return v.ToString("0.0"); }
+
+        private static void Print(Style st, Stats s, int days)
+        {
+            int n = s.Games, alive = n - s.Bankrupt;
+            Console.WriteLine("=== " + st + " (" + n + " games, " + days + " days) ===");
+            Console.WriteLine("bankrupt " + s.Bankrupt + "; served/day " + F(s.Served / (n * (double)days)) + " (days 31+: " + F(s.LateN > 0 ? s.PerDayServedLate / s.LateN : 0) + ")"
+                + "; cash d14 " + F(s.Cash14 / n) + ", d30 " + F(s.Cash30 / n) + ", d60 " + F(alive > 0 ? s.Cash60 / alive : 0));
+            Console.WriteLine("chapters: ch1 day " + F(s.Ch1N > 0 ? s.Ch1Day / s.Ch1N : 0) + " (" + s.Ch1N + "/" + n + "), ch2 day " + F(s.Ch2N > 0 ? s.Ch2Day / s.Ch2N : 0) + " (" + s.Ch2N + "), ch3 day " + F(s.Ch3N > 0 ? s.Ch3Day / s.Ch3N : 0) + " (" + s.Ch3N + ")");
+            Console.WriteLine("wages share of sales " + F(100 * s.Wages / Math.Max(1, s.Sales)) + "%; team at end " + F(s.TeamEnd / (double)Math.Max(1, alive)));
+            Console.WriteLine("staff per game: morale avg " + F(s.MoraleN > 0 ? s.MoraleSum / s.MoraleN : 0) + ", stress peak " + F(s.StressPeak) + ", burnouts " + F(s.Burnouts / (double)n) + ", quits " + F(s.Quits / (double)n) + ", sick " + F(s.Sick / (double)n)
+                + ", level-ups " + F(s.LevelUps / (double)n) + ", raise lines " + F(s.RaisesAsked / (double)n) + ", promotions " + F(s.Promotions / (double)n) + ", rest-days " + F(s.Rested / (double)n));
+            Console.WriteLine("stock: spoiled " + F(s.Spoiled / (double)n) + " portions/game ($" + F(s.SpoiledCost / n) + ", " + F(100 * s.SpoiledCost / Math.Max(1, s.StockCost)) + "% of stock bought); sold-out days " + F(s.SoldOutDays / (double)n) + "; cooler-limited nights " + F(s.CoolerTight / (double)n) + "; bad batches " + F(s.BadBatches / (double)n) + "; Bulk level at end " + F(s.BulkLevel / Math.Max(1, alive)));
+            Console.WriteLine("deals: combos/day " + F(s.Combos / (n * (double)days)) + ", free meals/game " + F(s.FreeMeals / (double)n) + " ($" + F(s.FreeWorth / n) + ")");
+            Console.WriteLine("inspections: " + string.Join(", ", s.Grades.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value)));
+            Console.WriteLine();
+        }
+    }
+}
