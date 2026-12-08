@@ -19,6 +19,7 @@ namespace Cafe.Core
         public int Tossed;               // portions thrown in the bin (too old, unsold specials, burgers at closing)
         public double TossedCost;        // what those portions cost
         public int SavedForTomorrow;     // leftovers kept as tomorrow's specials
+        public readonly List<SpoilLine> SpoiledOver = new List<SpoilLine>();   // thrown out because the cooler was full (step 2.4)
         public int ServedCheap;          // served while the hot dog cost $3 or less
         public int ServedLunch;          // served 12:00-14:00 (RULES §18)
         public int ServedNight;          // served after 23:00
@@ -136,6 +137,15 @@ namespace Cafe.Core
         public int Tossed;
         public double TossedCost;
         public int SavedForTomorrow;
+        /// <summary>Step 2.4: spoiled tonight (and thrown out because the cooler was full today): portions and cost, by item.</summary>
+        public Dictionary<string, int> SpoiledByItem = new Dictionary<string, int>();
+        public Dictionary<string, double> SpoiledCostByItem = new Dictionary<string, double>();
+        public int SpoiledPortions;
+        public double SpoiledCost;
+        /// <summary>Portions that will be on their last night tomorrow ("use today").</summary>
+        public int UseTomorrow;
+        /// <summary>"Spoiled overnight: 6 hot dogs, 4 buns ($7.80)." ("" when nothing).</summary>
+        public string SpoiledLine = "";
         public int Greetings;
         public int UsualReady;
         public int Lingered;

@@ -257,8 +257,7 @@ namespace Cafe.Core
                 // step 1.2: in spring, with the recipe and herbs in stock, some fries eaters take spring herb fries (dice only rolled then)
                 if (reg == null && _sim.Sellable(Catalog.HerbFries) && stock.Qty(Catalog.HerbFries) > 0 && rng.Chance(_sim.HerbFriesChance()))
                 {
-                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(Catalog.HerbFries);
-                    stock.TakeOne(Catalog.HerbFries);
+                    _sim.State.Ledger.StockUsedCost += stock.TakeOneCost(Catalog.HerbFries);
                     od.Herb = true;
                     fq = Math.Min(Balance.Suppliers.QualityCap, fq + Balance.Seasons.HerbQualityBonus);
                 }
@@ -303,8 +302,7 @@ namespace Cafe.Core
                 }
                 if (drink != null)
                 {
-                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(drink);
-                    stock.TakeOne(drink);
+                    _sim.State.Ledger.StockUsedCost += stock.TakeOneCost(drink);
                     od.Drink = drink;
                 }
             }
@@ -316,8 +314,7 @@ namespace Cafe.Core
                 {
                     MenuItemDef di = Catalog.Items[i];
                     if (!di.IsDrink || !_sim.Sellable(di.Id) || stock.Qty(di.Id) <= 0) continue;
-                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(di.Id);
-                    stock.TakeOne(di.Id);
+                    _sim.State.Ledger.StockUsedCost += stock.TakeOneCost(di.Id);
                     od.Drink = di.Id;
                 }
                 if (od.Drink == null) combo = null;

@@ -28,6 +28,8 @@ namespace CoreCheck
             sim.State.Tutorial.On = false;
             Restock(sim);
             RunDay(sim, null);
+            // step 2.4: the test stock above is bigger than the 120-portion cooler; clear the cooler food so the orders below fit
+            foreach (MenuItemDef d in Catalog.Items) if (Simulation.UsesCooler(d.Id)) sim.State.Stock.Get(d.Id).Qty = 0;
             sim.State.Day = day;
             sim.State.Wallet.Cash = 5000;
             return sim;
@@ -587,7 +589,7 @@ namespace CoreCheck
                 BotState bot = new BotState();
                 for (int d = 1; d <= 30; d++)
                 {
-                    if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) { int k = (d + (int)seed) % 3; answers[k]++; bad++; sim.ChooseMoment(k); }
+                    if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) { int k = bad % 3; answers[k]++; bad++; sim.ChooseMoment(k); }
                     RunBotDay(sim, bot);
                     if (double.IsNaN(sim.Cash)) nan = true;
                     if (sim.IsGameOver) { broke = true; break; }

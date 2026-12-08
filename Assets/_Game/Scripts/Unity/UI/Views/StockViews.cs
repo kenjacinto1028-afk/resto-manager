@@ -46,6 +46,7 @@ namespace Cafe.Unity
         private static void BuildOnHand(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Stock on hand"));
+            BuildCoolerBar(c, root);
             DataTable<StockRow> t = new DataTable<StockRow>("stock.onhand") { Empty = "Nothing on the menu yet." };
             t.Col(new Column<StockRow>("Item")
             {
@@ -81,7 +82,65 @@ namespace Cafe.Unity
             t.RowTip = d => Ui.StarsText(c.Sim.State.Stock.AvgQuality(d.Id)) + " quality, " + Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)) + " per portion."
                 + (d.IsExtra ? " " + Catalog.Extra(d.Id).Hint + " while in stock." : "");
             root.Add(t.Build(c, StockRows));
+            BuildBatchChips(c, root);
             root.Add(Ui.Note("Overnight orders are placed when the day ends (at midnight): choose 0-10 packs of each product and they arrive next morning. Need something now? Use Rush delivery (about 40 seconds)."));
+        }
+
+        /// <summary>"Cooler 84 / 120" with a bar (step 2.4).</summary>
+        private static void BuildCoolerBar(UiCtx c, VisualElement root)
+        {
+            VisualElement box = Ui.Card("card-sunken");
+            box.style.marginBottom = 6;
+            Label l = Ui.BoldText("", "t-small");
+            c.Text(l, () => "Cooler " + c.Sim.CoolerNow() + " / " + Simulation.CoolerSize);
+            box.Add(l);
+            VisualElement bar = Ui.Bar(0f, "warm");
+            bar.style.marginTop = 3;
+            c.BarValue(bar, () => c.Sim.CoolerNow() / (float)Simulation.CoolerSize);
+            box.Add(bar);
+            Tooltip.Add(box, "The stand cooler holds " + Simulation.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
+            root.Add(box);
+        }
+
+        /// <summary>Per item, a small stack of batch chips, oldest first: "12 · 3 nights", "8 · use today" in amber (step 2.4).</summary>
+        private static void BuildBatchChips(UiCtx c, VisualElement root)
+        {
+            root.Add(Ui.SectionTitle("Batches, oldest first"));
+            foreach (StockRow r in StockRows())
+            {
+                StockRow row = r;
+                VisualElement line = Ui.Row();
+                line.style.flexWrap = Wrap.Wrap;
+                line.style.marginTop = 3;
+                Label name = Ui.Text(row.Name, "t-small");
+                name.style.width = 120;
+                line.Add(name);
+                VisualElement chips = Ui.Row();
+                chips.style.flexWrap = Wrap.Wrap;
+                chips.style.flexGrow = 1;
+                string shown = null;
+                c.Add(() =>
+                {
+                    List<Batch> bs = c.Sim.State.Stock.Batches(row.Id);
+                    StringBuilder key = new StringBuilder();
+                    for (int i = 0; i < bs.Count; i++) key.Append(bs[i].Qty).Append(':').Append(bs[i].Nights).Append(';');
+                    if (key.ToString() == shown) return;
+                    shown = key.ToString();
+                    chips.Clear();
+                    if (bs.Count == 0) { chips.Add(Ui.Text("none", "t-small", "t-soft")); return; }
+                    for (int i = 0; i < bs.Count; i++)
+                    {
+                        bool today = bs[i].Nights <= Balance.Storage.UseTodayNights;
+                        string t = bs[i].Qty + " \u00b7 " + (today ? "use today" : bs[i].Nights + " nights");
+                        VisualElement chip = Ui.Chip(t, null, today ? "warm" : "");
+                        chip.style.marginRight = 4;
+                        Tooltip.Add(chip, Ui.StarsText(bs[i].Quality) + " quality, " + Ui.Money(bs[i].Cost) + " per portion. " + (today ? "Last night: thrown out at midnight." : "Thrown out after " + bs[i].Nights + " more night" + (bs[i].Nights == 1 ? "" : "s") + "."));
+                        chips.Add(chip);
+                    }
+                });
+                line.Add(chips);
+                root.Add(line);
+            }
         }
 
         private static void BuildRush(UiCtx c, VisualElement root)
@@ -222,13 +281,20 @@ namespace Cafe.Unity
             t.Col(new Column<ProductDef>("Packs", 124)
             {
                 Tip = "How many packs to order, 0 to " + Balance.Stock.MaxPacksPerProduct + ". They arrive next morning.",
-                Cell = (cx, p) => Ui.Stepper(cx,
-                    () => cx.Sim.PacksOrdered(p.Id).ToString(),
-                    () => cx.Sim.AddPacks(p.Id, -1),
-                    () => cx.Sim.AddPacks(p.Id, 1),
-                    () => cx.Sim.PacksOrdered(p.Id) > 0,
-                    () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct && cx.Sim.SupplierUnlocked(p.SupplierId),
-                    "One pack less", "One pack more")
+                Cell = (cx, p) =>
+                {
+                    VisualElement st = Ui.Stepper(cx,
+                        () => cx.Sim.PacksOrdered(p.Id).ToString(),
+                        () => cx.Sim.AddPacks(p.Id, -1),
+                        () => cx.Sim.AddPacks(p.Id, 1),
+                        () => cx.Sim.PacksOrdered(p.Id) > 0,
+                        () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct && cx.Sim.SupplierUnlocked(p.SupplierId) && cx.Sim.PackBlockReason(p.Id) == null,
+                        "One pack less", null);
+                    VisualElement plus = null;
+                    foreach (VisualElement child in st.Children()) plus = child;   // the last one is the + button
+                    if (plus != null) Tooltip.Add(plus, () => cx.Sim.PackBlockReason(p.Id) ?? "One pack more");
+                    return st;
+                }
             });
             t.Col(new Column<ProductDef>("Total", 66)
             {
@@ -238,6 +304,13 @@ namespace Cafe.Unity
                 Tip = "Packs times pack price (with your tier and discount)."
             });
             root.Add(t.Build(c, RestockProducts));
+
+            Label cooler = Ui.Text("", "t-small", "t-wrap");
+            cooler.style.marginTop = 6;
+            c.Text(cooler, () => c.Sim.OrderBlockReason() ?? ("Cooler: " + c.Sim.CoolerAfterDelivery() + " / " + Simulation.CoolerSize + " after delivery"));
+            c.Class(cooler, "t-bad", () => c.Sim.OrderBlockReason() != null);
+            Tooltip.Add(cooler, "Fridge stock now, minus what spoils tonight, plus this order. The cooler holds " + Simulation.CoolerSize + " portions.");
+            root.Add(cooler);
 
             VisualElement sum = Ui.Card("card-sunken");
             sum.style.marginTop = 8;
@@ -281,7 +354,7 @@ namespace Cafe.Unity
                 return sb.ToString();
             });
             root.Add(onHand);
-            root.Add(Ui.Note("Overnight orders arrive next morning. Stock does not spoil overnight."));
+            root.Add(Ui.Note("Overnight orders arrive next morning. Food spoils: each night a batch loses a night, and one that reaches 0 is thrown out."));
         }
         /// <summary>"$35.25 (was $30.00)" when a tier or a discount changes the price, else "$30.00".</summary>
         private static string PackPriceText(Simulation sim, ProductDef p)

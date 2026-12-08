@@ -467,7 +467,7 @@ namespace CoreCheck
 
         // ------------------------------------------------------------------ a long bot
 
-        private static readonly string[] SeasonBotProducts = { "bulk_hotdog", "bulk_soda", "bulk_fries", "butcher_burger", "farm_lemons", "dairy_cocoa", "farm_herbs", "dairy_peppermint", "market_berries", "market_pumpkin" };
+        private static readonly string[] SeasonBotProducts = { "farm_herbs", "dairy_peppermint", "market_berries", "market_pumpkin", "bulk_hotdog", "bulk_soda", "bulk_fries", "butcher_burger", "farm_lemons", "dairy_cocoa" };   // step 2.4: seasonal items first, so the cooler never starves them
 
         private static void CheckSeasonBot()
         {
@@ -502,12 +502,12 @@ namespace CoreCheck
                         if (def.OnlyIn.Value != s) wrongSeason = true;
                         seasonalSold[(int)s] += kv.Value;
                     }
-                    // restock: about 40 portions of everything that can be ordered
+                    // restock: about 18 portions of everything that can be ordered (step 2.4: was 40, which is more than the 120-portion cooler holds)
                     for (int i = 0; i < SeasonBotProducts.Length; i++)
                     {
                         ProductDef p = Catalog.Product(SeasonBotProducts[i]);
                         if (!sim.CanOrderProduct(p)) continue;
-                        int need = 40 - sim.State.Stock.Qty(p.ItemId);
+                        int need = 18 - sim.State.Stock.Qty(p.ItemId);
                         if (need > 0) sim.SetPacks(p.Id, (need + p.Portions - 1) / p.Portions);
                     }
                     if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }

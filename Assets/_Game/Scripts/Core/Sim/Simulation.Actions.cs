@@ -248,19 +248,19 @@ namespace Cafe.Core
                     RefreshSeats();
                     break;
                 case Catalog.UpLemonade:
-                    State.Stock.Receive(Catalog.Lemonade, Balance.Upgrades.LemonadeBundleCups, Balance.Upgrades.LemonadeBundleQuality, Balance.Upgrades.LemonadeBundleCost);
+                    AcceptStock(Catalog.Lemonade, Balance.Upgrades.LemonadeBundleCups, Balance.Upgrades.LemonadeBundleQuality, Balance.Upgrades.LemonadeBundleCost);
                     break;
                 case Catalog.UpBurger:
-                    State.Stock.Receive(Catalog.Burger, Balance.Upgrades.BurgerBundlePatties, Balance.Upgrades.BurgerBundleQuality, Balance.Upgrades.BurgerBundleCost);
+                    AcceptStock(Catalog.Burger, Balance.Upgrades.BurgerBundlePatties, Balance.Upgrades.BurgerBundleQuality, Balance.Upgrades.BurgerBundleCost);
                     break;
                 case Catalog.UpFryer:
-                    State.Stock.Receive(Catalog.Fries, Balance.Upgrades.FryerBundlePortions, Balance.Upgrades.FryerBundleQuality, Balance.Upgrades.FryerBundleCost);
+                    AcceptStock(Catalog.Fries, Balance.Upgrades.FryerBundlePortions, Balance.Upgrades.FryerBundleQuality, Balance.Upgrades.FryerBundleCost);
                     break;
                 case Catalog.UpCocoaPot:
-                    State.Stock.Receive(Catalog.Cocoa, Balance.Suppliers.CocoaBundleCups, Balance.Suppliers.CocoaBundleQuality, Balance.Suppliers.CocoaBundleCost);
+                    AcceptStock(Catalog.Cocoa, Balance.Suppliers.CocoaBundleCups, Balance.Suppliers.CocoaBundleQuality, Balance.Suppliers.CocoaBundleCost);
                     break;
                 case Catalog.UpEspresso:
-                    State.Stock.Receive(Catalog.Coffee, Balance.Suppliers.EspressoBundleCoffees, Balance.Suppliers.EspressoBundleQuality, Balance.Suppliers.EspressoBundleCost);
+                    AcceptStock(Catalog.Coffee, Balance.Suppliers.EspressoBundleCoffees, Balance.Suppliers.EspressoBundleQuality, Balance.Suppliers.EspressoBundleCost);
                     break;
             }
             Events.RaiseNotice(u.Name + " bought.");
@@ -288,7 +288,7 @@ namespace Cafe.Core
             if (!OwnsItem(itemId)) return "Not on your menu yet.";
             if (RushSecondsLeft(itemId) >= 0) return "A delivery of this is already on its way.";
             if (!State.Wallet.CanAfford(d.Price) || State.Wallet.Cash < 0) return "Not enough cash.";
-            return null;
+            return RushCoolerReason(d);   // step 2.4
         }
 
         /// <summary>Seconds until the rush delivery of this item arrives, or -1 when none is on its way.</summary>
@@ -361,6 +361,11 @@ namespace Cafe.Core
             ProductDef p = Catalog.Product(productId);
             if (p == null || Phase != DayPhase.Midnight || !CanOrderProduct(p)) return;
             packs = Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));
+            if (packs > PacksOrdered(productId) && UsesCooler(p.ItemId))   // step 2.4: the cooler is full, so a bigger jump keeps only the packs that fit
+            {
+                int room = Balance.Storage.CoolerPortions - CoolerAfterDelivery();
+                packs = Math.Min(packs, PacksOrdered(productId) + (room > 0 ? room / p.Portions : 0));
+            }
             if (packs == 0) State.PendingOrder.Remove(productId); else State.PendingOrder[productId] = packs;
             if (packs == 0) State.PendingTiers.Remove(productId);
         }
@@ -400,7 +405,7 @@ namespace Cafe.Core
         }
 
         /// <summary>True when "Open tomorrow" is possible (it is midnight and the order is affordable).</summary>
-        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9); } }
+        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
 
         // ---------- the bank (RULES §21) ----------
 

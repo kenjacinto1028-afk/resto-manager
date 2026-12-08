@@ -138,6 +138,10 @@ namespace CoreCheck
             CheckLoyalty();
 
             Console.WriteLine();
+            Console.WriteLine("=== Storage and spoilage (step 2.4) ===");
+            CheckStorage();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
@@ -1269,20 +1273,28 @@ namespace CoreCheck
         {
             DayReport r = sim.LastReport;
             sim.ClearOrder();
-            for (int i = 0; i < OrderProducts.Length; i++)
+            // step 2.4: the 120-portion cooler. Start at 1.5 days of sales and order less until the whole order fits.
+            for (double days = 1.5; days >= 0.3; days -= 0.1)
             {
-                ProductDef p = Catalog.Product(OrderProducts[i]);
-                if (!sim.OwnsItem(p.ItemId)) continue;
-                int sold;
-                r.SoldByItem.TryGetValue(p.ItemId, out sold);
-                int usage = Math.Max(sold, Baseline[p.ItemId]);
-                if (r.SoldOut > 0) usage = (int)Math.Ceiling(usage * 1.3);
-                int target = (int)Math.Ceiling(usage * 1.5);
-                int have = sim.State.Stock.Qty(p.ItemId);
-                int need = target - have;
-                if (need <= 0) continue;
-                int packs = (int)Math.Ceiling(need / (double)p.Portions);
-                sim.SetPacks(p.Id, packs);
+                sim.ClearOrder();
+                int cooler = sim.State.Stock.CoolerUsed(2);
+                for (int i = 0; i < OrderProducts.Length; i++)
+                {
+                    ProductDef p = Catalog.Product(OrderProducts[i]);
+                    if (!sim.OwnsItem(p.ItemId)) continue;
+                    int sold;
+                    r.SoldByItem.TryGetValue(p.ItemId, out sold);
+                    int usage = Math.Max(sold, Baseline[p.ItemId]);
+                    if (r.SoldOut > 0) usage = (int)Math.Ceiling(usage * 1.3);
+                    int target = (int)Math.Ceiling(usage * days);
+                    int have = sim.State.Stock.Qty(p.ItemId);
+                    int need = target - have;
+                    if (need <= 0) continue;
+                    int packs = (int)Math.Ceiling(need / (double)p.Portions);
+                    sim.SetPacks(p.Id, packs);
+                    if (Simulation.UsesCooler(p.ItemId)) cooler += sim.PacksOrdered(p.Id) * p.Portions;
+                }
+                if (cooler <= Simulation.CoolerSize && sim.OrderBlockReason() == null) break;
             }
             // never spend more than we have: trim packs from the most expensive line first
             int guard = 0;
