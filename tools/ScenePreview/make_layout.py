@@ -14,7 +14,7 @@ def p(kind,pos,size,color,when=None,shadow=True):
     items.append(d)
 # --- ground and street surfaces (plain boxes in KayKit colours)
 p("box",[0,-0.1,4],[160,0.1,120],"#a8d08d",shadow=False)
-p("box",[1.75,0,1.5],[12.5,0.03,6.4],"#e6d3b3",shadow=False)          # the lot under the stand and tables
+p("box",[2.5,0,1.0],[14.0,0.03,7.4],"#e6d3b3",shadow=False)           # the lot under the stand and the patio (step 3.1: tables now come from the furniture list)
 p("box",[0,0,6.3],[110,0.04,3.4],"#ece5d3",shadow=False)               # near sidewalk
 p("box",[0,0,17.8],[110,0.04,3.4],"#ece5d3",shadow=False)              # far sidewalk
 for i in range(-6,7):                                                   # road tiles along x
@@ -63,11 +63,8 @@ for i in range(12):
 m("Restaurant/menu",[-3.2,0,4.2],scale=3,when="sign")
 p("box",[3.3,0,3.4],[1.0,1.25,0.05],"#8b5a3c",when="specials")
 p("box",[3.3,0.08,3.43],[0.86,1.05,0.04],"#2f3b36",when="specials")
-# tables and chairs (seat positions = Layout.Seats)
-for t,(z,when) in enumerate([(2.0,None),(-0.3,"table2")]):
-    m("Restaurant/table_round_A_small_decorated" if t==0 else "Restaurant/table_round_A_small",[5,0,z],when=when)
-    m("Restaurant/chair_A",[4.15,0,z],yaw=90,when=when); m("Restaurant/chair_A",[5.85,0,z],yaw=-90,when=when)
-m("Furniture/cactus_medium_A",[7.6,0,3.9]); m("Furniture/cactus_small_A",[-2.9,0,0.0]); m("Furniture/cactus_medium_B",[7.6,0,-1.2])
+# tables, chairs, benches and decor are NOT here: the game draws them from the furniture list (step 3.1, FurnitureView)
+m("Furniture/cactus_medium_A",[7.6,0,3.9]); m("Furniture/cactus_small_A",[-2.9,0,0.0]); m("Furniture/cactus_medium_B",[9.7,0,-1.2])   # moved off the patio
 # --- Marco's Dogs across the road (faces the road)
 for x in (-4.3,-2.7):
     for z in (17.0,18.6): m("Restaurant/floor_kitchen_small",[x,-0.38,z],when="rival")
@@ -79,7 +76,7 @@ for i in range(9):
     p("box",[round(x,2),2.3,17.8],[0.4,0.1,3.2],"#3f6fb5" if i%2==0 else "#f6efe0",when="rival")
 m("Restaurant/pillar_A",[-5.2,0,16.3],scale=[0.45,0.7,0.45],when="rival"); m("Restaurant/pillar_A",[-1.8,0,16.3],scale=[0.45,0.7,0.45],when="rival")
 out={"version":1,
- "note":"Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, table2, specials, rival. Preview: tools/ScenePreview.",
+ "note":"Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, specials, rival. Preview: tools/ScenePreview.",
  "packScale":{"Restaurant":0.8,"Furniture":0.8,"City":4.5,"Characters":0.8},
  "items":items}
 json.dump(out,open(__import__('os').path.join(__import__('os').path.dirname(__file__),'../../Assets/_Game/Resources/Art/scene_dressing.json'),'w'),indent=1)

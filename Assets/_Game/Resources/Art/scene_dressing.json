@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, table2, specials, rival. Preview: tools/ScenePreview.",
+ "note": "Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, specials, rival. Preview: tools/ScenePreview.",
  "packScale": {
   "Restaurant": 0.8,
   "Furniture": 0.8,
@@ -26,14 +26,14 @@
   {
    "prim": "box",
    "pos": [
-    1.75,
+    2.5,
     0,
-    1.5
+    1.0
    ],
    "size": [
-    12.5,
+    14.0,
     0.03,
-    6.4
+    7.4
    ],
    "color": "#e6d3b3",
    "shadow": false
@@ -1066,61 +1066,6 @@
    "when": "specials"
   },
   {
-   "model": "Restaurant/table_round_A_small_decorated",
-   "pos": [
-    5,
-    0,
-    2.0
-   ]
-  },
-  {
-   "model": "Restaurant/chair_A",
-   "pos": [
-    4.15,
-    0,
-    2.0
-   ],
-   "yaw": 90
-  },
-  {
-   "model": "Restaurant/chair_A",
-   "pos": [
-    5.85,
-    0,
-    2.0
-   ],
-   "yaw": -90
-  },
-  {
-   "model": "Restaurant/table_round_A_small",
-   "pos": [
-    5,
-    0,
-    -0.3
-   ],
-   "when": "table2"
-  },
-  {
-   "model": "Restaurant/chair_A",
-   "pos": [
-    4.15,
-    0,
-    -0.3
-   ],
-   "yaw": 90,
-   "when": "table2"
-  },
-  {
-   "model": "Restaurant/chair_A",
-   "pos": [
-    5.85,
-    0,
-    -0.3
-   ],
-   "yaw": -90,
-   "when": "table2"
-  },
-  {
    "model": "Furniture/cactus_medium_A",
    "pos": [
     7.6,
@@ -1139,7 +1084,7 @@
   {
    "model": "Furniture/cactus_medium_B",
    "pos": [
-    7.6,
+    9.7,
     0,
     -1.2
    ]

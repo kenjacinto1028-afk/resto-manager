@@ -462,7 +462,7 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.Upgrades.Length; i++)
             {
                 UpgradeDef u = Catalog.Upgrades[i];
-                if (u.IsRecipe != recipes) continue;
+                if (u.IsRecipe != recipes || u.Hidden) continue;
                 bool owned = sim.Owns(u.Id);
                 string reason = sim.BuyBlockReason(u.Id);
                 LblStyle(x, y, 300, u.Name, _labelBold);
@@ -697,7 +697,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + RegularCatalog.SeatText(r.Def.FavSeat));
+                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {

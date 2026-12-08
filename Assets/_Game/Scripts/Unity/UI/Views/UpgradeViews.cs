@@ -18,12 +18,13 @@ namespace Cafe.Unity
 
         private static System.Collections.Generic.IEnumerable<UpgradeDef> UpgradeRows(bool recipes)
         {
-            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes) yield return Catalog.Upgrades[i];
+            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes && !Catalog.Upgrades[i].Hidden) yield return Catalog.Upgrades[i];
         }
 
         private static void BuildUpgrades(UiCtx c, VisualElement root, bool recipes)
         {
             root.Add(Ui.SectionTitle(recipes ? "Research (recipes)" : "Equipment"));
+            if (!recipes) root.Add(Ui.Note("Tables, benches and decor are bought in Build mode (the Build button or the B key)."));
             DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here." };
             t.Filter("All", u => true);
             t.Filter("Available", u => !c.Sim.Owns(u.Id));

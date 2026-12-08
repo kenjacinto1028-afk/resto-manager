@@ -721,6 +721,7 @@ namespace Cafe.Core
             public const double OriginalZ = Layout.Table1Z;
             public const double SecondTableZ = Layout.Table2Z;   // where the old "Extra table" upgrade put the second table
             public const double ChairOffsetX = Layout.SeatOffsetX;   // chairs of a 2-seat table sit this far left and right of its middle
+            public const double BenchFrontReach = 0.6;           // people on a bench look straight ahead; this far in front is where their food would be
             public const int HistoryMax = 50;                    // undo steps kept in one build-mode visit
         }
 

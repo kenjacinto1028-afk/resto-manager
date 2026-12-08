@@ -16,6 +16,7 @@ namespace Cafe.Core
         private int[] _seatKeys = new int[0];        // per seat: item uid x 16 + seat number on that item (stable while others are sold)
         private int[] _seatGroup = new int[0];       // per seat: uid of the table or bench it belongs to
         private Vec2[] _seatFace = new Vec2[0];      // per seat: unit direction from the seat to the middle of its table
+        private Vec2[] _seatCentre = new Vec2[0];    // per seat: the middle of its table or bench
         private bool _buildMode;
         private uint _tasteSeed = 1;
 
@@ -27,6 +28,8 @@ namespace Cafe.Core
         public int SeatGroup(int i) { return i >= 0 && i < _seatGroup.Length ? _seatGroup[i] : 0; }
         /// <summary>The direction a person on this seat faces (towards their table).</summary>
         public Vec2 SeatFacing(int i) { return i >= 0 && i < _seatFace.Length ? _seatFace[i] : new Vec2(0, 1); }
+        /// <summary>The middle of the table or bench seat <paramref name="i"/> belongs to.</summary>
+        public Vec2 SeatTableCentre(int i) { return i >= 0 && i < _seatCentre.Length ? _seatCentre[i] : new Vec2(0, 0); }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InBuildMode { get { return _buildMode; } }
 
@@ -39,7 +42,7 @@ namespace Cafe.Core
             bool[] oldTaken = _seatTaken;
             List<Vec2> pos = new List<Vec2>();
             List<int> keys = new List<int>(), groups = new List<int>();
-            List<Vec2> faces = new List<Vec2>();
+            List<Vec2> faces = new List<Vec2>(), centres = new List<Vec2>();
             IList<PlacedItem> items = State.Furniture.Items;
             for (int i = 0; i < items.Count; i++)
             {
@@ -51,7 +54,17 @@ namespace Cafe.Core
                     pos.Add(s);
                     keys.Add(p.Uid * 16 + k);
                     groups.Add(p.Uid);
+                    if (p.Def.Kind == FurnitureDef.KindSeating)
+                    {
+                        // a bench has a front (local +z): people look straight ahead, a step in front of them is their "table"
+                        double dx = 0, dz = 1;
+                        for (int r = 0; r < (p.Rot & 3); r++) { double t = dx; dx = -dz; dz = t; }
+                        faces.Add(new Vec2(dx, dz));
+                        centres.Add(new Vec2(s.X + dx * Balance.Build.BenchFrontReach, s.Z + dz * Balance.Build.BenchFrontReach));
+                        continue;
+                    }
                     double fx = p.X - s.X, fz = p.Z - s.Z, len = Math.Sqrt(fx * fx + fz * fz);
+                    centres.Add(new Vec2(p.X, p.Z));
                     faces.Add(len < 1e-9 ? new Vec2(0, 1) : new Vec2(fx / len, fz / len));
                 }
             }
@@ -59,6 +72,7 @@ namespace Cafe.Core
             _seatKeys = keys.ToArray();
             _seatGroup = groups.ToArray();
             _seatFace = faces.ToArray();
+            _seatCentre = centres.ToArray();
             Dictionary<int, int> now = new Dictionary<int, int>();
             for (int i = 0; i < _seatKeys.Length; i++) now[_seatKeys[i]] = i;
 

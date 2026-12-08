@@ -10,7 +10,7 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class CleanView : MonoBehaviour
     {
-        private const int MaxPuddles = 4;
+        private const int MaxPuddles = Balance.Build.StandSeatCap;   // one per seat at most (step 3.1)
         private const int MaxScraps = 14;
 
         private GameRunner _runner;

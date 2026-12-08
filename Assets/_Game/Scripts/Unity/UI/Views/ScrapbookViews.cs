@@ -95,7 +95,7 @@ namespace Cafe.Unity
             card.Add(hearts);
             Ui.KeyValue(card, "Usual order", RegularRules.UsualText(reg.Def, sim.HasFryer), "What they ask for when they walk up.");
             Ui.KeyValue(card, "Cares about", RegularCatalog.CaresText(reg.Def.Cares), "What matters most to them.");
-            Ui.KeyValue(card, "Favourite seat", RegularCatalog.SeatText(reg.Def.FavSeat), "Where they like to sit.");
+            Ui.KeyValue(card, "Favourite seat", sim.FavSeatText(reg.Def), "Where they like to sit.");
             page.Add(card);
 
             page.Add(Ui.SectionTitle("Their story"));

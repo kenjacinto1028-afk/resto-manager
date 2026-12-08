@@ -78,7 +78,7 @@ namespace Cafe.Unity
             {
                 Grow = 1.1f,
                 Text = r => r.Met ? RegularCatalog.CaresText(r.Def.Cares) : "?",
-                Sub = r => r.Met ? RegularCatalog.SeatText(r.Def.FavSeat) : "",
+                Sub = r => r.Met ? c.Sim.FavSeatText(r.Def) : "",
                 Tip = "What matters to them. Get this right for a bigger bonus."
             });
             t.Col(new Column<Regular>("Today")
@@ -88,7 +88,7 @@ namespace Cafe.Unity
                 Tip = "What they are doing today."
             });
             t.RowTip = r => r.Met
-                ? r.Name + ". Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + RegularCatalog.SeatText(r.Def.FavSeat)
+                ? r.Name + ". Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + c.Sim.FavSeatText(r.Def)
                 : "Comes about " + GameClock.Format(r.Def.ArriveMinute) + ". Serve them or greet them to get to know them.";
             root.Add(t.Build(c, () => c.Sim.State.Regulars.All));
 
