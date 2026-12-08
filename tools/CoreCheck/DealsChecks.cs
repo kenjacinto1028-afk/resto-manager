@@ -90,9 +90,9 @@ namespace CoreCheck
 
         private static void CheckDealsUnlock()
         {
-            Check("Deals numbers: unlock at Chapter 2, 10 stamps, x1.10 / x1.08, 25% card, 10% free, 2 combos, 50-110%, take 0.35 + 2.0 x saving in 0.10-0.90",
+            Check("Deals numbers: unlock at Chapter 2, 10 stamps, x1.10 / x1.08, 15% card, 10% free, 2 combos, 50-110%, take 0.35 + 2.0 x saving in 0.10-0.90",
                 Balance.Deals.UnlockChapter == 2 && Balance.Deals.StampsNeeded == 10 && Balance.Deals.RegularComeMultiplier == 1.10 && Balance.Deals.StopMultiplier == 1.08
-                && Balance.Deals.StrangerCardChance == 0.25 && Balance.Deals.StrangerFreeChance == 0.10 && Balance.Deals.MaxCombosStand == 2
+                && Balance.Deals.StrangerCardChance == 0.15 && Balance.Deals.StrangerFreeChance == 0.10 && Balance.Deals.MaxCombosStand == 2
                 && Balance.Deals.PriceMinFactor == 0.50 && Balance.Deals.PriceMaxFactor == 1.10 && Balance.Deals.TakeBase == 0.35 && Balance.Deals.TakePerSaving == 2.0
                 && Balance.Deals.TakeMin == 0.10 && Balance.Deals.TakeMax == 0.90, "");
 
@@ -262,7 +262,8 @@ namespace CoreCheck
                 }
             }
             double share = guests == 0 ? 0 : free / (double)guests;
-            Check("Strangers: about 4% eat free over many guests (" + free + " of " + guests + ")", guests > 1000 && share > 0.025 && share < 0.06, F(share * 100) + "%");
+            double want = Balance.Deals.StrangerCardChance * Balance.Deals.StrangerFreeChance;   // 1.5% since the 2.6 balance pass
+            Check("Strangers: about " + F(want * 100) + "% eat free over many guests (" + free + " of " + guests + ")", guests > 1000 && share > want * 0.5 && share < want * 1.6, F(share * 100) + "%");
             Check("...free guests always pay $0, and the report counts the same number of free meals", billNonZeroFree == 0 && freeReported == free && reportedWorth > 0, freeReported + " reported, worth " + F(reportedWorth));
         }
 

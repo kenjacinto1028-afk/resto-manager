@@ -136,7 +136,7 @@ namespace BalanceSim
             s.TeamEnd += sim.TeamCount;
         }
 
-        private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, Catalog.UpBin };
+        private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, "fridge2", Catalog.UpBin };
 
         private static void Buy(Simulation sim)
         {

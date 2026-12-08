@@ -717,7 +717,7 @@ namespace Cafe.Core
             public const int StampsNeeded = 10;                  // the 10th meal is free (cards hold 0-9)
             public const double RegularComeMultiplier = 1.10;    // regulars' come chance while the card is on
             public const double StopMultiplier = 1.08;           // passersby stop chance while the card is on
-            public const double StrangerCardChance = 0.25;       // a served stranger has a card
+            public const double StrangerCardChance = 0.15;       // a served stranger has a card
             public const double StrangerFreeChance = 0.10;       // ...and a card holder's meal is free
             public const int MaxCombosStand = 2;                 // restaurant tier: 4 later
             public const double PriceMinFactor = 0.50;           // combo price limits, of the usual total
