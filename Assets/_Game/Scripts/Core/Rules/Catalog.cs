@@ -525,6 +525,9 @@ namespace Cafe.Core
         public const string FurnBench = "bench";
         public const string FurnTableSquare = "table_square";
         public const string FurnBooth = "booth";
+        public const string FurnGrill = "m_grill";           // step 3.3: the kitchen's machines
+        public const string FurnFryer = "m_fryer";
+        public const string FurnDrinks = "m_drinks";
 
         private static readonly string[] TableColors = { "Natural", "White", "Teal" };
         private static readonly string[] BenchColors = { "Natural", "White", "Teal" };
@@ -558,9 +561,28 @@ namespace Cafe.Core
             new FurnitureDef { Id = "wall_art",       Name = "Framed print",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 55,  W = 2, D = 1, Cozy = 1.5, Venues = RestaurantOnly }
         };
 
+        /// <summary>
+        /// Step 3.3: the machines of a restaurant kitchen. They are not bought: they come with the kitchen (free, one of each, the fryer once you own the
+        /// Fryer upgrade) and can be moved and turned. Kept apart from <see cref="Furniture"/> so the Shop's furniture tabs never list them.
+        /// </summary>
+        public static readonly FurnitureDef[] Machines =
+        {
+            new FurnitureDef { Id = FurnGrill,  Name = "Grill",          Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineGrill,  Style = FurnitureDef.StyleModern, Price = 0, W = 3, D = 2, Cozy = 0, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnFryer,  Name = "Fryer",          Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineFryer,  Style = FurnitureDef.StyleModern, Price = 0, W = 2, D = 2, Cozy = 0, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnDrinks, Name = "Drinks station", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineDrinks, Style = FurnitureDef.StyleModern, Price = 0, W = 2, D = 1, Cozy = 0, Venues = RestaurantOnly }
+        };
+
         public static FurnitureDef FurnitureItem(string id)
         {
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
+            for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];
+            return null;
+        }
+
+        /// <summary>The machine with this role ("grill", "fryer", "drinks"), or null.</summary>
+        public static FurnitureDef MachineFor(string role)
+        {
+            for (int i = 0; i < Machines.Length; i++) if (Machines[i].Machine == role) return Machines[i];
             return null;
         }
 

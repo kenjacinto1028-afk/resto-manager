@@ -567,6 +567,9 @@ namespace Cafe.Core
             r.Rent = l.Rent;                    // step 3.2
             r.StandSales = Stats.StandSales;
             r.StandLine = Stats.StandLine ?? "";
+            r.TilesWalked = Stats.TilesWalked;   // step 3.3
+            r.WalkSeconds = Stats.WalkSeconds;
+            r.KitchenLine = AtRestaurant ? KitchenReportLine(Stats.TilesWalked, Stats.WalkSeconds) : "";
             r.PlaceName = HerePlace.Name;
             r.CloseCash = State.Wallet.Cash;
             r.StockUsedAtCost = l.StockUsedCost;
@@ -712,6 +715,7 @@ namespace Cafe.Core
             _seatKeys = new int[0];   // a new morning: nobody is seated, so seats are not matched with the old ones
             RefreshSeats();
             Stats = new DayStats();
+            _kitchenToday.Clear();   // step 3.3: the heat map starts again every morning (it is kept through the night)
             FoldMorningSpoil();   // step 2.4
             Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();

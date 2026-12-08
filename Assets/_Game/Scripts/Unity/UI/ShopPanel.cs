@@ -11,11 +11,14 @@ namespace Cafe.Unity
     /// The UI of the Shop (step 3.1): the list along the bottom (tabs Equipment / Tables / Seating / Decor, style chips, sort),
     /// the header line "Seats 4 - Cozy 6 (...) - $1,240", Undo / Redo / Done, a hint line, the bar over a selected item
     /// (Move, Turn, Colour, Sell) and the red reason label beside the mouse. All numbers and refusal texts come from Core.
+    /// At a restaurant (step 3.3) there is also a Kitchen tab (the three machines, a sortable Layout table, a summary and a tip)
+    /// and a Heat map button in the header.
     /// </summary>
     public sealed class ShopPanel
     {
-        private static readonly string[] Tabs = { "Equipment", "Tables", "Seating", "Decor" };
-        private static readonly string[] TabKinds = { null, FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor };
+        private static readonly string[] Tabs = { "Equipment", "Tables", "Seating", "Decor", "Kitchen" };
+        private const int KitchenTab = 4;
+        private static readonly string[] TabKinds = { null, FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor, null };
         private static readonly string[] Styles = { "All", "Modern", "Rustic", "Cute" };
         private static readonly string[] StyleIds = { null, FurnitureDef.StyleModern, FurnitureDef.StyleRustic, FurnitureDef.StyleCute };
         private static readonly string[] Sorts = { "Price", "Cozy", "Name" };
@@ -31,7 +34,10 @@ namespace Cafe.Unity
         private readonly Button _selMove, _selTurn, _selColour, _selSell;
         private readonly Label _cursorLabel;
         private int _tab = 1, _style, _sort, _eqSort;
-        private readonly VisualElement _chips, _sortFurn, _sortEquip;
+        private readonly VisualElement _chips, _sortFurn, _sortEquip, _tabBar;
+        private readonly Button _heat;
+        private readonly ScrollView _scroll;
+        private readonly UiCtx _kctx;
         private string _builtKey = "";
 
         private Simulation Sim { get { return _ui.Sim; } }
@@ -63,6 +69,11 @@ namespace Cafe.Unity
             Tooltip.Add(undo, () => Sim == null ? "" : (Sim.CanUndo ? "Take back the last change, with its cost (Ctrl+Z)." : "Nothing to undo."));
             Tooltip.Add(redo, () => Sim == null ? "" : (Sim.CanRedo ? "Do the change again (Ctrl+Y)." : "Nothing to redo."));
             head.Add(undo); head.Add(redo);
+            // step 3.3: the heat map of where staff walk (restaurant only; the H key does the same)
+            _heat = Ui.Btn("Heat map", () => HeatMapView.Toggle(), "", null);
+            _heat.style.marginRight = 10;
+            Tooltip.Add(_heat, "Show where staff walked today in the kitchen: blue a little, yellow more, red the busiest (H).");
+            head.Add(_heat);
             Button done = Ui.Btn("Done", () => { if (BM != null) BM.Exit(); }, "primary", "check");
             Tooltip.Add(done, "Leave the Shop and carry on with the day (B or Esc).");
             head.Add(done);
@@ -77,7 +88,8 @@ namespace Cafe.Unity
 
             // tabs, style chips, sort
             VisualElement bar = Ui.Row("build-bar");
-            bar.Add(Ui.Segmented(_ctx, Tabs, i => _tab == i, i => { _tab = i; }));
+            _tabBar = Ui.Segmented(_ctx, Tabs, i => _tab == i, i => { _tab = i; });
+            bar.Add(_tabBar);
             _chips = Ui.Segmented(_ctx, Styles, i => _style == i, i => { _style = i; }, true);
             _chips.style.marginLeft = 14;
             bar.Add(_chips);
@@ -91,11 +103,12 @@ namespace Cafe.Unity
             bar.Add(_sortEquip);
             _panel.Add(bar);
 
-            ScrollView scroll = new ScrollView(ScrollViewMode.Horizontal);
-            scroll.AddToClassList("build-scroll");
-            _cards = scroll.contentContainer;
+            _scroll = new ScrollView(ScrollViewMode.Horizontal);
+            _scroll.AddToClassList("build-scroll");
+            _cards = _scroll.contentContainer;
             _cards.AddToClassList("row");
-            _panel.Add(scroll);
+            _panel.Add(_scroll);
+            _kctx = _ctx.Child();
 
             // bar over a selected item
             _selBar = Ui.Row("build-selbar");
@@ -109,7 +122,7 @@ namespace Cafe.Unity
             foreach (Button b in new[] { _selMove, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
             Tooltip.Add(_selMove, () => ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
             Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (R)."));
-            Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Balance.Build.RecolourPrice) + "."));
+            Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Balance.Build.RecolourPrice) + "."));
             Tooltip.Add(_selSell, () => ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);
 
@@ -140,7 +153,10 @@ namespace Cafe.Unity
         private void RebuildCards()
         {
             _cards.Clear();
+            _kctx.Clear();
+            _scroll.style.height = _tab == KitchenTab ? 205 : 150;
             if (_tab == 0) { RebuildEquipment(); return; }
+            if (_tab == KitchenTab) { RebuildKitchen(); return; }
             List<FurnitureDef> list = new List<FurnitureDef>();
             for (int i = 0; i < Catalog.Furniture.Length; i++)
             {
@@ -250,6 +266,83 @@ namespace Cafe.Unity
             return card;
         }
 
+        // ------------------------------------------------------------------ the Kitchen tab (step 3.3)
+
+        private static List<string> PlacedRoles(Simulation sim)
+        {
+            List<string> l = new List<string>();
+            for (int i = 0; i < Simulation.KitchenRoles.Length; i++) if (sim.KitchenHas(Simulation.KitchenRoles[i])) l.Add(Simulation.KitchenRoles[i]);
+            return l;
+        }
+
+        private static string MachineName(string role) { FurnitureDef d = Catalog.MachineFor(role); return d == null ? role : d.Name; }
+
+        private static string TilesText(int tiles) { return tiles + (tiles == 1 ? " tile" : " tiles"); }
+
+        private static string ExtraText(double s) { return s > 1e-9 ? "+" + s.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s" : "none"; }
+
+        private void RebuildKitchen()
+        {
+            for (int i = 0; i < Simulation.KitchenRoles.Length; i++) _cards.Add(MakeMachineCard(Simulation.KitchenRoles[i]));
+
+            VisualElement right = Ui.Col();
+            right.style.marginLeft = 8;
+            right.style.width = 640;
+            Label summary = Ui.BoldText("", "t");
+            _kctx.Text(summary, () => Sim == null ? "" : Sim.KitchenSummaryText());
+            Tooltip.Add(summary, "How far staff walked in the kitchen today, and the seconds that added to orders. The first two tiles of each walk are free, every tile after that costs 0.3 s.");
+            right.Add(summary);
+
+            DataTable<string> t = new DataTable<string>("shop.kitchen") { Empty = "No machines in the kitchen yet." };
+            t.DefaultSort = 1; t.DefaultDesc = true;
+            t.Col(new Column<string>("Machine") { Grow = 1.3f, SortKey = r => MachineName(r), Text = r => MachineName(r), BoldText = true, Tip = "The grill, the fryer and the drinks station." });
+            t.Col(new Column<string>("Tiles to counter", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenTiles(r), Text = r => Sim == null ? "" : TilesText(Sim.KitchenTiles(r)), Tip = "Steps from the counter (the pass) to where the person stands at the machine. Staff walk 1 tile in 0.3 s." });
+            t.Col(new Column<string>("Extra per order", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenExtra(r), Text = r => Sim == null ? "" : ExtraText(Sim.KitchenExtra(r)), Tip = "Seconds each order loses to walking: 0.3 s for every tile after the first two." });
+            t.Col(new Column<string>("Trips today", 90) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenToday.TripsOf(r), Text = r => Sim == null ? "" : Sim.KitchenToday.TripsOf(r).ToString(), Tip = "How many times staff went to this machine today (food from the warmer needs no trip)." });
+            t.Col(new Column<string>("Time walked today", 120) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenToday.SecondsOf(r), Text = r => Sim == null ? "" : "+" + Simulation.WalkTimeText(Sim.KitchenToday.SecondsOf(r)), Tip = "The seconds these trips added to orders today." });
+            t.RowTip = r => Sim == null ? "" : MachineName(r) + ": " + TilesText(Sim.KitchenTiles(r)) + " from the counter, " + ExtraText(Sim.KitchenExtra(r)) + " per order, " + Sim.KitchenToday.TripsOf(r) + " trips today.";
+            right.Add(t.Build(_kctx, () => PlacedRoles(Sim)));
+
+            Label tip = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            _kctx.Text(tip, () => Sim == null ? "" : Sim.KitchenTip());
+            right.Add(tip);
+            _cards.Add(right);
+        }
+
+        private VisualElement MakeMachineCard(string role)
+        {
+            FurnitureDef def = Catalog.MachineFor(role);
+            Button card = new Button();
+            card.AddToClassList("build-card");
+            card.text = "";
+            VisualElement sw = Ui.El("build-swatch");
+            sw.style.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
+            sw.pickingMode = PickingMode.Ignore;
+            card.Add(sw);
+            Label name = Ui.BoldText(def.Name, "t");
+            name.pickingMode = PickingMode.Ignore;
+            card.Add(name);
+            Label price = Ui.BoldText("Comes with the kitchen", "t-small");
+            price.pickingMode = PickingMode.Ignore;
+            card.Add(price);
+            Label status = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            status.pickingMode = PickingMode.Ignore;
+            card.Add(status);
+            string r = role;
+            _kctx.Text(status, () => Sim == null ? "" : Sim.KitchenHas(r) ? "Placed: " + TilesText(Sim.KitchenTiles(r)) + " from the counter" : r == FurnitureDef.MachineFryer ? "Buy the Fryer in Recipes" : "Not placed");
+            card.clicked += () =>
+            {
+                Ui.Click();
+                PlacedItem p = Sim != null ? Sim.State.Furniture.MachineOf(r) : null;
+                if (p != null && BM != null) BM.Select(p.Uid);
+                UiRoot.MarkDirty();
+            };
+            _kctx.Class(card, "poor", () => Sim == null || !Sim.KitchenHas(r));
+            _kctx.Class(card, "on", () => Sim != null && BM != null && Sim.State.Furniture.MachineOf(r) != null && BM.SelectedUid == Sim.State.Furniture.MachineOf(r).Uid);
+            Tooltip.Add(card, () => def.Name + ". " + (Sim != null && Sim.KitchenHas(r) ? "It is " + TilesText(Sim.KitchenTiles(r)) + " from the counter, so each order that uses it takes " + ExtraText(Sim.KitchenExtra(r)) + " longer. Click it, then Move or Turn it to change that." : r == FurnitureDef.MachineFryer ? "You get the fryer when you buy the Fryer (Recipes). It then appears in the kitchen." : "Not in the kitchen."));
+            return card;
+        }
+
         private static string Cap(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
 
         // ------------------------------------------------------------------ every frame
@@ -257,9 +350,15 @@ namespace Cafe.Unity
         public void Tick()
         {
             if (Sim == null || BM == null) return;
+            bool resto = Sim.AtRestaurant;
+            if (_tabBar.childCount > KitchenTab) Ui.Show(_tabBar[KitchenTab], resto);   // the Kitchen tab only exists at a restaurant
+            if (!resto && _tab == KitchenTab) _tab = 1;
+            Ui.Show(_heat, resto);
+            Ui.SetBtnText(_heat, HeatMapView.On ? "Heat map: on" : "Heat map: off");
+            bool kitchen = _tab == KitchenTab;
             bool equip = _tab == 0;
-            Ui.Show(_chips, !equip);
-            Ui.Show(_sortFurn, !equip);
+            Ui.Show(_chips, !equip && !kitchen);
+            Ui.Show(_sortFurn, !equip && !kitchen);
             Ui.Show(_sortEquip, equip);
             string key = _tab + "/" + _style + "/" + _sort + "/" + _eqSort;
             if (key != _builtKey) { _builtKey = key; RebuildCards(); }
@@ -277,8 +376,8 @@ namespace Cafe.Unity
                 _selBar.style.top = Mathf.Max(8f, pp.y - 46f);
                 _selName.text = p.Def.Name;
                 Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Balance.Build.RecolourPrice) : "Colour");
-                Ui.SetBtnText(_selSell, "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
-                _selColour.SetEnabled(p.Def.Colors > 1 && Sim.RecolourBlockReason(p.Uid, (p.Color + 1) % p.Def.Colors) == null);
+                Ui.SetBtnText(_selSell, p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
+                _selColour.SetEnabled(!p.Def.IsMachine && p.Def.Colors > 1 && Sim.RecolourBlockReason(p.Uid, (p.Color + 1) % p.Def.Colors) == null);
                 _selTurn.SetEnabled(Sim.TurnBlockReason(p.Uid) == null);
                 _selSell.SetEnabled(Sim.SellBlockReason(p.Uid) == null);
                 _selMove.SetEnabled(Sim.MoveBlockReason(p.Uid, p.X, p.Z) == null);

@@ -44,6 +44,7 @@ namespace Cafe.Unity
         public VisualElement ModalLayer { get; private set; }
         public VisualElement TooltipLayer { get; private set; }
         public VisualElement PhotoLayer { get; private set; }
+        public VisualElement HeatLayer { get; private set; }    // step 3.3: the heat map legend
         public VisualElement BuildLayer { get; private set; }   // step 3.1
         public ShopPanel ShopUi { get; private set; }
         public PhotoBar Photo { get; private set; }
@@ -62,6 +63,7 @@ namespace Cafe.Unity
         /// <summary>The guest whose card is open (-1 = none).</summary>
         public int CardGuestId = -1;
 
+        private HeatLegend _heatLegend;
         private HudView _hud;
         private FloatingView _floating;
         private WorldOverlay _overlay;
@@ -171,6 +173,7 @@ namespace Cafe.Unity
             PhotoLayer.style.display = DisplayStyle.None;
             BuildLayer = Layer("build-layer");   // step 3.1: the catalogue, only while building
             BuildLayer.style.display = DisplayStyle.None;
+            HeatLayer = Layer("heat-layer");     // step 3.3: stays on in the Shop and in play
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
 
@@ -183,6 +186,7 @@ namespace Cafe.Unity
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
             Photo = new PhotoBar(this, PhotoLayer);
             ShopUi = new ShopPanel(this, BuildLayer);
+            _heatLegend = new HeatLegend(this, HeatLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -196,6 +200,7 @@ namespace Cafe.Unity
             Ui.Show(ToastLayer, !on);
             Ui.Show(ModalLayer, !on);
             Ui.Show(PhotoLayer, on);
+            Ui.Show(HeatLayer, !on);
             Tooltip.Hide();
         }
 
@@ -273,6 +278,7 @@ namespace Cafe.Unity
             _floating.Tick(now);
             if (PhotoMode.Active) Photo.Tick();
             if (ShopMode.Active) ShopUi.Tick();
+            _heatLegend.Tick();
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);

@@ -73,6 +73,7 @@ namespace Cafe.Core
             State.Wallet.Add(SellBackPrice(upgradeId));
             State.Owned.Remove(upgradeId);
             if (upgradeId == Catalog.UpTable) SellExtraTableItem();   // step 3.1: one spare table or bench goes
+            if (upgradeId == Catalog.UpFryer) SyncMachines();          // step 3.3: the fryer machine goes with it
             State.Rescue.Belt = true;
             Events.RaiseNotice(u.Name + " sold for " + Wallet.Money(SellBackPrice(upgradeId)) + ".");
             return true;

@@ -24,6 +24,10 @@ namespace Cafe.Core
         public int CurrentGuestId { get { return Current == null ? -1 : Current.Id; } }
         /// <summary>What is being made right now (for a bubble above the stand), or "".</summary>
         public string CurrentOrderText { get { return Current == null || Current.Order == null ? "" : Current.Order.Text; } }
+        /// <summary>Step 3.3 (for the looks): the order being made has a dog or burger cooked to order (the cook walks to the grill).</summary>
+        public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)); } }
+        /// <summary>Step 3.3 (for the looks): the order being made has fries cooked to order (somebody walks to the fryer).</summary>
+        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && Current.Order.Fries && !Current.Order.FriesPre; } }
         /// <summary>Who is serving the current guest.</summary>
         public Employee CurrentServer { get { return Current == null ? null : Current.Server; } }
 
@@ -63,11 +67,12 @@ namespace Cafe.Core
         }
 
         /// <summary>Time of one step for an order and a crew.</summary>
-        public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew)
+        public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew, WalkExtras walk = null)
         {
             Employee lead = crew.Lead;
             Employee help = crew.Helper;
             Employee front = help != null ? help : lead;
+            double gx = walk != null ? walk.Grill : 0.0, fx = walk != null ? walk.Fryer : 0.0, dx = walk != null ? walk.Drinks : 0.0;   // step 3.3: walking in a restaurant kitchen (all 0 at the stand)
             double sm = ServiceMultiplier(front.Service) * QuirkOrderFactor(front) * front.ServeMult;   // ServeMult: tired / night (RULES §10)
             switch (phase)
             {
@@ -77,19 +82,19 @@ namespace Cafe.Core
                 {
                     // food that comes out of the warmer only needs plating (RULES §7: 0.35 s)
                     double warm = Balance.Warmer.FromWarmerSeconds;
-                    double dT = (o.Dog ? (o.DogPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult) : 0.0)
-                              + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult) : 0.0);
+                    double dT = (o.Dog ? (o.DogPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult + gx) : 0.0)
+                              + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult + gx) : 0.0);
                     Employee fryer = crew.Fry != null ? crew.Fry : lead;
-                    double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult) : 0.0;
+                    double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult + fx) : 0.0;
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
                     return Math.Max(Balance.Service.MinCookSeconds, cook);
                 }
                 case ServicePhase.Drink:
                     if (o.Coffee)
-                        return help != null ? (help.Quirk == "multi" ? Balance.Drinks.CoffeeMultitasker : Balance.Drinks.CoffeeHelper) : Balance.Drinks.CoffeeAlone;
+                        return dx + (help != null ? (help.Quirk == "multi" ? Balance.Drinks.CoffeeMultitasker : Balance.Drinks.CoffeeHelper) : Balance.Drinks.CoffeeAlone);
                     if (o.Lemon || o.Cocoa || IsSeasonalDrink(o.Drink))   // hot cocoa and the seasonal drinks take as long as lemonade
-                        return help != null ? (help.Quirk == "multi" ? Balance.Service.LemonadeMultitasker : Balance.Service.LemonadeHelper) : Balance.Service.LemonadeAlone;
-                    return help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone;   // soda and iced coffee
+                        return dx + (help != null ? (help.Quirk == "multi" ? Balance.Service.LemonadeMultitasker : Balance.Service.LemonadeHelper) : Balance.Service.LemonadeAlone);
+                    return dx + (help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone);   // soda and iced coffee
                 case ServicePhase.HandOff:
                     return Balance.Service.HandOffSeconds * sm;
                 default:
@@ -131,13 +136,15 @@ namespace Cafe.Core
             {
                 case ServicePhase.Order:
                     Phase = ServicePhase.Cook;
-                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew);
+                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk());
+                    _sim.KitchenCookTrips(g.Order);
                     break;
                 case ServicePhase.Cook:
                     if (g.Order.Drink != null)
                     {
                         Phase = ServicePhase.Drink;
-                        TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew);
+                        TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew, _sim.KitchenWalk());
+                        _sim.KitchenTrip(FurnitureDef.MachineDrinks);
                     }
                     else
                     {

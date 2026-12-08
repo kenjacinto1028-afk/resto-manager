@@ -5,8 +5,9 @@ namespace Cafe.Unity
 {
     /// <summary>
     /// The rented restaurant (step 3.2): while you work in one, a finished shell is drawn around the dining room (floor, low walls so the
-    /// iso camera sees in, a front wall with a door and windows, a sign with the neighbourhood name, and the counter / grill / fryer line)
-    /// and the stand model is hidden. At the stand nothing is drawn here. It only READS the game.
+    /// iso camera sees in, a front wall with a door and windows, a sign with the neighbourhood name, the counter, a low partition between the kitchen
+    /// and the dining room, and a tiled kitchen floor) and the stand model is hidden. The grill, fryer and drinks station are machines in the Shop (step 3.3):
+    /// <see cref="FurnitureView"/> draws them and <see cref="KitchenStaffView"/> the people who walk to them. At the stand nothing is drawn here. It only READS the game.
     /// Plain boxes only: the look of each street comes in Phase 4.
     /// </summary>
     public sealed class RestaurantView : MonoBehaviour
@@ -15,6 +16,7 @@ namespace Cafe.Unity
         private static readonly Vector4[] HideRects =
         {
             new Vector4(-3.6f, -0.7f, 3.45f, 4.6f),
+            new Vector4((float)Balance.Kitchen.X0, (float)Balance.Kitchen.Z0, (float)Balance.Kitchen.X1 + 0.3f, (float)Balance.Kitchen.AisleZ1),   // step 3.3: the kitchen (the stand's trees and plants there are hidden too)
             new Vector4((float)Balance.City.RoomX0, (float)Balance.City.RoomZ0, (float)(Balance.City.RoomX0 + Balance.City.RoomWidth), (float)(Balance.City.RoomZ0 + Balance.City.RoomDepth))
         };
 
@@ -23,7 +25,6 @@ namespace Cafe.Unity
         private GameRunner _runner;
         private SceneDressing _dressing;
         private GameObject _shell;
-        private GameObject _fryer;
         private Renderer _signBoard;
         private TextMesh _signText;
         private string _builtFor = "";
@@ -57,7 +58,6 @@ namespace Cafe.Unity
             if (at && (_shell == null || _builtFor != sim.City.Here)) BuildShell(sim.HerePlace);
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
             if (_dressing != null) _dressing.SetHideRects(at ? HideRects : null);
-            if (at && _fryer != null && _fryer.activeSelf != sim.HasFryer) _fryer.SetActive(sim.HasFryer);
         }
 
         private void BuildShell(PlaceDef place)
@@ -112,13 +112,18 @@ namespace Cafe.Unity
                 MeshRenderer mr = txt.GetComponent<MeshRenderer>();
                 if (mr != null) mr.sharedMaterial = f.material;
             }
-            // the counter line where the stand's window was: counter, stove and (with the fryer) a fryer
+            // the counter where the stand's window was (the pass is the cell at x 0.0 to 0.5 in front of it)
             Box("Counter", t, new Vector3(-0.6f, 0.45f, 2.3f), new Vector3(7.4f, 0.9f, 0.6f), new Color(0.78f, 0.7f, 0.6f));
             Box("Counter top", t, new Vector3(-0.6f, 0.92f, 2.3f), new Vector3(7.5f, 0.06f, 0.7f), dark);
-            Box("Stove", t, new Vector3(-1.4f, 0.45f, 0.5f), new Vector3(1.4f, 0.9f, 0.7f), dark);
-            Box("Hood", t, new Vector3(-1.4f, 2.0f, 0.3f), new Vector3(1.4f, 0.3f, 0.7f), new Color(0.6f, 0.6f, 0.62f));
-            _fryer = Box("Fryer", t, new Vector3(1.6f, 0.45f, 0.5f), new Vector3(0.8f, 0.9f, 0.7f), new Color(0.55f, 0.55f, 0.58f));
-            Box("Kitchen back wall", t, new Vector3(-0.8f, 0.6f, -0.6f), new Vector3(7.4f, 1.2f, 0.15f), wall);
+            // step 3.3: the kitchen has its own tiled floor and no back wall of its own (it runs to the back wall of the building);
+            // a low partition (1.0 m) at x about 3.25 separates it from the dining room, with the pass side open at the counter
+            Color tiles = Color.Lerp(tone, new Color(0.82f, 0.86f, 0.88f), 0.78f);
+            float kx0 = (float)Balance.Kitchen.X0, kx1 = (float)Balance.Kitchen.X1, kz0 = (float)Balance.Kitchen.Z0, kz1 = (float)Balance.Kitchen.AisleZ1;
+            Box("Kitchen floor", t, new Vector3((kx0 + kx1) * 0.5f, 0.085f, (kz0 + kz1) * 0.5f), new Vector3(kx1 - kx0, 0.02f, kz1 - kz0), tiles);
+            Color grout = Color.Lerp(tiles, Color.black, 0.12f);
+            for (float x = kx0 + 1f; x < kx1; x += 1f) Box("Kitchen tile line x", t, new Vector3(x, 0.097f, (kz0 + kz1) * 0.5f), new Vector3(0.02f, 0.01f, kz1 - kz0), grout);
+            for (float z = kz0 + 1f; z < kz1; z += 1f) Box("Kitchen tile line z", t, new Vector3((kx0 + kx1) * 0.5f, 0.097f, z), new Vector3(kx1 - kx0, 0.01f, 0.02f), grout);
+            Box("Kitchen partition", t, new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
         }
 
         private static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Color c)

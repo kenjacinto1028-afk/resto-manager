@@ -566,7 +566,8 @@ namespace CoreCheck
             Check("At the stand: the restaurant-only items are refused", st.PlaceBlockReason("table_square", 8.0, -1.5, 0) != null && st.PlaceBlockReason("booth", 8.0, -1.5, 0) != null && st.PlaceBlockReason("floor_lamp", 8.0, -1.5, 0) != null, st.PlaceBlockReason("booth", 8.0, -1.5, 0));
 
             Simulation r = CMove(9902, "park");
-            Check("Restaurant: two free tables of the classic kind, 4 seats, in the dining room", r.Furniture.Count == 2 && r.Seats.Count == 4 && r.Furniture[0].Id == "table_classic" && r.Furniture[0].Paid == 0 && r.Furniture[1].Paid == 0, r.Furniture.Count.ToString());
+            int dining2 = 0; foreach (PlacedItem q in r.Furniture) if (!q.Def.IsMachine) dining2++;   // step 3.3: the kitchen's machines are in the list too (after the tables)
+            Check("Restaurant: two free tables of the classic kind, 4 seats, in the dining room", dining2 == 2 && r.Seats.Count == 4 && r.Furniture[0].Id == "table_classic" && r.Furniture[0].Paid == 0 && r.Furniture[1].Paid == 0, r.Furniture.Count.ToString());
             Check("...the free tables sell for $0", r.SellPrice(r.Furniture[0].Uid) == 0 && r.State.Furniture.AreaId == "resto_park", r.State.Furniture.AreaId);
             Check("Restaurant: the stand-only picnic table is refused, the booth is allowed", r.PlaceBlockReason("table_picnic", 9.0, -3.5, 0) != null && r.PlaceBlockReason("booth", 9.0, 0.5, 0) == null, r.PlaceBlockReason("table_picnic", 9.0, -3.5, 0));
             Check("Restaurant: outside the dining room is refused", r.PlaceBlockReason("booth", 20.0, 0.0, 0) == "That is outside the dining room.", r.PlaceBlockReason("booth", 20.0, 0.0, 0));

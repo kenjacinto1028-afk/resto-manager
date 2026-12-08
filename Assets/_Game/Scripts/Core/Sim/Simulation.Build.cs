@@ -36,6 +36,7 @@ namespace Cafe.Core
         /// <summary>Rebuild the seat list from the furniture. Guests, taken seats and messes follow their seats, not their numbers.</summary>
         internal void RefreshSeats()
         {
+            RefreshKitchen();   // step 3.3: the walking routes follow the furniture
             // the old "Extra table" is owned but no second table is placed (an old-style save or state): put one where it always stood
             if (State.Owned.Contains(Catalog.UpTable) && State.Furniture.SeatingItems < 2 && State.Furniture.SeatCount + 2 <= Area.SeatCap) BuyExtraTable(false);
             int[] oldKeys = _seatKeys;
@@ -188,6 +189,7 @@ namespace Cafe.Core
         {
             FurnitureDef d = Catalog.FurnitureItem(furnitureId);
             if (d == null) return "Unknown item.";
+            if (d.IsMachine) return "Machines come with the kitchen.";   // step 3.3: you move them, you do not buy them
             if (!Area.Allows(d)) return "That does not fit here.";
             Vec2 c = Area.Snap(d, ((rot % 4) + 4) % 4, x, z);
             return PlaceCheck(d, ((rot % 4) + 4) % 4, c.X, c.Z, d.Price, true);
@@ -237,7 +239,9 @@ namespace Cafe.Core
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
-            return State.Furniture.FitReason(Area, p.Def, p.Rot, c.X, c.Z, uid);
+            r = State.Furniture.FitReason(Area, p.Def, p.Rot, c.X, c.Z, uid);
+            if (r != null || !p.Def.IsMachine) return r;
+            return ReachReason(new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = p.Rot });   // step 3.3: staff must still get to every machine
         }
 
         public bool Move(int uid, double x, double z)
@@ -263,7 +267,8 @@ namespace Cafe.Core
             int rot = (p.Rot + 1) & 3;
             Vec2 c = Area.Snap(p.Def, rot, p.X, p.Z);
             string fit = State.Furniture.FitReason(Area, p.Def, rot, c.X, c.Z, uid);
-            return fit == null ? null : "No room to turn it here.";
+            if (fit != null) return "No room to turn it here.";
+            return p.Def.IsMachine ? ReachReason(new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = rot }) : null;
         }
 
         public bool Turn(int uid)
@@ -287,6 +292,7 @@ namespace Cafe.Core
             if (p == null) return "That item is gone.";
             string r = PhaseReason();
             if (r != null) return r;
+            if (p.Def.IsMachine) return "Machines come in one colour.";
             if (p.Def.Colors < 2) return "This item only comes in one colour.";
             if (color < 0 || color >= p.Def.Colors) return "No such colour.";
             if (color == p.Color) return "It already has that colour.";
@@ -321,6 +327,7 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
+            if (p.Def.IsMachine) return MachineSellReason(p);
             return PhaseReason() ?? OccupiedReason(p);
         }
 
@@ -431,6 +438,7 @@ namespace Cafe.Core
                 r = f.FitReason(Area, target.Def, target.Rot, target.X, target.Z, target.Uid);
                 if (r != null) return r;
                 if (adding && f.SeatCount + target.Def.Seats > Area.SeatCap) return "No room for more seats here (" + Area.SeatCap + " at most).";
+                if (target.Def.IsMachine) { r = ReachReason(target); if (r != null) return r; }   // step 3.3
             }
             if (cash < 0 && !State.Wallet.CanAfford(-cash)) return "Not enough cash.";
             if (checkOnly) return null;
