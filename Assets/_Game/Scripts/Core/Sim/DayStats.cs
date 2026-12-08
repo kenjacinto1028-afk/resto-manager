@@ -45,6 +45,7 @@ namespace Cafe.Core
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
         public readonly List<string> StaffLines = new List<string>();   // level-ups, raises, rests, sick days, notices, promotions
+        public readonly List<string> SupplierLines = new List<string>();   // level-ups and bad batches (step 2.3)
         public readonly List<string> RestTomorrow = new List<string>();
         public readonly List<GuestComment> Comments = new List<GuestComment>();
         public readonly List<int> Ratings = new List<int>();
@@ -184,5 +185,8 @@ namespace Cafe.Core
         public string DealsLine = "";
         /// <summary>"3 free meals on stamp cards, $14.25 given away" ("" when none).</summary>
         public string FreeMealsLine = "";
+        /// <summary>Step 2.3: "Suppliers: Rosa's Bakery is now Valued. Bad batch from Bulk Foods sent back." ("" when nothing happened).</summary>
+        public string SuppliersLine = "";
+        public List<string> SupplierLines = new List<string>();
     }
 }

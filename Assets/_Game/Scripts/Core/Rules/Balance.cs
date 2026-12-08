@@ -728,6 +728,36 @@ namespace Cafe.Core
             public const int HappyHourChapter = 4;               // happy hour is restaurant tier and not built yet
         }
 
+        /// <summary>Step 2.3 supplier loyalty, quality tiers, free samples and bad batches (spec docs/specs/2.3-supplier-relationships.md). Playtest starting points.</summary>
+        public static class Loyalty
+        {
+            public const int UnlockChapter = 2;                  // levels, discounts and tiers only work once Chapter 2 is done (points count from day 1)
+            public const double PointsPerDollar = 1.0;           // dollars actually paid (after discount), rush gives none
+            public const int FadeEveryDays = 7;                  // every 7th midnight...
+            public const double FadeShare = 0.02;                // ...an unused supplier loses 2% of its points (rounded down to whole points)
+            public static readonly int[] LevelPoints = { 0, 200, 600, 1500 };               // New customer, Regular, Valued, Partner
+            public static readonly double[] Discount = { 0.0, 0.03, 0.06, 0.10 };
+            public static readonly double[] BadFactor = { 1.0, 0.8, 0.6, 0.4 };
+            public static readonly string[] LevelNames = { "New customer", "Regular", "Valued", "Partner" };
+            public static readonly string[] LevelShort = { "New", "Regular", "Valued", "Partner" };
+            public const int SelectLevel = 2;                    // Valued: Select tier
+            public const int ReserveLevel = 3;                   // Partner: Reserve tier and the free sample
+            public static readonly double[] TierPrice = { 1.0, 1.25, 1.60 };               // Standard, Select, Reserve
+            public static readonly int[] TierStars = { 0, 1, 2 };
+            public static readonly string[] TierNames = { "Standard", "Select", "Reserve" };
+            public const double SampleChance = 0.10;             // a Partner adds a free pack of their cheapest product each morning
+            public const double BadBase = 0.02;                  // per delivered product line
+            public const double BadBulk = 0.04;                  // Bulk Foods Co.
+            public const string BadBulkSupplier = "bulk";
+            public const int BadFirstDay = 6;                    // never on days 1-5
+            public const int BadGapDays = 5;                     // at most one per supplier per 5 days
+            public const double DiscountRefund = 0.5;            // "ask for a discount": half the line back
+            public const double DiscountWaste = 0.25;            // ...and a quarter of the portions (rounded up) thrown out
+            public const int DiscountPointsLost = 50;            // ...and the supplier remembers
+            public const double UseAnywayStars = 1.0;            // "use it anyway": stock at -1 star (min 1)
+            public const double UseAnywayDirt = 3.0;             // ...and cleanliness -3 (stand factor applies as in 1.3)
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

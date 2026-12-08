@@ -25,6 +25,8 @@ namespace Cafe.Core
         public string NextEventId = Catalog.EventQuiet;
         public readonly Dictionary<string, int> PendingOrder = new Dictionary<string, int>();
         public readonly Dictionary<string, int> LastOrder = new Dictionary<string, int>();
+        /// <summary>Tonight's quality tier per product (0 Standard, 1 Select, 2 Reserve; step 2.3). Only exists at midnight, so it is not saved.</summary>
+        public readonly Dictionary<string, int> PendingTiers = new Dictionary<string, int>();
         public readonly Bank Bank = new Bank();
         public Roster Staff = new Roster();
         public readonly Warmer Warmer = new Warmer();
@@ -48,6 +50,10 @@ namespace Cafe.Core
         public readonly RescueState Rescue = new RescueState();
         /// <summary>Stamp card and combos (step 2.2).</summary>
         public readonly DealsState Deals = new DealsState();
+        /// <summary>Supplier loyalty points, tiers of the last order and a waiting bad batch (step 2.3).</summary>
+        public readonly SupplierBook Suppliers = new SupplierBook();
+        /// <summary>The last day a bad batch was used anyway (0 = never). For the inspector in a later step.</summary>
+        public int UsedBadBatchDay { get { return Suppliers.UsedBadBatchDay; } set { Suppliers.UsedBadBatchDay = value; } }
         public Rng Rng = new Rng(1);
         public int ChaptersCompleted;
         public int LifetimeServed;
@@ -123,6 +129,7 @@ namespace Cafe.Core
             Scrapbook.Save(s);
             Rescue.Save(s);
             Deals.Save(s);
+            Suppliers.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -172,6 +179,7 @@ namespace Cafe.Core
             g.Scrapbook.Load(s, g.Regulars);
             g.Rescue.Load(s);
             g.Deals.Load(s, g);   // after prices and upgrades, so the fixes know them
+            g.Suppliers.Load(s);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

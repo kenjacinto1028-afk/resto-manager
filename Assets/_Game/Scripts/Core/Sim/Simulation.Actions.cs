@@ -362,6 +362,7 @@ namespace Cafe.Core
             if (p == null || Phase != DayPhase.Midnight || !CanOrderProduct(p)) return;
             packs = Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));
             if (packs == 0) State.PendingOrder.Remove(productId); else State.PendingOrder[productId] = packs;
+            if (packs == 0) State.PendingTiers.Remove(productId);
         }
 
         public void AddPacks(string productId, int delta) { SetPacks(productId, PacksOrdered(productId) + delta); }
@@ -371,14 +372,20 @@ namespace Cafe.Core
         {
             if (Phase != DayPhase.Midnight || State.LastOrder.Count == 0) return false;
             State.PendingOrder.Clear();
+            State.PendingTiers.Clear();
             List<KeyValuePair<string, int>> copy = new List<KeyValuePair<string, int>>(State.LastOrder);
-            for (int i = 0; i < copy.Count; i++) SetPacks(copy[i].Key, copy[i].Value);
+            for (int i = 0; i < copy.Count; i++)
+            {
+                SetPacks(copy[i].Key, copy[i].Value);
+                int tier;
+                if (State.Suppliers.LastTiers.TryGetValue(copy[i].Key, out tier)) SetTier(copy[i].Key, tier);   // step 2.3: the tiers too
+            }
             return true;
         }
 
         public bool HasLastOrder { get { return State.LastOrder.Count > 0; } }
 
-        public void ClearOrder() { State.PendingOrder.Clear(); }
+        public void ClearOrder() { State.PendingOrder.Clear(); State.PendingTiers.Clear(); }
 
         /// <summary>What the overnight order costs in total.</summary>
         public double OrderTotal()
@@ -387,7 +394,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in State.PendingOrder)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p != null) t += p.PackPrice * kv.Value;
+                if (p != null) t += PackPriceFor(p, TierOf(p.Id)) * kv.Value;
             }
             return t;
         }

@@ -231,6 +231,35 @@ namespace Cafe.Core
         [JsonProperty("combos")] public List<ComboSave> Combos = new List<ComboSave>();
     }
 
+    /// <summary>Step 2.3: one supplier's loyalty points and dates.</summary>
+    public sealed class SupplierRelSave
+    {
+        [JsonProperty("points")] public int Points;
+        [JsonProperty("lastOrderDay")] public int LastOrderDay;
+        [JsonProperty("lastBadDay")] public int LastBadDay;
+        [JsonProperty("level")] public int Level;
+    }
+
+    /// <summary>Step 2.3: a bad batch that is held back until the player answers the morning moment.</summary>
+    public sealed class PendingBadSave
+    {
+        [JsonProperty("product")] public string Product = "";
+        [JsonProperty("packs")] public int Packs;
+        [JsonProperty("tier")] public int Tier;
+        [JsonProperty("paid")] public double Paid;
+    }
+
+    /// <summary>Step 2.3: loyalty per supplier, the tiers of the last order and a bad batch waiting in the morning.</summary>
+    public sealed class SuppliersSave
+    {
+        [JsonProperty("bySupplier")] public SortedDictionary<string, SupplierRelSave> BySupplier = new SortedDictionary<string, SupplierRelSave>(StringComparer.Ordinal);
+        [JsonProperty("lastTiers")] public SortedDictionary<string, int> LastTiers = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("pendingBad", NullValueHandling = NullValueHandling.Ignore)] public PendingBadSave PendingBad;
+        [JsonProperty("usedBadBatchDay")] public int UsedBadBatchDay;
+        /// <summary>This morning's "Suppliers" lines (level-ups, free samples). Optional: absent means none.</summary>
+        [JsonProperty("morningLines", NullValueHandling = NullValueHandling.Ignore)] public List<string> MorningLines;
+    }
+
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
     public sealed class ClipSave
     {
@@ -335,6 +364,9 @@ namespace Cafe.Core
 
         /// <summary>Step 2.2: stamp card and combos. Null in older saves: card off, no stamps, no combos.</summary>
         [JsonProperty("deals", NullValueHandling = NullValueHandling.Ignore)] public DealsSave Deals;
+
+        /// <summary>Step 2.3: supplier loyalty and bad batches. Null in older saves: 0 points everywhere, nothing pending.</summary>
+        [JsonProperty("suppliers", NullValueHandling = NullValueHandling.Ignore)] public SuppliersSave Suppliers;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

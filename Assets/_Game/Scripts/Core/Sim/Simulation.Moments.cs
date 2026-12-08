@@ -161,6 +161,7 @@ namespace Cafe.Core
         private void ApplyCozyMoment(Moment m, int index)
         {
             GameState st = State;
+            if (m.Id == MomentIds.BadBatch) { ApplyBadBatch(index); return; }   // step 2.3
             if (ApplyHolidayMoment(m, index)) return;
             switch (m.Id)
             {
