@@ -51,6 +51,8 @@ namespace Cafe.Unity.UI
         public Func<T, bool> Dim;
         public Func<T, bool> Highlight;
         public Func<T, string> RowTip;
+        /// <summary>Called when a row is clicked (clicks on buttons inside the row do not count).</summary>
+        public Action<T> RowClick;
         /// <summary>Most rows shown before "and N more" (keeps long lists quick).</summary>
         public int MaxRows = 60;
 
@@ -229,6 +231,17 @@ namespace Cafe.Unity.UI
                 if (Dim != null) _ctx.Class(row, "dim", () => Dim(r));
                 if (Highlight != null) _ctx.Class(row, "hi", () => Highlight(r));
                 if (RowTip != null) Tooltip.Add(row, () => RowTip(r));
+                if (RowClick != null)
+                {
+                    row.AddToClassList("clickable");
+                    row.RegisterCallback<ClickEvent>(ev =>
+                    {
+                        VisualElement ve = ev.target as VisualElement;
+                        if (ve != null && (ve is Button || ve.GetFirstAncestorOfType<Button>() != null)) return;
+                        Ui.Click();
+                        RowClick(r);
+                    });
+                }
                 for (int k = 0; k < Columns.Count; k++)
                 {
                     Column<T> c = Columns[k];

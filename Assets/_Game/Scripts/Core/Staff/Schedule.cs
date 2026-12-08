@@ -16,6 +16,9 @@ namespace Cafe.Core
 
         private readonly Dictionary<string, string[]> _grid = new Dictionary<string, string[]>();
 
+        /// <summary>Goes up on every change, so a copy of the grid (today's grid, step 2.1) knows when it is out of date.</summary>
+        public int Version { get; private set; }
+
         public Schedule()
         {
             for (int i = 0; i < Stations.All.Length; i++) _grid[Stations.All[i]] = NewRow();
@@ -41,6 +44,15 @@ namespace Cafe.Core
             string[] row;
             if (hour < 0 || hour >= Hours || !_grid.TryGetValue(station, out row)) return;
             row[hour] = empId ?? "";
+            Version++;
+        }
+
+        /// <summary>Make this grid an exact copy of another one.</summary>
+        internal void CopyFrom(Schedule other)
+        {
+            for (int s = 0; s < Stations.All.Length; s++)
+                for (int h = 0; h < Hours; h++) _grid[Stations.All[s]][h] = other.At(Stations.All[s], h);
+            Version++;
         }
 
         /// <summary>Is this person on any station at this hour?</summary>
@@ -103,11 +115,13 @@ namespace Cafe.Core
                 string[] row = _grid[Stations.All[s]];
                 for (int h = 0; h < Hours; h++) if (row[h] == empId) row[h] = "";
             }
+            Version++;
         }
 
         internal void ClearAll()
         {
             foreach (KeyValuePair<string, string[]> kv in _grid) for (int h = 0; h < Hours; h++) kv.Value[h] = "";
+            Version++;
         }
 
         /// <summary>"Grill 09:00-17:00" style lines for one person (one per unbroken block).</summary>

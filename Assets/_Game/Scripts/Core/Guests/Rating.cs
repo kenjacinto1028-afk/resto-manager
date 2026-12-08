@@ -21,6 +21,7 @@ namespace Cafe.Core
             if (server != null)
             {
                 r += (server.Charm - Balance.Rating.CharmBaseline) * Balance.Rating.CharmWeight;
+                if (GrowthRules.MoodOf(server) == Mood.Happy) r += Balance.Growth.HappyCharm * Balance.Rating.CharmWeight;   // step 2.1: a happy server counts as Charm +0.5
                 if (server.Quirk == "chatty") r += Balance.Rating.ChatterboxBonus;
                 else if (server.Quirk == "blunt") r -= Balance.Rating.NoSmallTalkPenalty;
             }

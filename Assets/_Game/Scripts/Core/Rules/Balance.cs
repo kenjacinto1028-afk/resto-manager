@@ -569,6 +569,87 @@ namespace Cafe.Core
             public const int PaperAdMax = 5;
         }
 
+        /// <summary>Step 2.1 staff growth (docs/specs/2.1-staff-growth.md). All numbers are playtest starting points.</summary>
+        public static class Growth
+        {
+            public const int ReliefPeople = 1;                    // §4: the team limit gets one relief place
+            // §2 skill XP (hours of work per level; index = current level 1-4)
+            public static readonly double[] XpNeeded = { 0, 16, 40, 80, 160, 0 };
+            public const double XpPerHour = 1.0;                  // Cook (grill/fryer) or Service (counter)
+            public const double CharmXpPerHour = 0.5;             // counter also trains Charm
+            public const double AmbitiousXp = 1.25;
+            public const double LaidBackXp = 0.85;
+            // §3 raises
+            public const double RaisePerLevel = 0.5;              // dollars per hour per level gained
+            public const int RaiseDays = 3;                       // ignored for 3 days = declined
+            public const int MoraleRaiseAccepted = 10;
+            public const int MoraleRaiseDeclined = -15;
+            // §4 rest
+            public const int RestAfterFive = 5;
+            public const int RestAfterSix = 6;
+            public const int MaxPushDays = 2;                     // staggering pushes a day off back at most 2 days
+            public const double SickChance = 0.05;
+            public const int ForcedRestDays = 2;
+            public const int CoverMaxHours = 8;
+            public const string RestFive = "after5";
+            public const string RestSix = "after6";
+            public const string RestManual = "manual";
+            // §5 morale
+            public const int MoraleStart = 70;
+            public const int MoraleMax = 100;
+            public const int MoraleHappyFrom = 80;
+            public const int MoraleUnhappyBelow = 40;
+            public const int MoraleQuitBelow = 20;
+            public const int MoraleSettleBelow = 60;
+            public const int MoraleSettleGain = 1;
+            public const int MoralePromoted = 20;
+            public const int MoraleTitleRemoved = -10;
+            public const int MoraleGoodDay = 2;
+            public const double GoodDayRating = 4.0;
+            public const int MoraleRestDay = 4;
+            public const int MoraleFirstRestBonus = 5;
+            public const int MoraleFullDay = -3;
+            public const double FullDayHours = 8.0;
+            public const int MoraleNightHour = -1;
+            public const int MoraleCoworkerLeft = -5;
+            public const int MoraleBusyLine = -4;
+            public const double BusyMinHours = 4.0;
+            public const int BusyLineLength = 3;
+            public const double BusyShare = 0.75;
+            public const double HappyFactor = 0.95;
+            public const double UnhappyFactor = 1.10;
+            public const double HappyCharm = 0.5;
+            public const int QuitNoticeDays = 2;
+            // §6 stress
+            public const double StressLongStreak = 12;
+            public const int StreakLimit = 5;                     // more than 5 days in a row
+            public const double StressPerHourOver = 0.5;
+            public const double WeekHoursLimit = 40;
+            public const double StressRest = -35;
+            public const double StressMax = 100;
+            public const double StressStrainedFrom = 40;
+            public const double StressStressedFrom = 70;
+            public const double StressAfterBurnout = 40;
+            public const double BurnedOutFactor = 1.25;
+            public const double WrongOrderChance = 0.05;
+            // §7 promotions
+            public const int PromotionChapter = 3;
+            public const string TitleLead = "lead";
+            public const string TitleHead = "head";
+            public const string TitleManager = "manager";
+            public const int LeadSkill = 4;
+            public const double LeadHours = 60;
+            public const double LeadWage = 1.5;
+            public const double LeadFactor = 0.95;
+            public const double LeadLateMinutes = 15;
+            public const int HeadCookSkill = 5;
+            public const double HeadWage = 2.5;
+            public const double HeadQuality = 0.3;
+            public const int ManagerSkill = 4;
+            public const double ManagerHours = 150;
+            public const double ManagerWage = 4.0;
+        }
+
         /// <summary>RULES §21 Bank.</summary>
         public static class Bank
         {

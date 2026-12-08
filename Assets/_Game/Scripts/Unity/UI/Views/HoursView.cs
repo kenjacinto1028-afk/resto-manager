@@ -18,6 +18,7 @@ namespace Cafe.Unity
             System.Collections.Generic.List<Employee> p = Sim.Staff.People;
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
             sb.Append(Sim.HasFryer);
+            for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w");
             return sb.ToString();
         }
 
@@ -107,6 +108,14 @@ namespace Cafe.Unity
             root.Add(actions);
 
             // the grid
+            Label todayNote = Ui.Text("", "t-small", "t-warn", "t-wrap");
+            c.Text(todayNote, () =>
+            {
+                string who = "";
+                foreach (Employee pe in c.Sim.Staff.People) if (pe.Resting) who += (who == "" ? "" : ", ") + pe.Name;
+                return who == "" ? "" : "Today: " + who + (who.Contains(",") ? " are" : " is") + " resting. Grey hours show who covers; red ! means nobody can. The schedule you paint stays the same.";
+            });
+            root.Add(todayNote);
             VisualElement grid = Ui.Col();
             grid.style.marginTop = 8;
             VisualElement hoursRow = Ui.El("grid-row");
@@ -144,15 +153,26 @@ namespace Cafe.Unity
                     c.Class(cell, "now", () => c.Sim.Phase == DayPhase.Open && hh == Mathf.Min(23, (int)Math.Floor(c.Sim.Clock.Hour)));
                     c.Add(() =>
                     {
-                        string occId = c.Sim.Staff.Schedule.At(st, hh);
-                        if (occId == shown) return;
-                        shown = occId;
-                        Employee occ = occId == "" ? null : c.Sim.Staff.Find(occId);
+                        Roster ro = c.Sim.Staff;
+                        string occId = ro.Schedule.At(st, hh);
+                        Employee occ = occId == "" ? null : ro.Find(occId);
+                        string cov = occ != null && occ.Resting ? ro.CoverFor(occ.Id, hh) : "";
+                        string key = occId + "|" + (occ != null && occ.Resting) + "|" + cov;
+                        if (key == shown) return;
+                        shown = key;
                         if (occ == null)
                         {
                             cell.style.backgroundColor = StyleKeyword.Null;
                             cell.style.color = StyleKeyword.Null;
                             cell.text = "";
+                        }
+                        else if (occ.Resting)
+                        {
+                            // resting today: greyed, with the cover's initials (red when nobody covers)
+                            Employee cv = cov == "" ? null : ro.Find(cov);
+                            cell.style.backgroundColor = cv == null ? new Color(0.85f, 0.45f, 0.42f) : new Color(0.8f, 0.8f, 0.8f);
+                            cell.style.color = new Color(0.3f, 0.3f, 0.3f);
+                            cell.text = cv == null ? "!" : (cv.Name.Length > 2 ? cv.Name.Substring(0, 2) : cv.Name);
                         }
                         else
                         {
@@ -164,9 +184,17 @@ namespace Cafe.Unity
                     Tooltip.Add(cell, () =>
                     {
                         if (!exists) return "Buy the fryer to use this station.";
-                        string occId = c.Sim.Staff.Schedule.At(st, hh);
-                        Employee occ = occId == "" ? null : c.Sim.Staff.Find(occId);
-                        return Stations.Label(st) + " at " + hh.ToString("00") + ":00: " + (occ == null ? "nobody. Click to put the picked person here." : occ.Name + ". Click to change.");
+                        Roster ro = c.Sim.Staff;
+                        string occId = ro.Schedule.At(st, hh);
+                        Employee occ = occId == "" ? null : ro.Find(occId);
+                        string baseText = Stations.Label(st) + " at " + hh.ToString("00") + ":00: ";
+                        if (occ != null && occ.Resting)
+                        {
+                            string cov = ro.CoverFor(occ.Id, hh);
+                            Employee cv = cov == "" ? null : ro.Find(cov);
+                            return baseText + occ.Name + " is resting today. " + (cv != null ? "Covered by " + cv.Name + "." : "Nobody can cover this hour: it stays empty.") + " Click to change the base schedule.";
+                        }
+                        return baseText + (occ == null ? "nobody. Click to put the picked person here." : occ.Name + ". Click to change.");
                     });
                     if (exists)
                     {

@@ -10,11 +10,14 @@ namespace Cafe.Unity
     // Staff window: the team, hiring, and (end of day) both on one tab.
     public static partial class GameWindows
     {
+        private static string _selStaff = "";   // the person whose card is open (step 2.1)
+
         private static string SigTeam()
         {
             StringBuilder sb = new StringBuilder();
             System.Collections.Generic.List<Employee> p = Sim.Staff.People;
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
+            sb.Append('|').Append(_selStaff);
             return sb.ToString();
         }
 
@@ -42,6 +45,56 @@ namespace Cafe.Unity
             return new Column<Employee>(title, width) { Right = true, DescFirst = true, SortKey = e => get(e), Text = e => get(e).ToString(), Tip = tip };
         }
 
+        private static string XpText(Employee e, int skill)
+        {
+            int lvl = skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm;
+            double xp = skill == 0 ? e.XpCook : skill == 1 ? e.XpService : e.XpCharm;
+            double need = GrowthRules.XpNeeded(lvl);
+            return need <= 0 ? "max level" : Math.Floor(xp) + " / " + need + " h";
+        }
+
+        /// <summary>A skill number with a thin XP bar under it (step 2.1).</summary>
+        private static Column<Employee> SkillXpCol(string title, float width, int skill, string tip)
+        {
+            return new Column<Employee>(title, width)
+            {
+                Right = true,
+                DescFirst = true,
+                SortKey = e => skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm,
+                Tip = tip + " The bar is the progress to the next level.",
+                Cell = (cx, e) =>
+                {
+                    VisualElement col = Ui.Col();
+                    Label l = Ui.Text("", "t-right");
+                    cx.Text(l, () => (skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm).ToString());
+                    col.Add(l);
+                    VisualElement bar = Ui.Bar(0f);
+                    cx.BarValue(bar, () =>
+                    {
+                        int lvl = skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm;
+                        double xp = skill == 0 ? e.XpCook : skill == 1 ? e.XpService : e.XpCharm;
+                        double need = GrowthRules.XpNeeded(lvl);
+                        return need <= 0 ? 1f : (float)Math.Min(1.0, xp / need);
+                    });
+                    col.Add(bar);
+                    Tooltip.Add(col, () => "XP " + XpText(e, skill));
+                    return col;
+                }
+            };
+        }
+
+        private static string BadgeText(Employee e)
+        {
+            if (e.IsRelative) return "";
+            string b = "";
+            if (e.NoticeDays > 0) b += " | Notice: " + e.NoticeDays + "d";
+            if (e.RaiseAsk > 0) b += " | Asks for a raise";
+            if (e.RestToday == 2) b += " | Sick today";
+            else if (e.Resting) b += " | Resting today";
+            if (e.OffTomorrow) b += " | Day off tomorrow";
+            return b;
+        }
+
         private static Column<Employee> QuirkCol()
         {
             return new Column<Employee>("Quirk")
@@ -63,10 +116,39 @@ namespace Cafe.Unity
         {
             root.Add(Ui.SectionTitle("Your team"));
             DataTable<Employee> t = new DataTable<Employee>("staff.team") { Empty = "Nobody on the team yet." };
-            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role });
-            t.Col(SkillCol("Cook", 50, e => e.Cook, "Cooking sets grill speed (1 to 5)."));
-            t.Col(SkillCol("Service", 62, e => e.Service, "Service sets how fast orders are taken and handed over (1 to 5)."));
-            t.Col(SkillCol("Charm", 54, e => e.Charm, "Charm lifts guest ratings (1 to 5)."));
+            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role + BadgeText(e) });
+            t.Col(SkillXpCol("Cook", 50, 0, "Cooking sets grill speed (1 to 5)."));
+            t.Col(SkillXpCol("Service", 62, 1, "Service sets how fast orders are taken and handed over (1 to 5)."));
+            t.Col(SkillXpCol("Charm", 54, 2, "Charm lifts guest ratings (1 to 5)."));
+            t.Col(new Column<Employee>("Mood", 84)
+            {
+                SortKey = e => e.IsRelative ? 50 : e.Morale,
+                DescFirst = true,
+                Text = e => e.IsRelative ? "" : GrowthRules.MoodFace(GrowthRules.MoodOf(e)) + " " + GrowthRules.MoodName(GrowthRules.MoodOf(e)),
+                Tip = "Morale: Happy (80+) works 5% faster, Unhappy (under 40) 10% slower and may call in sick. Hover a row for the number."
+            });
+            t.Col(new Column<Employee>("Stress", 78)
+            {
+                SortKey = e => e.Stress,
+                DescFirst = true,
+                Cell = (cx, e) =>
+                {
+                    Label l = Ui.Text("", "t-small");
+                    if (e.IsRelative) return l;
+                    cx.Text(l, () => GrowthRules.BandName(GrowthRules.BandOf(e)));
+                    cx.Class(l, "t-good", () => GrowthRules.BandOf(e) == StressBand.Fresh);
+                    cx.Class(l, "t-warn", () => GrowthRules.BandOf(e) == StressBand.Strained);
+                    cx.Class(l, "t-orange", () => GrowthRules.BandOf(e) == StressBand.Stressed);
+                    cx.Class(l, "t-bad", () => GrowthRules.BandOf(e) == StressBand.BurnedOut);
+                    Tooltip.Add(l, () => "Stress " + Math.Round(e.Stress) + " of 100. Burned out people are slower, get orders wrong and must rest 2 days.");
+                    return l;
+                }
+            });
+            t.Col(new Column<Employee>("Title", 78)
+            {
+                SortKey = e => e.Title,
+                Text = e => GrowthRules.TitleName(e.Title)
+            });
             t.Col(QuirkCol());
             t.Col(new Column<Employee>("Wage/h", 66)
             {
@@ -106,7 +188,13 @@ namespace Cafe.Unity
                     return b;
                 }
             });
+            t.RowClick = e => { _selStaff = e.Id; UiRoot.MarkDirty(); };
+            t.RowTip = e => e.IsRelative ? "Click for the card." : "Morale " + e.Morale + ", stress " + Math.Round(e.Stress) + ". Click for the card.";
             root.Add(t.Build(c, () => c.Sim.Staff.People));
+
+            Employee sel = c.Sim.Staff.Find(_selStaff);
+            if (sel != null) BuildPersonCard(c, root, sel);
+            else root.Add(Ui.Note("Click a person in the table to open their card: skills and XP, morale, stress, rest days, raises and titles."));
 
             Label limit = Ui.Note("");
             c.Text(limit, () =>
@@ -114,7 +202,7 @@ namespace Cafe.Unity
                 Simulation sim = c.Sim;
                 return "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
                     + Roster.StationCount(sim.HasFryer) + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
-                    + " open hours). Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
+                    + " open hours), plus one relief place so a day off does not leave a hole. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
             });
             root.Add(limit);
         }
@@ -197,8 +285,99 @@ namespace Cafe.Unity
             root.Add(full);
         }
 
+        private static void BuildPersonCard(UiCtx c, VisualElement root, Employee e)
+        {
+            string id = e.Id;
+            VisualElement card = Ui.Card();
+            card.style.marginTop = 6;
+            VisualElement head = Ui.Row();
+            head.Add(Ui.BoldText(e.Name, "t-big"));
+            head.Add(Ui.Spacer());
+            head.Add(Ui.Btn("Close", () => { _selStaff = ""; }, ""));
+            card.Add(head);
+            card.Add(Ui.Text(e.Role + ", " + e.Personality + ". " + StaffCatalog.PersonalityText(e.Personality), "t-soft", "t-wrap"));
+            if (e.IsRelative)
+            {
+                card.Add(Ui.Text("Family. Not going anywhere. Learns new skills but has no mood, stress or days off.", "t-wrap"));
+                Label xr = Ui.Text("", "t-small");
+                c.Text(xr, () => "Cook " + e.Cook + " (" + XpText(e, 0) + "), Service " + e.Service + " (" + XpText(e, 1) + "), Charm " + e.Charm + " (" + XpText(e, 2) + ")");
+                card.Add(xr);
+                root.Add(card);
+                return;
+            }
+            Label xp = Ui.Text("", "t-small", "t-wrap");
+            c.Text(xp, () => "Cook " + e.Cook + " (" + XpText(e, 0) + ")   Service " + e.Service + " (" + XpText(e, 1) + ")   Charm " + e.Charm + " (" + XpText(e, 2) + ")");
+            Tooltip.Add(xp, "Hours of work towards the next level. Grill and fryer train Cook; the counter trains Service and (half as fast) Charm. Ambitious learns 25% faster, Laid-back 15% slower.");
+            card.Add(xp);
+            Label mood = Ui.Text("", "t-wrap");
+            c.Text(mood, () => "Morale " + e.Morale + " " + GrowthRules.MoodFace(GrowthRules.MoodOf(e)) + " " + GrowthRules.MoodName(GrowthRules.MoodOf(e))
+                + "   Stress " + Math.Round(e.Stress) + " (" + GrowthRules.BandName(GrowthRules.BandOf(e)) + ")");
+            Tooltip.Add(mood, "Morale goes up with rest days (+4), good days (+2), raises (+10) and promotions (+20). It drops with 8-hour days (-3), night hours (-1 each), busy lines (-4), declined raises (-15) and coworkers leaving (-5). Under 20 they quit. Stress goes up after more than 5 days in a row (+12) and for hours over 40 a week (+0.5 each); a rest day takes off 35. At 100 they burn out.");
+            card.Add(mood);
+            Label wk = Ui.Text("", "t-small", "t-soft");
+            c.Text(wk, () => "Last 7 days: " + Math.Round(GrowthRules.WeekHours(e), 1) + " h. In a row: " + e.Streak + " days. Total: " + Math.Round(e.TotalHours) + " h."
+                + (e.NoticeDays > 0 ? " Has handed in notice: leaves in " + e.NoticeDays + " days." : ""));
+            card.Add(wk);
+
+            // rest setting and day off
+            string[] labels = { "After 5 days", "After 6 days", "Only when I say" };
+            string[] ids = { Balance.Growth.RestFive, Balance.Growth.RestSix, Balance.Growth.RestManual };
+            VisualElement seg = Ui.Segmented(c, labels, i => e.RestSetting == ids[i], i => c.Sim.SetRestSetting(id, ids[i]), true);
+            card.Add(LabeledRow("Day off", seg, "When this person gets a day off by themselves. Another person on the team covers the hours (the base schedule in Hours does not change)."));
+            Button off = Ui.Btn("", () => c.Sim.SetDayOffTomorrow(id, !e.OffTomorrow), "");
+            c.BtnText(off, () => e.OffTomorrow ? "Day off tomorrow: yes" : "Day off tomorrow: no");
+            c.Class(off, "btn-on", () => e.OffTomorrow);
+            c.Enabled(off, () => c.Sim.GrowthBlockReason(id) == null);
+            Tooltip.Add(off, "Give them tomorrow off (this once). Someone else covers their hours.");
+            card.Add(off);
+
+            // raise request
+            VisualElement raise = Ui.Card("card-tip");
+            raise.style.marginTop = 4;
+            Label rl = Ui.Text("", "t-wrap");
+            c.Text(rl, () => e.Name + " asks for a raise of " + Ui.Money(e.RaiseAsk) + "/h (" + e.RaiseDays + " days left; ignoring it counts as no).");
+            raise.Add(rl);
+            VisualElement rb = Ui.Row();
+            rb.Add(Ui.Btn("Accept", () => c.Sim.AcceptRaise(id), "warm"));
+            rb.Add(Ui.Btn("Decline", () => c.Sim.DeclineRaise(id), ""));
+            raise.Add(rb);
+            c.Visible(raise, () => e.RaiseAsk > 0);
+            card.Add(raise);
+
+            // titles
+            card.Add(Ui.SectionTitle("Title"));
+            Label cur = Ui.Text("", "t-soft");
+            c.Text(cur, () => e.Title == "" ? "No title." : GrowthRules.TitleName(e.Title) + " (" + GrowthRules.Title(e.Title).Effect + ")");
+            card.Add(cur);
+            VisualElement pb = Ui.Row("wrap");
+            for (int i = 0; i < GrowthRules.Titles.Length; i++)
+            {
+                TitleDef td = GrowthRules.Titles[i];
+                string tid = td.Id;
+                Button b = ReasonBtn(c, "Make " + td.Name + " (+" + Ui.Money(td.Wage) + "/h)", () => c.Sim.Promote(id, tid), () => c.Sim.PromoteBlockReason(id, tid), "warm", td.Needs + ". " + td.Effect);
+                b.style.marginLeft = 0;
+                pb.Add(b);
+            }
+            Button rem = ConfirmBtn(c, "Remove title", "Sure?", "", () => c.Sim.RemoveTitle(id), null, "Takes the extra wage away and costs morale -10.");
+            c.Enabled(rem, () => e.Title != "");
+            pb.Add(rem);
+            card.Add(pb);
+            root.Add(card);
+        }
+
+        private static void BuildStaffLines(UiCtx c, VisualElement root)
+        {
+            DayReport r = c.Sim.LastReport;
+            if (r == null || r.StaffLines.Count == 0) return;
+            VisualElement card = Ui.Card();
+            card.Add(Ui.BoldText("Team news", "t-big"));
+            for (int i = 0; i < r.StaffLines.Count; i++) card.Add(Ui.Text(r.StaffLines[i], "t-wrap"));
+            root.Add(card);
+        }
+
         private static void BuildTeamAndHire(UiCtx c, VisualElement root)
         {
+            if (c.Sim.Phase == DayPhase.Midnight) BuildStaffLines(c, root);
             BuildTeam(c, root);
             root.Add(Ui.SectionTitle("Hire"));
             BuildHire(c, root);

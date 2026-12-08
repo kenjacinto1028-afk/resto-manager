@@ -34,6 +34,7 @@ namespace Cafe.Core
             if (g.SubFrom != null) bits.Insert(0, g.SubFrom == "dog" ? "Wanted a hot dog, burger was fine." : "Wanted a burger, hot dog was fine.");
             else if (g.DrinkSub) bits.Add("Their first drink was out, the other was fine.");
             if (cleanNote != null) bits.Insert(0, cleanNote);   // step 1.3
+            if (g.WrongOrder) bits.Insert(0, "They got my order wrong.");   // step 2.1
             if (bits.Count == 0) bits.Add(o.Dog ? "A decent hot dog." : o.Burger ? "A decent burger." : "Decent fries.");
             string text = bits[0];
             if (bits.Count > 1) text += " " + bits[1];
