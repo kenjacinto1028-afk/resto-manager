@@ -710,11 +710,11 @@ namespace Cafe.Core
             public const int FreeTiles = 2;                      // the first two tiles cost nothing
             public const int MaxPerMachine = 1;                  // one of each machine in 3.3 (step 3.4 raises this)
             public const double LooksSecondsPerTile = 0.3;       // how fast staff walk for the looks: 1 tile per 0.3 s
-            // default spots (middles) that come with a new kitchen, clumsy on purpose: with the walking rules the grill is 5 tiles from the
-            // pass, the fryer 6 and the drinks station 7 (the Core checks count them)
-            public const double GrillX = -2.25, GrillZ = 0.5;    // 3 x 2 cells at x -3.0 to -1.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
-            public const double FryerX = 2.5, FryerZ = 0.0;      // 2 x 2 cells at x 2.0 to 3.0, z -0.5 to 0.5: worked from the row z 0.5 to 1.0
-            public const double DrinksX = 2.0, DrinksZ = -0.75;  // 2 x 1 cells at x 1.5 to 2.5, z -1.0 to -0.5: worked from the row z -0.5 to 0.0
+            // default spots (middles) that come with a new kitchen: a little clumsy, not punishing. With the walking rules the grill is
+            // 3 tiles from the pass (+0.3 s), the fryer 4 (+0.6 s) and the drinks station 4 (+0.6 s) (the Core checks count them)
+            public const double GrillX = -1.25, GrillZ = 0.5;    // 3 x 2 cells at x -2.0 to -0.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
+            public const double FryerX = 2.0, FryerZ = 0.5;      // 2 x 2 cells at x 1.5 to 2.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
+            public const double DrinksX = 1.0, DrinksZ = -0.25;  // 2 x 1 cells at x 0.5 to 1.5, z -0.5 to 0.0: worked from the row z 0.0 to 0.5
         }
 
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>

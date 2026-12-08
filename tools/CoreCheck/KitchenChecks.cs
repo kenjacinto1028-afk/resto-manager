@@ -138,9 +138,9 @@ namespace CoreCheck
             KitchenLayout wall = KitchenMap.Compute(new[] { KM("m_grill", -2.25, -5.5, 2, 1) });
             Check("BFS: a grill turned to face the back wall cannot be reached", !wall.Get("grill").Reachable && wall.Unreachable == "grill" && wall.Get("grill").Tiles == -1 && Near(wall.Get("grill").ExtraSeconds, 0, 1e-9), "");
 
-            Check("Extra seconds: 0.3 x max(0, tiles - 2): 0, 1 and 2 tiles are free, 5 tiles is 0.9 s, 7 tiles is 1.5 s",
+            Check("Extra seconds: 0.3 x max(0, tiles - 2): 0, 1 and 2 tiles are free, 3 tiles is 0.3 s, 4 tiles is 0.6 s",
                 Near(new KitchenPath { Tiles = 0 }.ExtraSeconds, 0, 1e-9) && Near(new KitchenPath { Tiles = 2 }.ExtraSeconds, 0, 1e-9) && Near(new KitchenPath { Tiles = 3 }.ExtraSeconds, 0.3, 1e-9)
-                && Near(new KitchenPath { Tiles = 5 }.ExtraSeconds, 0.9, 1e-9) && Near(new KitchenPath { Tiles = 7 }.ExtraSeconds, 1.5, 1e-9), "");
+                && Near(new KitchenPath { Tiles = 3 }.ExtraSeconds, 0.3, 1e-9) && Near(new KitchenPath { Tiles = 4 }.ExtraSeconds, 0.6, 1e-9), "");
         }
 
         // ------------------------------------------------------------------ defaults
@@ -151,19 +151,19 @@ namespace CoreCheck
             FurnitureState f = s.State.Furniture;
             Check("Defaults: moving into a restaurant brings a grill and a drinks station (no fryer yet), paid $0, after the two tables",
                 f.MachineCount("grill") == 1 && f.MachineCount("drinks") == 1 && f.MachineCount("fryer") == 0 && KMachine(s, "grill").Paid == 0 && s.Furniture[0].Id == "table_classic" && s.Furniture.Count == 4, s.Furniture.Count.ToString());
-            Check("Defaults: the grill is 5 tiles from the pass, the drinks station 7", s.KitchenTiles("grill") == 5 && s.KitchenTiles("drinks") == 7, s.KitchenTiles("grill") + " " + s.KitchenTiles("drinks"));
-            Check("Defaults: extras 0.9 s (grill) and 1.5 s (drinks)", Near(s.KitchenExtra("grill"), 0.9, 1e-9) && Near(s.KitchenExtra("drinks"), 1.5, 1e-9), "");
+            Check("Defaults: the grill is 3 tiles from the pass, the drinks station 4", s.KitchenTiles("grill") == 3 && s.KitchenTiles("drinks") == 4, s.KitchenTiles("grill") + " " + s.KitchenTiles("drinks"));
+            Check("Defaults: extras 0.3 s (grill) and 0.6 s (drinks)", Near(s.KitchenExtra("grill"), 0.3, 1e-9) && Near(s.KitchenExtra("drinks"), 0.6, 1e-9), "");
             Check("Defaults: the machines sit in the kitchen and nothing overlaps (the same checks as placing)", s.State.Furniture.FitReason(s.Area, KMachine(s, "grill").Def, 0, KMachine(s, "grill").X, KMachine(s, "grill").Z, KMachine(s, "grill").Uid) == null, "");
 
             // buying the fryer at the restaurant
             bool bought = s.BuyUpgrade(Catalog.UpFryer);
-            Check("Fryer bought at the restaurant: the fryer machine appears at its default spot, 6 tiles from the pass (+1.2 s)", bought && f.MachineCount("fryer") == 1 && KMachine(s, "fryer").Paid == 0 && s.KitchenTiles("fryer") == 6 && Near(s.KitchenExtra("fryer"), 1.2, 1e-9) && s.Furniture.Count == 5, s.KitchenTiles("fryer").ToString());
-            Check("The three default walks are 5, 6 and 7 tiles", s.KitchenTiles("grill") == 5 && s.KitchenTiles("fryer") == 6 && s.KitchenTiles("drinks") == 7, "");
+            Check("Fryer bought at the restaurant: the fryer machine appears at its default spot, 4 tiles from the pass (+0.6 s)", bought && f.MachineCount("fryer") == 1 && KMachine(s, "fryer").Paid == 0 && s.KitchenTiles("fryer") == 4 && Near(s.KitchenExtra("fryer"), 0.6, 1e-9) && s.Furniture.Count == 5, s.KitchenTiles("fryer").ToString());
+            Check("The three default walks are 3, 4 and 4 tiles", s.KitchenTiles("grill") == 3 && s.KitchenTiles("fryer") == 4 && s.KitchenTiles("drinks") == 4, "");
 
             // the default spot is taken: the first free spot scanning from the back-left
             Simulation t = KResto(9312);
             PlacedItem dr = KMachine(t, "drinks");
-            bool moved = t.Move(dr.Uid, 2.5, 0.25);   // sits in the fryer's default spot
+            bool moved = t.Move(dr.Uid, 2.0, 0.25);   // sits in the fryer's default spot
             t.BuyUpgrade(Catalog.UpFryer);
             PlacedItem fr = KMachine(t, "fryer");
             Check("Defaults: a taken default spot gives the first spot that fits from the back-left", moved && fr != null && Near(fr.X, -4.0, 1e-9) && Near(fr.Z, -5.5, 1e-9), fr == null ? "none" : fr.X + "," + fr.Z);
@@ -197,16 +197,16 @@ namespace CoreCheck
             Order dog = new Order { Dog = true };
             double baseDog = ServiceLine.PhaseSeconds(ServicePhase.Cook, dog, alone);
             double withWalk = ServiceLine.PhaseSeconds(ServicePhase.Cook, dog, alone, s.KitchenWalk());
-            Check("Cook step: a hot dog cooked to order adds the grill's extra (3.6 + 0.9 s)", Near(baseDog, 3.6, 1e-9) && Near(withWalk, 3.6 + 0.9, 1e-9), baseDog + " / " + withWalk);
+            Check("Cook step: a hot dog cooked to order adds the grill's extra (3.6 + 0.3 s)", Near(baseDog, 3.6, 1e-9) && Near(withWalk, 3.6 + 0.3, 1e-9), baseDog + " / " + withWalk);
 
             Order bur = new Order { Burger = true };
-            Check("Cook step: a burger adds the grill's extra too", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, bur, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, bur, alone), 0.9, 1e-9), "");
+            Check("Cook step: a burger adds the grill's extra too", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, bur, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, bur, alone), 0.3, 1e-9), "");
 
             Order fries = new Order { Fries = true };
-            Check("Cook step: fries add the fryer's extra (1.2 s), not the grill's", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, fries, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, fries, alone), 1.2, 1e-9), "");
+            Check("Cook step: fries add the fryer's extra (0.6 s), not the grill's", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, fries, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, fries, alone), 0.6, 1e-9), "");
 
             Order both = new Order { Dog = true, Fries = true };
-            Check("Cook step: a dog and fries with one cook add both extras (0.9 + 1.2 s)", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, both, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, both, alone), 2.1, 1e-9), "");
+            Check("Cook step: a dog and fries with one cook add both extras (0.3 + 0.6 s)", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, both, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Cook, both, alone), 0.9, 1e-9), "");
 
             Order warm = new Order { Dog = true, DogPre = true, Fries = true, FriesPre = true };
             Check("Cook step: food from the warmer adds nothing (0.35 s plating, no walking)", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, warm, alone, s.KitchenWalk()), ServiceLine.PhaseSeconds(ServicePhase.Cook, warm, alone), 1e-9), "");
@@ -214,14 +214,14 @@ namespace CoreCheck
             Crew fry = new Crew { Lead = Employee.NewRelative(), Fry = Employee.NewRelative() };
             double apart0 = ServiceLine.PhaseSeconds(ServicePhase.Cook, both, fry);
             double apart1 = ServiceLine.PhaseSeconds(ServicePhase.Cook, both, fry, s.KitchenWalk());
-            Check("A separate fry person: the longer of the two counts, so the fryer's walk decides here (5.4 + 1.2 s)", Near(apart0, 5.4, 1e-9) && Near(apart1, 5.4 + 1.2, 1e-9), apart0 + " / " + apart1);
+            Check("A separate fry person: the longer of the two counts, so the fryer's walk decides here (5.4 + 0.6 s)", Near(apart0, 5.4, 1e-9) && Near(apart1, 5.4 + 0.6, 1e-9), apart0 + " / " + apart1);
             Order dogWarmFries = new Order { Dog = true, Fries = true, FriesPre = true };
-            Check("A separate fry person: when only the grill is cooked to order the grill's walk is what counts (3.6 + 0.9 s)", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, dogWarmFries, fry, s.KitchenWalk()), 3.6 + 0.9, 1e-9), "");
+            Check("A separate fry person: when only the grill is cooked to order the grill's walk is what counts (3.6 + 0.3 s)", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, dogWarmFries, fry, s.KitchenWalk()), 3.6 + 0.3, 1e-9), "");
 
             Order soda = new Order { Dog = true, Drink = Catalog.Soda };
-            Check("Drink step: the drinks station's extra is added (0.9 + 1.5 s alone)", Near(ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone), 1.5, 1e-9), "");
+            Check("Drink step: the drinks station's extra is added (0.9 + 0.6 s alone)", Near(ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone), 0.6, 1e-9), "");
             Order coffee = new Order { Drink = Catalog.Coffee };
-            Check("Drink step: coffee gets it too", Near(ServiceLine.PhaseSeconds(ServicePhase.Drink, coffee, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Drink, coffee, alone), 1.5, 1e-9), "");
+            Check("Drink step: coffee gets it too", Near(ServiceLine.PhaseSeconds(ServicePhase.Drink, coffee, alone, s.KitchenWalk()) - ServiceLine.PhaseSeconds(ServicePhase.Drink, coffee, alone), 0.6, 1e-9), "");
             Check("Order and hand-off steps do not change", Near(ServiceLine.PhaseSeconds(ServicePhase.Order, dog, alone, s.KitchenWalk()), ServiceLine.PhaseSeconds(ServicePhase.Order, dog, alone), 1e-9) && Near(ServiceLine.PhaseSeconds(ServicePhase.HandOff, dog, alone, s.KitchenWalk()), ServiceLine.PhaseSeconds(ServicePhase.HandOff, dog, alone), 1e-9), "");
 
             // move the grill and the drinks station next to the pass: the steps get faster by exactly the saved extra
@@ -229,11 +229,11 @@ namespace CoreCheck
             double coldBefore = ServiceLine.PhaseSeconds(ServicePhase.Cook, dog, alone, s.KitchenWalk());
             bool m1 = s.Move(grill.Uid, -0.75, 1.0);
             double coldAfter = ServiceLine.PhaseSeconds(ServicePhase.Cook, dog, alone, s.KitchenWalk());
-            Check("Moving the grill next to the pass: 1 tile, and the Cook step is 0.9 s faster", m1 && s.KitchenTiles("grill") == 1 && Near(coldBefore - coldAfter, 0.9, 1e-9) && Near(coldAfter, 3.6, 1e-9), coldBefore + " -> " + coldAfter);
+            Check("Moving the grill next to the pass: 1 tile, and the Cook step is 0.3 s faster", m1 && s.KitchenTiles("grill") == 1 && Near(coldBefore - coldAfter, 0.3, 1e-9) && Near(coldAfter, 3.6, 1e-9), coldBefore + " -> " + coldAfter);
             double drBefore = ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone, s.KitchenWalk());
             bool m2 = s.Move(dr.Uid, 0.5, 1.25);
             double drAfter = ServiceLine.PhaseSeconds(ServicePhase.Drink, soda, alone, s.KitchenWalk());
-            Check("Moving the drinks station to the pass: 0 tiles, the Drink step is 1.5 s faster", m2 && s.KitchenTiles("drinks") == 0 && Near(drBefore - drAfter, 1.5, 1e-9), drBefore + " -> " + drAfter);
+            Check("Moving the drinks station to the pass: 0 tiles, the Drink step is 0.6 s faster", m2 && s.KitchenTiles("drinks") == 0 && Near(drBefore - drAfter, 0.6, 1e-9), drBefore + " -> " + drAfter);
 
             // the live service line uses the same numbers: a cold hot dog order takes the grill's extra on the running clock
             Simulation live = KResto(9322);
@@ -248,8 +248,8 @@ namespace CoreCheck
             double need = ServiceLine.GrillSeconds(cook.Cook) * cook.CookMult + p.KitchenExtra("grill");
             int steps = 0;
             while (tray.Items.Count == 0 && steps < 2000) { p.PrepStep(tray, cook, 0.05); steps++; }
-            Check("Prep ahead: a portion for the warmer takes its cook time plus the grill's extra (about 3.6 + 0.9 s)", tray.Items.Count == 1 && steps * 0.05 >= need - 1e-9 && steps * 0.05 < need + 0.06, (steps * 0.05) + " vs " + need);
-            Check("Prep ahead: the trip is counted once", p.KitchenToday.TripsOf("grill") == 1 && p.KitchenToday.TilesOf("grill") == 10, p.KitchenToday.TripsOf("grill").ToString());
+            Check("Prep ahead: a portion for the warmer takes its cook time plus the grill's extra (about 3.6 + 0.3 s)", tray.Items.Count == 1 && steps * 0.05 >= need - 1e-9 && steps * 0.05 < need + 0.06, (steps * 0.05) + " vs " + need);
+            Check("Prep ahead: the trip is counted once", p.KitchenToday.TripsOf("grill") == 1 && p.KitchenToday.TilesOf("grill") == 6, p.KitchenToday.TripsOf("grill").ToString());
             Simulation q = CSim(9324);
             q.AcceptStock(Catalog.HotDog, 20, 3.0, 1.0);
             Tray tq = q.Warmer.Get(Catalog.HotDog);
@@ -300,7 +300,7 @@ namespace CoreCheck
             u.EnterShop();
             bool mv = u.Move(g.Uid, -0.75, 1.0);
             bool moved = mv && Near(KMachine(u, "grill").X, -0.75, 1e-9) && u.KitchenTiles("grill") == 1;
-            bool undone = u.Undo() && Near(KMachine(u, "grill").X, x0, 1e-9) && Near(KMachine(u, "grill").Z, z0, 1e-9) && u.KitchenTiles("grill") == 5;
+            bool undone = u.Undo() && Near(KMachine(u, "grill").X, x0, 1e-9) && Near(KMachine(u, "grill").Z, z0, 1e-9) && u.KitchenTiles("grill") == 3;
             bool redone = u.Redo() && Near(KMachine(u, "grill").X, -0.75, 1e-9) && u.KitchenTiles("grill") == 1;
             bool turned = u.Turn(g.Uid) && KMachine(u, "grill").Rot == 1;
             bool back = u.Undo() && KMachine(u, "grill").Rot == 0;
@@ -309,13 +309,13 @@ namespace CoreCheck
 
             // live count while a machine is held
             string live = u.KitchenTilesText(g.Uid, -0.75, 1.0, 0);
-            string live5 = u.KitchenTilesText(g.Uid, -2.25, 0.5, 0);
-            Check("Live count while holding the grill: \"Grill: 1 tile (+0.0 s)\" next to the pass, \"Grill: 5 tiles (+0.9 s)\" at the default spot", live == "Grill: 1 tile (+0.0 s)" && live5 == "Grill: 5 tiles (+0.9 s)", live + " | " + live5);
+            string live5 = u.KitchenTilesText(g.Uid, -1.25, 0.5, 0);
+            Check("Live count while holding the grill: \"Grill: 1 tile (+0.0 s)\" next to the pass, \"Grill: 3 tiles (+0.3 s)\" at the default spot", live == "Grill: 1 tile (+0.0 s)" && live5 == "Grill: 3 tiles (+0.3 s)", live + " | " + live5);
             Check("Live count: nothing for a spot that does not work", u.KitchenTilesText(g.Uid, 10.0, -4.0, 0) == "" && u.KitchenTilesIf(g.Uid, 10.0, -4.0, 0) == -1, "");
 
             // tip and summary
             Simulation tip = KResto(9335);
-            Check("Tip: names the machine that costs most (the drinks station, 1.5 s)", tip.KitchenTip() == "Tip: move the drinks station closer to the counter to save 1.5 s per order.", tip.KitchenTip());
+            Check("Tip: names the machine that costs most (the drinks station, 0.6 s)", tip.KitchenTip() == "Tip: move the drinks station closer to the counter to save 0.6 s per order.", tip.KitchenTip());
             KTidy(tip);
             Check("Tip: nothing when every machine is within 2 tiles", tip.KitchenTip() == "" && tip.KitchenTiles("grill") <= 2 && tip.KitchenTiles("drinks") <= 2, tip.KitchenTip());
             Check("Summary line: \"Walking today: 0 tiles · +0 s\" at the start of the day", tip.KitchenSummaryText() == "Walking today: 0 tiles · +0 s", tip.KitchenSummaryText());
@@ -333,15 +333,15 @@ namespace CoreCheck
             s.KitchenTrip("drinks");
             int sum = 0;
             for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) sum += k.Heat[x, z];
-            Check("Heat: each trip counts the path twice: 3 grill trips of 5 tiles and 1 drinks trip of 7 = 44 tiles, and the cells add up to it", k.TotalTiles == 44 && sum == 44 && k.TripsOf("grill") == 3 && k.TripsOf("drinks") == 1 && k.TilesOf("grill") == 30 && k.TilesOf("drinks") == 14, k.TotalTiles + " " + sum);
+            Check("Heat: each trip counts the path twice: 3 grill trips of 3 tiles and 1 drinks trip of 4 = 26 tiles, and the cells add up to it", k.TotalTiles == 26 && sum == 26 && k.TripsOf("grill") == 3 && k.TripsOf("drinks") == 1 && k.TilesOf("grill") == 18 && k.TilesOf("drinks") == 8, k.TotalTiles + " " + sum);
             KitchenPath gp = KitchenMap.Compute(s.State.Furniture.Items).Get("grill");
             KitchenCell pass = gp.Cells[0], spot = gp.Cells[gp.Cells.Count - 1], mid = gp.Cells[2];
             Check("Heat: the pass and the work spot are stepped on once per trip, the cells between twice (plus the drinks trips on shared cells)",
                 k.Heat[spot.X, spot.Z] >= 3 && k.Heat[mid.X, mid.Z] >= 6 && k.Heat[pass.X, pass.Z] >= 3 + 1 && k.MaxHeat >= 6, k.Heat[spot.X, spot.Z] + " " + k.Heat[mid.X, mid.Z]);
-            Check("Heat: seconds added count only the extra part (3 x 0.9 + 1 x 1.5 = 4.2 s) and the day's stats follow",
-                Near(k.TotalSeconds, 4.2, 1e-9) && s.Stats.TilesWalked == 44 && Near(s.Stats.WalkSeconds, 4.2, 1e-9), k.TotalSeconds.ToString());
+            Check("Heat: seconds added count only the extra part (3 x 0.3 + 1 x 0.6 = 1.5 s) and the day's stats follow",
+                Near(k.TotalSeconds, 1.5, 1e-9) && s.Stats.TilesWalked == 26 && Near(s.Stats.WalkSeconds, 1.5, 1e-9), k.TotalSeconds.ToString());
             List<Vec2> route = s.KitchenRoute("grill");
-            bool spaced = route.Count == 6 && Near(route[0].X, 0.25, 1e-9) && Near(route[0].Z, 1.75, 1e-9);
+            bool spaced = route.Count == 4 && Near(route[0].X, 0.25, 1e-9) && Near(route[0].Z, 1.75, 1e-9);
             for (int i = 1; i < route.Count; i++) if (!Near(Vec2.Distance(route[i - 1], route[i]), 0.5, 1e-9)) spaced = false;
             Check("KitchenRoute: the grill's route has 6 points (5 steps) of 0.5 m, from the pass", spaced, route.Count.ToString());
 
@@ -353,7 +353,7 @@ namespace CoreCheck
             int dsum = 0;
             for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) dsum += dk.Heat[x, z];
             int tilesAtMidnight = dk.TotalTiles;
-            Check("A day at the restaurant: staff walked (tiles > 0), the heat adds up to the tiles, every trip is 2 x its path", tilesAtMidnight > 0 && dsum == tilesAtMidnight && dk.TripsOf("grill") > 0 && dk.TilesOf("grill") == dk.TripsOf("grill") * 10, tilesAtMidnight + " " + dsum);
+            Check("A day at the restaurant: staff walked (tiles > 0), the heat adds up to the tiles, every trip is 2 x its path", tilesAtMidnight > 0 && dsum == tilesAtMidnight && dk.TripsOf("grill") > 0 && dk.TilesOf("grill") == dk.TripsOf("grill") * 6, tilesAtMidnight + " " + dsum);
             DayReport rep = d.LastReport;
             Check("Day report: tiles and seconds match the kitchen's numbers and the line reads \"Kitchen: staff walked ... tiles (+... ).\"",
                 rep.TilesWalked == tilesAtMidnight && Near(rep.WalkSeconds, dk.TotalSeconds, 1e-9) && rep.KitchenLine.StartsWith("Kitchen: staff walked ") && rep.KitchenLine.Contains("tiles") && rep.KitchenLine.EndsWith(")."), rep.KitchenLine);
@@ -421,8 +421,8 @@ namespace CoreCheck
             SaveState old = svc.FromJson(j1).State;
             old.Furniture.Items.RemoveAll(i => i.Id.StartsWith("m_"));
             Simulation o = Simulation.FromSave(old);
-            Check("A 3.2 restaurant save without machines gets the defaults (grill and drinks, and the fryer because it is owned): 5, 6 and 7 tiles",
-                o.State.Furniture.MachineCount("grill") == 1 && o.State.Furniture.MachineCount("fryer") == 1 && o.State.Furniture.MachineCount("drinks") == 1 && o.KitchenTiles("grill") == 5 && o.KitchenTiles("fryer") == 6 && o.KitchenTiles("drinks") == 7, o.KitchenTiles("grill") + "");
+            Check("A 3.2 restaurant save without machines gets the defaults (grill and drinks, and the fryer because it is owned): 3, 4 and 4 tiles",
+                o.State.Furniture.MachineCount("grill") == 1 && o.State.Furniture.MachineCount("fryer") == 1 && o.State.Furniture.MachineCount("drinks") == 1 && o.KitchenTiles("grill") == 3 && o.KitchenTiles("fryer") == 4 && o.KitchenTiles("drinks") == 4, o.KitchenTiles("grill") + "");
             SaveState oldNoFryer = svc.FromJson(j1).State;
             oldNoFryer.Furniture.Items.RemoveAll(i => i.Id.StartsWith("m_"));
             oldNoFryer.Owned.Remove(Catalog.UpFryer);
@@ -455,9 +455,9 @@ namespace CoreCheck
             Simulation inDining = sillyLoad(items => { items.RemoveAll(i => i.Id == "m_drinks"); items.Add(new FurnitureItemSave { Uid = 91, Id = "m_drinks", X = 9.0, Z = -4.0, Area = "resto_office" }); });
             Check("Silly: a machine in the dining room is dropped, and the missing one comes back at its default spot", inDining.State.Furniture.MachineCount("drinks") == 1 && Near(KMachine(inDining, "drinks").X, Balance.Kitchen.DrinksX, 1e-9) && Near(KMachine(inDining, "drinks").Z, Balance.Kitchen.DrinksZ, 1e-9), "");
             Simulation onPass = sillyLoad(items => { items.RemoveAll(i => i.Id == "m_drinks"); items.Add(new FurnitureItemSave { Uid = 92, Id = "m_drinks", X = 0.5, Z = 1.5, Area = "resto_office" }); });
-            Check("Silly: a machine across the aisle and the pass is dropped (the aisle is never built on)", onPass.State.Furniture.MachineCount("drinks") == 1 && Near(KMachine(onPass, "drinks").Z, Balance.Kitchen.DrinksZ, 1e-9) && onPass.KitchenTiles("drinks") == 7, "");
+            Check("Silly: a machine across the aisle and the pass is dropped (the aisle is never built on)", onPass.State.Furniture.MachineCount("drinks") == 1 && Near(KMachine(onPass, "drinks").Z, Balance.Kitchen.DrinksZ, 1e-9) && onPass.KitchenTiles("drinks") == 4, "");
             Simulation wallFace = sillyLoad(items => { items.RemoveAll(i => i.Id == "m_grill"); items.Add(new FurnitureItemSave { Uid = 93, Id = "m_grill", X = -2.25, Z = -5.5, Rot = 2, Area = "resto_office" }); });
-            Check("Silly: a grill that faces the wall (unreachable) is dropped and the default grill comes back", wallFace.State.Furniture.MachineCount("grill") == 1 && wallFace.KitchenTiles("grill") == 5 && wallFace.State.Furniture.Items.Count == s.Furniture.Count, wallFace.KitchenTiles("grill").ToString());
+            Check("Silly: a grill that faces the wall (unreachable) is dropped and the default grill comes back", wallFace.State.Furniture.MachineCount("grill") == 1 && wallFace.KitchenTiles("grill") == 3 && wallFace.State.Furniture.Items.Count == s.Furniture.Count, wallFace.KitchenTiles("grill").ToString());
             Simulation tableInKitchen = sillyLoad(items => items.Add(new FurnitureItemSave { Uid = 94, Id = "table_classic", X = -2.0, Z = -3.0, Area = "resto_office" }));
             Check("Silly: a table in the kitchen is dropped", tableInKitchen.Furniture.Count == s.Furniture.Count && tableInKitchen.Seats.Count == s.Seats.Count, tableInKitchen.Furniture.Count.ToString());
             Simulation paid = sillyLoad(items => { foreach (FurnitureItemSave i in items) if (i.Id == "m_grill") { i.Paid = 5000; i.Color = 2; } });
