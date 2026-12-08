@@ -226,7 +226,7 @@ namespace Cafe.Unity
             t.Filter("Cheap rent", p => p.RentPerNight <= 70);
             t.Filter("Families", p => p.Weekend >= 1.3);
             t.Col(new Column<PlaceDef>("Neighbourhood") { Grow = 1.4f, SortKey = p => p.Name, Text = p => p.Name, Tip = "Click a row to see it on the map." });
-            t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = false, SortKey = p => p.RentPerNight, Text = p => Simulation.Dollars(p.RentPerNight) + "/night", Tip = "Taken at midnight from the 8th night." });
+            t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = true,SortKey = p => p.RentPerNight, Text = p => Simulation.Dollars(p.RentPerNight) + "/night", Tip = "Taken at midnight from the 8th night." });
             t.Col(new Column<PlaceDef>("Walkers", 70) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => p.Traffic.ToString("0.0#") + "x", Tip = "People walking by, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Lunch", 56) { Right = true, DescFirst = true, SortKey = p => p.Lunch, Text = p => p.Lunch.ToString("0.0#") + "x", Tip = "The lunchtime crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Evening", 62) { Right = true, DescFirst = true, SortKey = p => p.Evening, Text = p => p.Evening.ToString("0.0#") + "x", Tip = "The evening crowd, compared with the corner street." });

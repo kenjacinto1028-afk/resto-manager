@@ -463,6 +463,17 @@ namespace CoreCheck
             CNextDay(s);
             Check("You can rent again after a lease (new free tables, a fresh count of nights)", s.CityRentReason("nightlife") == null, s.CityRentReason("nightlife"));
 
+            // ending a lease and signing another street at the same midnight: you still move in the next morning
+            Simulation swap = CMove(9704, "office");
+            for (int night = 1; night <= 7; night++) { RunDay(swap, null); if (night < 7) CNextDay(swap); }
+            bool swapEnded = swap.EndLease();
+            swap.State.Wallet.Cash = 6000;
+            bool swapRented = swap.RentRestaurant("park", false);
+            CNextDay(swap);
+            Check("End lease and rent another street at the same midnight: next morning you are in the park side (the new lease is charged there)",
+                swapEnded && swapRented && swap.City.Here == "park" && swap.AtRestaurant && swap.HerePlace.Id == "park" && swap.Area.Id == "resto_park",
+                swap.City.Here + " " + swap.Area.Id);
+
             // an ended lease with a closed stand: the stand reopens with you; with staff: they are back on the grid
             Simulation back = CMove(9703, "office", true, Ids("b1"), sm => CPerson(sm, "b1"));
             Check("(setup) the stand is run by b1", back.City.StandMode == "staff" && back.State.Staff.Find("b1").AtStand, "");

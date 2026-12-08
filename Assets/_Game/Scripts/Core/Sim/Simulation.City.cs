@@ -212,7 +212,8 @@ namespace Cafe.Core
         private void CityMorning()
         {
             CityState c = City;
-            if (c.HasLease && !c.AtRestaurant && c.MovesInDay > 0 && State.Day >= c.MovesInDay)
+            // "Here != Rented" (not "!AtRestaurant"): a lease ended and a new one signed at the same midnight must still move you in
+            if (c.HasLease && c.Here != c.Rented && c.MovesInDay > 0 && State.Day >= c.MovesInDay)
             {
                 PlaceDef p = Catalog.Place(c.Rented);
                 c.Here = p.Id;
