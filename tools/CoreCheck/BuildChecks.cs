@@ -194,6 +194,7 @@ namespace CoreCheck
             Check("Nothing is bought when refused", Near(r.Cash, 5000, 1e-9) && r.Furniture.Count == 1, "");
             Simulation poor = BSim(8123, 100);
             Check("Refused: not enough cash", poor.PlaceBlockReason("table_bistro", 8, 0, 0) == "Not enough cash." && poor.Place("table_bistro", 8, 0, 0) == 0 && Near(poor.Cash, 100, 1e-9), poor.PlaceBlockReason("table_bistro", 8, 0, 0));
+            Check("A free spot with no cash says so (the red reason the build hold shows)", poor.PlaceBlockReason("street_lamp", 8.0, 0.0, 0) == "Not enough cash." && poor.Place("street_lamp", 8.0, 0.0, 0) == 0, poor.PlaceBlockReason("street_lamp", 8.0, 0.0, 0));
             Simulation neg = BSim(8124, -5);
             Check("Refused: cash below $0", neg.PlaceBlockReason("plant_pot", 8, 0, 0) != null && neg.PlaceBlockReason("plant_pot", 8, 0, 0).Contains("below $0"), "");
             Simulation night = BSim(8125);
@@ -613,6 +614,7 @@ namespace CoreCheck
             day.Place("plant_pot", 8.0, 0.0, 0); day.Place("parasol", 8.0, -1.5, 0);
             RunDay(day, null);
             Check("Day report: a Cozy line for the patio when there is decor", day.LastReport.PatioLine == "Cozy 3 (up to +0.12 rating, +3% lingering)" && Near(day.LastReport.PatioCozy, 3.0, 1e-9), day.LastReport.PatioLine);
+            Check("...the end-of-day screen shows that same sentence (review 3.1: it was never drawn)", day.LastReport.PatioLine == day.CozyText() && day.LastReport.PatioLine.Length > 0, day.LastReport.PatioLine);
             Simulation dayNone = BSim(8206);
             RunDay(dayNone, null);
             Check("...and no extra line without decor", dayNone.LastReport.PatioLine == "", dayNone.LastReport.PatioLine);
@@ -697,6 +699,20 @@ namespace CoreCheck
             Simulation emDay = Simulation.FromSave(svc.FromJson(empty).State);
             RunDay(emDay, null);
             Check("...and the day still runs (everyone stands or takes it to go)", emDay.LastReport != null, "");
+
+            // hand-edited nulls and an infinite price do not crash the load or make money out of thin air (review 3.1)
+            string nullItems = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"furniture\":{\"nextUid\":4,\"items\":null}}}";
+            Simulation ni = Simulation.FromSave(svc.FromJson(nullItems).State);
+            Check("Silly furniture: \"items\": null is an empty patio (no crash)", ni.Furniture.Count == 0 && ni.Seats.Count == 0, "");
+            string nullEntry = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"furniture\":{\"nextUid\":3,\"items\":[null,"
+                + "{\"uid\":2,\"id\":\"table_classic\",\"x\":5.0,\"z\":2.0,\"original\":true}]}}}";
+            Simulation ne = Simulation.FromSave(svc.FromJson(nullEntry).State);
+            Check("Silly furniture: a null entry is skipped, the rest loads", ne.Furniture.Count == 1 && ne.Furniture[0].Uid == 2 && ne.Seats.Count == 2, ne.Furniture.Count.ToString());
+            string infPaid = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"cash\":100,\"furniture\":{\"nextUid\":3,\"items\":["
+                + "{\"uid\":1,\"id\":\"table_classic\",\"x\":5.0,\"z\":2.0,\"original\":true},"
+                + "{\"uid\":2,\"id\":\"bench\",\"x\":7.75,\"z\":-0.75,\"rot\":0,\"color\":0,\"paid\":1e999,\"original\":false}]}}}";
+            Simulation ip = Simulation.FromSave(svc.FromJson(infPaid).State);
+            Check("Silly furniture: an infinite paid is 0, so selling it refunds nothing extra", ip.Furniture.Count == 2 && Near(ip.Furniture[1].Paid, 0, 1e-9) && Near(ip.SellPrice(2), 0, 1e-9), ip.Furniture.Count.ToString());
         }
     }
 }

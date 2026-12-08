@@ -298,7 +298,6 @@ namespace Cafe.Unity
                 int uid = sim.Place(d.Id, CursorWorld.X, CursorWorld.Z, _holdRot, _holdColour);
                 if (uid != 0 && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
                 // keep holding the same card so several can be placed in a row; the cash check is shown in red when it runs out
-                if (uid != 0 && sim.PlaceBlockReason(d.Id, 1e6, 1e6, 0) == "Not enough cash.") CancelHold();
             }
             UiRoot.MarkDirty();
         }

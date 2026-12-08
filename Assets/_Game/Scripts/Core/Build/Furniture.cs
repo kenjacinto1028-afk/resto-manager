@@ -235,9 +235,11 @@ namespace Cafe.Core
             BuildArea area = BuildArea.StandPatio;
             List<PlacedItem> raw = new List<PlacedItem>();
             int maxUid = 0;
-            for (int i = 0; i < f.Items.Count; i++)
+            List<FurnitureItemSave> saved = f.Items ?? new List<FurnitureItemSave>();   // a hand-edited "items": null is an empty list
+            for (int i = 0; i < saved.Count; i++)
             {
-                FurnitureItemSave o = f.Items[i];
+                FurnitureItemSave o = saved[i];
+                if (o == null) continue;                                                     // a hand-edited null entry
                 FurnitureDef d = Catalog.FurnitureItem(o.Id);
                 if (d == null || !area.Allows(d)) continue;                                   // unknown id
                 if (double.IsNaN(o.X) || double.IsNaN(o.Z) || double.IsInfinity(o.X) || double.IsInfinity(o.Z)) continue;
@@ -246,7 +248,7 @@ namespace Cafe.Core
                     Uid = o.Uid, Id = d.Id, X = o.X, Z = o.Z,
                     Rot = Math.Max(0, Math.Min(3, o.Rot)),
                     Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), o.Color)),
-                    Paid = double.IsNaN(o.Paid) ? 0.0 : Math.Max(0.0, o.Paid),
+                    Paid = double.IsNaN(o.Paid) || double.IsInfinity(o.Paid) ? 0.0 : Math.Max(0.0, o.Paid),   // infinity would refund infinite cash on a sell
                     Original = o.Original
                 };
                 raw.Add(p);
