@@ -190,6 +190,9 @@ namespace CoreCheck
             Check("A 6th pack is refused with the reason \"Not enough cooler space (144 / 120). Order less or sell some first.\"", why == "Not enough cooler space (144 / 120). Order less or sell some first.", why);
             o.AddPacks("bulk_hotdog", 1);
             Check("...and the + does nothing (still 5 packs)", o.PacksOrdered("bulk_hotdog") == 5, o.PacksOrdered("bulk_hotdog") + "");
+            Simulation jump = LoySim(25403, 2, 3);
+            jump.SetPacks("bulk_hotdog", 10);   // a jump past the cooler (Reorder last does this): only the 5 packs that fit
+            Check("Setting 10 packs at once keeps only the 5 that fit (120 / 120), so the order can still be placed", jump.PacksOrdered("bulk_hotdog") == 5 && jump.OrderBlockReason() == null, jump.PacksOrdered("bulk_hotdog") + "");
             o.SetPacks("bulk_soda", 10);
             Check("Soda goes on the shelf: 10 packs of soda (240) are fine next to a full cooler", o.PacksOrdered("bulk_soda") == 10 && o.OrderBlockReason() == null && o.PackBlockReason("bulk_soda") == null, "");
 
