@@ -256,6 +256,8 @@ namespace Cafe.Core
         [JsonProperty("lastTiers")] public SortedDictionary<string, int> LastTiers = new SortedDictionary<string, int>(StringComparer.Ordinal);
         [JsonProperty("pendingBad", NullValueHandling = NullValueHandling.Ignore)] public PendingBadSave PendingBad;
         [JsonProperty("usedBadBatchDay")] public int UsedBadBatchDay;
+        /// <summary>This morning's "Suppliers" lines (level-ups, free samples). Optional: absent means none.</summary>
+        [JsonProperty("morningLines", NullValueHandling = NullValueHandling.Ignore)] public List<string> MorningLines;
     }
 
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>

@@ -13,9 +13,6 @@ namespace Cafe.Core
     /// </summary>
     public sealed partial class Simulation
     {
-        /// <summary>Lines made at the start of the morning (level-ups, free samples) wait here until the new day's stats exist.</summary>
-        private readonly List<string> _supplierCarry = new List<string>();
-
         // ---------- levels ----------
 
         /// <summary>Do levels, discounts and tiers work yet? (Chapter 2 done.)</summary>
@@ -137,7 +134,7 @@ namespace Cafe.Core
                 {
                     SupplierRel r = kv.Value;
                     if (r.Points > 0 && day - r.LastOrderDay >= Balance.Loyalty.FadeEveryDays)
-                        r.Points = (int)Math.Floor(r.Points * (1.0 - Balance.Loyalty.FadeShare) + 1e-9);
+                        r.Points -= (int)Math.Floor(r.Points * Balance.Loyalty.FadeShare + 1e-9);   // the 2% is rounded down: 999 loses 19
                 }
             }
             LoyaltyCheckLevels(Stats.SupplierLines);
@@ -241,7 +238,8 @@ namespace Cafe.Core
             int morning = night + 1;
             bool any = false;
             LoyaltyEarn(lines, night);
-            LoyaltyCheckLevels(_supplierCarry);
+            State.Suppliers.MorningLines.Clear();   // the lines of the overnight delivery (saved with the morning)
+            LoyaltyCheckLevels(State.Suppliers.MorningLines);
             State.Suppliers.Pending = PickBadBatch(lines, morning);
             if (lines.Count > 0) State.Suppliers.LastTiers.Clear();   // the tiers go with LastOrder, which only changes when something was ordered
             for (int i = 0; i < lines.Count; i++)
@@ -264,7 +262,7 @@ namespace Cafe.Core
                 State.Stock.Receive(p.ItemId, p.Portions, p.Quality, 0.0);
                 string text = s.Name + " added a free pack of " + p.Short + ". Thanks for being a partner!";
                 Events.RaiseNotice(text);
-                _supplierCarry.Add(s.Name + " added a free pack of " + p.Short + ".");
+                State.Suppliers.MorningLines.Add(s.Name + " added a free pack of " + p.Short + ".");
             }
             return any;
         }
@@ -284,9 +282,12 @@ namespace Cafe.Core
             m.Options.Add(new MomentOption { Label = "Send it back", Detail = "Full refund of " + Wallet.Money(b.Paid) + ". Nothing goes into stock, so you may be short today." });
             m.Options.Add(new MomentOption { Label = "Use it anyway", Detail = "All " + portions + " go into stock at " + Math.Max(1, TierQuality(p, b.Tier) - 1) + " stars. The stand gets a bit dirtier." });
             m.Options.Add(new MomentOption { Label = "Ask for a discount",
-                Detail = Wallet.Money(Math.Round(b.Paid * Balance.Loyalty.DiscountRefund, 2)) + " back, " + toss + " thrown out, the rest at normal quality. " + s.Name + " remembers (-" + Balance.Loyalty.DiscountPointsLost + " points)." });
+                Detail = Wallet.Money(DiscountRefundOf(b.Paid)) + " back, " + toss + " thrown out, the rest at normal quality. " + s.Name + " remembers (-" + Balance.Loyalty.DiscountPointsLost + " points)." });
             return m;
         }
+
+        /// <summary>"Ask for a discount" gives back this much of the line (to the cent). The moment text and the refund both use it.</summary>
+        private static double DiscountRefundOf(double paid) { return Math.Round(paid * Balance.Loyalty.DiscountRefund, 2, MidpointRounding.AwayFromZero); }
 
         private void ApplyBadBatch(int index)
         {
@@ -313,7 +314,7 @@ namespace Cafe.Core
             }
             else
             {
-                double refund = Math.Round(b.Paid * Balance.Loyalty.DiscountRefund, 2, MidpointRounding.AwayFromZero);
+                double refund = DiscountRefundOf(b.Paid);
                 State.Wallet.Add(refund);
                 State.Ledger.OpenCash += refund;
                 int toss = Math.Min(portions, (int)Math.Ceiling(portions * Balance.Loyalty.DiscountWaste - 1e-9));

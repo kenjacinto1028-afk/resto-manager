@@ -699,8 +699,7 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
-            Stats.SupplierLines.AddRange(_supplierCarry);   // step 2.3: level-ups and samples from the overnight delivery
-            _supplierCarry.Clear();
+            Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);

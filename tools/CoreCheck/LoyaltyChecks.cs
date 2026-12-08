@@ -16,6 +16,7 @@ namespace CoreCheck
             CheckBadBatchRules();
             CheckBadBatchChoices();
             CheckLoyaltySaves();
+            CheckMorningLinesAndRefundText();
             CheckLoyaltyBot();
         }
 
@@ -110,8 +111,8 @@ namespace CoreCheck
             m7.State.Suppliers.Get("butcher").Points = 1000; m7.State.Suppliers.Get("butcher").LastOrderDay = 2;   // 5 days ago: stays
             m7.State.Suppliers.Get("farm").Points = 999;                                          // fades, rounded down
             RunDay(m7, null);
-            Check("The 7th midnight: an unused supplier loses 2% (1000 -> 980, 999 -> 979), a supplier ordered from 5 days ago keeps its points",
-                m7.SupplierPoints("bulk") == 980 && m7.SupplierPoints("butcher") == 1000 && m7.SupplierPoints("farm") == 979, m7.SupplierPoints("bulk") + "/" + m7.SupplierPoints("butcher") + "/" + m7.SupplierPoints("farm"));
+            Check("The 7th midnight: an unused supplier loses 2% rounded down (1000 -> 980, 999 -> 980: it loses 19), a supplier ordered from 5 days ago keeps its points",
+                m7.SupplierPoints("bulk") == 980 && m7.SupplierPoints("butcher") == 1000 && m7.SupplierPoints("farm") == 980, m7.SupplierPoints("bulk") + "/" + m7.SupplierPoints("butcher") + "/" + m7.SupplierPoints("farm"));
 
             Simulation m8 = Simulation.NewGame(23008);
             m8.State.ChaptersCompleted = 2; m8.State.Tutorial.On = false; Restock(m8);
@@ -119,6 +120,13 @@ namespace CoreCheck
             m8.State.Suppliers.Get("bulk").Points = 1000;
             RunDay(m8, null);
             Check("Other midnights (day 8) fade nothing", m8.SupplierPoints("bulk") == 1000, "");
+
+            Simulation f49 = Simulation.NewGame(23010);
+            f49.State.ChaptersCompleted = 2; f49.State.Tutorial.On = false; Restock(f49);
+            f49.State.Day = 7;
+            f49.State.Suppliers.Get("farm").Points = 49;   // 2% of 49 is 0.98: rounded down, nothing is lost
+            RunDay(f49, null);
+            Check("A small balance is not faded by a whole point when 2% is under one point (49 stays 49)", f49.SupplierPoints("farm") == 49, f49.SupplierPoints("farm") + "");
 
             Simulation m14 = Simulation.NewGame(23009);
             m14.State.ChaptersCompleted = 2; m14.State.Tutorial.On = false; Restock(m14);
@@ -466,6 +474,50 @@ namespace CoreCheck
         }
 
         // ------------------------------------------------------------------ saves
+
+        private static void CheckMorningLinesAndRefundText()
+        {
+            // a level-up at the overnight delivery reaches the morning's day report, also after a load of that morning
+            Simulation lu = LoySim(23611, 2, 9);
+            lu.State.Suppliers.Get("butcher").Points = 590;
+            lu.SetPacks("butcher_hotdog", 1);   // 18 points: 608, Valued
+            lu.StartNextDay();
+            Check("A level-up at the overnight delivery is in this morning's Stats", lu.Stats.SupplierLines.Exists(delegate (string x) { return x == "Local butcher is now Valued."; }), string.Join(" | ", lu.Stats.SupplierLines.ToArray()));
+            SaveService luSvc = new SaveService(new MemorySaveStore(), delegate { return "2026-12-08T10:00:00Z"; });
+            luSvc.Save("slot1", lu);
+            Simulation luLoaded = luSvc.Load("slot1");
+            Check("...and still after loading the morning (the day report line is not lost)", luLoaded.Stats.SupplierLines.Exists(delegate (string x) { return x == "Local butcher is now Valued."; }), string.Join(" | ", luLoaded.Stats.SupplierLines.ToArray()));
+            RunDay(luLoaded, null);
+            Check("...and the day report shows the Suppliers line after a load", luLoaded.LastReport.SuppliersLine == "Suppliers: Local butcher is now Valued.", luLoaded.LastReport.SuppliersLine);
+
+            // the refund the moment promises is the refund that is paid, to the cent, for every product, level and pack count
+            int tested = 0, mismatches = 0;
+            string[] prods = { "bulk_hotdog", "butcher_burger", "corner_soda", "bakery_buns", "dairy_cocoa", "roaster_beans" };
+            int[] pts = { 0, 600 };
+            uint seed = 23620;
+            for (int pi = 0; pi < prods.Length; pi++)
+            {
+                for (int k = 0; k < pts.Length; k++)
+                {
+                    for (int packs = 1; packs <= 3; packs += 2)
+                    {
+                        seed++;
+                        List<string> notes;
+                        Simulation s = BadMorning(seed, out notes, pts[k], prods[pi], packs);
+                        double before = s.Cash;
+                        s.StartNextDay();
+                        Moment m = s.PendingMoment;
+                        if (m == null || m.Id != MomentIds.BadBatch) continue;
+                        double cashBefore = s.Cash;
+                        s.ChooseMoment(2);
+                        double refund = s.Cash - cashBefore;
+                        tested++;
+                        if (!m.Options[2].Detail.StartsWith(Wallet.Money(refund) + " back", StringComparison.Ordinal)) mismatches++;
+                    }
+                }
+            }
+            Check("The discount option's text names the same refund that is paid (" + tested + " bad batches tried)", tested >= 10 && mismatches == 0, "mismatches " + mismatches);
+        }
 
         private static void CheckLoyaltySaves()
         {
