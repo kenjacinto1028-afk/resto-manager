@@ -35,6 +35,17 @@ namespace Cafe.Core
         [JsonProperty("qty")] public int Qty;
         [JsonProperty("avgQuality")] public double AvgQuality;
         [JsonProperty("avgCost")] public double AvgCost;
+        // step 2.4: batches, oldest first. Missing in an old save (then the pile is one batch with full nights).
+        [JsonProperty("batches", NullValueHandling = NullValueHandling.Ignore)] public List<BatchSave> Batches;
+    }
+
+    /// <summary>One batch of stock (step 2.4).</summary>
+    public sealed class BatchSave
+    {
+        [JsonProperty("qty")] public int Qty;
+        [JsonProperty("quality")] public double Quality = 3.0;
+        [JsonProperty("cost")] public double Cost;
+        [JsonProperty("nights")] public int Nights = 1;
     }
 
     /// <summary>The bank block (RULES §21).</summary>

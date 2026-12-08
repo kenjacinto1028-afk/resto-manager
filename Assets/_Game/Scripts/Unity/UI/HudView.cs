@@ -187,6 +187,7 @@ namespace Cafe.Unity
             AddChip(row, "info", "bad", () => Sim.Cleanliness < Balance.Clean.MessyChipBelow ? "Messy tables" : null, "Cleanliness is under 60: ratings suffer (and under 40, fewer passersby stop). Keep someone idle to wipe up, or hire help.");
             AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");
             AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open && Sim.LingeringNow > 0 ? Sim.LingeringNow + " lingering" : null, "Guests staying at the tables a little longer. They make the stand look busy and inviting.");
+            AddChip(row, "info", "warm", () => Sim.Phase == DayPhase.Open && Sim.UseTodayText().Length > 0 ? Sim.UseTodayText() : null, "Food on its last night in the fridge: it is thrown out at midnight. Sell it or use it today.");   // step 2.4
             AddChip(row, "kitchen", "", () => Sim.Phase == DayPhase.Open ? WindowText() : null, "What the serving window is doing right now.");
             AddChip(row, "staff", "", () => Sim.Phase == DayPhase.Open ? "Line " + Sim.Queue.Count + "/" + Balance.Guests.MaxQueue : null, "People waiting in line. When the line is full, passersby walk on.");
             AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. More tables let more guests sit and stay.");

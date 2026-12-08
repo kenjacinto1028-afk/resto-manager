@@ -758,6 +758,21 @@ namespace Cafe.Core
             public const double UseAnywayDirt = 3.0;             // ...and cleanliness -3 (stand factor applies as in 1.3)
         }
 
+        /// <summary>Step 2.4 storage and spoilage: how long food keeps, and how much the stand cooler holds.</summary>
+        public static class Storage
+        {
+            public const int CoolerPortions = 120;               // the stand cooler: groups A-F (nights in the fridge) share this space
+            public const int NightsA = 1;                        // A. very fresh
+            public const int NightsB = 2;                        // B. made in-house
+            public const int NightsC = 3;                        // C. bakery and soft fresh
+            public const int NightsD = 5;                        // D. grill and fryer basics
+            public const int NightsE = 6;                        // E. dairy
+            public const int NightsF = 7;                        // F. week-long
+            public const int NightsG = 30;                       // G. pantry and freezer (shelf, no limit at the stand)
+            public const int NightsH = 60;                       // H. drinks and dry goods (shelf, no limit at the stand)
+            public const int UseTodayNights = 1;                 // 1 night left = "use today"
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

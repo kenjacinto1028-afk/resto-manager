@@ -50,8 +50,7 @@ namespace Cafe.Core
         internal double MakePortion(string itemId, out double cost)
         {
             Inventory stock = State.Stock;
-            cost = stock.AvgCost(itemId);
-            double quality = stock.TakeOne(itemId);
+            double quality = stock.TakeOne(itemId, out cost);
             return AddExtra(itemId, quality, ref cost);
         }
 
@@ -61,8 +60,7 @@ namespace Cafe.Core
             ExtraDef ex = Catalog.ExtraFor(foodId);
             Inventory stock = State.Stock;
             if (ex == null || stock.Qty(ex.Id) <= 0) return quality;
-            cost += stock.AvgCost(ex.Id);
-            stock.TakeOne(ex.Id);
+            cost += stock.TakeOneCost(ex.Id);
             int n;
             Stats.ExtrasUsed.TryGetValue(ex.Id, out n);
             Stats.ExtrasUsed[ex.Id] = n + 1;

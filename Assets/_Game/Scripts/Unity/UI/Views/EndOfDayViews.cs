@@ -124,6 +124,12 @@ namespace Cafe.Unity
                 Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See Stock, Restock.");
                 kit.Add(sl);
             }
+            if (!string.IsNullOrEmpty(r.SpoiledLine))   // step 2.4
+            {
+                Label sp = Ui.Text(r.SpoiledLine, "t-wrap");
+                Tooltip.Add(sp, "Food that was past its last night, or did not fit in the cooler. The money was already spent. Order less of what spoils. See Stock.");
+                kit.Add(sp);
+            }
             if (r.ExtrasUsed.Count > 0)
             {
                 List<string> used = new List<string>();
@@ -180,7 +186,7 @@ namespace Cafe.Unity
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
             Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? "The order costs more than your cash." : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            c.Text(hint, () => c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
             c.Class(hint, "t-bad", () => !c.Sim.CanStartNextDay || c.Sim.RescueOpen);
             c.Class(hint, "t-soft", () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
             hint.style.flexShrink = 1;
@@ -188,7 +194,7 @@ namespace Cafe.Unity
             foot.Add(Ui.Spacer());
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
             c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
-            Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : "Lower tonight's order in the Restock tab so you can pay for it.");
+            Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));
             foot.Add(go);
         }
     }

@@ -464,7 +464,7 @@ namespace Cafe.Core
                 r.SecondsLeft -= dt;
                 if (r.SecondsLeft > 0) continue;
                 RushDef def = Catalog.RushFor(r.ItemId);
-                State.Stock.Receive(def.ItemId, def.Portions, def.Quality, def.Price);
+                AcceptStock(def.ItemId, def.Portions, def.Quality, def.Price);
                 _rush.RemoveAt(i);
                 Events.RaiseNotice("Delivery arrived. +" + def.Portions + " " + def.Label + ".");
             }
@@ -532,6 +532,7 @@ namespace Cafe.Core
             }
 
             LastReport = BuildReport(over);
+            FillSpoilReport(LastReport);   // step 2.4
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.RivalAnnounced = rivalAnnounced;
@@ -646,7 +647,10 @@ namespace Cafe.Core
             if (Phase != DayPhase.Midnight) return false;
             double total = OrderTotal();
             if (total > 0 && total > State.Wallet.Cash + 1e-9) return false;
+            if (OrderBlockReason() != null) return false;   // step 2.4: the cooler is too small for this order
             _rescueOpen = false;   // step 1.6
+
+            AgeStock();   // step 2.4: every batch loses a night; the ones at 0 go in the bin (the report already counted them)
 
             State.Wallet.Spend(total);
             List<KeyValuePair<string, int>> orderLines = new List<KeyValuePair<string, int>>(State.PendingOrder);
@@ -699,6 +703,7 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
+            FoldMorningSpoil();   // step 2.4
             Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();
             State.Progress.NewMorning();

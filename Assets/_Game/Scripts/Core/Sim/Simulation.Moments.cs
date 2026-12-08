@@ -187,8 +187,7 @@ namespace Cafe.Core
                     string n = m.Subject;
                     if (index == 0)
                     {
-                        st.Ledger.StockUsedCost += st.Stock.AvgCost(Catalog.Soda);
-                        st.Stock.TakeOne(Catalog.Soda);
+                        st.Ledger.StockUsedCost += st.Stock.TakeOneCost(Catalog.Soda);
                         ComplaintRating(n, 4, "Got a free soda after a cold hot dog. Kind of them.");
                         Events.RaiseNotice(n + " takes the soda with a smile.");
                     }
@@ -209,7 +208,7 @@ namespace Cafe.Core
                     if (index == 0)
                     {
                         Spend(Balance.Cozy.ButcherPrice);
-                        st.Stock.Receive(Catalog.HotDog, Balance.Cozy.ButcherSausages, Balance.Cozy.ButcherQuality, Balance.Cozy.ButcherPrice);
+                        AcceptStock(Catalog.HotDog, Balance.Cozy.ButcherSausages, Balance.Cozy.ButcherQuality, Balance.Cozy.ButcherPrice);
                         Events.RaiseNotice(Balance.Cozy.ButcherSausages + " butcher's sausages added to stock.");
                     }
                     else Events.RaiseNotice("The butcher shrugs and heads on.");

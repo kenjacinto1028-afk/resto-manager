@@ -250,7 +250,7 @@ namespace Cafe.Core
                 any = true;
                 if (tier > 0) State.Suppliers.LastTiers[p.Id] = tier;
                 if (State.Suppliers.Pending != null && State.Suppliers.Pending.Product == p.Id) continue;   // held back until the player answers
-                State.Stock.Receive(p.ItemId, p.Portions * lines[i].Value, TierQuality(p, tier), PackPriceFor(p, tier) * lines[i].Value);
+                AcceptStock(p.ItemId, p.Portions * lines[i].Value, TierQuality(p, tier), PackPriceFor(p, tier) * lines[i].Value);
             }
             State.PendingTiers.Clear();
             for (int si = 0; si < Catalog.Suppliers.Length; si++)
@@ -259,7 +259,7 @@ namespace Cafe.Core
                 if (!RollSample(s.Id, morning)) continue;
                 ProductDef p = CheapestProduct(s.Id);
                 if (p == null) continue;
-                State.Stock.Receive(p.ItemId, p.Portions, p.Quality, 0.0);
+                AcceptStock(p.ItemId, p.Portions, p.Quality, 0.0);
                 string text = s.Name + " added a free pack of " + p.Short + ". Thanks for being a partner!";
                 Events.RaiseNotice(text);
                 State.Suppliers.MorningLines.Add(s.Name + " added a free pack of " + p.Short + ".");
@@ -307,7 +307,7 @@ namespace Cafe.Core
             }
             else if (index == 1)
             {
-                State.Stock.Receive(p.ItemId, portions, Math.Max(1.0, stars - Balance.Loyalty.UseAnywayStars), b.Paid);
+                AcceptStock(p.ItemId, portions, Math.Max(1.0, stars - Balance.Loyalty.UseAnywayStars), b.Paid, HalfNights(p.ItemId));
                 Dirt(Balance.Loyalty.UseAnywayDirt);
                 State.UsedBadBatchDay = State.Day;
                 line = "Bad batch from " + s.Name + ": used anyway (one star lower).";
@@ -319,7 +319,7 @@ namespace Cafe.Core
                 State.Ledger.OpenCash += refund;
                 int toss = Math.Min(portions, (int)Math.Ceiling(portions * Balance.Loyalty.DiscountWaste - 1e-9));
                 double net = b.Paid - refund;
-                State.Stock.Receive(p.ItemId, portions - toss, stars, net * (portions - toss) / portions);
+                AcceptStock(p.ItemId, portions - toss, stars, net * (portions - toss) / portions, HalfNights(p.ItemId));
                 Stats.Tossed += toss;
                 Stats.TossedCost += net * toss / portions;
                 SupplierRel r = State.Suppliers.Get(s.Id);

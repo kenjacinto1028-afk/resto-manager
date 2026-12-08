@@ -269,8 +269,7 @@ namespace Cafe.Core
         private void SellExtraSoda(Guest g)
         {
             double price = State.Prices.Get(Catalog.Soda);
-            State.Ledger.StockUsedCost += State.Stock.AvgCost(Catalog.Soda);
-            State.Stock.TakeOne(Catalog.Soda);
+            State.Ledger.StockUsedCost += State.Stock.TakeOneCost(Catalog.Soda);
             State.Wallet.Add(price);
             State.Ledger.Sales += price;
             Stats.CountItem(Catalog.Soda);

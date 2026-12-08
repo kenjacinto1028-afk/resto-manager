@@ -83,6 +83,15 @@ namespace Cafe.Core
         public string NeedsUpgrade;  // null, or the id of an upgrade you must own first (step 1.2: herb fries need the fryer)
     }
 
+    /// <summary>A spoilage group (step 2.4): how many nights food keeps in the fridge, and whether it takes cooler space.</summary>
+    public sealed class SpoilGroup
+    {
+        public string Id;            // "A" ... "H"
+        public string Name;
+        public int Nights;
+        public bool Cooler;          // groups A-F use cooler space, G and H go on the shelf
+    }
+
     /// <summary>A bank loan (RULES §21).</summary>
     public sealed class LoanDef
     {
@@ -357,6 +366,55 @@ namespace Cafe.Core
         public static readonly double[] CraveHotDog = { 0.6, 1.0, 0.9, 1.0, 1.25 };
         public static readonly double[] CraveBurger = { 0.4, 1.0, 0.8, 1.1, 1.25 };
         public static readonly double[] CraveFries = { 0.3, 0.95, 1.0, 1.0, 1.35 };
+
+        // ---------- spoilage groups (step 2.4) ----------
+
+        public static readonly SpoilGroup[] SpoilGroups =
+        {
+            new SpoilGroup { Id = "A", Name = "Very fresh",              Nights = Balance.Storage.NightsA, Cooler = true },
+            new SpoilGroup { Id = "B", Name = "Made in-house",           Nights = Balance.Storage.NightsB, Cooler = true },
+            new SpoilGroup { Id = "C", Name = "Bakery and soft fresh",   Nights = Balance.Storage.NightsC, Cooler = true },
+            new SpoilGroup { Id = "D", Name = "Grill and fryer basics",  Nights = Balance.Storage.NightsD, Cooler = true },
+            new SpoilGroup { Id = "E", Name = "Dairy",                   Nights = Balance.Storage.NightsE, Cooler = true },
+            new SpoilGroup { Id = "F", Name = "Week-long",               Nights = Balance.Storage.NightsF, Cooler = true },
+            new SpoilGroup { Id = "G", Name = "Pantry and freezer",      Nights = Balance.Storage.NightsG, Cooler = false },
+            new SpoilGroup { Id = "H", Name = "Drinks and dry goods",    Nights = Balance.Storage.NightsH, Cooler = false }
+        };
+
+        /// <summary>Every stock item (menu items and extras) names its group here. New items just add a line.</summary>
+        private static readonly Dictionary<string, string> ItemGroups = new Dictionary<string, string>
+        {
+            { Buns, "C" }, { HerbFries, "C" }, { BerryTea, "C" },
+            { HotDog, "D" }, { Burger, "D" }, { Fries, "D" },
+            { Cheese, "E" }, { Cocoa, "E" }, { PeppermintCocoa, "E" },
+            { Lemonade, "F" }, { IcedCoffee, "F" }, { PumpkinLemonade, "F" },
+            { Coffee, "G" },
+            { Soda, "H" }
+        };
+
+        public static SpoilGroup GroupById(string id)
+        {
+            for (int i = 0; i < SpoilGroups.Length; i++) if (SpoilGroups[i].Id == id) return SpoilGroups[i];
+            return null;
+        }
+
+        /// <summary>The spoilage group of a stock item. An item nobody listed counts as a long-lasting shelf item (group H).</summary>
+        public static SpoilGroup GroupOf(string itemId)
+        {
+            string g;
+            return GroupById(ItemGroups.TryGetValue(itemId, out g) ? g : "H");
+        }
+
+        /// <summary>Plural words for notices and the report: "hot dogs", "brioche buns".</summary>
+        public static string PluralName(string itemId)
+        {
+            MenuItemDef d = Item(itemId);
+            if (d != null) return d.RushLabel != null ? d.RushLabel : d.Name.ToLowerInvariant();
+            ExtraDef x = Extra(itemId);
+            return x != null ? x.Name.ToLowerInvariant() : itemId;
+        }
+
+        public static bool HasGroup(string itemId) { return ItemGroups.ContainsKey(itemId); }
 
         public static MenuItemDef Item(string id)
         {
