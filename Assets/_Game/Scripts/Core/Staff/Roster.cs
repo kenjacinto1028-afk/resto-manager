@@ -112,6 +112,11 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee e = People[i];
+                if (e.AtStand)   // step 3.2: at the stand all day, so nowhere on the restaurant's grid and nobody covers them
+                {
+                    for (int h = 0; h < Schedule.Hours; h++) { string st0 = Schedule.StationOf(e.Id, h); if (st0 != "") _today.Put(st0, h, ""); }
+                    continue;
+                }
                 if (!e.Resting || e.IsRelative) continue;
                 string[] sts = new string[Schedule.Hours];
                 bool any = false;
@@ -151,7 +156,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee c = People[i];
-                if (c.Resting || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
+                if (c.Resting || c.AtStand || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
                 int worked = _today.HoursOf(c.Id);
                 if (worked >= Balance.Growth.CoverMaxHours) continue;
                 bool idle = worked == 0;
@@ -292,6 +297,7 @@ namespace Cafe.Core
             if (station == Stations.Fryer && !hasFryer) return "You do not own a fryer yet.";
             Employee e = Find(empId);
             if (e == null) return "Unknown person.";
+            if (e.AtStand) return e.Name + " runs the stand.";   // step 3.2
             if (Schedule.At(station, hour) == empId) return null;
             if (!e.CanWorkAt(hour)) return e.Name + " only works 09:00-17:00.";
             if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";

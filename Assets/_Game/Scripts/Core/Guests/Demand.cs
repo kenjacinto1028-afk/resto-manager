@@ -16,8 +16,14 @@ namespace Cafe.Core
             return Math.Exp(-z * z);
         }
 
-        /// <summary>Walkers-per-hour factor at an hour of the day (0..24). Rain showers are not in 0.1.</summary>
-        public static double Walkers(double hour, PlaceDef place, IDictionary<string, double> known, EventDef ev)
+        /// <summary>Days 6 and 7 of each week (step 3.2). Day 0 or less means "a weekday" (no day given).</summary>
+        public static bool IsWeekend(int day) { return day > 0 && (day - 1) % 7 >= Balance.City.WeekendFirstDay; }
+
+        /// <summary>
+        /// Walkers-per-hour factor at an hour of the day (0..24). Rain showers are not in 0.1. Step 3.2: the place scales the whole
+        /// street and each bump, and on days 6 and 7 the weekend factor; <paramref name="day"/> 0 (the default) means a weekday.
+        /// </summary>
+        public static double Walkers(double hour, PlaceDef place, IDictionary<string, double> known, EventDef ev, int day = 0)
         {
             double lunch = Bump(hour, Balance.Place.LunchCentreHour, Balance.Place.LunchWidth);
             double eve = Balance.Place.EveningWeight * Bump(hour, Balance.Place.EveningCentreHour, Balance.Place.EveningWidth);
@@ -29,8 +35,8 @@ namespace Cafe.Core
             else baseLevel = Balance.Place.DaytimeBase;
             double after = place.AfterBars * Bump(hour, Balance.Place.AfterBarsCentreHour, Balance.Place.AfterBarsWidth);
             double commute = place.Commute * Bump(hour, Balance.Place.CommuteCentreHour, Balance.Place.CommuteWidth);
-            double sum = baseLevel + Balance.Place.LunchWeight * lunch + eve + late + after + commute;
-            return sum * KnownMultiplier(hour, known) * ev.GuestMultiplier;
+            double sum = baseLevel + Balance.Place.LunchWeight * lunch * place.Lunch + eve * place.Evening + late * place.Late + after + commute;
+            return sum * place.Traffic * (IsWeekend(day) ? place.Weekend : 1.0) * KnownMultiplier(hour, known) * ev.GuestMultiplier;
         }
 
         /// <summary>Night/morning bands: walkers x (0.5 + 1.5 x known). Daytime is always 1.</summary>
@@ -67,21 +73,21 @@ namespace Cafe.Core
         }
 
         /// <summary>(fair / price) ^ 1.3 for the hot dog, kept between 0.2 and 1.6.</summary>
-        public static double StopPriceFactor(double dogPrice)
+        public static double StopPriceFactor(double dogPrice, double priceSense = 1.0)
         {
             double r = dogPrice / Pricing.Fair(Catalog.HotDog);
-            double f = Math.Pow(1.0 / r, Balance.Guests.PriceFactorExponent);
+            double f = Math.Pow(1.0 / r, Balance.Guests.PriceFactorExponent * priceSense);   // step 3.2: price-sensitive streets react more
             return Math.Max(Balance.Guests.PriceFactorMin, Math.Min(Balance.Guests.PriceFactorMax, f));
         }
 
         /// <summary>Chance a passerby stops, before the sign bonus: 0.40 x cravings x fryer x burger x price.</summary>
-        public static double StopChance(double hour, double dogPrice, bool hasFryer, bool hasBurger, double burgerCrave = 1.0)
+        public static double StopChance(double hour, double dogPrice, bool hasFryer, bool hasBurger, double burgerCrave = 1.0, double priceSense = 1.0)
         {
             return Balance.Guests.BaseStopChance
                 * MenuFit(hour, hasBurger, hasFryer, burgerCrave)
                 * (hasFryer ? Balance.Upgrades.FryerInterestMultiplier : 1.0)
                 * (hasBurger ? Balance.Upgrades.BurgerInterestMultiplier : 1.0)
-                * StopPriceFactor(dogPrice);
+                * StopPriceFactor(dogPrice, priceSense);
         }
 
         /// <summary>Hot-dog guests add fries with chance 0.45 x (3 / fries price)^1.3 (cap 90%).</summary>

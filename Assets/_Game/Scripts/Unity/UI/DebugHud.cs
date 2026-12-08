@@ -251,7 +251,7 @@ namespace Cafe.Unity
                 for (int i = 0; i < seats; i++) if (sim.IsSeatTaken(i)) taken++;
                 string cozy = CozyStatus(sim);
                 if (cozy.Length > 0) line2 += "   |   " + cozy;
-                line2 += "   |   Window: " + window + "   |   Line " + sim.Queue.Count + "/" + Balance.Guests.MaxQueue + "   |   Seats " + taken + "/" + seats + "   |   Served " + sim.Stats.Served;
+                line2 += "   |   Window: " + window + "   |   Line " + sim.Queue.Count + "/" + sim.MaxQueue + "   |   Seats " + taken + "/" + seats + "   |   Served " + sim.Stats.Served;
             }
             LblStyle(10, 40, vw - 20, line2, _labelSmall);
         }
@@ -451,7 +451,7 @@ namespace Cafe.Unity
             LblStyle(x, y, w, "Research (recipes)", _title); y += 34;
             y = DrawUpgradeRows(x, y, w, true);
             y += 6;
-            Lbl(x, y, w, "Move to a bigger venue (" + M(Balance.Venue.Cost) + ")");
+            Lbl(x, y, w, "Rent a restaurant (" + M(Balance.City.SignCost) + ", press C for the map)");
             y += 26;
             Wrap(x, y, w, 50, sim.VenueStatusText());
         }
@@ -1175,6 +1175,8 @@ namespace Cafe.Unity
             LblStyle(lx, ly, colW, "Money", _labelBold); ly += 28;
             ly = Row(lx, ly, colW, "Opening cash", M(r.OpenCash), false);
             ly = Row(lx, ly, colW, "Sales", "+" + M(r.Sales), false);
+            if (r.StandSales > 0) ly = Row(lx, ly, colW, "Stand sales", "+" + M(r.StandSales), false);
+            if (r.Rent > 0) ly = Row(lx, ly, colW, "Rent", "-" + M(r.Rent), false);
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);

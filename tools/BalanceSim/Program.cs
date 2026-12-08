@@ -10,7 +10,7 @@ namespace BalanceSim
     /// prints averages for the Phase 2 systems: staff growth, deals, supplier loyalty, spoilage, inspector.
     /// Run: dotnet run --project tools/BalanceSim [-- days seeds]
     /// </summary>
-    internal static class Program
+    internal static partial class Program
     {
         private static bool Stamp = Environment.GetEnvironmentVariable("NOSTAMP") == null;
         private static bool Trace = Environment.GetEnvironmentVariable("TRACE") != null;
@@ -35,6 +35,7 @@ namespace BalanceSim
 
         private static int Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "city") return CityMain(args.Length > 1 ? int.Parse(args[1]) : 3);   // step 3.2: restaurant arms
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })

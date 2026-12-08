@@ -168,7 +168,7 @@ namespace Cafe.Core
                     if (reg != null) reg.Note = "Found you sold out";
                     if (g.IsCritic) _sim.Critic.Missed("found the stand sold out");
                 }
-                else if (_sim.QueueList.Count >= Balance.Guests.MaxQueue)
+                else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
                     _sim.Stats.LineTooLong++;
                     _sim.Say(g, "Line's too long", 2.4);

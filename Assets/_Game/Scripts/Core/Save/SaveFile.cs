@@ -299,6 +299,21 @@ namespace Cafe.Core
         [JsonProperty("color")] public int Color;
         [JsonProperty("paid")] public double Paid;
         [JsonProperty("original")] public bool Original;
+        /// <summary>Step 3.2: which area it stands in ("resto_office"...). Missing = the stand's patio.</summary>
+        [JsonProperty("area", NullValueHandling = NullValueHandling.Ignore)] public string Area;
+    }
+
+    /// <summary>Step 3.2: where you are and the rented restaurant. Optional: missing means you are at the corner and rent nothing.</summary>
+    public sealed class CitySave
+    {
+        [JsonProperty("here")] public string Here = Balance.City.CornerId;
+        [JsonProperty("rented")] public string Rented = "";
+        [JsonProperty("movesInDay")] public int MovesInDay;
+        [JsonProperty("nightsRented")] public int NightsRented;
+        [JsonProperty("deposit")] public double Deposit;
+        [JsonProperty("standMode")] public string StandMode = Balance.City.ModeYou;
+        [JsonProperty("standStaff")] public List<string> StandStaff = new List<string>();
+        [JsonProperty("standHistory")] public List<double> StandHistory = new List<double>();
     }
 
     /// <summary>Step 3.1: everything placed at the stand, in placement order.</summary>
@@ -421,6 +436,9 @@ namespace Cafe.Core
 
         /// <summary>Step 3.1: furniture on the patio. Null in older saves: one classic table (two with the old Extra table).</summary>
         [JsonProperty("furniture", NullValueHandling = NullValueHandling.Ignore)] public FurnitureSave Furniture;
+
+        /// <summary>Step 3.2: city map and renting. Null in older saves: at the corner, nothing rented.</summary>
+        [JsonProperty("city", NullValueHandling = NullValueHandling.Ignore)] public CitySave City;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

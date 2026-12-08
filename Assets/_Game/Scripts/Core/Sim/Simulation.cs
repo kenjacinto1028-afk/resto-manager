@@ -91,6 +91,7 @@ namespace Cafe.Core
             Simulation s = new Simulation();
             s.State = GameState.Load(save);
             s.BeginMorning();
+            s.SyncStand();   // step 3.2: a stand whose people are not in the team is closed
             return s;
         }
 
@@ -179,7 +180,7 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger, BurgerCrave)
+            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger, BurgerCrave, HerePlace.PriceSense)
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
@@ -201,7 +202,7 @@ namespace Cafe.Core
         /// <summary>How many walkers pass per "hour-unit" right now (RULES §6 place x known x event).</summary>
         public double WalkerFactor()
         {
-            double f = Demand.Walkers(State.Clock.Hour, Catalog.CornerStreet, State.Known, State.TodayEvent);
+            double f = Demand.Walkers(State.Clock.Hour, HerePlace, State.Known, State.TodayEvent, State.Day);   // step 3.2: this street's traffic, weekends
             if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
@@ -482,6 +483,7 @@ namespace Cafe.Core
 
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
+            CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
 
@@ -562,6 +564,10 @@ namespace Cafe.Core
             r.AdsAndEquipment = l.Equipment;
             r.Borrowed = l.Borrowed;
             r.LoanPayment = l.LoanPayment;
+            r.Rent = l.Rent;                    // step 3.2
+            r.StandSales = Stats.StandSales;
+            r.StandLine = Stats.StandLine ?? "";
+            r.PlaceName = HerePlace.Name;
             r.CloseCash = State.Wallet.Cash;
             r.StockUsedAtCost = l.StockUsedCost;
             r.RestockPaidLastNight = l.RestockPaid;
@@ -665,6 +671,7 @@ namespace Cafe.Core
 
             if (any) State.Tutorial.Note(Tutorial.FlagRestock);
             State.Day++;
+            CityMorning();   // step 3.2: move into the restaurant, or back to the stand
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);
             if (State.TodayEvent.Snow) RainMudAtOpening();

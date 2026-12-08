@@ -68,7 +68,7 @@ namespace CoreCheck
             sim.CheckProgressNow();
             double stopAfter = sim.StopChance();
             Check("Finishing chapter 2 pays $250 and adds +5% guests for good", st.ChaptersCompleted == 2 && Near(stopAfter / stopBefore, 1.05, 1e-9), F(stopAfter / stopBefore));
-            Check("Chapter 2 is what the bigger venue needs", st.ChaptersCompleted >= Balance.Venue.ChaptersNeeded, "");
+            Check("Renting a restaurant needs Chapter 3 now (step 3.2 moved it up from Chapter 2), so chapter 2 alone is not enough", Balance.City.ChaptersNeeded == 3 && st.ChaptersCompleted < Balance.City.ChaptersNeeded, "");
 
             // chapter 3
             st.BestDayServed = 70;

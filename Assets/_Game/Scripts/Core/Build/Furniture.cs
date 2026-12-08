@@ -66,7 +66,37 @@ namespace Cafe.Core
             SeatCap = Balance.Build.StandSeatCap
         };
 
-        public static BuildArea ById(string id) { return id == StandPatio.Id ? StandPatio : null; }
+        /// <summary>Step 3.2: the dining room of a rented restaurant (one per neighbourhood; the same grid, wider and deeper than the patio).</summary>
+        public static BuildArea Restaurant(string placeId)
+        {
+            return new BuildArea
+            {
+                Id = Balance.City.AreaPrefix + placeId,
+                Venue = Balance.City.RestaurantVenue,
+                X0 = Balance.City.RoomX0,
+                Z0 = Balance.City.RoomZ0,
+                Width = Balance.City.RoomWidth,
+                Depth = Balance.City.RoomDepth,
+                SeatCap = Balance.City.RestaurantSeatCap
+            };
+        }
+
+        /// <summary>The area with this id (the patio, or the dining room of a neighbourhood you can rent), or null.</summary>
+        public static BuildArea ById(string id)
+        {
+            if (id == StandPatio.Id) return StandPatio;
+            if (id != null && id.StartsWith(Balance.City.AreaPrefix, StringComparison.Ordinal))
+            {
+                string place = id.Substring(Balance.City.AreaPrefix.Length);
+                PlaceDef d = Catalog.Place(place);
+                if (d != null && !d.IsCorner) return Restaurant(place);
+            }
+            return null;
+        }
+
+        public bool IsRestaurant { get { return Venue == Balance.City.RestaurantVenue; } }
+        /// <summary>"patio" or "dining room", for refusal texts.</summary>
+        public string Word { get { return IsRestaurant ? "dining room" : "patio"; } }
 
         public int CellsX { get { return (int)Math.Round(Width / Cell); } }
         public int CellsZ { get { return (int)Math.Round(Depth / Cell); } }
@@ -129,7 +159,13 @@ namespace Cafe.Core
     public sealed class FurnitureState
     {
         public int NextUid = 1;
+        /// <summary>What is placed in the area you are in now (the patio at the stand, the dining room at a restaurant). Everything else reads this list.</summary>
         public readonly List<PlacedItem> Items = new List<PlacedItem>();
+        /// <summary>Which area <see cref="Items"/> belongs to (step 3.2).</summary>
+        public string AreaId = Balance.Build.StandAreaId;
+        /// <summary>What is put away in the other area while you are away from it (the patio's items while you are at the restaurant), and its id ("" = nothing).</summary>
+        public readonly List<PlacedItem> Other = new List<PlacedItem>();
+        public string OtherAreaId = "";
 
         public static FurnitureState NewGame()
         {
@@ -166,6 +202,48 @@ namespace Cafe.Core
 
         public PlacedItem Original { get { for (int i = 0; i < Items.Count; i++) if (Items[i].Original) return Items[i]; return null; } }
 
+        /// <summary>The stand's own table wherever you are now (the regulars' favourite): in the patio's items or put away. Null once it is sold.</summary>
+        public PlacedItem StandOriginal
+        {
+            get
+            {
+                PlacedItem p = Original;
+                if (p != null) return p;
+                for (int i = 0; i < Other.Count; i++) if (Other[i].Original) return Other[i];
+                return null;
+            }
+        }
+
+        public bool AtRestaurant { get { return AreaId != Balance.Build.StandAreaId; } }
+
+        /// <summary>
+        /// Move into a rented restaurant: the patio's items are put away, the dining room starts with the two old tables (paid $0, they sell
+        /// for $0). Whatever was left of an older lease is gone.
+        /// </summary>
+        internal void EnterRestaurant(string areaId)
+        {
+            if (AtRestaurant) LeaveRestaurant();
+            Other.Clear();
+            Other.AddRange(Items);
+            Items.Clear();
+            OtherAreaId = AreaId;
+            AreaId = areaId;
+            FurnitureDef d = Catalog.FurnitureItem(Catalog.FurnTableClassic);
+            for (int i = 0; i < Balance.City.FreeTables; i++)
+                Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = Balance.City.FreeTableX, Z = i == 0 ? Balance.City.FreeTable1Z : Balance.City.FreeTable2Z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
+        }
+
+        /// <summary>Back to the stand: the dining room's items go (the lease is over), the patio's items come back.</summary>
+        internal void LeaveRestaurant()
+        {
+            if (!AtRestaurant) return;
+            Items.Clear();
+            Items.AddRange(Other);
+            Other.Clear();
+            AreaId = Balance.Build.StandAreaId;
+            OtherAreaId = "";
+        }
+
         public int SeatCount { get { int n = 0; for (int i = 0; i < Items.Count; i++) n += Items[i].Def.Seats; return n; } }
 
         /// <summary>Tables and benches placed (what "second table" means now).</summary>
@@ -190,7 +268,7 @@ namespace Cafe.Core
         {
             double w = d.Width(rot), dd = d.Depth(rot);
             double x0 = cx - w / 2.0, x1 = cx + w / 2.0, z0 = cz - dd / 2.0, z1 = cz + dd / 2.0;
-            if (!area.Contains(x0, z0, x1, z1)) return "That is outside the patio.";
+            if (!area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
             const double e = 1e-6;
             for (int i = 0; i < Items.Count; i++)
             {
@@ -208,12 +286,18 @@ namespace Cafe.Core
         internal void Save(SaveState s)
         {
             FurnitureSave f = new FurnitureSave { NextUid = NextUid };
-            for (int i = 0; i < Items.Count; i++)
-            {
-                PlacedItem p = Items[i];
-                f.Items.Add(new FurnitureItemSave { Uid = p.Uid, Id = p.Id, X = p.X, Z = p.Z, Rot = p.Rot, Color = p.Color, Paid = p.Paid, Original = p.Original });
-            }
+            // the patio's items first (no "area", like before), then the dining room's, whichever list holds them now
+            List<PlacedItem> stand = AtRestaurant ? Other : Items;
+            List<PlacedItem> room = AtRestaurant ? Items : Other;
+            string roomId = AtRestaurant ? AreaId : OtherAreaId;
+            for (int i = 0; i < stand.Count; i++) f.Items.Add(ToSave(stand[i], null));
+            for (int i = 0; i < room.Count; i++) f.Items.Add(ToSave(room[i], roomId));
             s.Furniture = f;
+        }
+
+        private static FurnitureItemSave ToSave(PlacedItem p, string area)
+        {
+            return new FurnitureItemSave { Uid = p.Uid, Id = p.Id, X = p.X, Z = p.Z, Rot = p.Rot, Color = p.Color, Paid = p.Paid, Original = p.Original, Area = string.IsNullOrEmpty(area) ? null : area };
         }
 
         /// <summary>
@@ -221,25 +305,60 @@ namespace Cafe.Core
         /// With a block, silly values are fixed in this order: unknown ids dropped, items outside the area dropped, overlapping
         /// items dropped (first placed wins), more seats than the cap dropped; turn and colour clamped, negative paid = 0.
         /// </summary>
-        internal void Load(SaveState s, ICollection<string> owned)
+        internal void Load(SaveState s, ICollection<string> owned, string restaurantAreaId = null, bool hereIsRestaurant = false)
         {
             Items.Clear();
+            Other.Clear();
+            AreaId = Balance.Build.StandAreaId;
+            OtherAreaId = "";
             NextUid = 1;
             FurnitureSave f = s.Furniture;
             if (f == null)
             {
                 AddDefaultTable(true);
                 if (owned.Contains(Catalog.UpTable)) AddDefaultTable(false);
+                if (hereIsRestaurant && restaurantAreaId != null)   // a restaurant save without furniture (hand-made): an empty dining room, the patio waits
+                {
+                    Other.AddRange(Items); Items.Clear();
+                    OtherAreaId = Balance.Build.StandAreaId; AreaId = restaurantAreaId;
+                }
                 return;
             }
-            BuildArea area = BuildArea.StandPatio;
-            List<PlacedItem> raw = new List<PlacedItem>();
-            int maxUid = 0;
             List<FurnitureItemSave> saved = f.Items ?? new List<FurnitureItemSave>();   // a hand-edited "items": null is an empty list
+            List<FurnitureItemSave> standSaved = new List<FurnitureItemSave>(), roomSaved = new List<FurnitureItemSave>();
             for (int i = 0; i < saved.Count; i++)
             {
                 FurnitureItemSave o = saved[i];
                 if (o == null) continue;                                                     // a hand-edited null entry
+                if (string.IsNullOrEmpty(o.Area) || o.Area == Balance.Build.StandAreaId) standSaved.Add(o);
+                else if (restaurantAreaId != null && o.Area == restaurantAreaId) roomSaved.Add(o);   // any other area is not the one you rent: dropped
+            }
+            HashSet<int> uids = new HashSet<int>();
+            int maxUid = 0;
+            List<PlacedItem> stand = Sanitize(standSaved, BuildArea.StandPatio, true, uids, ref maxUid);
+            List<PlacedItem> room = restaurantAreaId == null ? new List<PlacedItem>() : Sanitize(roomSaved, BuildArea.ById(restaurantAreaId), false, uids, ref maxUid);
+            NextUid = Math.Max(Math.Max(1, f.NextUid), maxUid + 1);
+            for (int i = 0; i < stand.Count; i++) if (stand[i].Uid == 0) stand[i].Uid = NextUid++;
+            for (int i = 0; i < room.Count; i++) if (room[i].Uid == 0) room[i].Uid = NextUid++;
+            if (hereIsRestaurant && restaurantAreaId != null)
+            {
+                Items.AddRange(room); AreaId = restaurantAreaId;
+                Other.AddRange(stand); OtherAreaId = Balance.Build.StandAreaId;
+            }
+            else
+            {
+                Items.AddRange(stand);
+                Other.AddRange(room); OtherAreaId = restaurantAreaId ?? "";
+            }
+        }
+
+        /// <summary>The load fixes for one area (see <see cref="Load"/>); the original table only exists on the patio.</summary>
+        private List<PlacedItem> Sanitize(List<FurnitureItemSave> saved, BuildArea area, bool allowOriginal, HashSet<int> uids, ref int maxUid)
+        {
+            List<PlacedItem> raw = new List<PlacedItem>();
+            for (int i = 0; i < saved.Count; i++)
+            {
+                FurnitureItemSave o = saved[i];
                 FurnitureDef d = Catalog.FurnitureItem(o.Id);
                 if (d == null || !area.Allows(d)) continue;                                   // unknown id
                 if (double.IsNaN(o.X) || double.IsNaN(o.Z) || double.IsInfinity(o.X) || double.IsInfinity(o.Z)) continue;
@@ -249,7 +368,7 @@ namespace Cafe.Core
                     Rot = Math.Max(0, Math.Min(3, o.Rot)),
                     Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), o.Color)),
                     Paid = double.IsNaN(o.Paid) || double.IsInfinity(o.Paid) ? 0.0 : Math.Max(0.0, o.Paid),   // infinity would refund infinite cash on a sell
-                    Original = o.Original
+                    Original = allowOriginal && o.Original
                 };
                 raw.Add(p);
             }
@@ -262,23 +381,31 @@ namespace Cafe.Core
                 if (area.Contains(a0, b0, a1, b1)) inside.Add(raw[i]);
             }
             // overlapping (first placed wins) and over the seat cap
+            List<PlacedItem> kept = new List<PlacedItem>();
             int seats = 0;
             bool haveOriginal = false;
-            HashSet<int> uids = new HashSet<int>();
             for (int i = 0; i < inside.Count; i++)
             {
                 PlacedItem p = inside[i];
-                if (FitReason(area, p.Def, p.Rot, p.X, p.Z, -1) != null) continue;
+                bool clash = false;
+                for (int k = 0; k < kept.Count && !clash; k++)
+                {
+                    double x0, z0, x1, z1, a0, b0, a1, b1;
+                    p.Rect(out x0, out z0, out x1, out z1);
+                    kept[k].Rect(out a0, out b0, out a1, out b1);
+                    const double e = 1e-6;
+                    if (x0 < a1 - e && a0 < x1 - e && z0 < b1 - e && b0 < z1 - e) clash = true;
+                }
+                if (clash) continue;
                 if (seats + p.Def.Seats > area.SeatCap) continue;
                 seats += p.Def.Seats;
                 if (p.Original && (haveOriginal || p.Id != Catalog.FurnTableClassic)) p.Original = false;
                 if (p.Original) haveOriginal = true;
-                if (p.Uid <= 0 || !uids.Add(p.Uid)) p.Uid = 0;   // numbers are handed out again below
+                if (p.Uid <= 0 || !uids.Add(p.Uid)) p.Uid = 0;   // numbers are handed out again by the caller
                 else maxUid = Math.Max(maxUid, p.Uid);
-                Items.Add(p);
+                kept.Add(p);
             }
-            NextUid = Math.Max(Math.Max(1, f.NextUid), maxUid + 1);
-            for (int i = 0; i < Items.Count; i++) if (Items[i].Uid == 0) Items[i].Uid = NextUid++;
+            return kept;
         }
     }
 }

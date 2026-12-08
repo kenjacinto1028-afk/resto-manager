@@ -132,7 +132,7 @@ namespace Cafe.Unity
         {
             Simulation s = Sim;
             if (s == null) return "";
-            return "Seats " + s.Seats.Count + "  -  " + s.CozyText() + "  -  " + Wallet.Money(s.Cash);
+            return (s.AtRestaurant ? s.HerePlace.Name + " restaurant  -  " : "") + "Seats " + s.Seats.Count + "  -  " + s.CozyText() + "  -  " + Wallet.Money(s.Cash);
         }
 
         // ------------------------------------------------------------------ cards
@@ -147,7 +147,7 @@ namespace Cafe.Unity
                 FurnitureDef d = Catalog.Furniture[i];
                 if (d.Kind != TabKinds[_tab]) continue;
                 if (StyleIds[_style] != null && d.Style != StyleIds[_style]) continue;
-                if (!d.SoldAt(Balance.Build.StandVenue)) continue;
+                if (!d.SoldAt(_ui.Sim.Area.Venue)) continue;
                 list.Add(d);
             }
             int sort = _sort;
@@ -246,7 +246,7 @@ namespace Cafe.Unity
             card.clicked += () => { Ui.Click(); if (BM != null) BM.BeginPlace(d, 0); UiRoot.MarkDirty(); };
             _ctx.Class(card, "on", () => BM != null && BM.Holding && !BM.Moving && BM.HoldDef == d);
             _ctx.Class(card, "poor", () => Sim != null && Sim.Cash < d.Price);
-            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (Sim != null && Sim.Cash < d.Price ? "You cannot afford it yet." : "Click, then click the patio."));
+            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (Sim != null && Sim.Cash < d.Price ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
             return card;
         }
 

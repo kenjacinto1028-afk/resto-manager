@@ -79,18 +79,19 @@ namespace Cafe.Unity
 
         private static void BuildVenue(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Move to a bigger venue"));
+            root.Add(Ui.SectionTitle("Rent a restaurant"));
             VisualElement card = Ui.Card();
-            Ui.KeyValue(card, "Cost", Ui.Money(Balance.Venue.Cost), "What the move costs.");
+            Ui.KeyValue(card, "Sign for", Simulation.Dollars(Balance.City.SignCost), "What signing a lease costs. Most of it comes back when the lease ends.");
             Label cash = Ui.KeyValue(card, "Your cash", Ui.Money(c.Sim.Cash), "Your cash right now.");
             c.Text(cash, () => Ui.Money(c.Sim.Cash));
             Label status = Ui.Text("", "t-wrap");
             status.style.marginTop = 6;
             c.Text(status, () => c.Sim.VenueStatusText());
             card.Add(status);
-            Tooltip.Add(status, "What is still missing before you can move.");
+            Tooltip.Add(status, "What is still missing before you can rent.");
+            card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "truck"));
             root.Add(card);
-            root.Add(Ui.Note("A bigger venue has room for more guests and more staff. See Goals for what you need first."));
+            root.Add(Ui.Note("A restaurant has a big dining room, a longer line and room for more staff. Press C any time to open the City map."));
         }
     }
 }

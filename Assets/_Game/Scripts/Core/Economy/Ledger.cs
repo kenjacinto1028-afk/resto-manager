@@ -20,12 +20,14 @@ namespace Cafe.Core
         public double LoanPrincipalPaid; // the principal part of loan payments and early payoffs
         public double RestockPaid;     // what last night's overnight order cost (already inside OpenCash)
         public double StockUsedCost;   // food and drink sold, valued at what it cost (information only)
+        public double Rent;            // step 3.2: the restaurant's rent, taken at midnight from the 8th night
+        public double StandIncome;     // step 3.2: what the stand earned by itself while staff ran it
 
         public void Reset(double openCash)
         {
             OpenCash = openCash;
             Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Rewards = 0; Other = 0; Borrowed = 0;
-            LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0;
+            LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0; Rent = 0; StandIncome = 0;
         }
 
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17).</summary>

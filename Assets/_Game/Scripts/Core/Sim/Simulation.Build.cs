@@ -20,8 +20,8 @@ namespace Cafe.Core
         private bool _inShop;
         private uint _tasteSeed = 1;
 
-        /// <summary>The ground the player may build on.</summary>
-        public BuildArea Area { get { return BuildArea.StandPatio; } }
+        /// <summary>The ground the player may build on (the patio at the stand, the dining room at a restaurant).</summary>
+        public BuildArea Area { get { return BuildArea.ById(State.Furniture.AreaId) ?? BuildArea.StandPatio; } }   // step 3.2: the dining room at a restaurant
         /// <summary>What is placed on the patio, in the order it was placed.</summary>
         public IReadOnlyList<PlacedItem> Furniture { get { return State.Furniture.Items; } }
         /// <summary>Which table or bench (item uid) seat <paramref name="i"/> belongs to, or 0.</summary>

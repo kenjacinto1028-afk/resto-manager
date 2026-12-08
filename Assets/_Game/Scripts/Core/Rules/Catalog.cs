@@ -128,13 +128,33 @@ namespace Cafe.Core
         public bool IsHoliday { get { return HolidayDay > 0; } }
     }
 
-    /// <summary>A neighbourhood. Different numbers = different foot traffic (RULES §6).</summary>
+    /// <summary>
+    /// A neighbourhood. Different numbers = different foot traffic (RULES §6, step 3.2). Every new number defaults to 1.0, so a place
+    /// that only sets the three old ones plays exactly as before.
+    /// </summary>
     public sealed class PlaceDef
     {
+        public string Id = Balance.City.CornerId;
         public string Name;
-        public double Night;         // walkers per hour factor at night
+        public double Traffic = 1.0;     // x all walkers
+        public double Lunch = 1.0;       // x the lunch bump
+        public double Evening = 1.0;     // x the evening bump
+        public double Late = 1.0;        // x the late bump
+        public double Night;             // walkers per hour factor at night
         public double AfterBars;
         public double Commute;
+        public double Weekend = 1.0;     // x walkers on days 6 and 7 of each week
+        public double PriceSense = 1.0;  // x the price-factor exponent (above 1 = price sensitive)
+        public double RentPerNight;
+        public string Crowd = "";        // short text for the map
+        public string GoodFor = "";
+        public int MapX, MapY;           // cell on the 3 x 2 map grid
+
+        public bool IsCorner { get { return Id == Balance.City.CornerId; } }
+        /// <summary>Prepaid first week of the $2,000.</summary>
+        public double FirstWeek { get { return RentPerNight * Balance.City.PrepaidNights; } }
+        /// <summary>What is left of the $2,000 after the first week: the deposit that comes back when the lease ends.</summary>
+        public double DepositAmount { get { return Math.Max(0.0, Balance.City.SignCost - FirstWeek); } }
     }
 
     /// <summary>A time band for "known for being open" (RULES §6).</summary>
@@ -355,7 +375,29 @@ namespace Cafe.Core
         }
 
         /// <summary>RULES §6 the corner street (the demo place).</summary>
-        public static readonly PlaceDef CornerStreet = new PlaceDef { Name = "Corner street", Night = 0.3, AfterBars = 0.45, Commute = 0.8 };
+        public static readonly PlaceDef CornerStreet = new PlaceDef { Id = Balance.City.CornerId, Name = "Corner street", Night = 0.3, AfterBars = 0.45, Commute = 0.8, Crowd = "Mixed, small", GoodFor = "Learning", MapX = 1, MapY = 0 };
+
+        /// <summary>
+        /// Step 3.2: the five neighbourhoods (the corner street is your stand). Starting numbers for the 3.8 balance pass. The Traffic numbers are higher
+        /// than the spec's first guess (1.35 / 1.15 / 1.35 / 1.25): the service line, not the street, limits how many people you can serve, so the BalanceSim
+        /// player (tools/BalanceSim city) only beat the stand after rent with these (see PROGRESS).
+        /// </summary>
+        public static readonly PlaceDef[] Neighbourhoods =
+        {
+            CornerStreet,
+            new PlaceDef { Id = "office", Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
+            new PlaceDef { Id = "lowrent", Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
+            new PlaceDef { Id = "nightlife", Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
+            new PlaceDef { Id = "park", Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 }
+        };
+
+        /// <summary>A neighbourhood by its id, or null.</summary>
+        public static PlaceDef Place(string id)
+        {
+            if (id == null) return null;
+            for (int i = 0; i < Neighbourhoods.Length; i++) if (Neighbourhoods[i].Id == id) return Neighbourhoods[i];
+            return null;
+        }
 
         /// <summary>RULES §6 known bands.</summary>
         public static readonly BandDef[] Bands =
@@ -481,25 +523,39 @@ namespace Cafe.Core
         public const string FurnTableBistro = "table_bistro";
         public const string FurnTablePicnic = "table_picnic";
         public const string FurnBench = "bench";
+        public const string FurnTableSquare = "table_square";
+        public const string FurnBooth = "booth";
 
         private static readonly string[] TableColors = { "Natural", "White", "Teal" };
         private static readonly string[] BenchColors = { "Natural", "White", "Teal" };
+
+        private static readonly string[] BothVenues = { Balance.Build.StandVenue, Balance.City.RestaurantVenue };
+        private static readonly string[] RestaurantOnly = { Balance.City.RestaurantVenue };
+
+        // square table 2.0 x 2.0 m: one chair on each side; booth 2.0 x 1.5 m: two seats on each long side (all inside the footprint)
+        private static SeatSpot[] SquareSeats() { return new[] { new SeatSpot(-0.8, 0), new SeatSpot(0.8, 0), new SeatSpot(0, -0.8), new SeatSpot(0, 0.8) }; }
+        private static SeatSpot[] BoothSeats() { return new[] { new SeatSpot(-0.5, -0.6), new SeatSpot(0.5, -0.6), new SeatSpot(-0.5, 0.6), new SeatSpot(0.5, 0.6) }; }
 
         private static SeatSpot[] TwoChairs() { return new[] { new SeatSpot(-Balance.Build.ChairOffsetX, 0), new SeatSpot(Balance.Build.ChairOffsetX, 0) }; }
 
         /// <summary>Everything you can place (the Shop). Prices and cozy points are the spec's; footprints and seat spots follow the models.</summary>
         public static readonly FurnitureDef[] Furniture =
         {
-            new FurnitureDef { Id = FurnTableClassic, Name = "Classic table", Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 150, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0,   ColorNames = TableColors },
-            new FurnitureDef { Id = FurnTableBistro,  Name = "Bistro table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleModern, Price = 180, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0.5, ColorNames = TableColors },
+            new FurnitureDef { Id = FurnTableClassic, Name = "Classic table", Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 150, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0,   ColorNames = TableColors, Venues = BothVenues },
+            new FurnitureDef { Id = FurnTableBistro,  Name = "Bistro table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleModern, Price = 180, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0.5, ColorNames = TableColors, Venues = BothVenues },
             new FurnitureDef { Id = FurnTablePicnic,  Name = "Picnic table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleCute,   Price = 260, W = 4, D = 4, SeatSpots = new[] { new SeatSpot(-0.8, 0), new SeatSpot(0.8, 0), new SeatSpot(0, -0.8), new SeatSpot(0, 0.8) }, Cozy = 1, ColorNames = TableColors },
-            new FurnitureDef { Id = FurnBench,        Name = "Bench",         Kind = FurnitureDef.KindSeating, Style = FurnitureDef.StyleRustic, Price = 90,  W = 3, D = 1, SeatSpots = new[] { new SeatSpot(-0.4, 0), new SeatSpot(0.4, 0) }, Cozy = 0, ColorNames = BenchColors },
-            new FurnitureDef { Id = "plant_pot",      Name = "Potted plant",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 20,  W = 1, D = 1, Cozy = 1, ColorNames = new[] { "Terracotta", "White" } },
-            new FurnitureDef { Id = "planter_box",    Name = "Flower box",    Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 35,  W = 2, D = 1, Cozy = 1, ColorNames = new[] { "Natural", "White", "Teal" } },
-            new FurnitureDef { Id = "big_planter",    Name = "Big planter",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 45,  W = 2, D = 2, Cozy = 2, ColorNames = new[] { "Natural", "White" } },
+            new FurnitureDef { Id = FurnBench,        Name = "Bench",         Kind = FurnitureDef.KindSeating, Style = FurnitureDef.StyleRustic, Price = 90,  W = 3, D = 1, SeatSpots = new[] { new SeatSpot(-0.4, 0), new SeatSpot(0.4, 0) }, Cozy = 0, ColorNames = BenchColors, Venues = BothVenues },
+            new FurnitureDef { Id = "plant_pot",      Name = "Potted plant",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 20,  W = 1, D = 1, Cozy = 1, ColorNames = new[] { "Terracotta", "White" }, Venues = BothVenues },
+            new FurnitureDef { Id = "planter_box",    Name = "Flower box",    Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 35,  W = 2, D = 1, Cozy = 1, ColorNames = new[] { "Natural", "White", "Teal" }, Venues = BothVenues },
+            new FurnitureDef { Id = "big_planter",    Name = "Big planter",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 45,  W = 2, D = 2, Cozy = 2, ColorNames = new[] { "Natural", "White" }, Venues = BothVenues },
             new FurnitureDef { Id = "string_lights",  Name = "String lights", Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 60,  W = 4, D = 1, Cozy = 2, ColorNames = new[] { "Warm", "Pastel" } },
             new FurnitureDef { Id = "parasol",        Name = "Parasol",       Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 80,  W = 2, D = 2, Cozy = 2, ColorNames = new[] { "Cream", "Teal", "Coral" } },
-            new FurnitureDef { Id = "street_lamp",    Name = "Street lamp",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 120, W = 1, D = 1, Cozy = 2 }
+            new FurnitureDef { Id = "street_lamp",    Name = "Street lamp",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 120, W = 1, D = 1, Cozy = 2 },
+            // step 3.2: sold in the restaurant only
+            new FurnitureDef { Id = FurnTableSquare,  Name = "Square table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleModern, Price = 220, W = 4, D = 4, SeatSpots = SquareSeats(), Cozy = 0.5, ColorNames = TableColors, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnBooth,        Name = "Booth",         Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 340, W = 4, D = 3, SeatSpots = BoothSeats(), Cozy = 1.5, ColorNames = TableColors, Venues = RestaurantOnly },
+            new FurnitureDef { Id = "floor_lamp",     Name = "Floor lamp",    Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 65,  W = 1, D = 1, Cozy = 1.5, Venues = RestaurantOnly },
+            new FurnitureDef { Id = "wall_art",       Name = "Framed print",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 55,  W = 2, D = 1, Cozy = 1.5, Venues = RestaurantOnly }
         };
 
         public static FurnitureDef FurnitureItem(string id)

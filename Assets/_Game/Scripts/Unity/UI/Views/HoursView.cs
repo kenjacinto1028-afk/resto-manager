@@ -87,7 +87,7 @@ namespace Cafe.Unity
                 Button b = Ui.Btn(nm, () => { _brush = _brush == id ? "" : id; }, "");
                 b.style.marginLeft = 0;
                 b.style.borderBottomColor = PersonColor(id);
-                c.BtnText(b, () => nm + " " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
+                c.BtnText(b, () => c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).AtStand ? nm + " at the stand" : nm + " " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
                 c.Class(b, "btn-on", () => _brush == id);
                 Tooltip.Add(b, "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
                 people.Add(b);
