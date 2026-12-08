@@ -142,6 +142,10 @@ namespace CoreCheck
             CheckStorage();
 
             Console.WriteLine();
+            Console.WriteLine("=== Health inspector (step 2.5) ===");
+            CheckInspector();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

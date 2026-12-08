@@ -17,7 +17,9 @@ namespace Cafe.Core
         Leaving,         // walking off the street (possibly still "eating" to go)
         ToRival,         // crossing the road to the rival stand (RULES §13)
         AtRival,         // buying at the rival stand
-        Lingering        // finished eating at a seat but staying a while (RULES §15)
+        Lingering,       // finished eating at a seat but staying a while (RULES §15)
+        ToInspect,       // the health inspector walking up to the stand (step 2.5)
+        Inspecting       // the health inspector standing by the stand with a clipboard (step 2.5)
     }
 
     /// <summary>What a seated guest is doing for show (step 1.5, spec 1.5-seated-moments.md). Looks only: never changes how the game plays.</summary>
@@ -116,9 +118,11 @@ namespace Cafe.Core
         /// <summary>True for a regular (met or not). The view can show a wave button over them.</summary>
         public bool IsRegular { get { return Regular != null; } }
         /// <summary>The name to show above the guest: a regular's name once you have met them, otherwise null.</summary>
-        public string Name { get { return IsCritic ? "Food critic" : (Regular != null && Regular.Met ? Regular.Name : null); } }
+        public string Name { get { return IsInspector ? "Health inspector" : IsCritic ? "Food critic" : (Regular != null && Regular.Met ? Regular.Name : null); } }
         /// <summary>The day-1 food critic from The Daily Bite (RULES §14).</summary>
         public bool IsCritic { get; internal set; }
+        /// <summary>The health inspector (step 2.5): never queues or orders.</summary>
+        public bool IsInspector { get; internal set; }
         /// <summary>The player has greeted this regular during this visit.</summary>
         public bool Greeted { get; internal set; }
         /// <summary>The whole usual came out of the warmer (RULES §12, +0.6 rating).</summary>

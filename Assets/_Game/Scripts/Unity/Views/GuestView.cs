@@ -19,6 +19,8 @@ namespace Cafe.Unity
             public double Look;
             /// <summary>An umbrella (flat canopy and a pole) that follows the guest while they carry one.</summary>
             public GameObject Umbrella;
+            /// <summary>The health inspector's clipboard (step 2.5): placeholder boxes held in front of them.</summary>
+            public GameObject Clipboard;
             public Vector3 LastPos;
             public bool HasPos;
             public float Speed;       // smoothed metres per second, measured from how far the guest moved
@@ -73,6 +75,7 @@ namespace Cafe.Unity
         /// </summary>
         private static CharacterLook LookFor(Guest g)
         {
+            if (g.IsInspector) return CharacterLook.Inspector();
             if (g.IsCritic) return CharacterLook.Critic();
             int seed = Mathf.Abs(g.Id) * 7 + Mathf.FloorToInt((float)g.Look * 1000f);
             if (g.Regular != null)
@@ -108,6 +111,27 @@ namespace Cafe.Unity
             e.Umbrella.transform.position = new Vector3(pos.x, 0f, pos.z);
         }
 
+        /// <summary>Step 2.5: the inspector holds a clipboard (brown board, white paper, steel clip) in front of the body.</summary>
+        private void UpdateClipboard(Entry e, Guest g, Vector3 pos)
+        {
+            if (!g.IsInspector)
+            {
+                if (e.Clipboard != null && e.Clipboard.activeSelf) e.Clipboard.SetActive(false);
+                return;
+            }
+            if (e.Clipboard == null)
+            {
+                Transform grp = PlaceholderFactory.Group("Clipboard", transform, Vector3.zero);
+                PlaceholderFactory.Box("Board", grp, new Vector3(0f, 1.05f, 0.32f), new Vector3(0.28f, 0.36f, 0.03f), new Color(0.50f, 0.34f, 0.20f));
+                PlaceholderFactory.Box("Paper", grp, new Vector3(0f, 1.05f, 0.335f), new Vector3(0.23f, 0.30f, 0.01f), new Color(0.97f, 0.96f, 0.92f));
+                PlaceholderFactory.Box("Clip", grp, new Vector3(0f, 1.24f, 0.34f), new Vector3(0.10f, 0.04f, 0.02f), new Color(0.65f, 0.67f, 0.70f));
+                e.Clipboard = grp.gameObject;
+            }
+            if (!e.Clipboard.activeSelf) e.Clipboard.SetActive(true);
+            e.Clipboard.transform.position = new Vector3(pos.x, 0f, pos.z);
+            e.Clipboard.transform.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
+        }
+
         /// <summary>The street musician from the manager moment: a mannequin by the stand while they play.</summary>
         private void UpdateMusician(bool playing)
         {
@@ -141,6 +165,7 @@ namespace Cafe.Unity
         {
             e.Rig.gameObject.SetActive(false);
             if (e.Umbrella != null) e.Umbrella.SetActive(false);
+            if (e.Clipboard != null) e.Clipboard.SetActive(false);
             e.HasPos = false;
             HideSeatProps(e);
             Stack<Entry> pool;
@@ -386,6 +411,7 @@ namespace Cafe.Unity
             t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
             if (seated) SeatedPose(e, g, t);
             UpdateUmbrella(e, g, pos);
+            UpdateClipboard(e, g, pos);
         }
     }
 }

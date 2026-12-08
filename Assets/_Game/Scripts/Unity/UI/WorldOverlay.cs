@@ -7,7 +7,7 @@ using Cafe.Unity.UI;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Labels that follow people in the 3D street: speech bubbles, name tags over regulars and the critic,
+    /// Labels that follow people in the 3D street: speech bubbles, name tags over regulars, the critic and the health inspector, the health grade sticker and the CLOSED sign,
     /// and the "Greet (+1)" button while a regular waits in line. Elements are pooled and moved every frame.
     /// </summary>
     public sealed class WorldOverlay
@@ -17,6 +17,8 @@ namespace Cafe.Unity
         private readonly List<Label> _bubbles = new List<Label>();
         private readonly List<Tag> _tags = new List<Tag>();
         private Camera _cam;
+        private Label _sticker;   // step 2.5: the health grade letter on the stand window
+        private Label _closed;    // step 2.5: "CLOSED" while the inspector has shut the stand
         private const int MaxBubbles = 24;
 
         private sealed class Tag
@@ -55,7 +57,7 @@ namespace Cafe.Unity
                             Place(l, p, true);
                         }
                     }
-                    if (g.IsRegular || g.IsCritic)
+                    if (g.IsRegular || g.IsCritic || g.IsInspector)
                     {
                         Vector2 p;
                         if (ToPanel(new Vector3((float)g.Pos.X, 2.7f, (float)g.Pos.Z), out p))
@@ -65,14 +67,45 @@ namespace Cafe.Unity
                             string name = g.Name != null ? g.Name : "Regular?";
                             if (tag.Name.text != name) tag.Name.text = name;
                             tag.Name.EnableInClassList("tag-critic", g.IsCritic);
-                            Ui.Show(tag.Greet, sim.GreetBlockReason(g.Id) == null);
+                            tag.Name.EnableInClassList("tag-inspector", g.IsInspector);
+                            Ui.Show(tag.Greet, !g.IsInspector && sim.GreetBlockReason(g.Id) == null);
                             Place(tag.Root, p, false);
                         }
                     }
                 }
             }
+            TickSigns(sim, open);
             for (int i = b; i < _bubbles.Count; i++) Ui.Show(_bubbles[i], false);
             for (int i = t; i < _tags.Count; i++) Ui.Show(_tags[i].Root, false);
+        }
+
+        /// <summary>Step 2.5: the grade letter (a coloured square) and the red CLOSED sign at the stand window.</summary>
+        private void TickSigns(Simulation sim, bool open)
+        {
+            if (_sticker == null)
+            {
+                _sticker = Ui.Bold(new Label());
+                _sticker.AddToClassList("sticker");
+                _sticker.pickingMode = PickingMode.Ignore;
+                _layer.Add(_sticker);
+                _closed = Ui.Bold(new Label("CLOSED"));
+                _closed.AddToClassList("closed-sign");
+                _closed.pickingMode = PickingMode.Ignore;
+                _layer.Add(_closed);
+            }
+            string grade = open ? sim.HealthGrade : "";
+            Vector2 p;
+            if (grade.Length > 0 && ToPanel(new Vector3(1.2f, 1.15f, 2.4f), out p))
+            {
+                string letter = InspectorState.GradeText(grade);
+                if (_sticker.text != letter) _sticker.text = letter;
+                string[] all = { "A", "B", "C", "F" };
+                for (int i = 0; i < all.Length; i++) _sticker.EnableInClassList("sticker-" + all[i], all[i] == grade);
+                Place(_sticker, p, false);
+            }
+            else Ui.Show(_sticker, false);
+            if (open && sim.ClosedByInspector && ToPanel(new Vector3(0.3f, 1.9f, 2.4f), out p)) Place(_closed, p, false);
+            else Ui.Show(_closed, false);
         }
 
         private bool ToPanel(Vector3 world, out Vector2 p)

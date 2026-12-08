@@ -310,6 +310,7 @@ namespace Cafe.Core
                 AcceptStock(p.ItemId, portions, Math.Max(1.0, stars - Balance.Loyalty.UseAnywayStars), b.Paid, HalfNights(p.ItemId));
                 Dirt(Balance.Loyalty.UseAnywayDirt);
                 State.UsedBadBatchDay = State.Day;
+                InspectorSooner();   // step 2.5
                 line = "Bad batch from " + s.Name + ": used anyway (one star lower).";
             }
             else

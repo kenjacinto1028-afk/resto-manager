@@ -95,6 +95,12 @@ namespace Cafe.Unity
             return new CharacterLook { Model = "Critic", Skin = Hex(0xF2C9A0), Hair = Hex(0x2A2220), Top = Hex(0x8A8F98), Bottom = Hex(0x44474F), Shoes = Hex(0x1E1E22), Accent = Hex(0x8B2E3C) };
         }
 
+        /// <summary>The health inspector (step 2.5): the critic's model in a light blue shirt, dark trousers and a blue cap.</summary>
+        public static CharacterLook Inspector()
+        {
+            return new CharacterLook { Model = "Critic", Skin = Hex(0xD9A27A), Hair = Hex(0x3A2E28), Top = Hex(0x7FA6D6), Bottom = Hex(0x2F3A4F), Shoes = Hex(0x1E1E22), Accent = Hex(0x2F5E9E), Hat = Hex(0x2F5E9E) };
+        }
+
         public static CharacterLook Musician()
         {
             return new CharacterLook { Model = "Musician", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xC98A5B), Bottom = Hex(0x3F5A8A), Shoes = Hex(0x5A3D2B), Hat = Hex(0x3F7A6A) };

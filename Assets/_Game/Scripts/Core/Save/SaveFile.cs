@@ -271,6 +271,16 @@ namespace Cafe.Core
         [JsonProperty("morningLines", NullValueHandling = NullValueHandling.Ignore)] public List<string> MorningLines;
     }
 
+    /// <summary>Step 2.5: the health inspector's plan and the grade sticker.</summary>
+    public sealed class InspectorSave
+    {
+        [JsonProperty("nextDay")] public int NextDay;
+        [JsonProperty("nextMinute")] public int NextMinute;
+        [JsonProperty("grade")] public string Grade = "";
+        [JsonProperty("lastDay")] public int LastDay;
+        [JsonProperty("movedSooner")] public bool MovedSooner;
+    }
+
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
     public sealed class ClipSave
     {
@@ -378,6 +388,9 @@ namespace Cafe.Core
 
         /// <summary>Step 2.3: supplier loyalty and bad batches. Null in older saves: 0 points everywhere, nothing pending.</summary>
         [JsonProperty("suppliers", NullValueHandling = NullValueHandling.Ignore)] public SuppliersSave Suppliers;
+
+        /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
+        [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

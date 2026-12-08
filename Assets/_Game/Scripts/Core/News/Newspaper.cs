@@ -160,8 +160,37 @@ namespace Cafe.Core
                     });
                 }
             }
+            AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);
             return paper;
+        }
+
+        /// <summary>Step 2.5: one story per health inspection (clipped into the scrapbook with the other Milestones).</summary>
+        private static void AddInspectorStory(DayReport r, List<NewsStory> paper)
+        {
+            InspectionResult i = r.Inspection;
+            if (i == null) return;
+            string head, text;
+            switch (i.Grade)
+            {
+                case "A":
+                    head = "Corner stand scores top marks";
+                    text = "The health inspector dropped by the corner stand today and gave it a Grade A (score " + i.Score + "). The sticker is in the window.";
+                    break;
+                case "B":
+                    head = "A solid B for the corner stand";
+                    text = "The health inspector gave the corner stand a Grade B (score " + i.Score + ")" + (i.Biggest.Length > 0 ? ", noting " + i.Biggest : "") + ". A little polish and it is an A.";
+                    break;
+                case "C":
+                    head = "Inspector finds room for improvement";
+                    text = "A Grade C (score " + i.Score + ") for the corner stand" + (i.Biggest.Length > 0 ? ": the inspector pointed to " + i.Biggest : "") + ". Some guests may think twice until the next visit.";
+                    break;
+                default:
+                    head = "Corner stand closed by health inspector";
+                    text = "The health inspector failed the corner stand (score " + i.Score + (i.Biggest.Length > 0 ? ", " + i.Biggest : "") + ") and closed it for the rest of the day with a " + Wallet.Money(i.Fine) + " fine. A re-inspection follows in " + Balance.Inspector.ReinspectDays + " days.";
+                    break;
+            }
+            paper.Add(new NewsStory { Section = "Milestones", Headline = head, Text = text });
         }
 
         /// <summary>Step 1.2: a new season starts tomorrow; New Year's Eve prints the year in review.</summary>

@@ -130,6 +130,12 @@ namespace Cafe.Unity
                 Tooltip.Add(sp, "Food that was past its last night, or did not fit in the cooler. The money was already spent. Order less of what spoils. See Stock.");
                 kit.Add(sp);
             }
+            if (!string.IsNullOrEmpty(r.InspectionLine))   // step 2.5
+            {
+                Label il = Ui.Text(r.InspectionLine, "t-wrap");
+                Tooltip.Add(il, "The health inspector's visit: the score is your cleanliness minus messes on the tables, stale food in the warmer, a bad batch you used and old stock in the cooler. A is 85+, B 65-84, C 45-64, under 45 fails.");
+                kit.Add(il);
+            }
             if (r.ExtrasUsed.Count > 0)
             {
                 List<string> used = new List<string>();
