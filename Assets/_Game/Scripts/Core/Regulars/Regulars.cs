@@ -116,7 +116,7 @@ namespace Cafe.Core
         /// Decide who comes today. The dice come from a private generator seeded by the game's seed and
         /// the day number, so the plan is the same after loading a save (the main generator is not used).
         /// </summary>
-        public void PlanDay(uint seedState, int day)
+        public void PlanDay(uint seedState, int day, double comeMultiplier = 1.0)
         {
             for (int i = 0; i < All.Count; i++)
             {
@@ -124,7 +124,7 @@ namespace Cafe.Core
                 unchecked
                 {
                     Rng rng = new Rng(seedState ^ (uint)(day * 2654435761u) ^ (uint)((i + 1) * 40503u));
-                    r.Plan = rng.Chance(Balance.Regulars.ComeBase + Balance.Regulars.ComePerHeart * r.Hearts);
+                    r.Plan = rng.Chance((Balance.Regulars.ComeBase + Balance.Regulars.ComePerHeart * r.Hearts) * comeMultiplier);   // step 2.2: stamp card x1.10
                     r.ArriveAt = r.Def.ArriveMinute + (int)Math.Round(rng.Range(-Balance.Regulars.ArriveJitterMinutes, Balance.Regulars.ArriveJitterMinutes));
                 }
                 r.Came = false;

@@ -77,6 +77,7 @@ namespace Cafe.Core
                     SupplierDef sup = Catalog.Suppliers[k];
                     if (sup.UnlockChapters == st.ChaptersCompleted) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
                 }
+                if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
                     + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : " You are a " + ProgressCatalog.LegendTitle + "."));
             }

@@ -165,6 +165,12 @@ namespace Cafe.Core
         internal Employee Server;
         /// <summary>Step 2.1: a burned-out person got this order wrong (rating -1).</summary>
         internal bool WrongOrder;
+        /// <summary>Step 2.2: the combo this guest bought (null = none), the price taken for it, and a free meal on the stamp card.</summary>
+        internal Combo Combo;
+        internal double ComboPrice;
+        internal bool Free;
+        public bool IsComboBuyer { get { return Combo != null; } }
+        public bool IsFreeMeal { get { return Free; } }
         internal int SeatIndex = -1;
         internal double EatTimer;
         internal bool Rated;

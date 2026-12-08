@@ -708,6 +708,26 @@ namespace Cafe.Core
             public static readonly string[] Sellable = { "street_sign", "extra_table", "lemonade", "fryer", "cocoa_pot", "espresso", "bin" };
         }
 
+        /// <summary>Step 2.2 stamp card and combos (spec docs/specs/2.2-loyalty-combos.md). Playtest starting points.</summary>
+        public static class Deals
+        {
+            public const int UnlockChapter = 2;                  // both open when Chapter 2 is done
+            public const int StampsNeeded = 10;                  // the 10th meal is free (cards hold 0-9)
+            public const double RegularComeMultiplier = 1.10;    // regulars' come chance while the card is on
+            public const double StopMultiplier = 1.06;           // passersby stop chance while the card is on
+            public const double StrangerCardChance = 0.40;       // a served stranger has a card
+            public const double StrangerFreeChance = 0.10;       // ...and a card holder's meal is free
+            public const int MaxCombosStand = 2;                 // restaurant tier: 4 later
+            public const double PriceMinFactor = 0.50;           // combo price limits, of the usual total
+            public const double PriceMaxFactor = 1.10;
+            public const double DefaultPriceFactor = 0.90;       // price a new combo starts at
+            public const double TakeBase = 0.35;                 // take chance = clamp(0.35 + 2.0 x saving, 0.10, 0.90)
+            public const double TakePerSaving = 2.0;
+            public const double TakeMin = 0.10;
+            public const double TakeMax = 0.90;
+            public const int HappyHourChapter = 4;               // happy hour is restaurant tier and not built yet
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {
