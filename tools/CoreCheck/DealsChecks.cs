@@ -33,7 +33,7 @@ namespace CoreCheck
             public string Drink, RegId;
         }
 
-        private static FieldInfo _dOrder, _dPaid, _dFair;
+        private static FieldInfo _dOrder, _dPaid, _dFair, _dOnCard;
 
         private static List<DealServed> WatchDeals(Simulation sim)
         {
@@ -43,6 +43,7 @@ namespace CoreCheck
                 _dOrder = typeof(Guest).GetField("Order", f);
                 _dPaid = typeof(Guest).GetField("FoodPaid", f);
                 _dFair = typeof(Guest).GetField("FoodFair", f);
+                _dOnCard = typeof(Guest).GetField("OnCard", f);
             }
             List<DealServed> list = new List<DealServed>();
             sim.Events.Served += delegate (Guest g, double bill)
@@ -171,6 +172,28 @@ namespace CoreCheck
             RunRegularDay(s4, false);
             DealServed o4 = w4.Find(d => d.RegId == "okafor");
             Check("With the card off nothing is stamped and nothing is free (card kept at 9, full price)", o4 != null && !o4.Free && s4.StampsOf("okafor") == 9 && o4.Bill > 0 && s4.LastReport.FreeMeals == 0, "");
+
+            // review fix: the card is judged when the order is taken. Card off at the order, switched on while she waits: no stamp.
+            Simulation s5 = RegSim(11112, "okafor", 10 * 60);
+            s5.State.ChaptersCompleted = 2;
+            Restock(s5);
+            s5.State.Deals.Stamps["okafor"] = 3;
+            List<DealServed> w5 = WatchDeals(s5);
+            bool switchedOn = false;
+            RunDay(s5, delegate (Simulation s)
+            {
+                if (switchedOn) return;
+                for (int i = 0; i < s.Guests.Count; i++)
+                {
+                    Guest g = s.Guests[i];
+                    if (g.Regular == null || _dOrder.GetValue(g) == null || (bool)_dOnCard.GetValue(g)) continue;
+                    s.SetStampCard(true);
+                    switchedOn = true;
+                    return;
+                }
+            });
+            DealServed o5 = w5.Find(d => d.RegId == "okafor");
+            Check("A visit ordered with the card off is not stamped even if the card is switched on before she is served (3 stays 3)", switchedOn && o5 != null && s5.StampsOf("okafor") == 3, switchedOn + " / " + (o5 == null ? "no visit" : s5.StampsOf("okafor") + ""));
 
             // come chance x1.10 only while on: same dice, so the plan with the card is a superset
             int more = 0, fewer = 0;

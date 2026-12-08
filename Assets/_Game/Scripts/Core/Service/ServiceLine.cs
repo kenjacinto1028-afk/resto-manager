@@ -326,7 +326,8 @@ namespace Cafe.Core
 
             // step 2.2: stamp card. A regular's 10th visit is free; a stranger has a card 40% of the time and a card holder eats free 10%. Dice only while the card is on.
             f.Free = false;
-            if (_sim.StampActive)
+            f.OnCard = _sim.StampActive;
+            if (f.OnCard)
             {
                 if (reg != null) f.Free = _sim.StampsOf(reg.Def.Id) >= Balance.Deals.StampsNeeded - 1;
                 else
@@ -459,7 +460,7 @@ namespace Cafe.Core
                 _sim.State.Deals.FreeMealsTotal++;
             }
             else if (cb != null) _sim.Stats.CountCombo(cb.Name);
-            if (g.Regular != null && (g.Free || _sim.StampActive))
+            if (g.Regular != null && g.OnCard)   // judged when the order was taken: switching the card mid-visit changes nothing
             {
                 string rid = g.Regular.Def.Id;
                 _sim.State.Deals.Stamps[rid] = g.Free ? 0 : Math.Min(Balance.Deals.StampsNeeded - 1, _sim.State.Deals.StampsOf(rid) + 1);

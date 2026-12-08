@@ -169,6 +169,8 @@ namespace Cafe.Core
         internal Combo Combo;
         internal double ComboPrice;
         internal bool Free;
+        /// <summary>Step 2.2 review: the stamp card was on when the order was taken (a visit counts for the card only then).</summary>
+        internal bool OnCard;
         public bool IsComboBuyer { get { return Combo != null; } }
         public bool IsFreeMeal { get { return Free; } }
         internal int SeatIndex = -1;
