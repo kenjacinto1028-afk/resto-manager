@@ -20,6 +20,7 @@ namespace CoreCheck
             CheckInspectorPaper();
             CheckInspectorSaves();
             CheckInspectorBot();
+            CheckInspectorCadence();
         }
 
         // ------------------------------------------------------------------ helpers
@@ -567,6 +568,7 @@ namespace CoreCheck
                 Simulation sim = Simulation.NewGame(seed * 6151);
                 BotState bot = new BotState();
                 sim.State.ChaptersCompleted = 2;
+                sim.State.Wallet.Cash += 300;   // Chapter 2 spending: without this seeds 2 and 3 went bust on day 3 (with no visits too), so the bot never reached day 30
                 sim.State.Staff.People.Add(new Employee { Id = "h1", Name = "Theo", Quirk = "", Wage = 3, Cook = 3, Service = 3, Charm = 3 });
                 for (int h = 9; h < 17; h++) sim.SetShift(Stations.Counter, h, "h1");
                 for (int d = 1; d <= 30; d++)
@@ -589,7 +591,34 @@ namespace CoreCheck
                 }
             }
             Console.WriteLine("  Inspector bot (one idle helper, 3 seeds x 30 days, a visit every 2-3 days): " + visits + " visits, " + a + " x A, " + b + " x B, " + bad + " worse");
-            Check("30-day bot with one idle helper: every inspection is A or B (" + a + " A, " + b + " B)", visits >= 15 && bad == 0 && !nan, detail + visits + " visits");
+            Check("30-day bot with one idle helper: every inspection is A or B (" + a + " A, " + b + " B)", visits >= 15 && bad == 0 && !nan && days == 90, detail + visits + " visits, " + days + " days run");
+        }
+
+        /// <summary>Nothing pulled forward: Chapter 2 done on day 1 plans a visit 12-20 days later, so a normal 30-day game sees 1-3 visits (the bot's 16 was a total over 3 seeds, pulled to every 2 days).</summary>
+        private static void CheckInspectorCadence()
+        {
+            List<int> counts = new List<int>();
+            bool allOk = true;
+            for (uint seed = 1; seed <= 3; seed++)
+            {
+                Simulation sim = Simulation.NewGame(seed * 6151);
+                BotState bot = new BotState();
+                sim.State.ChaptersCompleted = 2;
+                sim.State.Wallet.Cash += 300;
+                int n = 0;
+                for (int d = 1; d <= 30 && !sim.IsGameOver; d++)
+                {
+                    BotBuy(sim);
+                    RunDay(sim, BotBuy);
+                    if (sim.LastReport.Inspection != null) n++;
+                    BotRestock(sim, bot);
+                    if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+                }
+                counts.Add(n);
+                if (n < 1 || n > 3) allOk = false;
+            }
+            string seen = string.Join(", ", counts.ConvertAll(x => x.ToString()).ToArray());
+            Check("A normal 30-day game sees 1 to 3 visits, nothing pulled forward (3 seeds: " + seen + ")", allOk, seen);
         }
     }
 }
