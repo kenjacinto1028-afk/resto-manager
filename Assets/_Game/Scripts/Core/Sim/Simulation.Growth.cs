@@ -70,7 +70,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative) continue;
+                if (e.IsRelative || e.AtStand) continue;   // step 3.2: the people at the stand work there every day
                 if (e.ForcedRest > 0) e.RestToday = 3;
                 else if (e.OffTomorrow) e.RestToday = 1;
                 else if (GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
@@ -82,7 +82,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.RestToday != 0) continue;
+                if (e.IsRelative || e.AtStand || e.RestToday != 0) continue;
                 int after = GrowthRules.RestAfter(e.RestSetting);
                 if (after <= 0 || e.Streak < after) continue;
                 if (e.Streak < after + Balance.Growth.MaxPushDays && SomeoneElseRests(e)) continue;

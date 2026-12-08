@@ -57,14 +57,14 @@ namespace CoreCheck
                     && (d.Kind == "table" || d.Kind == "seating" || d.Kind == "decor")
                     && (d.Style == "modern" || d.Style == "rustic" || d.Style == "cute")
                     && d.Price > 0 && d.W >= 1 && d.D >= 1 && d.Colors <= Balance.Build.MaxColors
-                    && d.SoldAt("stand") && d.Seats == d.SeatSpots.Length
+                    && (d.SoldAt("stand") || d.SoldAt("restaurant")) && d.Seats == d.SeatSpots.Length
                     && (d.Kind == "decor" ? d.Seats == 0 : d.Seats > 0);
                 // every seat spot is on the item (inside its footprint)
                 for (int k = 0; k < d.SeatSpots.Length; k++)
                     if (Math.Abs(d.SeatSpots[k].Dx) > d.W * Balance.Build.CellSize / 2.0 + 1e-9 || Math.Abs(d.SeatSpots[k].Dz) > d.D * Balance.Build.CellSize / 2.0 + 1e-9) good = false;
                 if (!good) { ok = false; bad += d.Id + " "; }
             }
-            Check("Catalogue: every item has a kind, style, positive price, footprint and seats that match its seat spots", ok && Catalog.Furniture.Length == 10, bad);
+            Check("Catalogue: every item has a kind, style, positive price, footprint and seats that match its seat spots", ok && Catalog.Furniture.Length == 14, bad);   // step 3.2: four restaurant items were added to the ten of 3.1
 
             object[][] spec =
             {
@@ -88,7 +88,7 @@ namespace CoreCheck
                     && d.W == (int)spec[i][4] && d.D == (int)spec[i][5] && d.Seats == (int)spec[i][6] && Near(d.Cozy, (double)spec[i][7], 1e-9);
                 if (!m) { same = false; diff += spec[i][0] + " "; }
             }
-            Check("Catalogue: kinds, styles, prices, footprints, seats and cozy points are the spec's ten items", same, diff);
+            Check("Catalogue: kinds, styles, prices, footprints, seats and cozy points are the spec's ten items of 3.1", same, diff);
             Check("Catalogue: unknown id is null; the Extra table upgrade is hidden but its id still exists", Catalog.FurnitureItem("nope") == null && Catalog.Upgrade(Catalog.UpTable) != null && Catalog.Upgrade(Catalog.UpTable).Hidden, "");
 
             BuildArea a = BuildArea.StandPatio;

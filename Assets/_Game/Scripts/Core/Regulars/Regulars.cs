@@ -207,7 +207,7 @@ namespace Cafe.Core
 
         public static RegularSeenSave Snapshot(Simulation sim)
         {
-            PlacedItem orig = sim.State.Furniture.Original;   // step 3.1: their own table
+            PlacedItem orig = sim.State.Furniture.StandOriginal;   // step 3.1: their own table (step 3.2: still the stand's while you are at the restaurant, so moving never says "Where did my table go?")
             return new RegularSeenSave
             {
                 OrigGone = orig == null,

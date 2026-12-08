@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cafe.Core;
+using Newtonsoft.Json;
+
+namespace BalanceSim
+{
+    /// <summary>
+    /// Step 3.2 balance numbers. The same "Normal" player plays 24 days at the stand (once per seed); from that morning every arm copies the game
+    /// and plays day 25 plus 14 more days: either staying at the stand (control) or renting a restaurant in a neighbourhood. Every arm is tried
+    /// with six opening windows, so "sensible" means the best window the player could pick for that street and "careless" the worst.
+    /// The team is frozen after the move so the arms differ only by the street. Profit = cash at the end (the deposit counts as cash) minus cash before
+    /// signing, furniture not bought (free tables only).
+    /// Run: dotnet run --project tools/BalanceSim -- city [seeds]
+    /// </summary>
+    internal static partial class Program
+    {
+        private const int PreDays = 24;     // days played once per seed; every arm starts from the morning of day 25
+        private const int PlayDays = 14;    // days counted after signing (the signing is at midnight of day 25)
+        private static readonly int[][] Windows = { new[] { 7, 18 }, new[] { 9, 18 }, new[] { 9, 21 }, new[] { 9, 24 }, new[] { 7, 24 }, new[] { 11, 24 } };
+
+        private sealed class Cell
+        {
+            public double Profit, Sales, Served, Wages, Cogs, Rent;
+            public int N, Bankrupt;
+            public double PerDay(double v) { return N == 0 ? 0 : v / N / PlayDays; }
+        }
+
+        private static int CityMain(int seeds)
+        {
+            string[] places = { "corner", "office", "lowrent", "nightlife", "park" };
+            string tweak = Environment.GetEnvironmentVariable("CITYTRAFFIC");   // e.g. "office=1.6,park=1.4": try other Traffic numbers without editing the catalogue
+            if (tweak != null) foreach (string kv in tweak.Split(',')) { string[] a = kv.Split('='); Catalog.Place(a[0]).Traffic = double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture); }
+            Dictionary<string, Cell[]> cells = new Dictionary<string, Cell[]>();
+            foreach (string p in places) cells[p] = Windows.Select(w => new Cell()).ToArray();
+            for (uint seed = 1; seed <= seeds; seed++)
+            {
+                SaveState morning = PrepareMorning(seed * 7919 + 3);
+                foreach (string p in places)
+                    for (int w = 0; w < Windows.Length; w++) PlayArm(morning, p, Windows[w][0], Windows[w][1], cells[p][w]);
+            }
+            Console.WriteLine("Same player, " + PreDays + " days at the stand, then day 25 and " + PlayDays + " more days (" + seeds + " seeds). Profit/day = (cash at the end + deposit - cash before signing) / " + PlayDays + ", no furniture bought.");
+            Console.WriteLine("window".PadRight(8) + string.Join("", places.Select(p => p.PadLeft(12))));
+            for (int w = 0; w < Windows.Length; w++)
+                Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => cells[p][w].PerDay(cells[p][w].Profit).ToString("0.0").PadLeft(12))));
+            Console.WriteLine();
+            foreach (string p in places)
+            {
+                Cell[] c = cells[p];
+                int best = 0, worst = 0;
+                for (int w = 1; w < c.Length; w++) { if (c[w].Profit > c[best].Profit) best = w; if (c[w].Profit < c[worst].Profit) worst = w; }
+                foreach (int w in new[] { best, worst })
+                {
+                    Cell x = c[w];
+                    Console.WriteLine(p.PadRight(10) + (w == best ? " best " : " worst") + " " + (Windows[w][0] + "-" + Windows[w][1]).PadRight(6)
+                        + " profit/day " + x.PerDay(x.Profit).ToString("0.0").PadLeft(7) + "  sales/day " + x.PerDay(x.Sales).ToString("0.0").PadLeft(6) + "  served/day " + x.PerDay(x.Served).ToString("0.0").PadLeft(6)
+                        + "  wages/day " + x.PerDay(x.Wages).ToString("0.0").PadLeft(6) + "  cogs/day " + x.PerDay(x.Cogs).ToString("0.0").PadLeft(6) + "  rent after wk1/day " + x.PerDay(x.Rent).ToString("0.0").PadLeft(5) + "  bankrupt " + x.Bankrupt + "/" + x.N);
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>Plays the first 24 days (the player's normal routine) and returns the save of the morning of day 25.</summary>
+        private static SaveState PrepareMorning(uint seed)
+        {
+            Simulation sim = Simulation.NewGame(seed);
+            sim.EndTutorial();
+            for (int d = 1; d <= PreDays; d++)
+            {
+                Routine(sim, true);
+                RunDay(sim);
+                Evening(sim, true);
+                Restock(sim);
+                if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+            }
+            return JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(sim.MorningSnapshot));
+        }
+
+        /// <summary>The morning routine of the Normal player: buy equipment, run a job ad while there is room.</summary>
+        private static void Routine(Simulation sim, bool team)
+        {
+            Buy(sim);
+            if (team && sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60)
+                sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
+        }
+
+        /// <summary>The midnight routine: raises, promotions and hiring (only while <paramref name="team"/>), schedule, long hours, restock.</summary>
+        private static void Evening(Simulation sim, bool team)
+        {
+            foreach (Employee e in sim.State.Staff.People.ToList())
+            {
+                if (e.IsRelative) continue;
+                if (e.RaiseAsk > 0) sim.AcceptRaise(e.Id);
+                if (team && e.Title == "")
+                {
+                    if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleHead) == null) sim.Promote(e.Id, Balance.Growth.TitleHead);
+                    else if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleLead) == null) sim.Promote(e.Id, Balance.Growth.TitleLead);
+                }
+            }
+            if (sim.Cash > 150) sim.SetCloseHour(24);
+            while (team && sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150)
+            {
+                Employee best = sim.Staff.Applicants.OrderByDescending(e => (e.Cook + e.Service) - e.Wage * 0.5).First();
+                if (!sim.Hire(best.Id)) break;
+            }
+            sim.AutoFillSchedule();
+            if (sim.Cash > 150) sim.SetCloseHour(sim.MaxCloseHour);
+        }
+
+        /// <summary>The sensible player reacts to a full line: when many people walk on because the line is long, prices go up a step; when it is quiet they come down.</summary>
+        private static bool Pricing_ = Environment.GetEnvironmentVariable("NOPRICE") == null;
+
+        private static void AdjustPrices(Simulation sim, DayReport r)
+        {
+            double share = r.LineTooLong / (double)Math.Max(1, r.Served + r.LineTooLong);
+            int step = share > 0.20 ? 1 : share < 0.07 ? -1 : 0;
+            if (step == 0) return;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef m = Catalog.Items[i];
+                if (!sim.OwnsItem(m.Id) || m.OnlyIn != null) continue;
+                double now = sim.State.Prices.Get(m.Id), fair = m.DefaultPrice;
+                if (step > 0 && now >= fair * 1.5) continue;
+                if (step < 0 && now <= fair) continue;   // never below the usual price
+                sim.StepPrice(m.Id, step);
+            }
+        }
+
+        private static void PlayArm(SaveState morning, string place, int open, int close, Cell cell)
+        {
+            Simulation sim = Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(morning)));
+            cell.N++;
+            double cashBefore = 0;
+            bool rented = place != "corner";
+            for (int d = PreDays + 1; d <= PreDays + 1 + PlayDays; d++)
+            {
+                Routine(sim, false);
+                RunDay(sim);
+                DayReport r = sim.LastReport;
+                if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == 7 && close == 24 && sim.State.Rng.State % 3 == 0)
+                    Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " walkersNoon " + sim.WalkerFactor().ToString("0.0"));
+                if (d > PreDays + 1)
+                {
+                    cell.Served += r.Served; cell.Sales += r.Sales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;
+                }
+                if (sim.IsGameOver) { cell.Bankrupt++; return; }
+                Evening(sim, false);
+                if (Pricing_) AdjustPrices(sim, r);
+                if (d == PreDays + 1)
+                {
+                    sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, 3);
+                    if (sim.CashNotCountingLoans < Balance.City.SignCost + 200) sim.State.Wallet.Cash += Balance.City.SignCost + 200 - sim.CashNotCountingLoans;   // make sure they can sign
+                    cashBefore = sim.Cash;
+                    if (rented && !sim.RentRestaurant(place, false)) throw new Exception("rent refused: " + sim.CityRentReason(place));
+                }
+                sim.SetOpenHour(open); sim.AutoFillSchedule(); sim.SetCloseHour(close);   // the arm's opening window
+                Restock(sim);
+                if (d == PreDays + 1 + PlayDays) break;
+                if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
+            }
+            cell.Profit += sim.Cash + (rented ? sim.City.Deposit : 0) - cashBefore;
+        }
+    }
+}

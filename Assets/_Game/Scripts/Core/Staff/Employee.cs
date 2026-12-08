@@ -57,6 +57,8 @@ namespace Cafe.Core
         public bool Away;
         /// <summary>Game minute they arrive when running late (0 = on time). Reset every morning.</summary>
         public double LateUntil;
+        /// <summary>Step 3.2: this person runs the stand while you work at the restaurant (taken off the hour grid; never saved: it follows the city block).</summary>
+        public bool AtStand;
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
 

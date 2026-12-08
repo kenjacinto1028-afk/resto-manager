@@ -665,11 +665,36 @@ namespace Cafe.Core
             public const double QuietDayChance = 0.25;            // RULES §11: 25% chance of "Quiet day"
         }
 
-        /// <summary>RULES §5 bigger venue placeholder.</summary>
-        public static class Venue
+        /// <summary>Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md). Playtest starting points; 3.8 does the balance pass.</summary>
+        public static class City
         {
-            public const double Cost = 2000.0;                    // RULES §5
-            public const int ChaptersNeeded = 2;                  // Chapter 2 done
+            public const string CornerId = "corner";             // the stand
+            public const int ChaptersNeeded = 3;                 // Chapter 3 done (it used to be Chapter 2 for the "bigger venue" placeholder)
+            public const double SignCost = 2000.0;               // $2,000 cash not counting loans = first 7 nights of rent + a deposit
+            public const int PrepaidNights = 7;                  // the first 7 nights are paid when you sign
+            public const int RentFromNight = 8;                  // rent is taken each midnight from the 8th night in the restaurant
+            public const int MinNightsToLeave = 7;               // you can end the lease after night 7
+            public const int RestaurantMaxQueue = 6;             // the line (the stand keeps Guests.MaxQueue = 4)
+            public const string RestaurantVenue = "restaurant";  // furniture items list the venues that sell them
+            public const string AreaPrefix = "resto_";           // the dining room of a neighbourhood has the id "resto_" + id
+            public const int RestaurantSeatCap = 60;             // safety limit only (space decides how many seats fit)
+            // the dining room: the patio grows to the east and to the north; same counter, line and standing spot as the stand
+            // (they are at x <= 4.3 and z >= 3.4; the bin at x 2.9; the menu boards at z 3.4; the sidewalk starts at z 4.6)
+            public const double RoomX0 = 3.5, RoomZ0 = -6.0;
+            public const double RoomWidth = 8.5, RoomDepth = 8.5;      // x 3.5 to 12.0, z -6.0 to 2.5
+            public const double FreeTableX = 6.0, FreeTable1Z = -1.5, FreeTable2Z = -3.5;   // the two old tables that come with the restaurant
+            public const int FreeTables = 2;
+            public const int WeekendFirstDay = 5;                // (Day - 1) % 7 >= 5: days 6 and 7 of each week
+            public const double StandBaselineDefault = 120.0;    // sales minus stock cost of a stand day when there is no history yet
+            public const int StandHistoryMax = 7;                // days of history kept
+            public const int StandStaffMax = 2;                  // people who can run the stand
+            public const double StandOnePerson = 0.45;           // share of the baseline with 1 person...
+            public const double StandTwoPeople = 0.60;           // ...and with 2
+            public const double StandBadWeather = 0.70;          // rain or snow
+            public const double StandHours = 8.0;                // hours counted as worked at the stand each day
+            public const string ModeYou = "you";                 // the stand modes
+            public const string ModeClosed = "closed";
+            public const string ModeStaff = "staff";
         }
 
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>

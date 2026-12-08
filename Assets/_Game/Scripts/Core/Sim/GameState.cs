@@ -54,7 +54,9 @@ namespace Cafe.Core
         public readonly SupplierBook Suppliers = new SupplierBook();
         /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
         public readonly InspectorState Inspector = new InspectorState();
-        /// <summary>Tables, benches and decor on the patio (step 3.1).</summary>
+        /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
+        public readonly CityState City = new CityState();
+        /// <summary>Tables, benches and decor in the area you are in (step 3.1; the patio at the stand, the dining room at a restaurant).</summary>
         public FurnitureState Furniture = FurnitureState.NewGame();
         /// <summary>The last day a bad batch was used anyway (0 = never). For the inspector in a later step.</summary>
         public int UsedBadBatchDay { get { return Suppliers.UsedBadBatchDay; } set { Suppliers.UsedBadBatchDay = value; } }
@@ -136,6 +138,7 @@ namespace Cafe.Core
             Suppliers.Save(s);
             Inspector.Save(s);
             Furniture.Save(s);
+            City.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -187,7 +190,8 @@ namespace Cafe.Core
             g.Deals.Load(s, g);   // after prices and upgrades, so the fixes know them
             g.Suppliers.Load(s);
             g.Inspector.Load(s, g.Day);
-            g.Furniture.Load(s, g.Owned);   // step 3.1
+            g.City.Load(s, g.Day);   // step 3.2
+            g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
             g.SyncExtraTable();
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);

@@ -77,7 +77,7 @@ namespace Cafe.Core
 
         public int Shifts { get { return Roster.ShiftsNeeded(PlannedHours); } }
         /// <summary>The most people you can have: 1 per piece of equipment per shift (your relative counts).</summary>
-        public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer); } }
+        public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer) + StandStaffCount; } }   // step 3.2: plus the people who run the stand
         public int TeamCount { get { return State.Staff.People.Count; } }
         public Roster Staff { get { return State.Staff; } }
 
@@ -143,7 +143,7 @@ namespace Cafe.Core
             Employee e = State.Staff.Find(empId);
             string name = e.Name;
             bool ok = State.Staff.LetGo(empId);
-            if (ok) { AfterScheduleChange(); Events.RaiseNotice(name + " packs up and leaves. They look pretty sad about it."); }
+            if (ok) { SyncStand(); AfterScheduleChange(); Events.RaiseNotice(name + " packs up and leaves. They look pretty sad about it."); }
             return ok;
         }
 
@@ -268,14 +268,15 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>Placeholder for "Move to a bigger venue" (RULES §5): text for the Recipes window.</summary>
+        /// <summary>What you still need before you can rent a restaurant (the Recipes window and the City window show it).</summary>
         public string VenueStatusText()
         {
-            bool chapter = State.ChaptersCompleted >= Balance.Venue.ChaptersNeeded;
-            bool money = CashNotCountingLoans >= Balance.Venue.Cost;
-            if (chapter && money) return "Ready - coming in the full game.";
-            return "Needs: " + (chapter ? "[done]" : "[ ]") + " Chapter 2 done, "
-                + (money ? "[done]" : "[ ]") + " " + Wallet.Money(Balance.Venue.Cost) + " cash not counting loans.";
+            bool chapter = State.ChaptersCompleted >= Balance.City.ChaptersNeeded;
+            bool money = CashNotCountingLoans >= Balance.City.SignCost;
+            if (City.HasLease) return "You rent a restaurant. See City.";
+            if (chapter && money) return "Ready: open City and rent a restaurant.";
+            return "Needs: " + (chapter ? "[done]" : "[ ]") + " Chapter " + Balance.City.ChaptersNeeded + " done, "
+                + (money ? "[done]" : "[ ]") + " " + Dollars(Balance.City.SignCost) + " cash not counting loans.";
         }
 
         // ---------- rush delivery (RULES §4) ----------

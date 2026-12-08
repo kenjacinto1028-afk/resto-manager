@@ -7,6 +7,8 @@ namespace Cafe.Core
     public sealed class DayStats
     {
         public int Passersby;            // people who walked past (spawned)
+        public double StandSales;        // step 3.2: what the stand earned by itself tonight (staff ran it)
+        public string StandLine = "";    // step 3.2: "Stand (run by staff): +$84 sales", "Stand closed" or ""
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -111,6 +113,12 @@ namespace Cafe.Core
         public double AdsAndEquipment;
         public double Borrowed;
         public double LoanPayment;
+        /// <summary>Step 3.2: the restaurant's rent taken tonight, what the stand earned by itself, and the report line ("Stand closed", "" at the stand).</summary>
+        public double Rent;
+        public double StandSales;
+        public string StandLine = "";
+        /// <summary>The neighbourhood you worked in today.</summary>
+        public string PlaceName = "";
         public double CloseCash;
         public double StockUsedAtCost;
         public double RestockPaidLastNight;
