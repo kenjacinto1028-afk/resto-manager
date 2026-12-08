@@ -184,6 +184,7 @@ namespace Cafe.Core
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
                 * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
                 * CleanStopMultiplier()   // step 1.3: x0.8 when the stand is a mess (under 40)
+                * InspectorStopMultiplier()   // step 2.5: the health grade sticker
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
                 * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
         }
@@ -365,6 +366,7 @@ namespace Cafe.Core
             }
 
             TickRegulars();
+            TickInspector();   // step 2.5
             TickMoments();
             TickSeasons();
             _progressTimer -= dt;
@@ -520,6 +522,7 @@ namespace Cafe.Core
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
             LoyaltyMidnight();   // step 2.3: fading points and level-ups
+            InspectorChapterCheck();   // step 2.5: Chapter 2 just done? plan the first visit
 
             RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
@@ -535,6 +538,8 @@ namespace Cafe.Core
             FillSpoilReport(LastReport);   // step 2.4
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
+            LastReport.Inspection = Stats.Inspection;
+            LastReport.InspectionLine = Stats.Inspection != null ? Stats.Inspection.ReportLine : "";
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
@@ -715,6 +720,7 @@ namespace Cafe.Core
             CozyMorning();
             SeasonMorning();
             CleanMorning();
+            InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;

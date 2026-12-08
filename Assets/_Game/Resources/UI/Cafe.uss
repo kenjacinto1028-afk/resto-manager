@@ -316,6 +316,13 @@
 .tag { position: absolute; flex-direction: column; align-items: center; }
 .tag-name { background-color: rgba(59, 46, 39, 0.88); color: #FFF3E0; border-radius: 9px; padding: 1px 9px; font-size: 12px; }
 .tag-critic { background-color: rgba(181, 75, 68, 0.92); }
+.tag-inspector { background-color: rgba(47, 94, 158, 0.92); }
+.sticker { position: absolute; min-width: 34px; height: 34px; border-radius: 6px; border-width: 2px; border-color: #FFFFFF; -unity-text-align: middle-center; font-size: 20px; color: #FFFFFF; background-color: #6B6B6B; }
+.sticker-A { background-color: #3E9B5A; }
+.sticker-B { background-color: #3F7FC4; }
+.sticker-C { background-color: #D9962B; }
+.sticker-F { background-color: #C0443C; font-size: 14px; }
+.closed-sign { position: absolute; background-color: #C0443C; border-width: 2px; border-color: #FFFFFF; border-radius: 6px; padding: 3px 14px; font-size: 20px; color: #FFFFFF; }
 .tag .btn { margin-top: 3px; }
 
 /* ---------- tooltip ---------- */

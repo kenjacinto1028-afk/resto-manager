@@ -773,6 +773,37 @@ namespace Cafe.Core
             public const int UseTodayNights = 1;                 // 1 night left = "use today"
         }
 
+        /// <summary>Step 2.5 health inspector (spec docs/specs/2.5-health-inspector.md).</summary>
+        public static class Inspector
+        {
+            public const int UnlockChapter = 2;                  // no visits before Chapter 2 is done
+            public const int MinGapDays = 12;                    // the next visit is planned 12-20 days after the last one
+            public const int MaxGapDays = 20;
+            public const int SoonThresholdDays = 8;              // a planned visit more than 8 days away can be moved sooner...
+            public const int SoonMinDays = 5;                    // ...to 5-8 days from now
+            public const int SoonMaxDays = 8;
+            public const int ReinspectDays = 3;                  // after a Fail
+            public const int FromMinute = 11 * 60;               // the visit comes between 11:00 and 16:00
+            public const int ToMinute = 16 * 60;
+            public const double StaySeconds = 20.0;              // stands by the stand this long
+            public const double MessPenalty = 5.0;               // per mess on the tables
+            public const double StalePenalty = 10.0;             // per stale portion in the warmer...
+            public const double StaleMax = 20.0;                 // ...at most this much
+            public const double BadBatchPenalty = 15.0;          // a bad batch was used in the last 3 days
+            public const int BadBatchDays = 3;
+            public const double OldStockPenalty = 10.0;          // use-today stock in the cooler...
+            public const int OldStockPortions = 10;              // ...more than this many portions
+            public const int GradeA = 85;                        // 85+ A, 65-84 B, 45-64 C, under 45 Fail
+            public const int GradeB = 65;
+            public const int GradeC = 45;
+            public const double StopA = 1.05;                    // the sticker's stop chance
+            public const double StopB = 1.0;
+            public const double StopC = 0.9;
+            public const double StopFail = 0.9;
+            public const double Fine = 150.0;                    // a Fail
+            public const int MaxAheadDays = 20;                  // silly saved values are pulled back to this
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

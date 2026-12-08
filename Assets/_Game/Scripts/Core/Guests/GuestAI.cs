@@ -103,6 +103,10 @@ namespace Cafe.Core
                 case GuestState.Lingering:
                     _sim.TickLinger(g, dt);
                     break;
+                case GuestState.Inspecting:
+                    g.EatTimer -= dt;
+                    if (g.EatTimer <= 0) _sim.InspectorLeaves(g);   // step 2.5
+                    break;
                 case GuestState.AtRival:
                     g.EatTimer -= dt;
                     if (g.EatTimer <= 0)
@@ -275,6 +279,12 @@ namespace Cafe.Core
                     g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
                     _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
                     break;
+                case GuestState.ToInspect:
+                    g.State = GuestState.Inspecting;
+                    g.EatTimer = Balance.Inspector.StaySeconds;
+                    g.Heading = new Vec2(0, -1);
+                    _sim.InspectorArrived(g);   // step 2.5: the score is taken when they arrive
+                    break;
                 case GuestState.ToRival:
                     g.State = GuestState.AtRival;
                     g.EatTimer = Rng.Range(Balance.Rival.AtRivalMinSeconds, Balance.Rival.AtRivalMaxSeconds);
@@ -386,6 +396,7 @@ namespace Cafe.Core
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
+            if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner
             _sim.Say(g, stars.ToString() + "/5", 2.4);
             _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote) });
             if (reg != null) AfterRegularRating(g, reg, stars);

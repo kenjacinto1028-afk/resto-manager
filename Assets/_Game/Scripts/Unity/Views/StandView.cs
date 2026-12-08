@@ -22,6 +22,7 @@ namespace Cafe.Unity
         private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
         private GameObject _board;
+        private GameObject _closedSign;   // step 2.5: red CLOSED board while the inspector has shut the stand (placeholder)
         private GameObject _comboBoard;   // step 2.2: the COMBO chalkboard (placeholder)
         private GameObject _rival;
         private Material _matFresh;
@@ -94,6 +95,7 @@ namespace Cafe.Unity
             }
 
             BuildComboBoard(root);
+            BuildClosedSign(root);
 
             // the cook (your relative): chef's hat and apron
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
@@ -248,6 +250,7 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
             _board = board.gameObject;
             BuildComboBoard(root);
+            BuildClosedSign(root);
 
             // Marco's Dogs across the road (shown only once he has opened, RULES §13)
             Transform rival = PlaceholderFactory.Group("Rival stand", root, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
@@ -265,6 +268,16 @@ namespace Cafe.Unity
             Vector3 home = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             _cook = PlaceholderFactory.Capsule("Cook", root, home, 1.6f, 0.6f, new Color(0.25f, 0.5f, 0.85f));
             _cookTarget = home;
+        }
+
+        /// <summary>Step 2.5: a red board across the counter while the inspector has closed the stand (the word CLOSED is a label from WorldOverlay).</summary>
+        private void BuildClosedSign(Transform root)
+        {
+            Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0.3f, 0f, 2.35f));
+            PlaceholderFactory.Box("Closed sign board", sign, new Vector3(0f, 1.6f, 0f), new Vector3(1.6f, 0.4f, 0.05f), new Color(0.75f, 0.27f, 0.24f));
+            PlaceholderFactory.Box("Closed sign stripe", sign, new Vector3(0f, 1.6f, 0.04f), new Vector3(1.4f, 0.06f, 0.02f), new Color(0.98f, 0.96f, 0.92f));
+            _closedSign = sign.gameObject;
+            _closedSign.SetActive(false);
         }
 
         /// <summary>Step 2.2: a small "COMBO" chalkboard next to the specials board, shown while a combo is on (placeholder box with a few chalk lines).</summary>
@@ -296,6 +309,7 @@ namespace Cafe.Unity
             if (!_built || _runner == null || _runner.Sim == null) return;
             Simulation sim = _runner.Sim;
             if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
+            if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             if (_dressing != null) { UpdateDressed(sim); return; }
 
             _sign.SetActive(sim.HasSign);

@@ -94,7 +94,8 @@ namespace Cafe.Unity
             _ctx.Class(cleanVal, "t-bad", () => Simulation.CleanBand(Sim.Cleanliness) == 3);
             Tooltip.Add(cleanCard, () => "Cleanliness " + Sim.CleanlinessShown + "/100. Idle staff clean +1 every 2 minutes. 80+: no effect.\nNow: " + Sim.CleanEffectText()
                 + (Sim.MessCount > 0 ? "\n" + Sim.MessCount + (Sim.MessCount == 1 ? " table has" : " tables have") + " a spill: idle staff wipe it first." : "")
-                + "\nThe kid with the broom, the closing clean-up and a litter bin all help.");
+                + "\nThe kid with the broom, the closing clean-up and a litter bin all help."
+                + (Sim.HealthGrade.Length > 0 ? "\n" + Sim.HealthGradeText() : ""));
             bar.Add(cleanCard);
 
             // price label

@@ -52,6 +52,8 @@ namespace Cafe.Core
         public readonly DealsState Deals = new DealsState();
         /// <summary>Supplier loyalty points, tiers of the last order and a waiting bad batch (step 2.3).</summary>
         public readonly SupplierBook Suppliers = new SupplierBook();
+        /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
+        public readonly InspectorState Inspector = new InspectorState();
         /// <summary>The last day a bad batch was used anyway (0 = never). For the inspector in a later step.</summary>
         public int UsedBadBatchDay { get { return Suppliers.UsedBadBatchDay; } set { Suppliers.UsedBadBatchDay = value; } }
         public Rng Rng = new Rng(1);
@@ -130,6 +132,7 @@ namespace Cafe.Core
             Rescue.Save(s);
             Deals.Save(s);
             Suppliers.Save(s);
+            Inspector.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -180,6 +183,7 @@ namespace Cafe.Core
             g.Rescue.Load(s);
             g.Deals.Load(s, g);   // after prices and upgrades, so the fixes know them
             g.Suppliers.Load(s);
+            g.Inspector.Load(s, g.Day);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);

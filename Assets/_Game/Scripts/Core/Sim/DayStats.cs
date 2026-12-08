@@ -43,6 +43,7 @@ namespace Cafe.Core
         public int FreeMeals;            // free meals on the stamp card today (step 2.2)
         public double FreeWorth;         // what they would have cost
         public readonly Dictionary<string, int> CombosSold = new Dictionary<string, int>();   // combo name to number sold
+        public InspectionResult Inspection;   // today's health inspection, or null (step 2.5)
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
         public readonly List<string> StaffLines = new List<string>();   // level-ups, raises, rests, sick days, notices, promotions
@@ -198,5 +199,8 @@ namespace Cafe.Core
         /// <summary>Step 2.3: "Suppliers: Rosa's Bakery is now Valued. Bad batch from Bulk Foods sent back." ("" when nothing happened).</summary>
         public string SuppliersLine = "";
         public List<string> SupplierLines = new List<string>();
+        /// <summary>Step 2.5: today's health inspection (null = no visit) and its Day summary line ("" = no visit).</summary>
+        public InspectionResult Inspection;
+        public string InspectionLine = "";
     }
 }
