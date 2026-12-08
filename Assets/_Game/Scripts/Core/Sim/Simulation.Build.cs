@@ -1,0 +1,541 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// Build mode at the stand (step 3.1, spec docs/specs/3.1-build-mode.md): buy, place, move, turn, recolour and sell
+    /// furniture on the patio, with undo and redo. Seats come from the furniture. Every action has a "...BlockReason" that
+    /// says why it is refused (null = allowed); the action itself does nothing when refused. Guests' taste has its own
+    /// deterministic dice, never <c>State.Rng</c>.
+    /// </summary>
+    public sealed partial class Simulation
+    {
+        // ---------- seats built from the furniture ----------
+
+        private int[] _seatKeys = new int[0];        // per seat: item uid x 16 + seat number on that item (stable while others are sold)
+        private int[] _seatGroup = new int[0];       // per seat: uid of the table or bench it belongs to
+        private Vec2[] _seatFace = new Vec2[0];      // per seat: unit direction from the seat to the middle of its table
+        private bool _buildMode;
+        private uint _tasteSeed = 1;
+
+        /// <summary>The ground the player may build on.</summary>
+        public BuildArea Area { get { return BuildArea.StandPatio; } }
+        /// <summary>What is placed on the patio, in the order it was placed.</summary>
+        public IReadOnlyList<PlacedItem> Furniture { get { return State.Furniture.Items; } }
+        /// <summary>Which table or bench (item uid) seat <paramref name="i"/> belongs to, or 0.</summary>
+        public int SeatGroup(int i) { return i >= 0 && i < _seatGroup.Length ? _seatGroup[i] : 0; }
+        /// <summary>The direction a person on this seat faces (towards their table).</summary>
+        public Vec2 SeatFacing(int i) { return i >= 0 && i < _seatFace.Length ? _seatFace[i] : new Vec2(0, 1); }
+        public int SeatCap { get { return Area.SeatCap; } }
+        public bool InBuildMode { get { return _buildMode; } }
+
+        /// <summary>Rebuild the seat list from the furniture. Guests, taken seats and messes follow their seats, not their numbers.</summary>
+        internal void RefreshSeats()
+        {
+            // the old "Extra table" is owned but no second table is placed (an old-style save or state): put one where it always stood
+            if (State.Owned.Contains(Catalog.UpTable) && State.Furniture.SeatingItems < 2 && State.Furniture.SeatCount + 2 <= Area.SeatCap) BuyExtraTable(false);
+            int[] oldKeys = _seatKeys;
+            bool[] oldTaken = _seatTaken;
+            List<Vec2> pos = new List<Vec2>();
+            List<int> keys = new List<int>(), groups = new List<int>();
+            List<Vec2> faces = new List<Vec2>();
+            IList<PlacedItem> items = State.Furniture.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                PlacedItem p = items[i];
+                int n = p.Def.Seats;
+                for (int k = 0; k < n; k++)
+                {
+                    Vec2 s = p.SeatPos(k);
+                    pos.Add(s);
+                    keys.Add(p.Uid * 16 + k);
+                    groups.Add(p.Uid);
+                    double fx = p.X - s.X, fz = p.Z - s.Z, len = Math.Sqrt(fx * fx + fz * fz);
+                    faces.Add(len < 1e-9 ? new Vec2(0, 1) : new Vec2(fx / len, fz / len));
+                }
+            }
+            _seatPositions = pos;
+            _seatKeys = keys.ToArray();
+            _seatGroup = groups.ToArray();
+            _seatFace = faces.ToArray();
+            Dictionary<int, int> now = new Dictionary<int, int>();
+            for (int i = 0; i < _seatKeys.Length; i++) now[_seatKeys[i]] = i;
+
+            bool[] taken = new bool[_seatKeys.Length];
+            for (int i = 0; i < oldTaken.Length && i < oldKeys.Length; i++)
+            {
+                int j;
+                if (oldTaken[i] && now.TryGetValue(oldKeys[i], out j)) taken[j] = true;
+            }
+            _seatTaken = taken;
+
+            if (oldKeys.Length > 0)
+            {
+                for (int i = 0; i < GuestList.Count; i++)
+                {
+                    Guest g = GuestList[i];
+                    if (g.SeatIndex < 0) continue;
+                    int j;
+                    g.SeatIndex = g.SeatIndex < oldKeys.Length && now.TryGetValue(oldKeys[g.SeatIndex], out j) ? j : -1;
+                }
+                List<int> mess = State.Clean.MessSeats;
+                for (int i = mess.Count - 1; i >= 0; i--)
+                {
+                    int j;
+                    if (mess[i] < oldKeys.Length && now.TryGetValue(oldKeys[mess[i]], out j)) mess[i] = j; else mess.RemoveAt(i);
+                }
+            }
+        }
+
+        /// <summary>Another table or bench was placed or removed: keep "Extra table" in step (goals, achievements, regular comments use it).</summary>
+        private void FurnitureChanged()
+        {
+            State.SyncExtraTable();
+            RefreshSeats();
+        }
+
+        /// <summary>Seat number (0 front-left, 1 front-right) of the original table, or -1 when it is gone.</summary>
+        internal int FavouriteSeatIndex(int fav)
+        {
+            PlacedItem o = State.Furniture.Original;
+            if (o == null || fav < 0 || fav >= o.Def.Seats) return -1;
+            int key = o.Uid * 16 + fav;
+            for (int i = 0; i < _seatKeys.Length; i++) if (_seatKeys[i] == key) return i;
+            return -1;
+        }
+
+        /// <summary>Where a regular likes to sit, for the Regulars window ("Any seat" once their table is sold).</summary>
+        public string FavSeatText(RegularDef d)
+        {
+            if (d.FavSeat < 0) return RegularCatalog.SeatText(d.FavSeat);
+            return State.Furniture.Original == null ? "Any seat" : RegularCatalog.SeatText(d.FavSeat);
+        }
+
+        // ---------- build mode on / off ----------
+
+        public string BuildModeBlockReason()
+        {
+            if (Phase == DayPhase.GameOver) return "The game is over.";
+            if (Phase != DayPhase.Open) return "You can only build during the day.";
+            if (PendingMoment != null) return "Answer the question first.";
+            return null;
+        }
+
+        /// <summary>Open build mode: the game waits and a new undo history starts.</summary>
+        public bool EnterBuildMode()
+        {
+            if (BuildModeBlockReason() != null) return false;
+            _buildMode = true;
+            _undo.Clear(); _redo.Clear();
+            return true;
+        }
+
+        /// <summary>Leave build mode: the undo history is cleared.</summary>
+        public void ExitBuildMode()
+        {
+            _buildMode = false;
+            _undo.Clear(); _redo.Clear();
+        }
+
+        // ---------- who is in the way ----------
+
+        /// <summary>"Someone is sitting there" / "Wipe the table first" for a table or bench, or null.</summary>
+        private string OccupiedReason(PlacedItem p)
+        {
+            if (!p.Def.HasSeats) return null;
+            for (int i = 0; i < _seatGroup.Length; i++)
+            {
+                if (_seatGroup[i] != p.Uid) continue;
+                if (_seatTaken[i]) return "Someone is sitting there.";
+            }
+            for (int i = 0; i < _seatGroup.Length; i++)
+                if (_seatGroup[i] == p.Uid && State.Clean.MessSeats.Contains(i)) return "Wipe the table first.";
+            return null;
+        }
+
+        private string PhaseReason()
+        {
+            if (Phase == DayPhase.GameOver) return "The game is over.";
+            return null;
+        }
+
+        private string BuyPhaseReason()
+        {
+            if (Phase != DayPhase.Open) return "You can only buy during the day.";
+            if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
+            return null;
+        }
+
+        // ---------- place ----------
+
+        /// <summary>Why this item cannot be bought and put here (null = it can). x and z are the wanted middle; they are snapped to the grid.</summary>
+        public string PlaceBlockReason(string furnitureId, double x, double z, int rot)
+        {
+            FurnitureDef d = Catalog.FurnitureItem(furnitureId);
+            if (d == null) return "Unknown item.";
+            if (!Area.Allows(d)) return "That does not fit here.";
+            Vec2 c = Area.Snap(d, ((rot % 4) + 4) % 4, x, z);
+            return PlaceCheck(d, ((rot % 4) + 4) % 4, c.X, c.Z, d.Price, true);
+        }
+
+        private string PlaceCheck(FurnitureDef d, int rot, double cx, double cz, double price, bool needCash)
+        {
+            string r = PhaseReason();
+            if (r != null) return r;
+            if (needCash) { r = BuyPhaseReason(); if (r != null) return r; }
+            r = State.Furniture.FitReason(Area, d, rot, cx, cz, -1);
+            if (r != null) return r;
+            if (State.Furniture.SeatCount + d.Seats > Area.SeatCap) return "No room for more seats here (" + Area.SeatCap + " at most).";
+            if (needCash && !State.Wallet.CanAfford(price)) return "Not enough cash.";
+            return null;
+        }
+
+        /// <summary>Buy an item and put it down. Returns its number (uid), or 0 when refused.</summary>
+        public int Place(string furnitureId, double x, double z, int rot, int color = 0)
+        {
+            if (PlaceBlockReason(furnitureId, x, z, rot) != null) return 0;
+            FurnitureDef d = Catalog.FurnitureItem(furnitureId);
+            rot = ((rot % 4) + 4) % 4;
+            Vec2 c = Area.Snap(d, rot, x, z);
+            FurnitureState f = State.Furniture;
+            PlacedItem p = new PlacedItem
+            {
+                Uid = f.NextUid++, Id = d.Id, X = c.X, Z = c.Z, Rot = rot,
+                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = d.Price, Original = false
+            };
+            f.Items.Add(p);
+            State.Wallet.Spend(d.Price);
+            State.Ledger.Equipment += d.Price;
+            FurnitureChanged();
+            Record(new BuildOp { Kind = OpAdd, After = p.Copy(), Index = f.Items.Count - 1, Cash = -d.Price, Text = "placing " + d.Name });
+            Events.RaiseNotice(d.Name + " placed.");
+            return p.Uid;
+        }
+
+        // ---------- move, turn ----------
+
+        /// <summary>Why this item cannot be moved to this spot (null = it can). The middle is snapped to the grid; the turn stays as it is.</summary>
+        public string MoveBlockReason(int uid, double x, double z)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return "That item is gone.";
+            string r = PhaseReason() ?? OccupiedReason(p);
+            if (r != null) return r;
+            Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
+            return State.Furniture.FitReason(Area, p.Def, p.Rot, c.X, c.Z, uid);
+        }
+
+        public bool Move(int uid, double x, double z)
+        {
+            if (MoveBlockReason(uid, x, z) != null) return false;
+            PlacedItem p = State.Furniture.ByUid(uid);
+            Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
+            if (Math.Abs(c.X - p.X) < 1e-9 && Math.Abs(c.Z - p.Z) < 1e-9) return true;   // already there: nothing to undo
+            PlacedItem before = p.Copy();
+            p.X = c.X; p.Z = c.Z;
+            RefreshSeats();
+            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = 0, Text = "moving " + p.Def.Name });
+            return true;
+        }
+
+        /// <summary>Why this item cannot be turned a quarter turn (null = it can).</summary>
+        public string TurnBlockReason(int uid)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return "That item is gone.";
+            string r = PhaseReason() ?? OccupiedReason(p);
+            if (r != null) return r;
+            int rot = (p.Rot + 1) & 3;
+            Vec2 c = Area.Snap(p.Def, rot, p.X, p.Z);
+            string fit = State.Furniture.FitReason(Area, p.Def, rot, c.X, c.Z, uid);
+            return fit == null ? null : "No room to turn it here.";
+        }
+
+        public bool Turn(int uid)
+        {
+            if (TurnBlockReason(uid) != null) return false;
+            PlacedItem p = State.Furniture.ByUid(uid);
+            PlacedItem before = p.Copy();
+            p.Rot = (p.Rot + 1) & 3;
+            Vec2 c = Area.Snap(p.Def, p.Rot, p.X, p.Z);
+            p.X = c.X; p.Z = c.Z;
+            RefreshSeats();
+            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = 0, Text = "turning " + p.Def.Name });
+            return true;
+        }
+
+        // ---------- recolour ----------
+
+        public string RecolourBlockReason(int uid, int color)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return "That item is gone.";
+            string r = PhaseReason();
+            if (r != null) return r;
+            if (p.Def.Colors < 2) return "This item only comes in one colour.";
+            if (color < 0 || color >= p.Def.Colors) return "No such colour.";
+            if (color == p.Color) return "It already has that colour.";
+            if (Phase != DayPhase.Open) return "You can only buy during the day.";
+            if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
+            if (!State.Wallet.CanAfford(Balance.Build.RecolourPrice)) return "Not enough cash.";
+            return null;
+        }
+
+        public bool Recolour(int uid, int color)
+        {
+            if (RecolourBlockReason(uid, color) != null) return false;
+            PlacedItem p = State.Furniture.ByUid(uid);
+            PlacedItem before = p.Copy();
+            p.Color = color;
+            State.Wallet.Spend(Balance.Build.RecolourPrice);
+            State.Ledger.Equipment += Balance.Build.RecolourPrice;
+            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = -Balance.Build.RecolourPrice, Text = "recolouring " + p.Def.Name });
+            return true;
+        }
+
+        // ---------- sell ----------
+
+        /// <summary>What selling gives back: 50% of what was paid.</summary>
+        public double SellPrice(int uid)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            return p == null ? 0.0 : p.Paid * Balance.Build.SellBackFactor;
+        }
+
+        public string SellBlockReason(int uid)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return "That item is gone.";
+            return PhaseReason() ?? OccupiedReason(p);
+        }
+
+        public bool Sell(int uid)
+        {
+            if (SellBlockReason(uid) != null) return false;
+            FurnitureState f = State.Furniture;
+            int idx = f.IndexOf(uid);
+            PlacedItem p = f.Items[idx];
+            double refund = p.Paid * Balance.Build.SellBackFactor;
+            f.Items.RemoveAt(idx);
+            State.Wallet.Add(refund);
+            FurnitureChanged();
+            Record(new BuildOp { Kind = OpRemove, Before = p.Copy(), Index = idx, Cash = refund, Text = "selling " + p.Def.Name });
+            Events.RaiseNotice(p.Def.Name + " sold for " + Wallet.Money(refund) + ".");
+            return true;
+        }
+
+        // ---------- undo and redo ----------
+
+        private const int OpAdd = 0, OpRemove = 1, OpChange = 2;
+
+        private sealed class BuildOp
+        {
+            public int Kind;
+            public PlacedItem Before, After;   // the item before and after (Add: only After, Remove: only Before)
+            public int Index;                  // where in the placement order it was added or removed
+            public double Cash;                // what the action did to the cash (negative = it cost money)
+            public string Text;
+        }
+
+        private readonly List<BuildOp> _undo = new List<BuildOp>();
+        private readonly List<BuildOp> _redo = new List<BuildOp>();
+
+        private void Record(BuildOp op)
+        {
+            _redo.Clear();
+            _undo.Add(op);
+            if (_undo.Count > Balance.Build.HistoryMax) _undo.RemoveAt(0);
+        }
+
+        public bool CanUndo { get { return _undo.Count > 0; } }
+        public bool CanRedo { get { return _redo.Count > 0; } }
+        /// <summary>"placing Bench" etc. for the tooltip, or "" when there is nothing to undo.</summary>
+        public string UndoText { get { return _undo.Count > 0 ? _undo[_undo.Count - 1].Text : ""; } }
+        public string RedoText { get { return _redo.Count > 0 ? _redo[_redo.Count - 1].Text : ""; } }
+
+        public string UndoBlockReason() { return _undo.Count == 0 ? "Nothing to undo." : ApplyOp(_undo[_undo.Count - 1], false, true); }
+        public string RedoBlockReason() { return _redo.Count == 0 ? "Nothing to redo." : ApplyOp(_redo[_redo.Count - 1], true, true); }
+
+        public bool Undo()
+        {
+            if (UndoBlockReason() != null) return false;
+            BuildOp op = _undo[_undo.Count - 1];
+            ApplyOp(op, false, false);
+            _undo.RemoveAt(_undo.Count - 1);
+            _redo.Add(op);
+            return true;
+        }
+
+        public bool Redo()
+        {
+            if (RedoBlockReason() != null) return false;
+            BuildOp op = _redo[_redo.Count - 1];
+            ApplyOp(op, true, false);
+            _redo.RemoveAt(_redo.Count - 1);
+            _undo.Add(op);
+            return true;
+        }
+
+        /// <summary>
+        /// Do an action again (forward) or take it back. With <paramref name="checkOnly"/> it only says why it cannot be done
+        /// (null = fine). Taking back gives back exactly what the action cost; a sell taken back takes the refund away again.
+        /// </summary>
+        private string ApplyOp(BuildOp op, bool forward, bool checkOnly)
+        {
+            FurnitureState f = State.Furniture;
+            string r = PhaseReason();
+            if (r != null) return r;
+            bool adding = (op.Kind == OpAdd && forward) || (op.Kind == OpRemove && !forward);
+            bool removing = (op.Kind == OpAdd && !forward) || (op.Kind == OpRemove && forward);
+            double cash = forward ? op.Cash : -op.Cash;   // what this step does to the cash
+            PlacedItem target = null;                      // the item in its new state
+            if (op.Kind == OpChange) target = forward ? op.After : op.Before;
+            else if (adding) target = op.Kind == OpAdd ? op.After : op.Before;
+
+            if (removing)
+            {
+                PlacedItem gone = f.ByUid((op.Kind == OpAdd ? op.After : op.Before).Uid);
+                if (gone == null) return "That item is gone.";
+                r = OccupiedReason(gone);
+                if (r != null) return r;
+            }
+            else if (op.Kind == OpChange)
+            {
+                PlacedItem cur = f.ByUid(target.Uid);
+                if (cur == null) return "That item is gone.";
+                r = OccupiedReason(cur);
+                if (r != null) return r;
+            }
+            if (adding)
+            {
+                if (f.ByUid(target.Uid) != null) return "Something is already there.";
+                if (cash < 0 && Phase != DayPhase.Open) return "You can only buy during the day.";
+            }
+            if (target != null)
+            {
+                r = f.FitReason(Area, target.Def, target.Rot, target.X, target.Z, target.Uid);
+                if (r != null) return r;
+                if (adding && f.SeatCount + target.Def.Seats > Area.SeatCap) return "No room for more seats here (" + Area.SeatCap + " at most).";
+            }
+            if (cash < 0 && !State.Wallet.CanAfford(-cash)) return "Not enough cash.";
+            if (checkOnly) return null;
+
+            if (removing)
+            {
+                int uid = (op.Kind == OpAdd ? op.After : op.Before).Uid;
+                f.Items.RemoveAt(f.IndexOf(uid));
+                FurnitureChanged();
+            }
+            else if (adding)
+            {
+                PlacedItem back = target.Copy();
+                f.Items.Insert(Math.Max(0, Math.Min(f.Items.Count, op.Index)), back);
+                f.NextUid = Math.Max(f.NextUid, back.Uid + 1);
+                FurnitureChanged();
+            }
+            else
+            {
+                PlacedItem cur = f.ByUid(target.Uid);
+                cur.X = target.X; cur.Z = target.Z; cur.Rot = target.Rot; cur.Color = target.Color;
+                RefreshSeats();
+            }
+            State.Wallet.Add(cash);
+            if (op.Kind == OpAdd) State.Ledger.Equipment += forward ? -op.Cash : op.Cash;   // placing counts as equipment spending; taking it back removes it again
+            else if (op.Kind == OpChange && op.Cash < 0) State.Ledger.Equipment += forward ? -op.Cash : op.Cash;
+            return null;
+        }
+
+        // ---------- the old "Extra table" upgrade ----------
+
+        /// <summary>A free place for one more classic table, preferably where the old second table stood. Null when there is none.</summary>
+        private Vec2? FindTableSpot()
+        {
+            FurnitureDef d = Catalog.FurnitureItem(Catalog.FurnTableClassic);
+            FurnitureState f = State.Furniture;
+            if (f.FitReason(Area, d, 0, Balance.Build.OriginalX, Balance.Build.SecondTableZ, -1) == null) return new Vec2(Balance.Build.OriginalX, Balance.Build.SecondTableZ);
+            for (int iz = 0; iz < Area.CellsZ; iz++)
+                for (int ix = 0; ix < Area.CellsX; ix++)
+                {
+                    double cx = Area.X0 + (ix + d.W / 2.0) * Area.Cell, cz = Area.Z0 + (iz + d.D / 2.0) * Area.Cell;
+                    if (f.FitReason(Area, d, 0, cx, cz, -1) == null) return new Vec2(cx, cz);
+                }
+            return null;
+        }
+
+        /// <summary>Why the old Extra table upgrade cannot be bought (it is only used by old code and the checks; build mode replaces it).</summary>
+        private string ExtraTableBlockReason()
+        {
+            if (State.Furniture.SeatCount + 2 > Area.SeatCap) return "No room for more seats here.";
+            return FindTableSpot() == null ? "No free spot for a table on the patio." : null;
+        }
+
+        /// <summary>Buying the old upgrade puts a classic table where table 2 stood (or the first free spot).</summary>
+        private void BuyExtraTable(bool refresh = true)
+        {
+            Vec2? spot = FindTableSpot();
+            FurnitureState f = State.Furniture;
+            if (spot.HasValue && f.FitReason(Area, Catalog.FurnitureItem(Catalog.FurnTableClassic), 0, spot.Value.X, spot.Value.Z, -1) == null)
+            {
+                PlacedItem p = f.AddDefaultTable(false);
+                p.X = spot.Value.X; p.Z = spot.Value.Z;
+            }
+            if (refresh) FurnitureChanged();
+        }
+
+        /// <summary>Selling the old Extra table back (Money trouble): the most recently placed spare table or bench goes.</summary>
+        private void SellExtraTableItem()
+        {
+            FurnitureState f = State.Furniture;
+            int pick = -1;
+            for (int i = f.Items.Count - 1; i >= 0 && pick < 0; i--)
+                if (!f.Items[i].Original && f.Items[i].Def.HasSeats && f.Items[i].Id == Catalog.FurnTableClassic) pick = i;
+            for (int i = f.Items.Count - 1; i >= 0 && pick < 0; i--)
+                if (!f.Items[i].Original && f.Items[i].Def.HasSeats) pick = i;
+            if (pick >= 0) f.Items.RemoveAt(pick);
+            FurnitureChanged();
+        }
+
+        // ---------- coziness ----------
+
+        /// <summary>Cozy points of everything placed.</summary>
+        public double CozyPoints { get { return State.Furniture.CozyPoints; } }
+
+        /// <summary>Rating bonus for a guest with this taste (min of 0.4 and 0.04 per point; matching items count x1.5).</summary>
+        public double CozyRatingFor(string taste)
+        {
+            return Math.Min(Balance.Build.RatingMax, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
+        }
+
+        /// <summary>Rating bonus without a taste (what the build panel shows).</summary>
+        public double CozyRatingPlain { get { return CozyRatingFor(null); } }
+
+        /// <summary>The linger chance is multiplied by this (1 + min(0.10, 0.01 per point), plain points).</summary>
+        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * State.Furniture.CozyPoints); } }
+
+        internal double PatioRatingBonus(Guest g) { return CozyRatingFor(g.Taste); }
+
+        public string CozyText()
+        {
+            double pts = CozyPoints;
+            int ling = (int)Math.Round(100.0 * (LingerMultiplier - 1.0));
+            return "Cozy " + PointsText(pts) + " (up to +" + CozyRatingPlain.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " rating, +" + ling + "% lingering)";
+        }
+
+        public static string PointsText(double pts) { return pts.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); }
+
+        // ---------- guest taste ----------
+
+        private static readonly string[] Tastes = { FurnitureDef.StyleModern, FurnitureDef.StyleRustic, FurnitureDef.StyleCute };
+
+        /// <summary>A guest's taste: its own dice from the morning's seed, the day and the guest number. The main Rng is never touched.</summary>
+        internal string RollTaste(int guestId)
+        {
+            uint seed;
+            unchecked { seed = _tasteSeed ^ ((uint)State.Day * 0x9E3779B1u) ^ ((uint)guestId * 0x85EBCA6Bu); }
+            Rng r = new Rng(seed);
+            r.NextUInt();
+            return Tastes[r.Int(0, Tastes.Length - 1)];
+        }
+    }
+}

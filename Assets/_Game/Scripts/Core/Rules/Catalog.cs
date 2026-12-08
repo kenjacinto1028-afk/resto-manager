@@ -81,6 +81,7 @@ namespace Cafe.Core
         public bool IsRecipe;        // recipes live under Menu > Research
         public string NeedsSupplier; // null, or the id of a supplier that must be unlocked first
         public string NeedsUpgrade;  // null, or the id of an upgrade you must own first (step 1.2: herb fries need the fryer)
+        public bool Hidden;          // step 3.1: not listed in the Upgrades window (the id still works for old saves)
     }
 
     /// <summary>A spoilage group (step 2.4): how many nights food keeps in the fridge, and whether it takes cooler space.</summary>
@@ -282,7 +283,7 @@ namespace Cafe.Core
         public static readonly UpgradeDef[] Upgrades =
         {
             new UpgradeDef { Id = UpSign,     Name = "Street sign",         Where = "Upgrades",         Price = 120, IsRecipe = false, Description = "60% of passersby notice it and are 1.6x more likely to stop." },
-            new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Upgrades",         Price = 150, IsRecipe = false, Description = "+2 seats (4 in total)." },
+            new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Build mode",       Price = 150, IsRecipe = false, Hidden = true, Description = "+2 seats (4 in total)." },
             new UpgradeDef { Id = UpBin,      Name = "Litter bin",          Where = "Upgrades",         Price = Balance.Clean.BinPrice, IsRecipe = false, Description = "Guests leaving with food to go make 20% less mess." },
             new UpgradeDef { Id = UpFridge2,  Name = "Second fridge",       Where = "Upgrades",         Price = Balance.Storage.Fridge2Price, IsRecipe = false, Description = "Room for " + Balance.Storage.Fridge2Portions + " more portions of fresh food." },
             new UpgradeDef { Id = UpLemonade, Name = "Lemonade pitcher",    Where = "Menu > Research",  Price = 75,  IsRecipe = true,  Description = "Adds lemonade. Comes with 12 cups." },
@@ -471,6 +472,39 @@ namespace Cafe.Core
         public static RushDef RushFor(string itemId)
         {
             for (int i = 0; i < Rush.Length; i++) if (Rush[i].ItemId == itemId) return Rush[i];
+            return null;
+        }
+
+        // ---------- furniture (step 3.1) ----------
+
+        public const string FurnTableClassic = "table_classic";
+        public const string FurnTableBistro = "table_bistro";
+        public const string FurnTablePicnic = "table_picnic";
+        public const string FurnBench = "bench";
+
+        private static readonly string[] TableColors = { "Natural", "White", "Teal" };
+        private static readonly string[] BenchColors = { "Natural", "White", "Teal" };
+
+        private static SeatSpot[] TwoChairs() { return new[] { new SeatSpot(-Balance.Build.ChairOffsetX, 0), new SeatSpot(Balance.Build.ChairOffsetX, 0) }; }
+
+        /// <summary>Everything you can place (build mode). Prices and cozy points are the spec's; footprints and seat spots follow the models.</summary>
+        public static readonly FurnitureDef[] Furniture =
+        {
+            new FurnitureDef { Id = FurnTableClassic, Name = "Classic table", Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 150, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0,   ColorNames = TableColors },
+            new FurnitureDef { Id = FurnTableBistro,  Name = "Bistro table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleModern, Price = 180, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0.5, ColorNames = TableColors },
+            new FurnitureDef { Id = FurnTablePicnic,  Name = "Picnic table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleCute,   Price = 260, W = 4, D = 4, SeatSpots = new[] { new SeatSpot(-0.8, 0), new SeatSpot(0.8, 0), new SeatSpot(0, -0.8), new SeatSpot(0, 0.8) }, Cozy = 1, ColorNames = TableColors },
+            new FurnitureDef { Id = FurnBench,        Name = "Bench",         Kind = FurnitureDef.KindSeating, Style = FurnitureDef.StyleRustic, Price = 90,  W = 3, D = 1, SeatSpots = new[] { new SeatSpot(-0.4, 0), new SeatSpot(0.4, 0) }, Cozy = 0, ColorNames = BenchColors },
+            new FurnitureDef { Id = "plant_pot",      Name = "Potted plant",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 20,  W = 1, D = 1, Cozy = 1, ColorNames = new[] { "Terracotta", "White" } },
+            new FurnitureDef { Id = "planter_box",    Name = "Flower box",    Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 35,  W = 2, D = 1, Cozy = 1, ColorNames = new[] { "Natural", "White", "Teal" } },
+            new FurnitureDef { Id = "big_planter",    Name = "Big planter",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleRustic, Price = 45,  W = 2, D = 2, Cozy = 2, ColorNames = new[] { "Natural", "White" } },
+            new FurnitureDef { Id = "string_lights",  Name = "String lights", Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 60,  W = 4, D = 1, Cozy = 2, ColorNames = new[] { "Warm", "Pastel" } },
+            new FurnitureDef { Id = "parasol",        Name = "Parasol",       Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 80,  W = 2, D = 2, Cozy = 2, ColorNames = new[] { "Cream", "Teal", "Coral" } },
+            new FurnitureDef { Id = "street_lamp",    Name = "Street lamp",   Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 120, W = 1, D = 1, Cozy = 2 }
+        };
+
+        public static FurnitureDef FurnitureItem(string id)
+        {
+            for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             return null;
         }
 

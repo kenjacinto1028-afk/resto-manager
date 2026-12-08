@@ -217,6 +217,7 @@ namespace Cafe.Core
                 double p = (raining || snowing ? Balance.Cozy.LingerChanceRain : Balance.Cozy.LingerChance)
                     + (stars >= 4 ? Balance.Cozy.LingerHappyBonus : 0.0)
                     + (g.Regular != null && g.Regular.Def.Cares == Cares.Chat ? Balance.Cozy.LingerChatBonus : 0.0);
+                p *= LingerMultiplier;   // step 3.1: decor makes guests stay a little more often
                 if (!Rng.Chance(p)) return false;
             }
             g.State = GuestState.Lingering;

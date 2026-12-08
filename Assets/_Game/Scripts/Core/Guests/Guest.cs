@@ -129,6 +129,8 @@ namespace Cafe.Core
         public bool UsualReady { get; internal set; }
         /// <summary>The regular is sitting in their favourite seat (+0.2 rating).</summary>
         public bool OwnSeat { get; internal set; }
+        /// <summary>Their taste in decor: "modern", "rustic" or "cute" (step 3.1). Decor of that style counts x1.5 for their rating.</summary>
+        public string Taste { get; internal set; }
         /// <summary>Carries an umbrella (65% of people who arrive while it rains).</summary>
         public bool Umbrella { get; internal set; }
         /// <summary>What they are doing while lingering ("Reading a book", "Waiting out the rain"...), else null.</summary>

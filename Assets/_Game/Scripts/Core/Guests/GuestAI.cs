@@ -28,6 +28,7 @@ namespace Cafe.Core
             double z = Rng.Pick(Balance.Layout.LaneZ) + Rng.Range(-Balance.Layout.LaneJitter, Balance.Layout.LaneJitter);
             Guest g = new Guest();
             g.Id = _sim.NextGuestId();
+            g.Taste = _sim.RollTaste(g.Id);   // step 3.1: own dice, not the main Rng
             g.Dir = dir;
             g.Pos = new Vec2(x, z);
             g.Heading = new Vec2(dir, 0);
@@ -312,9 +313,10 @@ namespace Cafe.Core
                 _sim.Say(g, "No time to sit, see you!", 2.2);
                 return;
             }
-            if (reg != null && reg.Def.FavSeat < _sim.SeatPositions.Count && !_sim.IsSeatTaken(reg.Def.FavSeat))
+            int favSeat = reg == null ? -1 : _sim.FavouriteSeatIndex(reg.Def.FavSeat);   // step 3.1: a seat of the original table
+            if (favSeat >= 0 && !_sim.IsSeatTaken(favSeat))
             {
-                int fav = reg.Def.FavSeat;
+                int fav = favSeat;
                 _sim.TakeSeat(fav);
                 g.SeatIndex = fav;
                 g.OwnSeat = true;
@@ -387,6 +389,7 @@ namespace Cafe.Core
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
             Regular reg = g.Regular;
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, ratio, g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
+            extra += _sim.PatioRatingBonus(g);   // step 3.1: decor on the patio (guests see it whether they sat or not)
             extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
             if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
             string cleanNote;
