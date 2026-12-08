@@ -48,7 +48,16 @@ namespace Cafe.Core
         public double KitchenExtra(string role) { KitchenPath p = PathOf(role); return p == null ? 0.0 : p.ExtraSeconds; }
 
         /// <summary>The route as a list of cell middles in metres, from the pass to the machine (for the looks). Empty at the stand.</summary>
-        public List<Vec2> KitchenRoute(string role) { return KitchenMap.Points(PathOf(role)); }
+        public List<Vec2> KitchenRoute(string role) { List<Vec2> l = new List<Vec2>(); KitchenRouteInto(role, l); return l; }
+
+        /// <summary>As <see cref="KitchenRoute"/>, but fills a list the caller keeps (the looks ask every frame, so no new list each time).</summary>
+        public void KitchenRouteInto(string role, List<Vec2> into)
+        {
+            into.Clear();
+            KitchenPath p = PathOf(role);
+            if (p == null) return;
+            for (int i = 0; i < p.Cells.Count; i++) into.Add(KitchenMap.Middle(p.Cells[i]));
+        }
 
         /// <summary>What a trip adds right now for the grill, the fryer and the drinks station.</summary>
         internal WalkExtras KitchenWalk()

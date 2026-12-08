@@ -22,6 +22,7 @@ namespace Cafe.Unity
             public Vector3 Offset;             // where this person stands at the pass, so three people do not stack up
             public string Wanted = "";         // the machine this person should be at, "" = the pass
             public bool Active;
+            public readonly List<Vec2> Route = new List<Vec2>();   // the current route, refilled in place each frame (no allocation in Update)
         }
 
         private GameRunner _runner;
@@ -113,7 +114,8 @@ namespace Cafe.Unity
         {
             if (!w.Active) return;
             float speed = 1f / (float)Balance.Kitchen.LooksSecondsPerTile;   // tiles per second
-            List<Vec2> route = w.Role != "" ? sim.KitchenRoute(w.Role) : null;
+            List<Vec2> route = null;
+            if (w.Role != "") { sim.KitchenRouteInto(w.Role, w.Route); route = w.Route; }
             float end = route != null && route.Count > 0 ? route.Count - 1 : 0f;
             // the machine may have been moved: keep the position on the new route
             if (w.S > end) w.S = end;
@@ -127,7 +129,8 @@ namespace Cafe.Unity
             if (w.S <= 0f && w.Wanted != "" && w.Role != w.Wanted)
             {
                 w.Role = w.Wanted;   // at the pass: take the new route next frame
-                route = sim.KitchenRoute(w.Role);
+                sim.KitchenRouteInto(w.Role, w.Route);
+                route = w.Route;
                 end = route.Count > 0 ? route.Count - 1 : 0f;
             }
             if (w.S <= 0f && w.Wanted == "") w.Role = "";

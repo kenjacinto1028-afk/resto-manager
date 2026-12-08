@@ -344,6 +344,11 @@ namespace CoreCheck
             bool spaced = route.Count == 4 && Near(route[0].X, 0.25, 1e-9) && Near(route[0].Z, 1.75, 1e-9);
             for (int i = 1; i < route.Count; i++) if (!Near(Vec2.Distance(route[i - 1], route[i]), 0.5, 1e-9)) spaced = false;
             Check("KitchenRoute: the grill's route has 6 points (5 steps) of 0.5 m, from the pass", spaced, route.Count.ToString());
+            List<Vec2> buffer = new List<Vec2> { new Vec2(9, 9), new Vec2(9, 9), new Vec2(9, 9) };   // a stale buffer, as the looks keep one
+            s.KitchenRouteInto("grill", buffer);
+            bool filled = buffer.Count == route.Count;
+            for (int i = 0; filled && i < route.Count; i++) if (!Near(buffer[i].X, route[i].X, 1e-9) || !Near(buffer[i].Z, route[i].Z, 1e-9)) filled = false;
+            Check("KitchenRouteInto: fills the same points as KitchenRoute, replacing what was in the list", filled, buffer.Count.ToString());
 
             // a whole day: counts build up from the real service, survive the night, and reset in the morning
             Simulation d = KResto(9342);
