@@ -110,6 +110,14 @@ namespace Cafe.Unity
                 Tooltip.Add(tl, "What happened to your team today. The Staff tab has the details.");
                 kit.Add(tl);
             }
+            if (!string.IsNullOrEmpty(r.DealsLine))   // step 2.2
+            {
+                Label dl = Ui.Text(r.DealsLine, "t-wrap");
+                Tooltip.Add(dl, "Combos sold and free meals given on the stamp card today. See Menu, Deals.");
+                kit.Add(dl);
+                foreach (KeyValuePair<string, int> kv in r.CombosSold) kit.Add(Small("  " + kv.Key + ": " + kv.Value + " sold"));
+                if (!string.IsNullOrEmpty(r.FreeMealsLine)) kit.Add(Small("  " + r.FreeMealsLine));
+            }
             if (r.ExtrasUsed.Count > 0)
             {
                 List<string> used = new List<string>();

@@ -235,6 +235,15 @@ namespace Cafe.Core
                 else fr = true;
             }
 
+            // step 2.2: a stranger whose main matches an active combo may take it (dice only roll when one matches). Combo buyers get every part.
+            Combo combo = null;
+            if (reg == null && (dog || bur) && !(dog && spD) && !(fr && spF))
+            {
+                List<Combo> match = _sim.MatchingCombos(bur ? Catalog.Burger : Catalog.HotDog);
+                for (int i = 0; i < match.Count && combo == null; i++) if (rng.Chance(_sim.ComboTakeChance(match[i]))) combo = match[i];
+                if (combo != null && combo.Fries) { fr = true; spF = false; }
+            }
+
             Order od = new Order { Dog = dog, Burger = bur, Fries = fr };
             double qSum = 0;
             bool stale = false;
@@ -271,12 +280,14 @@ namespace Cafe.Core
             // drink (regulars: their usual soda, always; no dice)
             bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda
                 : rng.Chance(Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso, _sim.Season));
+            bool comboSoda = combo != null && combo.Drink && !wantsDrink;   // step 2.2: the combo adds a soda, no extra dice
+            if (comboSoda) wantsDrink = true;
             if (wantsDrink)
             {
                 string pref = Catalog.Soda;
-                string fancy = reg == null ? PickNewDrink() : null;   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
+                string fancy = reg == null && !comboSoda ? PickNewDrink() : null;   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
-                else if (reg == null && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
+                else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
                 else if (fancy != null)
@@ -298,6 +309,37 @@ namespace Cafe.Core
                 }
             }
 
+            if (combo != null && combo.Drink && od.Drink == null)
+            {
+                // the picked drink ran out: any drink that is left
+                for (int i = 0; i < Catalog.Items.Length && od.Drink == null; i++)
+                {
+                    MenuItemDef di = Catalog.Items[i];
+                    if (!di.IsDrink || !_sim.Sellable(di.Id) || stock.Qty(di.Id) <= 0) continue;
+                    _sim.State.Ledger.StockUsedCost += stock.AvgCost(di.Id);
+                    stock.TakeOne(di.Id);
+                    od.Drink = di.Id;
+                }
+                if (od.Drink == null) combo = null;
+            }
+            if (reg != null && sub == null && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
+
+            // step 2.2: stamp card. A regular's 10th visit is free; a stranger has a card 40% of the time and a card holder eats free 10%. Dice only while the card is on.
+            f.Free = false;
+            f.OnCard = _sim.StampActive;
+            if (f.OnCard)
+            {
+                if (reg != null) f.Free = _sim.StampsOf(reg.Def.Id) >= Balance.Deals.StampsNeeded - 1;
+                else
+                {
+                    bool hasCard = rng.Chance(Balance.Deals.StrangerCardChance);
+                    bool lucky = rng.Chance(Balance.Deals.StrangerFreeChance);
+                    f.Free = hasCard && lucky;
+                }
+            }
+            f.Combo = combo;
+            f.ComboPrice = combo != null ? _sim.ComboPriceNow(combo) : 0.0;
+
             if (sub != null) { f.SubFrom = sub; _sim.Stats.Substitutions++; }
             double headBonus = _sim.HeadCookBonus();   // step 2.1: a head cook on the grill or fryer
             if (headBonus > 0) quality = Math.Min(Balance.Suppliers.QualityCap, quality + headBonus);
@@ -309,7 +351,7 @@ namespace Cafe.Core
             Current = f;
             Phase = ServicePhase.Order;
             TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
-            _sim.Say(f, reg != null && reg.Met ? "The usual, please!" : od.Text + ", please", 2.2);
+            _sim.Say(f, f.Free ? "Free with my card!" : (combo != null ? "Combo, please!" : (reg != null && reg.Met ? "The usual, please!" : od.Text + ", please")), 2.2);
         }
 
         /// <summary>
@@ -383,14 +425,46 @@ namespace Cafe.Core
             Order o = g.Order;
             double food = 0, fair = 0;
             Specials sp = _sim.State.Specials;
-            if (o.Dog) { food += o.Chili ? sp.DogPrice : pr.Get(Catalog.HotDog); fair += Pricing.Fair(Catalog.HotDog); }
-            if (o.Burger) { food += pr.Get(Catalog.Burger); fair += Pricing.Fair(Catalog.Burger); }
+            double mainP = 0, mainFair = 0, friesPaid = 0, friesFair = 0;
+            if (o.Dog) { mainP = o.Chili ? sp.DogPrice : pr.Get(Catalog.HotDog); mainFair = Pricing.Fair(Catalog.HotDog); }
+            if (o.Burger) { mainP += pr.Get(Catalog.Burger); mainFair += Pricing.Fair(Catalog.Burger); }
             if (o.Fries)
             {
-                if (o.Herb) { food += pr.Get(Catalog.HerbFries); fair += Pricing.Fair(Catalog.HerbFries); }   // step 1.2
-                else { food += o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); fair += Pricing.Fair(Catalog.Fries); }
+                if (o.Herb) { friesPaid = pr.Get(Catalog.HerbFries); friesFair = Pricing.Fair(Catalog.HerbFries); }   // step 1.2
+                else { friesPaid = o.Loaded ? sp.FriesPrice : pr.Get(Catalog.Fries); friesFair = Pricing.Fair(Catalog.Fries); }
             }
-            double bill = food + (o.Drink != null ? pr.Get(o.Drink) : 0.0);
+            double drinkP = o.Drink != null ? pr.Get(o.Drink) : 0.0;
+            double drinkFair = o.Drink != null ? Pricing.Fair(o.Drink) : 0.0;
+            double bill;
+            Combo cb = g.Combo;
+            if (cb != null)
+            {
+                // step 2.2: the combo price replaces the price of its parts; anything extra is charged as usual
+                food = g.ComboPrice + (cb.Fries ? 0.0 : friesPaid);
+                fair = mainFair + friesFair + (cb.Drink ? drinkFair : 0.0);
+                bill = food + (cb.Drink ? 0.0 : drinkP);
+            }
+            else
+            {
+                food = mainP + friesPaid;
+                fair = mainFair + friesFair;
+                bill = food + drinkP;
+            }
+            double wouldCost = bill;
+            if (g.Free)
+            {
+                // step 2.2: a free meal on the stamp card: the whole order, drink included. A price of 0 counts as a low price for the rating.
+                bill = 0.0; food = 0.0;
+                _sim.Stats.FreeMeals++;
+                _sim.Stats.FreeWorth += wouldCost;
+                _sim.State.Deals.FreeMealsTotal++;
+            }
+            else if (cb != null) _sim.Stats.CountCombo(cb.Name);
+            if (g.Regular != null && g.OnCard)   // judged when the order was taken: switching the card mid-visit changes nothing
+            {
+                string rid = g.Regular.Def.Id;
+                _sim.State.Deals.Stamps[rid] = g.Free ? 0 : Math.Min(Balance.Deals.StampsNeeded - 1, _sim.State.Deals.StampsOf(rid) + 1);
+            }
             g.FoodPaid = food;
             g.FoodFair = fair;
 
@@ -421,7 +495,7 @@ namespace Cafe.Core
             Phase = ServicePhase.Idle;
             TimeLeft = 0;
             _sim.Ai.AfterOrder(g);
-            _sim.Say(g, "Thanks!", 1.8);
+            _sim.Say(g, g.Free ? "Free with my card!" : "Thanks!", 1.8);
             _sim.Events.RaiseServed(g, bill);
         }
     }

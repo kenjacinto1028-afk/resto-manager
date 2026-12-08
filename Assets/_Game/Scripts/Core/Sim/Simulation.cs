@@ -184,6 +184,7 @@ namespace Cafe.Core
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
                 * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
                 * CleanStopMultiplier()   // step 1.3: x0.8 when the stand is a mess (under 40)
+                * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
                 * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
         }
 
@@ -598,6 +599,10 @@ namespace Cafe.Core
             r.ShowerTomorrow = !over && State.NextWeather.Shower;
             r.Comments.AddRange(Stats.Comments);
             r.NewStories.AddRange(Stats.NewStories);
+            r.FreeMeals = Stats.FreeMeals; r.FreeWorth = Stats.FreeWorth;
+            foreach (KeyValuePair<string, int> kv in Stats.CombosSold) r.CombosSold[kv.Key] = kv.Value;
+            r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
+            r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];
@@ -698,7 +703,7 @@ namespace Cafe.Core
             GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);
-            State.Regulars.PlanDay(State.Rng.State, State.Day);   // who comes today (own dice, so a loaded save plays the same)
+            State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();
             CozyMorning();

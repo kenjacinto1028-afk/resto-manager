@@ -22,6 +22,7 @@ namespace Cafe.Unity
         private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
         private GameObject _board;
+        private GameObject _comboBoard;   // step 2.2: the COMBO chalkboard (placeholder)
         private GameObject _rival;
         private Material _matFresh;
         private Material _matOld;
@@ -91,6 +92,8 @@ namespace Cafe.Unity
                     top.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             }
+
+            BuildComboBoard(root);
 
             // the cook (your relative): chef's hat and apron
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
@@ -244,6 +247,7 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Board front", board, new Vector3(0f, 0.55f, 0f), new Vector3(0.9f, 1.1f, 0.06f), new Color(0.16f, 0.2f, 0.18f));
             PlaceholderFactory.Box("Board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
             _board = board.gameObject;
+            BuildComboBoard(root);
 
             // Marco's Dogs across the road (shown only once he has opened, RULES §13)
             Transform rival = PlaceholderFactory.Group("Rival stand", root, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
@@ -263,6 +267,20 @@ namespace Cafe.Unity
             _cookTarget = home;
         }
 
+        /// <summary>Step 2.2: a small "COMBO" chalkboard next to the specials board, shown while a combo is on (placeholder box with a few chalk lines).</summary>
+        private void BuildComboBoard(Transform root)
+        {
+            Transform board = PlaceholderFactory.Group("Combo board", root, new Vector3(4.5f, 0f, 3.4f));
+            PlaceholderFactory.Box("Combo board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
+            PlaceholderFactory.Box("Combo board front", board, new Vector3(0f, 0.55f, 0f), new Vector3(0.9f, 1.1f, 0.06f), new Color(0.16f, 0.2f, 0.18f));
+            PlaceholderFactory.Box("Combo board title", board, new Vector3(0f, 0.9f, 0.04f), new Vector3(0.6f, 0.12f, 0.02f), new Color(0.98f, 0.82f, 0.25f));   // "COMBO"
+            PlaceholderFactory.Box("Combo board line 1", board, new Vector3(0f, 0.6f, 0.04f), new Vector3(0.5f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
+            PlaceholderFactory.Box("Combo board line 2", board, new Vector3(0f, 0.45f, 0.04f), new Vector3(0.4f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
+            PlaceholderFactory.Box("Combo board line 3", board, new Vector3(0f, 0.3f, 0.04f), new Vector3(0.3f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
+            _comboBoard = board.gameObject;
+            _comboBoard.SetActive(false);
+        }
+
         private Transform BuildTable(Transform parent, Vec2 centre, string name)
         {
             Transform t = PlaceholderFactory.Group(name, parent, new Vector3((float)centre.X, 0f, (float)centre.Z));
@@ -277,6 +295,7 @@ namespace Cafe.Unity
         {
             if (!_built || _runner == null || _runner.Sim == null) return;
             Simulation sim = _runner.Sim;
+            if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
             if (_dressing != null) { UpdateDressed(sim); return; }
 
             _sign.SetActive(sim.HasSign);

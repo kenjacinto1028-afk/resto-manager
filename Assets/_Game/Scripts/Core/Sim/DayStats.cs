@@ -39,6 +39,9 @@ namespace Cafe.Core
         public bool ClosingCleanUp;      // the closing clean-up happened
         public readonly List<string> NewStories = new List<string>();   // "New story: Mrs. Okafor, part 3" (step 1.4)
         public int UsualReady;           // regulars whose whole usual came from the warmer
+        public int FreeMeals;            // free meals on the stamp card today (step 2.2)
+        public double FreeWorth;         // what they would have cost
+        public readonly Dictionary<string, int> CombosSold = new Dictionary<string, int>();   // combo name to number sold
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
         public readonly List<string> StaffLines = new List<string>();   // level-ups, raises, rests, sick days, notices, promotions
@@ -58,6 +61,15 @@ namespace Cafe.Core
                 for (int i = 0; i < Ratings.Count; i++) s += Ratings[i];
                 return s / Ratings.Count;
             }
+        }
+
+        public int CombosTotal { get { int n = 0; foreach (KeyValuePair<string, int> kv in CombosSold) n += kv.Value; return n; } }
+
+        public void CountCombo(string name)
+        {
+            int n;
+            CombosSold.TryGetValue(name, out n);
+            CombosSold[name] = n + 1;
         }
 
         public void CountItem(string itemId)
@@ -163,5 +175,14 @@ namespace Cafe.Core
         public List<string> StaffLines = new List<string>();
         /// <summary>Step 2.1: the short "Team: ..." line for the Day summary ("" when nothing happened).</summary>
         public string TeamLine = "";
+        /// <summary>Step 2.2: free meals on stamp cards and combos sold today.</summary>
+        public int FreeMeals;
+        public double FreeWorth;
+        public Dictionary<string, int> CombosSold = new Dictionary<string, int>();
+        public int CombosTotal { get { int n = 0; foreach (KeyValuePair<string, int> kv in CombosSold) n += kv.Value; return n; } }
+        /// <summary>"Deals: 12 combos, 3 free meals ($14.25 given away)." ("" when nothing happened.)</summary>
+        public string DealsLine = "";
+        /// <summary>"3 free meals on stamp cards, $14.25 given away" ("" when none).</summary>
+        public string FreeMealsLine = "";
     }
 }

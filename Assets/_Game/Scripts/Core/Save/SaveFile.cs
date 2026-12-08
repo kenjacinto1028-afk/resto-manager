@@ -212,6 +212,25 @@ namespace Cafe.Core
         [JsonProperty("totalEarned")] public double TotalEarned;
     }
 
+    /// <summary>Step 2.2: one combo.</summary>
+    public sealed class ComboSave
+    {
+        [JsonProperty("main")] public string Main = "";
+        [JsonProperty("fries")] public bool Fries;
+        [JsonProperty("drink")] public bool Drink;
+        [JsonProperty("price")] public double Price;
+        [JsonProperty("on")] public bool On = true;
+    }
+
+    /// <summary>Step 2.2: the stamp card switch, each regular's stamps, free meals given so far and the combos.</summary>
+    public sealed class DealsSave
+    {
+        [JsonProperty("stampOn")] public bool StampOn;
+        [JsonProperty("stamps")] public SortedDictionary<string, int> Stamps = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("freeMealsTotal")] public int FreeMealsTotal;
+        [JsonProperty("combos")] public List<ComboSave> Combos = new List<ComboSave>();
+    }
+
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
     public sealed class ClipSave
     {
@@ -313,6 +332,9 @@ namespace Cafe.Core
 
         /// <summary>Step 1.6: bankruptcy rescue. Null in older saves: nothing borrowed from the family, nothing offered.</summary>
         [JsonProperty("rescue", NullValueHandling = NullValueHandling.Ignore)] public RescueSave Rescue;
+
+        /// <summary>Step 2.2: stamp card and combos. Null in older saves: card off, no stamps, no combos.</summary>
+        [JsonProperty("deals", NullValueHandling = NullValueHandling.Ignore)] public DealsSave Deals;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

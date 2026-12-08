@@ -130,6 +130,10 @@ namespace CoreCheck
             CheckGrowth();
 
             Console.WriteLine();
+            Console.WriteLine("=== Stamp card and combos (step 2.2) ===");
+            CheckDeals();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
