@@ -98,6 +98,12 @@ namespace Cafe.Unity
             Label k1 = Ui.Text("Kitchen: " + r.FromWarmer + " served from the warmer, " + r.Tossed + " thrown out (" + Ui.Money(r.TossedCost) + "), " + r.SavedForTomorrow + " saved for tomorrow's specials", "t-wrap");
             Tooltip.Add(k1, "Food from the warmer is served at once. Thrown-out food is money lost. Hot dogs and fries can be kept as tomorrow's specials.");
             kit.Add(k1);
+            if (!string.IsNullOrEmpty(r.KitchenLine))   // step 3.3: restaurant only
+            {
+                Label kw = Ui.Text(r.KitchenLine, "t-wrap");
+                Tooltip.Add(kw, "Staff walk between the counter and the machines. Each tile past the first two adds 0.3 s to an order. Move the machines closer to the counter in the Shop (B), Kitchen tab.");
+                kit.Add(kw);
+            }
             string cozy = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
             if (r.DuckedIn > 0) cozy += ", " + r.DuckedIn + " ducked in from the rain";
             if (r.SingAlong) cozy += ", evening sing-along";

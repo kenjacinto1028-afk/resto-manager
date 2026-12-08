@@ -101,6 +101,14 @@ namespace Cafe.Unity
             furniture.Bind(runner);
             RestaurantView restaurant = world.AddComponent<RestaurantView>();   // step 3.2: the rented restaurant's shell
             restaurant.Bind(runner, dressing);
+            GameObject kitchenGo = new GameObject("Kitchen staff");   // step 3.3: the people who walk between the counter and the machines
+            kitchenGo.transform.SetParent(world.transform, false);
+            KitchenStaffView kitchenStaff = kitchenGo.AddComponent<KitchenStaffView>();
+            kitchenStaff.Bind(runner);
+            GameObject heatGo = new GameObject("Heat map");   // step 3.3: where staff walked today (H)
+            heatGo.transform.SetParent(world.transform, false);
+            HeatMapView heat = heatGo.AddComponent<HeatMapView>();
+            heat.Bind(runner);
             ShopMode build = root.AddComponent<ShopMode>();
             build.Bind(runner, furniture);
 

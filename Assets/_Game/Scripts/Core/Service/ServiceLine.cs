@@ -24,6 +24,10 @@ namespace Cafe.Core
         public int CurrentGuestId { get { return Current == null ? -1 : Current.Id; } }
         /// <summary>What is being made right now (for a bubble above the stand), or "".</summary>
         public string CurrentOrderText { get { return Current == null || Current.Order == null ? "" : Current.Order.Text; } }
+        /// <summary>Step 3.3 (for the looks): the order being made has a dog or burger cooked to order (the cook walks to the grill).</summary>
+        public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)); } }
+        /// <summary>Step 3.3 (for the looks): the order being made has fries cooked to order (somebody walks to the fryer).</summary>
+        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && Current.Order.Fries && !Current.Order.FriesPre; } }
         /// <summary>Who is serving the current guest.</summary>
         public Employee CurrentServer { get { return Current == null ? null : Current.Server; } }
 

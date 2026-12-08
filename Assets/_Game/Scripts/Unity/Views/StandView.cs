@@ -126,6 +126,7 @@ namespace Cafe.Unity
             if (_marcoRig.gameObject.activeSelf != rival) _marcoRig.gameObject.SetActive(rival);
 
             UpdateWarmerDots(sim, _dressDots);
+            if (sim.AtRestaurant) return;   // step 3.3: no stand cook at a restaurant
 
             // the cook: grill (Working_A, facing the grill) while cooking, otherwise at the window facing the street
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
@@ -287,6 +288,9 @@ namespace Cafe.Unity
             if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
+            // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
+            GameObject cookGo = _dressing != null ? (_cookRig != null ? _cookRig.gameObject : null) : _cook;
+            if (cookGo != null && cookGo.activeSelf == sim.AtRestaurant) cookGo.SetActive(!sim.AtRestaurant);
             if (_dressing != null) { UpdateDressed(sim); return; }
 
             _sign.SetActive(sim.HasSign);
@@ -308,6 +312,7 @@ namespace Cafe.Unity
                 }
             }
 
+            if (sim.AtRestaurant) return;   // step 3.3
             // The cook walks between the window and the grill depending on what is happening.
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             Vector3 grill = new Vector3(-1.1f, 0f, 1.7f);

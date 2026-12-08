@@ -715,7 +715,6 @@ namespace Cafe.Core
             public const double GrillX = -2.25, GrillZ = 0.5;    // 3 x 2 cells at x -3.0 to -1.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
             public const double FryerX = 2.5, FryerZ = 0.0;      // 2 x 2 cells at x 2.0 to 3.0, z -0.5 to 0.5: worked from the row z 0.5 to 1.0
             public const double DrinksX = 2.0, DrinksZ = -0.75;  // 2 x 1 cells at x 1.5 to 2.5, z -1.0 to -0.5: worked from the row z -0.5 to 0.0
-            public const double HeatBlue = 0.33, HeatYellow = 0.66;   // heat map colours: below a third of the busiest cell blue, up to two thirds yellow, then red
         }
 
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>

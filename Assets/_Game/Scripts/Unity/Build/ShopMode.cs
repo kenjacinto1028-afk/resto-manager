@@ -40,6 +40,7 @@ namespace Cafe.Unity
 
         // the grid
         private Transform _gridRoot;
+        private string _gridAreaId = "";
 
         // what the panel shows
         public string Hint { get; private set; }
@@ -217,7 +218,10 @@ namespace Cafe.Unity
             if (!_ghost.gameObject.activeSelf) _ghost.gameObject.SetActive(true);
             _ghost.position = new Vector3((float)c.X, 0.12f, (float)c.Z);
             _ghostOk = ok;
-            SetHint(ok ? (_movingUid != 0 ? "Click to put it here. Right-click or Esc to leave it." : "Click to place it for " + Wallet.Money(_holdDef.Price) + ". R turns it. Right-click or Esc to let go.") : reason, !ok);
+            // step 3.3: holding a machine, the live tile count shows next to the green or red reason ("Grill: 3 tiles (+0.3 s)")
+            string tiles = _holdDef.IsMachine && _movingUid != 0 ? sim.KitchenTilesText(_movingUid, CursorWorld.X, CursorWorld.Z, _holdRot) : "";
+            string lead = tiles.Length > 0 ? tiles + ". " : "";
+            SetHint(ok ? (_movingUid != 0 ? lead + "Click to put it here. Right-click or Esc to leave it." : "Click to place it for " + Wallet.Money(_holdDef.Price) + ". R turns it. Right-click or Esc to let go.") : reason, !ok);
         }
 
         // ------------------------------------------------------------------ input (called by InputFeeder for every IMGUI event)
@@ -379,24 +383,37 @@ namespace Cafe.Unity
 
         private void BuildGrid()
         {
-            if (_gridRoot != null) return;
             BuildArea a = _runner.Sim.Area;
+            if (_gridRoot != null && _gridAreaId == a.Id) return;
+            if (_gridRoot != null) Destroy(_gridRoot.gameObject);   // another area (the dining room after the stand, or back): draw it again
+            _gridAreaId = a.Id;
             _gridRoot = PlaceholderFactory.Group("Build grid", transform, Vector3.zero);
             Color slab = new Color(0.93f, 0.89f, 0.78f);
+            Color kitchenSlab = new Color(0.80f, 0.88f, 0.90f);
             Color line = new Color(0.78f, 0.70f, 0.55f);
             Color post = new Color(0.25f, 0.65f, 0.58f);
-            float x0 = (float)a.X0, z0 = (float)a.Z0, w = (float)a.Width, d = (float)a.Depth, cell = (float)a.Cell;
-            PlaceholderFactory.Box("Patio floor", _gridRoot, new Vector3(x0 + w / 2f, 0.036f, z0 + d / 2f), new Vector3(w, 0.01f, d), slab);
-            for (int i = 0; i <= a.CellsX; i++)
-                PlaceholderFactory.Box("Line x" + i, _gridRoot, new Vector3(x0 + i * cell, 0.046f, z0 + d / 2f), new Vector3(0.025f, 0.01f, d), line);
-            for (int k = 0; k <= a.CellsZ; k++)
-                PlaceholderFactory.Box("Line z" + k, _gridRoot, new Vector3(x0 + w / 2f, 0.047f, z0 + k * cell), new Vector3(w, 0.01f, 0.025f), line);
-            // the edge: a teal border so the limits are clear
-            PlaceholderFactory.Box("Edge N", _gridRoot, new Vector3(x0 + w / 2f, 0.05f, z0), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
-            PlaceholderFactory.Box("Edge S", _gridRoot, new Vector3(x0 + w / 2f, 0.05f, z0 + d), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
-            PlaceholderFactory.Box("Edge W", _gridRoot, new Vector3(x0, 0.05f, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
-            PlaceholderFactory.Box("Edge E", _gridRoot, new Vector3(x0 + w, 0.05f, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
+            float cell = (float)a.Cell;
+            float y = a.IsRestaurant ? 0.065f : 0f;   // a restaurant's floor is a little higher than the street
+            if (a.Zones == null) GridRect(a.X0, a.Z0, a.X0 + a.Width, a.Z0 + a.Depth, cell, y, slab, line, post, "Patio");
+            else for (int i = 0; i < a.Zones.Length; i++) GridRect(a.Zones[i].X0, a.Zones[i].Z0, a.Zones[i].X1, a.Zones[i].Z1, cell, y, a.Zones[i].Name == "kitchen" ? kitchenSlab : slab, line, post, a.Zones[i].Name);
             _gridRoot.gameObject.SetActive(false);
+        }
+
+        /// <summary>One lit rectangle of the grid (the whole patio, or one room of a restaurant: the aisle between the rooms stays dark).</summary>
+        private void GridRect(double rx0, double rz0, double rx1, double rz1, float cell, float y, Color slab, Color line, Color post, string label)
+        {
+            float x0 = (float)rx0, z0 = (float)rz0, w = (float)(rx1 - rx0), d = (float)(rz1 - rz0);
+            int cx = Mathf.RoundToInt(w / cell), cz = Mathf.RoundToInt(d / cell);
+            PlaceholderFactory.Box(label + " floor", _gridRoot, new Vector3(x0 + w / 2f, 0.036f + y, z0 + d / 2f), new Vector3(w, 0.01f, d), slab);
+            for (int i = 0; i <= cx; i++)
+                PlaceholderFactory.Box("Line x" + i, _gridRoot, new Vector3(x0 + i * cell, 0.046f + y, z0 + d / 2f), new Vector3(0.025f, 0.01f, d), line);
+            for (int k = 0; k <= cz; k++)
+                PlaceholderFactory.Box("Line z" + k, _gridRoot, new Vector3(x0 + w / 2f, 0.047f + y, z0 + k * cell), new Vector3(w, 0.01f, 0.025f), line);
+            // the edge: a teal border so the limits are clear
+            PlaceholderFactory.Box("Edge N", _gridRoot, new Vector3(x0 + w / 2f, 0.05f + y, z0), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
+            PlaceholderFactory.Box("Edge S", _gridRoot, new Vector3(x0 + w / 2f, 0.05f + y, z0 + d), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
+            PlaceholderFactory.Box("Edge W", _gridRoot, new Vector3(x0, 0.05f + y, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
+            PlaceholderFactory.Box("Edge E", _gridRoot, new Vector3(x0 + w, 0.05f + y, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
         }
     }
 }

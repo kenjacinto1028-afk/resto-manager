@@ -183,11 +183,60 @@ namespace Cafe.Unity
                 case "parasol":
                     Parasol(body, flat);
                     break;
+                case Catalog.FurnGrill:
+                    Grill(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnFryer:
+                    Fryer(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnDrinks:
+                    DrinksStation(body, flat, tintOverride != null);
+                    break;
                 default:
                     PlaceholderFactory.Box(d.Name, body, new Vector3(0f, 0.25f, 0f), new Vector3((float)d.Width(0) * 0.9f, 0.5f, (float)d.Depth(0) * 0.9f), flat);
                     break;
             }
             return root;
+        }
+
+        // ------------------------------------------------------------------ the kitchen's machines (step 3.3)
+        // A machine is worked from its local +z side (the front). The footprints are the Core's: grill 1.5 x 1.0 m, fryer 1.0 x 1.0 m, drinks station 1.0 x 0.5 m.
+        // The KayKit stove models are about 1.6 m wide at the pack scale, so they are squeezed a little to fit the cells; a missing model gives plain boxes.
+        // A ghost (a green or red tint) shows the same shapes in one colour.
+
+        private static void Grill(Transform t, Color flat, bool ghost)
+        {
+            Color steel = new Color(0.30f, 0.31f, 0.34f);
+            GameObject stove = ArtLibrary.Spawn("Restaurant/stove_multi", t, new Vector3(0f, 0f, 0f), 0f, new Vector3(0.94f, 0.9f, 0.55f), null);
+            if (stove == null)
+            {
+                PlaceholderFactory.Box("Grill body", t, new Vector3(0f, 0.45f, 0f), new Vector3(1.5f, 0.9f, 1.0f), steel);
+                PlaceholderFactory.Box("Grill plate", t, new Vector3(0f, 0.93f, 0.05f), new Vector3(1.3f, 0.05f, 0.7f), new Color(0.5f, 0.2f, 0.12f));
+            }
+            GameObject hood = ArtLibrary.Spawn("Restaurant/extractorhood", t, new Vector3(0f, 0f, -0.15f), 0f, new Vector3(0.94f, 0.62f, 0.5f), null);
+            if (hood == null) PlaceholderFactory.Box("Hood", t, new Vector3(0f, 1.9f, -0.2f), new Vector3(1.4f, 0.3f, 0.6f), new Color(0.6f, 0.6f, 0.62f));
+            if (ghost) PlaceholderFactory.Box("Grill mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.5f, 0.03f, 1.0f), flat);
+        }
+
+        private static void Fryer(Transform t, Color flat, bool ghost)
+        {
+            GameObject stove = ArtLibrary.Spawn("Restaurant/stove_single", t, new Vector3(0f, 0f, 0f), 0f, new Vector3(0.62f, 0.9f, 0.5f), null);
+            if (stove == null)
+            {
+                PlaceholderFactory.Box("Fryer body", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.95f, 0.9f, 0.95f), new Color(0.55f, 0.55f, 0.58f));
+                PlaceholderFactory.Box("Fryer oil", t, new Vector3(0f, 0.92f, 0f), new Vector3(0.7f, 0.04f, 0.7f), new Color(0.85f, 0.65f, 0.2f));
+            }
+            if (ghost) PlaceholderFactory.Box("Fryer mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 1.0f), flat);
+        }
+
+        private static void DrinksStation(Transform t, Color flat, bool ghost)
+        {
+            // a small counter with a tap box and a row of cups (plain boxes: no KayKit model is the right size)
+            PlaceholderFactory.Box("Drinks counter", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.95f, 0.9f, 0.45f), new Color(0.78f, 0.7f, 0.6f));
+            PlaceholderFactory.Box("Drinks top", t, new Vector3(0f, 0.92f, 0f), new Vector3(1.0f, 0.05f, 0.5f), new Color(0.25f, 0.25f, 0.27f));
+            PlaceholderFactory.Box("Tap box", t, new Vector3(-0.25f, 1.1f, -0.1f), new Vector3(0.3f, 0.3f, 0.2f), new Color(0.6f, 0.62f, 0.66f));
+            for (int i = 0; i < 3; i++) PlaceholderFactory.Cylinder("Cup " + i, t, new Vector3(0.05f + i * 0.15f, 1.0f, 0.05f), 0.04f, 0.12f, i == 1 ? new Color(0.9f, 0.5f, 0.45f) : new Color(0.95f, 0.95f, 0.9f));
+            if (ghost) PlaceholderFactory.Box("Drinks mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
         }
 
         private static GameObject RoundTable(Transform t, Color flat)
