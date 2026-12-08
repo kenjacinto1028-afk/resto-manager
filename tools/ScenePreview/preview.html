@@ -37,7 +37,7 @@ function prim(it){
 }
 const dress = await (await fetch(q.get('layout')||'scene_dressing.json')).json();
 const extra = q.get('extra') ? await (await fetch(q.get('extra')).then(r=>r.json())) : {items:[]};
-const flags = new Set((q.get('flags')||'roof,sign,fryer,lemonade,table2,specials,rival').split(','));
+const flags = new Set((q.get('flags')||'roof,sign,fryer,lemonade,specials,rival').split(','));
 if(night) flags.add('night'); else flags.add('day');
 const anims = {};
 for (const r of ['General','MovementBasic','Simulation','Tools']) { const g = await load('Characters/Rig_Medium_'+r); for (const c of g.animations) anims[c.name]=c; }

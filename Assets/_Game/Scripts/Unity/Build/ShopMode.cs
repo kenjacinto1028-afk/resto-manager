@@ -1,0 +1,402 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Cafe.Core;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The Shop at the stand (step 3.1, spec docs/specs/3.1-build-mode.md section 8). B or the Shop button: the game pauses,
+    /// a soft grid shows over the patio and the Shop opens along the bottom. Pick a card and a ghost follows the mouse
+    /// (green when it fits, red with the reason when not); click to place, R turns, right-click or Esc lets go. Click a placed
+    /// item for its bar: Move, Turn, Colour, Sell. Ctrl+Z / Ctrl+Y undo and redo. This script only asks the game
+    /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
+    /// </summary>
+    public sealed class ShopMode : MonoBehaviour
+    {
+        public static ShopMode Instance { get; private set; }
+        public static bool Active { get { return Instance != null && Instance._active; } }
+
+        private const string GhostOkHex = "#9ee6a8";
+        private const string GhostBadHex = "#f4938c";
+
+        private GameRunner _runner;
+        private FurnitureView _furniture;
+        private bool _active;
+        private bool _prevPaused;
+        private int _prevSpeed;
+        private int _generation = -1;
+
+        // what the player is holding
+        private FurnitureDef _holdDef;      // a card was picked (placing) or an item is being moved
+        private int _holdColour;
+        private int _holdRot;
+        private int _movingUid;             // 0 when placing something new
+        private int _selectedUid;           // item with its bar open
+        private Transform _ghost;
+        private bool _ghostOk;
+        private int _ghostKey = int.MinValue;
+        private Vector2 _rightDownAt;
+        private bool _rightDown;
+
+        // the grid
+        private Transform _gridRoot;
+
+        // what the panel shows
+        public string Hint { get; private set; }
+        public bool HintBad { get; private set; }
+        public Vec2 CursorWorld { get; private set; }
+        public bool CursorOnGround { get; private set; }
+
+        public FurnitureDef HoldDef { get { return _holdDef; } }
+        public bool Holding { get { return _holdDef != null; } }
+        public bool Moving { get { return _movingUid != 0; } }
+        public int SelectedUid { get { return _selectedUid; } }
+        public bool GhostOk { get { return _ghostOk; } }
+
+        public void Bind(GameRunner runner, FurnitureView furniture)
+        {
+            _runner = runner;
+            _furniture = furniture;
+        }
+
+        private void Awake() { Instance = this; }
+        private void OnDestroy() { if (Instance == this) Instance = null; }
+
+        /// <summary>The dock button and the B key.</summary>
+        public bool CanEnter
+        {
+            get
+            {
+                Simulation sim = _runner != null ? _runner.Sim : null;
+                UiRoot ui = UiRoot.Instance;
+                return sim != null && ui != null && ui.Active && !_active && !PhotoMode.Active && sim.ShopBlockReason() == null;
+            }
+        }
+
+        public void Toggle()
+        {
+            if (_active) Exit(); else Enter();
+        }
+
+        public void Enter()
+        {
+            if (!CanEnter) return;
+            UiRoot ui = UiRoot.Instance;
+            Simulation sim = _runner.Sim;
+            if (!sim.EnterShop()) return;
+            _prevPaused = _runner.Paused;
+            _prevSpeed = _runner.SpeedIndex;
+            _runner.Paused = true;
+            ui.Windows.ForceClose();
+            ui.CardGuestId = -1;
+            _active = true;
+            _holdDef = null; _movingUid = 0; _selectedUid = 0;
+            BuildGrid();
+            _gridRoot.gameObject.SetActive(true);
+            ui.SetShopUi(true);
+            SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
+        }
+
+        public void Exit()
+        {
+            if (!_active) return;
+            CancelHold();
+            Select(0);
+            _active = false;
+            if (_gridRoot != null) _gridRoot.gameObject.SetActive(false);
+            if (_runner != null)
+            {
+                if (_runner.Sim != null) _runner.Sim.ExitShop();
+                _runner.SpeedIndex = _prevSpeed;
+                _runner.Paused = _prevPaused;
+            }
+            UiRoot ui = UiRoot.Instance;
+            if (ui != null) ui.SetShopUi(false);
+            UiRoot.MarkDirty();
+        }
+
+        private void Update()
+        {
+            if (_runner == null || _runner.Sim == null) return;
+            if (_generation != _runner.Generation)
+            {
+                _generation = _runner.Generation;
+                if (_active) Exit();   // a different game was loaded
+            }
+            if (!_active) return;
+            Simulation sim = _runner.Sim;
+            if (!sim.InShop || sim.Phase != DayPhase.Open) { Exit(); return; }   // for example game over
+            if (_selectedUid != 0 && sim.State.Furniture.ByUid(_selectedUid) == null) Select(0);
+            UpdateGhost(sim);
+        }
+
+        // ------------------------------------------------------------------ holding things
+
+        /// <summary>A catalogue card was picked: the ghost follows the mouse until you click, turn or cancel.</summary>
+        public void BeginPlace(FurnitureDef def, int colour)
+        {
+            if (!_active || def == null) return;
+            Select(0);
+            CancelHold();
+            _holdDef = def;
+            _holdColour = colour;
+            _holdRot = 0;
+            _movingUid = 0;
+            SetHint("Click to place " + def.Name + ". R turns it. Right-click or Esc to let go.", false);
+        }
+
+        /// <summary>The Move button of the item bar: the item lifts off and its ghost follows the mouse.</summary>
+        public void BeginMove(int uid)
+        {
+            Simulation sim = _runner.Sim;
+            PlacedItem p = sim.State.Furniture.ByUid(uid);
+            if (!_active || p == null || sim.MoveBlockReason(uid, p.X, p.Z) == "Someone is sitting there." || sim.MoveBlockReason(uid, p.X, p.Z) == "Wipe the table first.") return;
+            CancelHold();
+            _holdDef = p.Def;
+            _holdColour = p.Color;
+            _holdRot = p.Rot;
+            _movingUid = uid;
+            _furniture.HiddenUid = uid;
+            Select(0);
+            SetHint("Click where " + p.Def.Name + " should go. Right-click or Esc to leave it.", false);
+        }
+
+        public void CancelHold()
+        {
+            _holdDef = null;
+            _movingUid = 0;
+            if (_furniture != null) _furniture.HiddenUid = 0;
+            DestroyGhost();
+            if (_active) SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
+        }
+
+        public void Select(int uid)
+        {
+            _selectedUid = uid;
+            if (_furniture != null) _furniture.LiftedUid = uid;
+        }
+
+        private void SetHint(string text, bool bad) { Hint = text; HintBad = bad; }
+
+        // ------------------------------------------------------------------ the ghost
+
+        private void DestroyGhost()
+        {
+            if (_ghost != null) Destroy(_ghost.gameObject);
+            _ghost = null;
+            _ghostKey = int.MinValue;
+        }
+
+        private string ReasonHere(Simulation sim)
+        {
+            if (_holdDef == null) return null;
+            if (_movingUid != 0) return sim.MoveBlockReason(_movingUid, CursorWorld.X, CursorWorld.Z);
+            return sim.PlaceBlockReason(_holdDef.Id, CursorWorld.X, CursorWorld.Z, _holdRot);
+        }
+
+        private void UpdateGhost(Simulation sim)
+        {
+            if (_holdDef == null || !CursorOnGround || UiRoot.Instance == null || UiRoot.Instance.IsPointerOverUi(UiRoot.Instance.MouseGui))
+            {
+                if (_ghost != null && _ghost.gameObject.activeSelf) _ghost.gameObject.SetActive(false);
+                if (_holdDef != null) SetHint(_movingUid != 0 ? "Click where " + _holdDef.Name + " should go. Right-click or Esc to leave it." : "Click to place " + _holdDef.Name + ". R turns it. Right-click or Esc to let go.", false);
+                return;
+            }
+            string reason = ReasonHere(sim);
+            bool ok = reason == null;
+            Vec2 c = sim.Area.Snap(_holdDef, _holdRot, CursorWorld.X, CursorWorld.Z);
+            // outside the patio the ghost still shows where the mouse is (red), kept on the ground
+            int key = (ok ? 1 : 0) | (_holdRot << 1) | (_holdColour << 3) | (_holdDef.Id.GetHashCode() << 6);
+            if (_ghost == null || key != _ghostKey)
+            {
+                DestroyGhost();
+                _ghost = FurnitureView.Build(_holdDef, _holdRot, _holdColour, ok ? GhostOkHex : GhostBadHex, transform);
+                _ghost.name = "Ghost";
+                _ghostKey = key;
+            }
+            if (!_ghost.gameObject.activeSelf) _ghost.gameObject.SetActive(true);
+            _ghost.position = new Vector3((float)c.X, 0.12f, (float)c.Z);
+            _ghostOk = ok;
+            SetHint(ok ? (_movingUid != 0 ? "Click to put it here. Right-click or Esc to leave it." : "Click to place it for " + Wallet.Money(_holdDef.Price) + ". R turns it. Right-click or Esc to let go.") : reason, !ok);
+        }
+
+        // ------------------------------------------------------------------ input (called by InputFeeder for every IMGUI event)
+
+        /// <summary>Handles the event if the Shop wants it. Returns true when it was used.</summary>
+        public bool HandleEvent(Event e, bool overUi)
+        {
+            if (!_active || _runner == null || _runner.Sim == null) return false;
+            Simulation sim = _runner.Sim;
+            if (e.isMouse || e.type == EventType.Repaint) UpdateCursor(e.mousePosition, overUi);
+
+            if (e.type == EventType.KeyDown)
+            {
+                bool ctrl = e.control || e.command;
+                switch (e.keyCode)
+                {
+                    case KeyCode.Escape:
+                        if (_holdDef != null) CancelHold();
+                        else if (_selectedUid != 0) Select(0);
+                        else Exit();
+                        e.Use();
+                        return true;
+                    case KeyCode.B: Exit(); e.Use(); return true;
+                    case KeyCode.R:
+                        if (_holdDef != null && _movingUid == 0) { _holdRot = (_holdRot + 1) & 3; }
+                        else if (_selectedUid != 0 && sim.TurnBlockReason(_selectedUid) == null) { sim.Turn(_selectedUid); UiRoot.MarkDirty(); }
+                        e.Use();
+                        return true;
+                    case KeyCode.Z: if (ctrl) { DoUndo(); e.Use(); return true; } break;
+                    case KeyCode.Y: if (ctrl) { DoRedo(); e.Use(); return true; } break;
+                    case KeyCode.Delete: case KeyCode.Backspace:
+                        if (_selectedUid != 0) { DoSell(_selectedUid); e.Use(); return true; }
+                        break;
+                }
+                return false;   // camera keys (WASD, Q/E) and the rest pass through
+            }
+
+            if (e.type == EventType.MouseDown && e.button == 1) { _rightDown = true; _rightDownAt = e.mousePosition; return false; }
+            if (e.type == EventType.MouseUp && e.button == 1)
+            {
+                bool click = _rightDown && (e.mousePosition - _rightDownAt).sqrMagnitude < 36f;
+                _rightDown = false;
+                if (click && !overUi)
+                {
+                    if (_holdDef != null) CancelHold();
+                    else Select(0);
+                    return true;
+                }
+                return false;
+            }
+
+            if (e.type == EventType.MouseDown && e.button == 0 && !overUi)
+            {
+                if (!CursorOnGround) return true;
+                if (_holdDef != null) { ClickWithHold(sim); return true; }
+                PlacedItem hit = ItemAt(sim, CursorWorld);
+                Select(hit != null ? hit.Uid : 0);
+                if (hit != null) SetHint(hit.Def.Name + " selected. Use the bar above it.", false);
+                return true;
+            }
+            return false;
+        }
+
+        private void ClickWithHold(Simulation sim)
+        {
+            string reason = ReasonHere(sim);
+            if (reason != null) { SetHint(reason, true); _runner.AddToast(reason); return; }
+            if (_movingUid != 0)
+            {
+                int uid = _movingUid;
+                sim.Move(uid, CursorWorld.X, CursorWorld.Z);
+                CancelHold();
+                Select(uid);
+            }
+            else
+            {
+                FurnitureDef d = _holdDef;
+                int uid = sim.Place(d.Id, CursorWorld.X, CursorWorld.Z, _holdRot, _holdColour);
+                if (uid != 0 && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+                // keep holding the same card so several can be placed in a row; the cash check is shown in red when it runs out
+            }
+            UiRoot.MarkDirty();
+        }
+
+        // ------------------------------------------------------------------ actions the panel calls
+
+        public void DoUndo() { if (_runner.Sim.Undo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.UndoBlockReason()); }
+        public void DoRedo() { if (_runner.Sim.Redo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.RedoBlockReason()); }
+
+        public void DoTurn(int uid)
+        {
+            string r = _runner.Sim.TurnBlockReason(uid);
+            if (r != null) { _runner.AddToast(r); return; }
+            _runner.Sim.Turn(uid);
+        }
+
+        public void DoNextColour(int uid)
+        {
+            Simulation sim = _runner.Sim;
+            PlacedItem p = sim.State.Furniture.ByUid(uid);
+            if (p == null || p.Def.Colors < 2) return;
+            int next = (p.Color + 1) % p.Def.Colors;
+            string r = sim.RecolourBlockReason(uid, next);
+            if (r != null) { _runner.AddToast(r); return; }
+            sim.Recolour(uid, next);
+        }
+
+        public void DoSell(int uid)
+        {
+            string r = _runner.Sim.SellBlockReason(uid);
+            if (r != null) { _runner.AddToast(r); return; }
+            _runner.Sim.Sell(uid);
+            Select(0);
+        }
+
+        // ------------------------------------------------------------------ the mouse on the ground
+
+        private void UpdateCursor(Vector2 gui, bool overUi)
+        {
+            Camera cam = Camera.main;
+            CursorOnGround = false;
+            if (cam == null) return;
+            Ray ray = cam.ScreenPointToRay(new Vector3(gui.x, Screen.height - gui.y, 0f));
+            Plane ground = new Plane(Vector3.up, Vector3.zero);
+            float t;
+            if (!ground.Raycast(ray, out t)) return;
+            Vector3 p = ray.GetPoint(t);
+            CursorWorld = new Vec2(p.x, p.z);
+            CursorOnGround = !overUi;
+        }
+
+        /// <summary>The item under a ground point (the topmost footprint), or null.</summary>
+        private static PlacedItem ItemAt(Simulation sim, Vec2 at)
+        {
+            IReadOnlyList<PlacedItem> list = sim.Furniture;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                double x0, z0, x1, z1;
+                list[i].Rect(out x0, out z0, out x1, out z1);
+                const double slack = 0.12;
+                if (at.X >= x0 - slack && at.X <= x1 + slack && at.Z >= z0 - slack && at.Z <= z1 + slack) return list[i];
+            }
+            return null;
+        }
+
+        /// <summary>Screen position (IMGUI pixels, top-left origin) above an item, for the item bar. False if it is behind the camera.</summary>
+        public bool ScreenAbove(PlacedItem p, out Vector2 gui)
+        {
+            gui = default(Vector2);
+            Camera cam = Camera.main;
+            if (cam == null || p == null) return false;
+            Vector3 sp = cam.WorldToScreenPoint(new Vector3((float)p.X, 1.6f, (float)p.Z));
+            if (sp.z <= 0f) return false;
+            gui = new Vector2(sp.x, Screen.height - sp.y);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ the grid over the patio
+
+        private void BuildGrid()
+        {
+            if (_gridRoot != null) return;
+            BuildArea a = _runner.Sim.Area;
+            _gridRoot = PlaceholderFactory.Group("Build grid", transform, Vector3.zero);
+            Color slab = new Color(0.93f, 0.89f, 0.78f);
+            Color line = new Color(0.78f, 0.70f, 0.55f);
+            Color post = new Color(0.25f, 0.65f, 0.58f);
+            float x0 = (float)a.X0, z0 = (float)a.Z0, w = (float)a.Width, d = (float)a.Depth, cell = (float)a.Cell;
+            PlaceholderFactory.Box("Patio floor", _gridRoot, new Vector3(x0 + w / 2f, 0.036f, z0 + d / 2f), new Vector3(w, 0.01f, d), slab);
+            for (int i = 0; i <= a.CellsX; i++)
+                PlaceholderFactory.Box("Line x" + i, _gridRoot, new Vector3(x0 + i * cell, 0.046f, z0 + d / 2f), new Vector3(0.025f, 0.01f, d), line);
+            for (int k = 0; k <= a.CellsZ; k++)
+                PlaceholderFactory.Box("Line z" + k, _gridRoot, new Vector3(x0 + w / 2f, 0.047f, z0 + k * cell), new Vector3(w, 0.01f, 0.025f), line);
+            // the edge: a teal border so the limits are clear
+            PlaceholderFactory.Box("Edge N", _gridRoot, new Vector3(x0 + w / 2f, 0.05f, z0), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
+            PlaceholderFactory.Box("Edge S", _gridRoot, new Vector3(x0 + w / 2f, 0.05f, z0 + d), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
+            PlaceholderFactory.Box("Edge W", _gridRoot, new Vector3(x0, 0.05f, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
+            PlaceholderFactory.Box("Edge E", _gridRoot, new Vector3(x0 + w, 0.05f, z0 + d / 2f), new Vector3(0.06f, 0.012f, d), post);
+            _gridRoot.gameObject.SetActive(false);
+        }
+    }
+}

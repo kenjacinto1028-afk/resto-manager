@@ -37,18 +37,23 @@ namespace Cafe.Unity
             bool typing = newUi && ui.TextFocused;
             if (typing && e.type == EventType.KeyDown) return;
 
+            // step 3.1: the Shop takes its keys and clicks first
+            if (newUi && ShopMode.Active && ShopMode.Instance.HandleEvent(e, overUi)) return;
+
             InputRouter.Feed(e);
             HandleKeys(e, ui, newUi);
 
-            if (newUi && e.type == EventType.MouseDown && e.button == 0 && !PhotoMode.Active) ui.WorldClick(e.mousePosition);
+            if (newUi && e.type == EventType.MouseDown && e.button == 0 && !PhotoMode.Active && !ShopMode.Active) ui.WorldClick(e.mousePosition);
         }
 
         private void HandleKeys(Event e, UiRoot ui, bool newUi)
         {
             if (e.type != EventType.KeyDown) return;
             if (PhotoMode.Active) { PhotoMode.Instance.HandleKey(e); return; }   // photo mode has its own keys
+            if (ShopMode.Active && (e.keyCode == KeyCode.R || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
             switch (e.keyCode)
             {
+                case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.P: if (newUi && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) { PhotoMode.Instance.Enter(); } e.Use(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: _runner.SetSpeed(2); e.Use(); break;

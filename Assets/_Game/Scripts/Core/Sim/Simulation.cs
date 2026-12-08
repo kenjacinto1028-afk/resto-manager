@@ -135,7 +135,8 @@ namespace Cafe.Core
         public bool HasFryer { get { return Owns(Catalog.UpFryer); } }
         public bool HasBurger { get { return Owns(Catalog.UpBurger); } }
         public bool HasLemonade { get { return Owns(Catalog.UpLemonade); } }
-        public bool HasSecondTable { get { return Owns(Catalog.UpTable); } }
+        /// <summary>Two or more tables or benches are placed (step 3.1; it used to be the Extra table upgrade).</summary>
+        public bool HasSecondTable { get { return State.Furniture.SeatingItems >= 2; } }
         public bool HasCocoaPot { get { return Owns(Catalog.UpCocoaPot); } }
         public bool HasEspresso { get { return Owns(Catalog.UpEspresso); } }
 
@@ -292,14 +293,6 @@ namespace Cafe.Core
             }
         }
 
-        internal void RefreshSeats()
-        {
-            _seatPositions = Layout.Seats(HasSecondTable);
-            bool[] taken = new bool[_seatPositions.Count];
-            for (int i = 0; i < taken.Length && i < _seatTaken.Length; i++) taken[i] = _seatTaken[i];
-            _seatTaken = taken;
-        }
-
         // ---------- running time ----------
 
         /// <summary>
@@ -309,6 +302,7 @@ namespace Cafe.Core
         public void Advance(double simSeconds)
         {
             if (simSeconds > Balance.Time.MaxSimSecondsPerFrame) simSeconds = Balance.Time.MaxSimSecondsPerFrame;
+            if (_inShop) return;   // step 3.1: the game waits while the player is building
             while (simSeconds > 1e-9 && Phase == DayPhase.Open)
             {
                 if (PendingMoment != null) return;   // the game waits for the player's answer
@@ -602,6 +596,8 @@ namespace Cafe.Core
             r.CleanOpen = Stats.CleanOpen; r.CleanClose = Stats.CleanClose; r.CleanLowest = Stats.CleanLowest;
             r.Spills = Stats.Spills; r.MessesWiped = Stats.MessesWiped; r.ClosingCleanUp = Stats.ClosingCleanUp;
             r.ExtraSodas = Stats.ExtraSodas;
+            r.PatioCozy = CozyPoints;
+            r.PatioLine = CozyPoints > 0 ? CozyText() : "";   // step 3.1
             r.DuckedIn = Stats.DuckedIn;
             r.SingAlong = Stats.SingAlong;
             r.Rained = State.Weather.AnyRainToday && State.Weather.Start < State.Clock.Minute;
@@ -706,6 +702,7 @@ namespace Cafe.Core
             State.Warmer.ClearFood();
             _drained = false;
             _seatTaken = new bool[0];
+            _seatKeys = new int[0];   // a new morning: nobody is seated, so seats are not matched with the old ones
             RefreshSeats();
             Stats = new DayStats();
             FoldMorningSpoil();   // step 2.4
@@ -726,6 +723,7 @@ namespace Cafe.Core
             Phase = DayPhase.Open;
             State.Staff.UpdateFactors(open / 60, open / 60, HasFryer);
 
+            _tasteSeed = State.Rng.State;   // step 3.1: guests' taste has its own dice, seeded from this (a loaded morning has the same number)
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
             if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));

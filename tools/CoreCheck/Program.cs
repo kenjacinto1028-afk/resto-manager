@@ -146,6 +146,10 @@ namespace CoreCheck
             CheckInspector();
 
             Console.WriteLine();
+            Console.WriteLine("=== The Shop at the stand (step 3.1) ===");
+            CheckBuild();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

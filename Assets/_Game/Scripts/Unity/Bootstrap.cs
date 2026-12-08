@@ -94,6 +94,14 @@ namespace Cafe.Unity
             PhotoMode photo = root.AddComponent<PhotoMode>();   // step 1.4
             photo.Bind(runner, cam.GetComponent<IsoCameraRig>());
 
+            // step 3.1: the furniture on the patio and build mode
+            GameObject furnGo = new GameObject("Furniture");
+            furnGo.transform.SetParent(world.transform, false);
+            FurnitureView furniture = furnGo.AddComponent<FurnitureView>();
+            furniture.Bind(runner);
+            ShopMode build = root.AddComponent<ShopMode>();
+            build.Bind(runner, furniture);
+
             // step 1.4: keepsakes from the regulars' stories
             GameObject keepGo = new GameObject("Keepsakes");
             keepGo.transform.SetParent(world.transform, false);

@@ -5,7 +5,7 @@ using Cafe.Unity.UI;
 
 namespace Cafe.Unity
 {
-    // Upgrades window: equipment, recipes, and the bigger venue.
+    // Recipes window (id "upgrades"): recipes and the bigger venue. Equipment moved to the Shop (ShopPanel).
     public static partial class GameWindows
     {
         private static string SigUpgrades()
@@ -18,12 +18,13 @@ namespace Cafe.Unity
 
         private static System.Collections.Generic.IEnumerable<UpgradeDef> UpgradeRows(bool recipes)
         {
-            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes) yield return Catalog.Upgrades[i];
+            for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes && !Catalog.Upgrades[i].Hidden) yield return Catalog.Upgrades[i];
         }
 
         private static void BuildUpgrades(UiCtx c, VisualElement root, bool recipes)
         {
-            root.Add(Ui.SectionTitle(recipes ? "Research (recipes)" : "Equipment"));
+            root.Add(Ui.SectionTitle("Recipes"));
+            root.Add(Ui.Note("Equipment, tables, benches and decor are bought in the Shop (the Shop button or the B key)."));
             DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here." };
             t.Filter("All", u => true);
             t.Filter("Available", u => !c.Sim.Owns(u.Id));
@@ -73,7 +74,7 @@ namespace Cafe.Unity
             root.Add(t.Build(c, () => UpgradeRows(recipes)));
             root.Add(Ui.Note(recipes
                 ? "Recipes put new food on your menu. You can order stock for new food at midnight."
-                : "Equipment improves your stand. Each one is bought once and kept."));
+                : "Each one is bought once and kept."));
         }
 
         private static void BuildVenue(UiCtx c, VisualElement root)

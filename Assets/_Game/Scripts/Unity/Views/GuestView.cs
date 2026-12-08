@@ -382,11 +382,8 @@ namespace Cafe.Unity
             Vec2 c = default(Vec2);
             if (seated)
             {
-                // sit on the chair, facing the middle of the nearest table
-                Vec2 c0 = Layout.TableCentre(0), c1 = Layout.TableCentre(1);
-                double d0 = (g.Pos.X - c0.X) * (g.Pos.X - c0.X) + (g.Pos.Z - c0.Z) * (g.Pos.Z - c0.Z);
-                double d1 = (g.Pos.X - c1.X) * (g.Pos.X - c1.X) + (g.Pos.Z - c1.Z) * (g.Pos.Z - c1.Z);
-                c = d0 <= d1 ? c0 : c1;
+                // sit on the chair, facing the middle of their table (or straight ahead on a bench); the seat comes from the furniture (step 3.1)
+                c = g.Seat >= 0 ? _runner.Sim.SeatTableCentre(g.Seat) : new Vec2(g.Pos.X, g.Pos.Z + 1.0);
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.Rig.Play("Sit_Chair_Idle");
                 SeatedMoment(e, g, pos, c);

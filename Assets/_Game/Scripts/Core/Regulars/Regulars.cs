@@ -207,8 +207,12 @@ namespace Cafe.Core
 
         public static RegularSeenSave Snapshot(Simulation sim)
         {
+            PlacedItem orig = sim.State.Furniture.Original;   // step 3.1: their own table
             return new RegularSeenSave
             {
+                OrigGone = orig == null,
+                OrigX = orig != null ? orig.X : Balance.Build.OriginalX, OrigZ = orig != null ? orig.Z : Balance.Build.OriginalZ,
+                OrigRot = orig != null ? orig.Rot : 0, OrigColor = orig != null ? orig.Color : 0,
                 Sign = sim.HasSign, Table = sim.HasSecondTable, Fryer = sim.HasFryer, Burger = sim.HasBurger, Lemon = sim.HasLemonade,
                 Cocoa = sim.HasCocoaPot, Espresso = sim.HasEspresso, Buns = sim.State.Stock.Qty(Catalog.Buns) > 0,
                 Dog = sim.State.Prices.Get(Catalog.HotDog), Special = sim.State.Specials.On && (sim.State.Specials.Dog + sim.State.Specials.Fries) > 0
@@ -227,6 +231,9 @@ namespace Cafe.Core
             if (now.Buns && !old.Buns) return "Is that a brioche bun? Fancy!";
             if (now.Sign && !old.Sign) return "Nice new sign out front!";
             if (now.Table && !old.Table) return "Another table! Cozier already.";
+            if (now.OrigGone && !old.OrigGone) return "Where did my table go?";   // step 3.1: build mode
+            if (!now.OrigGone && !old.OrigGone && (Math.Abs(now.OrigX - old.OrigX) > 1e-6 || Math.Abs(now.OrigZ - old.OrigZ) > 1e-6 || now.OrigRot != old.OrigRot)) return "They moved my table!";
+            if (!now.OrigGone && !old.OrigGone && now.OrigColor != old.OrigColor) return "New colour on my table. Nice.";
             if (now.Dog > old.Dog + Balance.Regulars.DogChangeNotice - 1e-9) return cares == Cares.LowPrices ? "Hot dogs went up?! Ouch." : "Prices went up a bit, huh.";
             if (now.Dog < old.Dog - Balance.Regulars.DogChangeNotice + 1e-9) return "Cheaper than last time!";
             if (now.Special && !old.Special) return "Ooh, a specials board!";

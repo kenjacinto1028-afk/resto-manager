@@ -44,6 +44,8 @@ namespace Cafe.Unity
         public VisualElement ModalLayer { get; private set; }
         public VisualElement TooltipLayer { get; private set; }
         public VisualElement PhotoLayer { get; private set; }
+        public VisualElement BuildLayer { get; private set; }   // step 3.1
+        public ShopPanel ShopUi { get; private set; }
         public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
         public GameRunner Runner { get { return _runner; } }
@@ -167,6 +169,8 @@ namespace Cafe.Unity
             ModalLayer = Layer("modals");
             PhotoLayer = Layer("photo-layer");   // step 1.4: the only UI left in photo mode
             PhotoLayer.style.display = DisplayStyle.None;
+            BuildLayer = Layer("build-layer");   // step 3.1: the catalogue, only while building
+            BuildLayer.style.display = DisplayStyle.None;
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
 
@@ -178,6 +182,7 @@ namespace Cafe.Unity
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
             Photo = new PhotoBar(this, PhotoLayer);
+            ShopUi = new ShopPanel(this, BuildLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -191,6 +196,19 @@ namespace Cafe.Unity
             Ui.Show(ToastLayer, !on);
             Ui.Show(ModalLayer, !on);
             Ui.Show(PhotoLayer, on);
+            Tooltip.Hide();
+        }
+
+        /// <summary>The Shop on: the working-day UI steps aside and the Shop list shows. Off: back again.</summary>
+        public void SetShopUi(bool on)
+        {
+            Ui.Show(OverlayLayer, !on);
+            Ui.Show(HudLayer, !on);
+            Ui.Show(WindowLayer, !on);
+            Ui.Show(CenterLayer, !on);
+            Ui.Show(CardLayer, !on);
+            Ui.Show(ModalLayer, !on);
+            Ui.Show(BuildLayer, on);
             Tooltip.Hide();
         }
 
@@ -254,6 +272,7 @@ namespace Cafe.Unity
             _hud.Tick(now);
             _floating.Tick(now);
             if (PhotoMode.Active) Photo.Tick();
+            if (ShopMode.Active) ShopUi.Tick();
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);

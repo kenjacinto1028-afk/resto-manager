@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Cafe.Core;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Draws every piece of furniture on the patio from the game's furniture list (step 3.1): tables with their chairs, benches
+    /// and decor. KayKit models where one fits, plain boxes and cylinders otherwise. It only READS the game; the Shop
+    /// (<see cref="ShopMode"/>) is what changes the list. <see cref="Build"/> is also used for the ghost under the mouse.
+    /// </summary>
+    public sealed class FurnitureView : MonoBehaviour
+    {
+        private sealed class Visual
+        {
+            public Transform Root;
+            public double X, Z;
+            public int Rot, Color;
+            public string Id;
+        }
+
+        private GameRunner _runner;
+        private int _generation = -1;
+        private readonly Dictionary<int, Visual> _items = new Dictionary<int, Visual>();
+        private readonly List<int> _gone = new List<int>();
+
+        /// <summary>An item hidden while it is being moved (its ghost is shown instead), or 0.</summary>
+        public int HiddenUid;
+        /// <summary>An item shown lifted a little (selected in the Shop), or 0.</summary>
+        public int LiftedUid;
+        private const float LiftHeight = 0.18f;
+
+        public void Bind(GameRunner runner) { _runner = runner; }
+
+        private void Update()
+        {
+            if (_runner == null || _runner.Sim == null) return;
+            Simulation sim = _runner.Sim;
+            if (_generation != _runner.Generation)
+            {
+                _generation = _runner.Generation;
+                foreach (KeyValuePair<int, Visual> kv in _items) if (kv.Value.Root != null) Destroy(kv.Value.Root.gameObject);
+                _items.Clear();
+                HiddenUid = 0; LiftedUid = 0;
+            }
+
+            IReadOnlyList<PlacedItem> list = sim.Furniture;
+            _gone.Clear();
+            foreach (KeyValuePair<int, Visual> kv in _items)
+            {
+                bool still = false;
+                for (int i = 0; i < list.Count; i++) if (list[i].Uid == kv.Key) { still = true; break; }
+                if (!still) _gone.Add(kv.Key);
+            }
+            for (int i = 0; i < _gone.Count; i++)
+            {
+                Visual v = _items[_gone[i]];
+                if (v.Root != null) Destroy(v.Root.gameObject);
+                _items.Remove(_gone[i]);
+            }
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                PlacedItem p = list[i];
+                Visual v;
+                bool have = _items.TryGetValue(p.Uid, out v);
+                if (have && (v.Id != p.Id || v.Color != p.Color || v.Rot != p.Rot))
+                {
+                    if (v.Root != null) Destroy(v.Root.gameObject);
+                    _items.Remove(p.Uid);
+                    have = false;
+                }
+                if (!have)
+                {
+                    v = new Visual { Id = p.Id, Color = p.Color, Rot = p.Rot };
+                    v.Root = Build(p.Def, p.Rot, p.Color, null, transform);
+                    v.Root.name = p.Def.Name + " " + p.Uid;
+                    _items[p.Uid] = v;
+                }
+                v.X = p.X; v.Z = p.Z;
+                bool show = p.Uid != HiddenUid;
+                if (v.Root.gameObject.activeSelf != show) v.Root.gameObject.SetActive(show);
+                float lift = p.Uid == LiftedUid ? LiftHeight : 0f;
+                v.Root.position = new Vector3((float)p.X, lift, (float)p.Z);
+            }
+        }
+
+        // ------------------------------------------------------------------ models
+
+        /// <summary>The colour tint (as "#rrggbb") for a colour choice, or null for the item's natural look.</summary>
+        public static string TintHex(FurnitureDef d, int colour)
+        {
+            if (d == null || colour <= 0 || colour >= d.Colors) return null;
+            switch (d.ColorNames[colour])
+            {
+                case "White": return "#f1f5f8";
+                case "Teal": return "#7fd1c4";
+                case "Warm": return "#ffd98a";
+                case "Pastel": return "#f7bfd9";
+                case "Cream": return "#fff0cc";
+                case "Coral": return "#f4967c";
+                default: return null;
+            }
+        }
+
+        /// <summary>A colour for the little swatches in the catalogue and for boxes (by the colour's name).</summary>
+        public static Color Swatch(FurnitureDef d, int colour)
+        {
+            string name = d != null && colour >= 0 && colour < d.Colors ? d.ColorNames[colour] : "Natural";
+            switch (name)
+            {
+                case "White": return new Color(0.95f, 0.96f, 0.97f);
+                case "Teal": return new Color(0.50f, 0.82f, 0.77f);
+                case "Warm": return new Color(1.00f, 0.85f, 0.54f);
+                case "Pastel": return new Color(0.97f, 0.75f, 0.85f);
+                case "Cream": return new Color(1.00f, 0.94f, 0.80f);
+                case "Coral": return new Color(0.96f, 0.59f, 0.49f);
+                case "Terracotta": return new Color(0.80f, 0.46f, 0.32f);
+                default: return d != null ? StyleColour(d.Style) : Color.white;
+            }
+        }
+
+        public static Color StyleColour(string style)
+        {
+            switch (style)
+            {
+                case FurnitureDef.StyleModern: return new Color(0.45f, 0.72f, 0.78f);
+                case FurnitureDef.StyleCute: return new Color(0.96f, 0.68f, 0.78f);
+                default: return new Color(0.78f, 0.60f, 0.40f);   // rustic
+            }
+        }
+
+        private static void Model(string model, Transform parent, Vector3 pos, float yaw, Vector3 scale, string tint, System.Func<Transform, GameObject> fallback)
+        {
+            GameObject go = ArtLibrary.Spawn(model, parent, pos, yaw, scale, tint);
+            if (go == null && fallback != null) fallback(parent);
+        }
+
+        /// <summary>
+        /// Builds one item, centred on its own origin at the floor, turned by <paramref name="rot"/> quarter turns.
+        /// <paramref name="tintOverride"/> (a "#rrggbb") colours the whole thing (the green/red ghost); otherwise the colour choice is used.
+        /// </summary>
+        public static Transform Build(FurnitureDef d, int rot, int colour, string tintOverride, Transform parent)
+        {
+            Transform root = PlaceholderFactory.Group(d.Name, parent, Vector3.zero);
+            Transform body = PlaceholderFactory.Group("Body", root, Vector3.zero);
+            body.localRotation = Quaternion.Euler(0f, -90f * (rot & 3), 0f);
+            string tint = tintOverride ?? TintHex(d, colour);
+            Color flat = tintOverride != null ? ArtLibrary.ParseHex(tintOverride, Color.white) : Swatch(d, colour);
+
+            switch (d.Id)
+            {
+                case Catalog.FurnTableClassic:
+                    Model("Restaurant/table_round_A_small_decorated", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
+                    Chairs(d, body, "Restaurant/chair_A", tint, flat);
+                    break;
+                case Catalog.FurnTableBistro:
+                    Model("Restaurant/table_round_A_small", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
+                    Chairs(d, body, "Restaurant/chair_B", tint, flat);
+                    break;
+                case Catalog.FurnTablePicnic:
+                    Model("Furniture/table_medium", body, Vector3.zero, 0f, Vector3.one, tint, t => PlaceholderFactory.Box("Picnic top", t, new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 0.08f, 1.5f), flat));
+                    Chairs(d, body, "Restaurant/chair_stool", tint, flat);
+                    break;
+                case Catalog.FurnBench:
+                    Model("City/bench", body, Vector3.zero, 0f, new Vector3(0.8f, 0.8f, 0.8f), tint, t => PlaceholderFactory.Box("Bench seat", t, new Vector3(0f, 0.4f, 0f), new Vector3(1.4f, 0.12f, 0.45f), flat));
+                    break;
+                case "plant_pot":
+                    Model("Furniture/cactus_small_A", body, Vector3.zero, 0f, Vector3.one, tint, t => { PlaceholderFactory.Cylinder("Pot", t, new Vector3(0f, 0.15f, 0f), 0.18f, 0.3f, flat); PlaceholderFactory.Cylinder("Leaves", t, new Vector3(0f, 0.4f, 0f), 0.14f, 0.3f, new Color(0.4f, 0.7f, 0.4f)); return null; });
+                    break;
+                case "planter_box":
+                    Model("City/bush", body, Vector3.zero, 0f, new Vector3(1.1f, 0.4f, 0.6f), tint, t => { PlaceholderFactory.Box("Box", t, new Vector3(0f, 0.2f, 0f), new Vector3(0.9f, 0.4f, 0.4f), flat); PlaceholderFactory.Box("Flowers", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.8f, 0.2f, 0.3f), new Color(0.9f, 0.55f, 0.65f)); return null; });
+                    break;
+                case "big_planter":
+                    Model("City/bush", body, Vector3.zero, 0f, new Vector3(1.2f, 0.55f, 1.2f), tint, t => { PlaceholderFactory.Cylinder("Tub", t, new Vector3(0f, 0.25f, 0f), 0.4f, 0.5f, flat); PlaceholderFactory.Cylinder("Bush", t, new Vector3(0f, 0.7f, 0f), 0.35f, 0.5f, new Color(0.4f, 0.7f, 0.4f)); return null; });
+                    break;
+                case "street_lamp":
+                    Model("City/streetlight", body, Vector3.zero, 0f, new Vector3(0.5f, 0.5f, 0.5f), tint, t => { PlaceholderFactory.Cylinder("Lamp pole", t, new Vector3(0f, 1.0f, 0f), 0.05f, 2.0f, new Color(0.3f, 0.3f, 0.34f)); PlaceholderFactory.Box("Lamp head", t, new Vector3(0f, 2.05f, 0f), new Vector3(0.25f, 0.15f, 0.25f), new Color(1f, 0.92f, 0.6f)); return null; });
+                    break;
+                case "string_lights":
+                    StringLights(body, flat, d.Colors > 1 && colour == 1);
+                    break;
+                case "parasol":
+                    Parasol(body, flat);
+                    break;
+                default:
+                    PlaceholderFactory.Box(d.Name, body, new Vector3(0f, 0.25f, 0f), new Vector3((float)d.Width(0) * 0.9f, 0.5f, (float)d.Depth(0) * 0.9f), flat);
+                    break;
+            }
+            return root;
+        }
+
+        private static GameObject RoundTable(Transform t, Color flat)
+        {
+            PlaceholderFactory.Cylinder("Top", t, new Vector3(0f, 0.78f, 0f), 0.6f, 0.07f, flat);
+            PlaceholderFactory.Cylinder("Pole", t, new Vector3(0f, 0.38f, 0f), 0.07f, 0.75f, new Color(0.43f, 0.32f, 0.21f));
+            PlaceholderFactory.Cylinder("Base", t, new Vector3(0f, 0.03f, 0f), 0.32f, 0.05f, new Color(0.43f, 0.32f, 0.21f));
+            return null;
+        }
+
+        /// <summary>One chair per seat spot, turned to face the middle of the table.</summary>
+        private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat)
+        {
+            for (int i = 0; i < d.SeatSpots.Length; i++)
+            {
+                SeatSpot s = d.SeatSpots[i];
+                float yaw = Mathf.Atan2(-(float)s.Dx, -(float)s.Dz) * Mathf.Rad2Deg;
+                Vector3 pos = new Vector3((float)s.Dx, 0f, (float)s.Dz);
+                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint);
+                if (c == null) PlaceholderFactory.Box("Chair", parent, pos + new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.5f, 0.45f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
+            }
+        }
+
+        private static void StringLights(Transform t, Color flat, bool pastel)
+        {
+            Color pole = new Color(0.35f, 0.3f, 0.28f);
+            PlaceholderFactory.Cylinder("Pole L", t, new Vector3(-0.95f, 1.1f, 0f), 0.04f, 2.2f, pole);
+            PlaceholderFactory.Cylinder("Pole R", t, new Vector3(0.95f, 1.1f, 0f), 0.04f, 2.2f, pole);
+            PlaceholderFactory.Box("Cord", t, new Vector3(0f, 2.12f, 0f), new Vector3(1.9f, 0.02f, 0.02f), pole);
+            for (int i = 0; i < 7; i++)
+            {
+                Color c = pastel ? (i % 2 == 0 ? new Color(0.97f, 0.75f, 0.85f) : new Color(0.75f, 0.9f, 0.97f)) : new Color(1f, 0.88f, 0.5f);
+                if (flat.r > 0.99f && flat.g < 0.1f) c = flat;   // ghost colours show through
+                PlaceholderFactory.Box("Bulb " + i, t, new Vector3(-0.9f + i * 0.3f, 2.03f, 0f), new Vector3(0.1f, 0.12f, 0.1f), c);
+            }
+        }
+
+        private static void Parasol(Transform t, Color flat)
+        {
+            PlaceholderFactory.Cylinder("Parasol pole", t, new Vector3(0f, 0.95f, 0f), 0.03f, 1.9f, new Color(0.85f, 0.82f, 0.78f));
+            PlaceholderFactory.Cylinder("Parasol base", t, new Vector3(0f, 0.03f, 0f), 0.22f, 0.06f, new Color(0.5f, 0.5f, 0.52f));
+            PlaceholderFactory.Cylinder("Parasol top", t, new Vector3(0f, 1.95f, 0f), 0.85f, 0.07f, flat);
+            PlaceholderFactory.Cylinder("Parasol tip", t, new Vector3(0f, 2.02f, 0f), 0.4f, 0.07f, flat);
+        }
+    }
+}

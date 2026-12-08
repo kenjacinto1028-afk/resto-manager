@@ -218,6 +218,7 @@ namespace Cafe.Core
             UpgradeDef u = Catalog.Upgrade(upgradeId);
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
+            if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
             if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
             {
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
@@ -245,7 +246,7 @@ namespace Cafe.Core
             switch (upgradeId)
             {
                 case Catalog.UpTable:
-                    RefreshSeats();
+                    BuyExtraTable();   // step 3.1: a classic table where the second table stood
                     break;
                 case Catalog.UpLemonade:
                     AcceptStock(Catalog.Lemonade, Balance.Upgrades.LemonadeBundleCups, Balance.Upgrades.LemonadeBundleQuality, Balance.Upgrades.LemonadeBundleCost);
@@ -267,7 +268,7 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>Placeholder for "Move to a bigger venue" (RULES §5): text for the Upgrades window.</summary>
+        /// <summary>Placeholder for "Move to a bigger venue" (RULES §5): text for the Recipes window.</summary>
         public string VenueStatusText()
         {
             bool chapter = State.ChaptersCompleted >= Balance.Venue.ChaptersNeeded;

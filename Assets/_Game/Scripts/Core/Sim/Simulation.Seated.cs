@@ -31,10 +31,8 @@ namespace Cafe.Core
             }
         }
 
-        private readonly Guest[] _seatMap = new Guest[16];
+        private readonly Guest[] _seatMap = new Guest[64];
         private bool _seatMapOn;
-
-        private static int TableOf(int seat) { return seat / Balance.Seated.SeatsPerTable; }
 
         /// <summary>Another seated guest at the same table, or null.</summary>
         internal Guest TableMate(Guest g)
@@ -43,15 +41,15 @@ namespace Cafe.Core
             if (_seatMapOn)
             {
                 // the cache built for this tick (one pass over the guests instead of one per call)
-                int first = TableOf(g.SeatIndex) * Balance.Seated.SeatsPerTable;
-                for (int k = first; k < first + Balance.Seated.SeatsPerTable && k < _seatMap.Length; k++)
-                    if (k != g.SeatIndex && _seatMap[k] != null) return _seatMap[k];
+                int group = SeatGroup(g.SeatIndex);   // step 3.1: a table-mate sits at the same table or bench
+                for (int k = 0; k < _seatGroup.Length && k < _seatMap.Length; k++)
+                    if (k != g.SeatIndex && _seatGroup[k] == group && _seatMap[k] != null) return _seatMap[k];
                 return null;
             }
             for (int i = 0; i < GuestList.Count; i++)
             {
                 Guest o = GuestList[i];
-                if (o != g && o.SeatIndex >= 0 && TableOf(o.SeatIndex) == TableOf(g.SeatIndex)
+                if (o != g && o.SeatIndex >= 0 && SeatGroup(o.SeatIndex) == SeatGroup(g.SeatIndex)
                     && (o.State == GuestState.EatingAtSeat || o.State == GuestState.Lingering)) return o;
             }
             return null;

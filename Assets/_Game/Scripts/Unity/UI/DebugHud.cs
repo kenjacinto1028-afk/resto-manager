@@ -462,7 +462,7 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.Upgrades.Length; i++)
             {
                 UpgradeDef u = Catalog.Upgrades[i];
-                if (u.IsRecipe != recipes) continue;
+                if (u.IsRecipe != recipes || u.Hidden) continue;
                 bool owned = sim.Owns(u.Id);
                 string reason = sim.BuyBlockReason(u.Id);
                 LblStyle(x, y, 300, u.Name, _labelBold);
@@ -697,7 +697,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + RegularCatalog.SeatText(r.Def.FavSeat));
+                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {
@@ -1225,6 +1225,7 @@ namespace Cafe.Unity
             string cozyLine = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
             if (r.DuckedIn > 0) cozyLine += " | " + r.DuckedIn + " ducked in from the rain";
             if (r.SingAlong) cozyLine += " | evening sing-along";
+            if (!string.IsNullOrEmpty(r.PatioLine)) cozyLine += " | " + r.PatioLine;   // step 3.1
             Wrap(x, by, w, 24, cozyLine); by += 22;
             Wrap(x, by, w, 24, r.CleanLine); by += 28;
 

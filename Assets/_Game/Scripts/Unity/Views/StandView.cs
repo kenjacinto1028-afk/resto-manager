@@ -5,8 +5,8 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Builds and updates the hot dog stand: counter, grill, roof (can be hidden with R), the table(s)
-    /// with seats, the cook, and the extras you buy (street sign, fryer, lemonade pitcher, second table).
+    /// Builds and updates the hot dog stand: counter, grill, roof (can be hidden with R), the cook,
+    /// and the extras you buy (street sign, fryer, lemonade pitcher). Tables and chairs are drawn by <see cref="FurnitureView"/> (step 3.1).
     /// With a loaded <see cref="SceneDressing"/> the stand itself comes from scene_dressing.json and this
     /// script only switches its flags and animates the cook, Marco and the warmer dots. Without it, the old
     /// placeholder boxes are built instead. It only READS the game state; nothing here changes the rules.
@@ -18,9 +18,7 @@ namespace Cafe.Unity
         private GameObject _sign;
         private GameObject _fryer;
         private GameObject _pitcher;
-        private GameObject _table2;
         private GameObject _fridge2;      // step 2.6: second small fridge box next to the stand (placeholder)
-        private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
         private GameObject _board;
         private GameObject _closedSign;   // step 2.5: red CLOSED board while the inspector has shut the stand (placeholder)
@@ -29,8 +27,6 @@ namespace Cafe.Unity
         private Material _matFresh;
         private Material _matOld;
         private readonly List<Renderer>[] _trayDots = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
-        private Material _matFree;
-        private Material _matTaken;
         private Vector3 _cookTarget;
         private bool _built;
 
@@ -46,9 +42,6 @@ namespace Cafe.Unity
         // where the cook stands (x, z): at the grill, facing the back wall, or at the window, facing the street
         private static readonly Vector3 GrillSpot = new Vector3(-1.2f, 0f, 1.2f);
         private const float CookSpeed = 2.0f;
-
-        private static readonly Color SeatFree = new Color(0.77f, 0.33f, 0.25f);
-        private static readonly Color SeatTaken = new Color(0.45f, 0.18f, 0.14f);
 
         /// <summary>Is the roof currently shown?</summary>
         public bool RoofVisible { get { return _dressing != null ? _roofOn : (_roof == null || _roof.gameObject.activeSelf); } }
@@ -127,7 +120,6 @@ namespace Cafe.Unity
             d.SetFlag("fryer", sim.HasFryer);
             d.SetFlag("nofryer", !sim.HasFryer);
             d.SetFlag("lemonade", sim.HasLemonade);
-            d.SetFlag("table2", sim.HasSecondTable);
             d.SetFlag("specials", sim.Specials.AnyOnBoard);
             bool rival = sim.State.Rival.Active;
             d.SetFlag("rival", rival);
@@ -221,19 +213,7 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Sign board", sign, new Vector3(0f, 1.45f, 0f), new Vector3(1.5f, 1.0f, 0.1f), new Color(0.98f, 0.82f, 0.25f));
             _sign = sign.gameObject;
 
-            // table 1 and table 2 (round tables with chairs)
-            BuildTable(root, Layout.TableCentre(0), "Table 1");
-            Transform t2 = BuildTable(root, Layout.TableCentre(1), "Table 2");
-            _table2 = t2.gameObject;
-
-            _matFree = PlaceholderFactory.MakeMaterial(SeatFree);
-            _matTaken = PlaceholderFactory.MakeMaterial(SeatTaken);
-            List<Vec2> seats = Layout.Seats(true);
-            for (int i = 0; i < seats.Count; i++)
-            {
-                GameObject seat = PlaceholderFactory.Box("Seat " + i, root, new Vector3((float)seats[i].X, 0.4f, (float)seats[i].Z), new Vector3(0.5f, 0.8f, 0.5f), SeatFree);
-                _seatRenderers.Add(seat.GetComponent<Renderer>());
-            }
+            // tables, chairs, benches and decor come from the furniture list: see FurnitureView (step 3.1)
 
             // warmer trays on the counter (one little dot per portion: green = fresh, orange = getting old)
             _matFresh = PlaceholderFactory.MakeMaterial(new Color(0.45f, 0.85f, 0.45f));
@@ -300,16 +280,6 @@ namespace Cafe.Unity
             _comboBoard.SetActive(false);
         }
 
-        private Transform BuildTable(Transform parent, Vec2 centre, string name)
-        {
-            Transform t = PlaceholderFactory.Group(name, parent, new Vector3((float)centre.X, 0f, (float)centre.Z));
-            Color wood = new Color(0.85f, 0.70f, 0.48f);
-            PlaceholderFactory.Cylinder("Top", t, new Vector3(0f, 0.78f, 0f), 0.7f, 0.07f, wood);
-            PlaceholderFactory.Cylinder("Pole", t, new Vector3(0f, 0.38f, 0f), 0.08f, 0.75f, new Color(0.43f, 0.32f, 0.21f));
-            PlaceholderFactory.Cylinder("Base", t, new Vector3(0f, 0.03f, 0f), 0.38f, 0.05f, new Color(0.43f, 0.32f, 0.21f));
-            return t;
-        }
-
         private void Update()
         {
             if (!_built || _runner == null || _runner.Sim == null) return;
@@ -322,7 +292,6 @@ namespace Cafe.Unity
             _sign.SetActive(sim.HasSign);
             _fryer.SetActive(sim.HasFryer);
             _pitcher.SetActive(sim.HasLemonade);
-            _table2.SetActive(sim.HasSecondTable);
             _board.SetActive(sim.Specials.AnyOnBoard);
             _rival.SetActive(sim.State.Rival.Active);
 
@@ -337,13 +306,6 @@ namespace Cafe.Unity
                     _trayDots[t][k].gameObject.SetActive(has);
                     if (has) _trayDots[t][k].sharedMaterial = tray.Items[k].Age < fresh ? _matFresh : _matOld;
                 }
-            }
-
-            for (int i = 0; i < _seatRenderers.Count; i++)
-            {
-                bool exists = i < sim.Seats.Count;
-                _seatRenderers[i].gameObject.SetActive(exists);
-                if (exists) _seatRenderers[i].sharedMaterial = sim.IsSeatTaken(i) ? _matTaken : _matFree;
             }
 
             // The cook walks between the window and the grill depending on what is happening.

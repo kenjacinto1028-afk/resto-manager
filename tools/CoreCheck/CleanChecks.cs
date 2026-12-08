@@ -277,7 +277,7 @@ namespace CoreCheck
 
             // the bin in the shop
             UpgradeDef bin = Catalog.Upgrade(Catalog.UpBin);
-            Check("Litter bin: id 'bin', $80, in Upgrades, not a recipe", bin != null && bin.Id == "bin" && bin.Price == 80 && bin.Where == "Upgrades" && !bin.IsRecipe && bin.Name == "Litter bin", "");
+            Check("Litter bin: id 'bin', $80, in the Shop, not a recipe", bin != null && bin.Id == "bin" && bin.Price == 80 && bin.Where == "Shop" && !bin.IsRecipe && bin.Name == "Litter bin", "");
             Simulation shop = FreshSim(9349);
             shop.State.Wallet.Cash = 200;
             bool bought = shop.BuyUpgrade(Catalog.UpBin);

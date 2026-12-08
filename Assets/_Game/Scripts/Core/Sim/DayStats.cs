@@ -165,6 +165,9 @@ namespace Cafe.Core
             }
         }
         public int ExtraSodas;
+        /// <summary>Step 3.1: cozy points of the patio at closing and the sentence for the report ("" when there is no decor).</summary>
+        public double PatioCozy;
+        public string PatioLine = "";
         public int DuckedIn;
         public bool SingAlong;
         public bool Rained;               // it rained at some point today

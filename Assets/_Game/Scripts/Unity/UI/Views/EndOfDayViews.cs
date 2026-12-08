@@ -98,6 +98,7 @@ namespace Cafe.Unity
             string cozy = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
             if (r.DuckedIn > 0) cozy += ", " + r.DuckedIn + " ducked in from the rain";
             if (r.SingAlong) cozy += ", evening sing-along";
+            if (!string.IsNullOrEmpty(r.PatioLine)) cozy += ", " + r.PatioLine;   // step 3.1: the patio's cozy points
             Label k2 = Ui.Text(cozy, "t-wrap");
             Tooltip.Add(k2, "Guests who stayed to sit at your tables and what they bought while there.");
             kit.Add(k2);

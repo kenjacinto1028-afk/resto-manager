@@ -217,6 +217,7 @@ namespace Cafe.Core
                 double p = (raining || snowing ? Balance.Cozy.LingerChanceRain : Balance.Cozy.LingerChance)
                     + (stars >= 4 ? Balance.Cozy.LingerHappyBonus : 0.0)
                     + (g.Regular != null && g.Regular.Def.Cares == Cares.Chat ? Balance.Cozy.LingerChatBonus : 0.0);
+                p *= LingerMultiplier;   // step 3.1: decor makes guests stay a little more often
                 if (!Rng.Chance(p)) return false;
             }
             g.State = GuestState.Lingering;
@@ -318,6 +319,7 @@ namespace Cafe.Core
             c.Patience = waiting && g.MaxPatience > 0 ? Math.Max(0.0, Math.Min(1.0, g.PatienceLeft / g.MaxPatience)) : -1;
             c.Order = g.Order != null ? g.Order.Text : null;
             c.Stars = g.RatingGiven;
+            if (!g.IsInspector && !string.IsNullOrEmpty(g.Taste)) c.Taste = "Likes " + g.Taste + " decor";   // step 3.1
             if (g.Regular != null && g.Regular.Met) c.Note = g.Regular.Def.Blurb + ". " + g.Regular.Hearts + " of 5 hearts.";
             else if (g.IsCritic) c.Note = "Writes for The Daily Bite. Serve them fast and well.";
             else if (g.DuckedIn) c.Note = "Ducked in out of the rain.";
@@ -355,5 +357,7 @@ namespace Cafe.Core
         public string Order;
         public int Stars;
         public string Note;
+        /// <summary>Step 3.1: "Likes rustic decor" (null for the inspector).</summary>
+        public string Taste;
     }
 }

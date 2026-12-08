@@ -132,10 +132,17 @@ namespace Cafe.Core
         [JsonProperty("buns")] public bool Buns;
         [JsonProperty("dog")] public double Dog;
         [JsonProperty("special")] public bool Special;
+        /// <summary>Step 3.1: what they saw of their own table (the original one). Missing in old saves = as it always was.</summary>
+        [JsonProperty("origGone")] public bool OrigGone;
+        [JsonProperty("origX")] public double OrigX = Balance.Build.OriginalX;
+        [JsonProperty("origZ")] public double OrigZ = Balance.Build.OriginalZ;
+        [JsonProperty("origRot")] public int OrigRot;
+        [JsonProperty("origColor")] public int OrigColor;
 
         public RegularSeenSave Copy()
         {
-            return new RegularSeenSave { Sign = Sign, Table = Table, Fryer = Fryer, Burger = Burger, Lemon = Lemon, Cocoa = Cocoa, Espresso = Espresso, Buns = Buns, Dog = Dog, Special = Special };
+            return new RegularSeenSave { Sign = Sign, Table = Table, Fryer = Fryer, Burger = Burger, Lemon = Lemon, Cocoa = Cocoa, Espresso = Espresso, Buns = Buns, Dog = Dog, Special = Special,
+                OrigGone = OrigGone, OrigX = OrigX, OrigZ = OrigZ, OrigRot = OrigRot, OrigColor = OrigColor };
         }
     }
 
@@ -281,6 +288,26 @@ namespace Cafe.Core
         [JsonProperty("movedSooner")] public bool MovedSooner;
     }
 
+    /// <summary>Step 3.1: one placed piece of furniture.</summary>
+    public sealed class FurnitureItemSave
+    {
+        [JsonProperty("uid")] public int Uid;
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("x")] public double X;
+        [JsonProperty("z")] public double Z;
+        [JsonProperty("rot")] public int Rot;
+        [JsonProperty("color")] public int Color;
+        [JsonProperty("paid")] public double Paid;
+        [JsonProperty("original")] public bool Original;
+    }
+
+    /// <summary>Step 3.1: everything placed at the stand, in placement order.</summary>
+    public sealed class FurnitureSave
+    {
+        [JsonProperty("nextUid")] public int NextUid = 1;
+        [JsonProperty("items")] public List<FurnitureItemSave> Items = new List<FurnitureItemSave>();
+    }
+
     /// <summary>Step 1.4: a newspaper cutting in the scrapbook.</summary>
     public sealed class ClipSave
     {
@@ -391,6 +418,9 @@ namespace Cafe.Core
 
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;
+
+        /// <summary>Step 3.1: furniture on the patio. Null in older saves: one classic table (two with the old Extra table).</summary>
+        [JsonProperty("furniture", NullValueHandling = NullValueHandling.Ignore)] public FurnitureSave Furniture;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

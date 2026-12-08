@@ -72,7 +72,7 @@ namespace Cafe.Core
             UpgradeDef u = Catalog.Upgrade(upgradeId);
             State.Wallet.Add(SellBackPrice(upgradeId));
             State.Owned.Remove(upgradeId);
-            if (upgradeId == Catalog.UpTable) RefreshSeats();
+            if (upgradeId == Catalog.UpTable) SellExtraTableItem();   // step 3.1: one spare table or bench goes
             State.Rescue.Belt = true;
             Events.RaiseNotice(u.Name + " sold for " + Wallet.Money(SellBackPrice(upgradeId)) + ".");
             return true;
