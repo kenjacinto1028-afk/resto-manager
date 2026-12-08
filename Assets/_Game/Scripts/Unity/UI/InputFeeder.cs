@@ -54,6 +54,7 @@ namespace Cafe.Unity
             switch (e.keyCode)
             {
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
+                case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
                 case KeyCode.P: if (newUi && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) { PhotoMode.Instance.Enter(); } e.Use(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: _runner.SetSpeed(2); e.Use(); break;

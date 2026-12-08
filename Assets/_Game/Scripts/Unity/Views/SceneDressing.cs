@@ -16,7 +16,12 @@ namespace Cafe.Unity
         {
             public GameObject Root;
             public string[] When;     // null = always shown
+            public Vector3 Pos;
+            public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
+            public bool Hidden;
         }
+
+        private Vector4[] _hideRects;   // step 3.2: (x0, z0, x1, z1) areas whose small items are hidden (the stand while you work in a restaurant)
 
         private readonly List<Item> _items = new List<Item>();
         private readonly Dictionary<string, bool> _flags = new Dictionary<string, bool>();
@@ -93,6 +98,8 @@ namespace Cafe.Unity
 
                 Item item = new Item();
                 item.Root = holder;
+                item.Pos = pos;
+                if (prim == "box") { Vector3 sz = ReadVector(it["size"], Vector3.one); item.Big = sz.x >= 6f || sz.z >= 6f; }
                 string when = (string)it["when"];
                 if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
                 _items.Add(item);
@@ -163,6 +170,26 @@ namespace Cafe.Unity
             _dirty = true;
         }
 
+        /// <summary>Hide every small item whose spot is inside one of these rectangles (x0, z0, x1, z1). Null shows everything again.</summary>
+        public void SetHideRects(Vector4[] rects)
+        {
+            bool had = _hideRects != null, has = rects != null;
+            if (!had && !has) return;
+            _hideRects = rects;
+            _dirty = true;
+        }
+
+        private bool IsHidden(Item it)
+        {
+            if (_hideRects == null || it.Big) return false;
+            for (int i = 0; i < _hideRects.Length; i++)
+            {
+                Vector4 r = _hideRects[i];
+                if (it.Pos.x >= r.x && it.Pos.x <= r.z && it.Pos.z >= r.y && it.Pos.z <= r.w) return true;
+            }
+            return false;
+        }
+
         private bool FlagOn(string flag)
         {
             bool v;
@@ -178,9 +205,9 @@ namespace Cafe.Unity
             for (int i = 0; i < _items.Count; i++)
             {
                 Item it = _items[i];
-                if (it.When == null) continue;
-                bool show = false;
-                for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
+                bool show = it.When == null;
+                if (it.When != null) for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
+                if (show && IsHidden(it)) show = false;
                 if (it.Root.activeSelf != show) it.Root.SetActive(show);
             }
         }

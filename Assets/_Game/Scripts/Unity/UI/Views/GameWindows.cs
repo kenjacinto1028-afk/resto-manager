@@ -11,7 +11,7 @@ namespace Cafe.Unity
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
-    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Bigger venue) · Bank (Loans) ·
+    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · City (Map, Listings, Your places; key C) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
@@ -29,7 +29,7 @@ namespace Cafe.Unity
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
 
-        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Scrapbook, Game };
+        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Scrapbook, City, Game };
 
         private static UiRoot _ui;
         private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
@@ -71,9 +71,9 @@ namespace Cafe.Unity
             staff.Tab("hours", "Hours", BuildHours, SigHours);
             wm.Register(staff);
 
-            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Recipes", Icon = "shop", Help = "Recipes: new food and drinks for your menu, and the move to a bigger venue. Equipment, tables and decor are in the Shop (B)." };
+            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Recipes", Icon = "shop", Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B)." };
             upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
-            upg.Tab("venue", "Bigger venue", BuildVenue, null);
+            upg.Tab("venue", "Rent a restaurant", BuildVenue, null);
             wm.Register(upg);
 
             WindowDef bank = new WindowDef { Id = BankWin, Title = "Bank", Icon = "bank", Help = "Bank: cash, loans and payments. Below $0 at midnight two nights in a row means bankruptcy." };
@@ -95,6 +95,7 @@ namespace Cafe.Unity
             wm.Register(goals);
 
             RegisterScrapbook(wm);   // step 1.4
+            RegisterCity(wm);        // step 3.2
 
             WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
             game.Tab("saves", "Saves", BuildSaves, SigSaves);

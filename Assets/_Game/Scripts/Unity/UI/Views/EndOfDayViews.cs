@@ -36,7 +36,9 @@ namespace Cafe.Unity
             money.Add(Ui.BoldText("Money", "t-big"));
             Kv(money, "Opening cash", Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
+            if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours.");
+            if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
             if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments and the rival's hot dog.");
             if (r.Rewards > 0) Kv(money, "Rewards", "+" + Ui.Money(r.Rewards), "Chapter and tutorial rewards.");
@@ -46,6 +48,7 @@ namespace Cafe.Unity
             Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
+            if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
             if (r.LoanOwed > 0) money.Add(Small("Still owed to the bank: " + Ui.Money(r.LoanOwed)));
             cols.Add(money);
 
