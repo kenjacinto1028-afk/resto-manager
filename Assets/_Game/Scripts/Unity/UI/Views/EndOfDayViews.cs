@@ -118,6 +118,12 @@ namespace Cafe.Unity
                 foreach (KeyValuePair<string, int> kv in r.CombosSold) kit.Add(Small("  " + kv.Key + ": " + kv.Value + " sold"));
                 if (!string.IsNullOrEmpty(r.FreeMealsLine)) kit.Add(Small("  " + r.FreeMealsLine));
             }
+            if (!string.IsNullOrEmpty(r.SuppliersLine))   // step 2.3
+            {
+                Label sl = Ui.Text(r.SuppliersLine, "t-wrap");
+                Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See Stock, Restock.");
+                kit.Add(sl);
+            }
             if (r.ExtrasUsed.Count > 0)
             {
                 List<string> used = new List<string>();

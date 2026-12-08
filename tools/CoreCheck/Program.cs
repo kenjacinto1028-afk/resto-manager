@@ -134,6 +134,10 @@ namespace CoreCheck
             CheckDeals();
 
             Console.WriteLine();
+            Console.WriteLine("=== Supplier relationships and bad batches (step 2.3) ===");
+            CheckLoyalty();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
@@ -276,6 +280,7 @@ namespace CoreCheck
         private static int RunDay(Simulation sim, Action<Simulation> perSecond)
         {
             int ticks = 0;
+            if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) sim.ChooseMoment(0);   // step 2.3: bots send a bad batch back
             while (sim.Phase == DayPhase.Open && ticks < 200000)
             {
                 sim.Tick(0.1);

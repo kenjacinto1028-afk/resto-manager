@@ -38,5 +38,6 @@ namespace Cafe.Core
         public const string Idea = "wish";
         public const string TrickOrTreat = "trick_or_treat";   // step 1.2: Harvest & Halloween
         public const string Gifts = "holiday_gifts";           // step 1.2: Winter holidays
+        public const string BadBatch = "bad_batch";            // step 2.3: a delivery line looks off (morning, before the first guest)
     }
 }

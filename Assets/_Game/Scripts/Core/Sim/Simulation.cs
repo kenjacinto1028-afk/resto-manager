@@ -518,6 +518,8 @@ namespace Cafe.Core
             CleanMidnight();   // step 1.3: closing score and the spotless streak
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
+            if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
+            LoyaltyMidnight();   // step 2.3: fading points and level-ups
 
             RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
@@ -540,6 +542,7 @@ namespace Cafe.Core
             if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
+            State.PendingTiers.Clear();
             Events.RaiseDayEnded(LastReport);
             if (over) Events.RaiseGameOver();
         }
@@ -601,6 +604,8 @@ namespace Cafe.Core
             r.NewStories.AddRange(Stats.NewStories);
             r.FreeMeals = Stats.FreeMeals; r.FreeWorth = Stats.FreeWorth;
             foreach (KeyValuePair<string, int> kv in Stats.CombosSold) r.CombosSold[kv.Key] = kv.Value;
+            r.SupplierLines.AddRange(Stats.SupplierLines);
+            r.SuppliersLine = SuppliersLine(Stats.SupplierLines);
             r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
             r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
             for (int i = 0; i < State.Regulars.All.Count; i++)
@@ -644,14 +649,8 @@ namespace Cafe.Core
             _rescueOpen = false;   // step 1.6
 
             State.Wallet.Spend(total);
-            bool any = false;
-            foreach (KeyValuePair<string, int> kv in State.PendingOrder)
-            {
-                ProductDef p = Catalog.Product(kv.Key);
-                if (p == null || kv.Value <= 0) continue;
-                State.Stock.Receive(p.ItemId, p.Portions * kv.Value, p.Quality, p.PackPrice * kv.Value);
-                any = true;
-            }
+            List<KeyValuePair<string, int>> orderLines = new List<KeyValuePair<string, int>>(State.PendingOrder);
+            bool any = LoyaltyDeliver(orderLines);   // step 2.3: points, bad batch held back, tiers, free samples
             if (any)
             {
                 State.LastOrder.Clear();
@@ -700,12 +699,15 @@ namespace Cafe.Core
             _seatTaken = new bool[0];
             RefreshSeats();
             Stats = new DayStats();
+            Stats.SupplierLines.AddRange(_supplierCarry);   // step 2.3: level-ups and samples from the overnight delivery
+            _supplierCarry.Clear();
             GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);
             State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             PlanMoments();
+            if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
             CozyMorning();
             SeasonMorning();
             CleanMorning();

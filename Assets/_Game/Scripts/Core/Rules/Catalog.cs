@@ -25,6 +25,7 @@ namespace Cafe.Core
         public string ItemId;        // which menu item this restocks
         public string Name;
         public string Supplier;      // display name of the supplier
+        public string Short = "";    // short name for notices ("patties", "brioche buns"); step 2.3
         public string SupplierId;    // "bulk", "butcher", "corner", "farm", "bakery", "dairy", "roaster" (see Catalog.Suppliers)
         public int Portions;
         public double PackPrice;
@@ -233,25 +234,25 @@ namespace Cafe.Core
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
         public static readonly ProductDef[] Products =
         {
-            new ProductDef { Id = "bulk_hotdog",     ItemId = HotDog,   Name = "Wholesale hot-dog pack", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 30, Quality = 3 },
-            new ProductDef { Id = "butcher_hotdog",  ItemId = HotDog,   Name = "Butcher's hot-dog pack", Supplier = "Local butcher", SupplierId = "butcher", Portions = 8,  PackPrice = 18, Quality = 5 },
-            new ProductDef { Id = "bulk_soda",       ItemId = Soda,     Name = "Soda case",              Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 14, Quality = 3 },
-            new ProductDef { Id = "corner_soda",     ItemId = Soda,     Name = "Soda 6-pack",            Supplier = "Corner store", SupplierId = "corner", Portions = 6,  PackPrice = 5,  Quality = 4 },
-            new ProductDef { Id = "bulk_fries",      ItemId = Fries,    Name = "Frozen fries bag",       Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 30, PackPrice = 15, Quality = 3 },
-            new ProductDef { Id = "farm_fries",      ItemId = Fries,    Name = "Hand-cut potatoes",      Supplier = "Farm stand", SupplierId = "farm", Portions = 12, PackPrice = 10, Quality = 5 },
-            new ProductDef { Id = "butcher_burger",  ItemId = Burger,   Name = "Beef patties + buns",    Supplier = "Local butcher", SupplierId = "butcher", Portions = 12, PackPrice = 18, Quality = 3 },
-            new ProductDef { Id = "farm_burger",     ItemId = Burger,   Name = "Premium patties",        Supplier = "Farm stand", SupplierId = "farm", Portions = 10, PackPrice = 20, Quality = 5 },
-            new ProductDef { Id = "farm_lemons",     ItemId = Lemonade, Name = "Lemons + sugar",         Supplier = "Farm stand", SupplierId = "farm", Portions = 24, PackPrice = 9,  Quality = 4 },
-            new ProductDef { Id = "bakery_buns",       ItemId = Buns,        Name = "Brioche buns",           Supplier = "Rosa's Bakery",  SupplierId = "bakery",  Portions = 20, PackPrice = 6,  Quality = 5 },
-            new ProductDef { Id = "dairy_cheese",      ItemId = Cheese,      Name = "Cheese slices",          Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 30, PackPrice = 15, Quality = 4 },
-            new ProductDef { Id = "dairy_cocoa",       ItemId = Cocoa,       Name = "Milk + cocoa",           Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 20, PackPrice = 12, Quality = 4 },
-            new ProductDef { Id = "roaster_beans",     ItemId = Coffee,      Name = "Coffee beans",           Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 30, PackPrice = 18, Quality = 4 },
-            new ProductDef { Id = "roaster_coldbrew",  ItemId = IcedCoffee,  Name = "Cold brew",              Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 20, PackPrice = 20, Quality = 5 },
+            new ProductDef { Id = "bulk_hotdog", Short = "hot dogs",     ItemId = HotDog,   Name = "Wholesale hot-dog pack", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 30, Quality = 3 },
+            new ProductDef { Id = "butcher_hotdog", Short = "hot dogs",  ItemId = HotDog,   Name = "Butcher's hot-dog pack", Supplier = "Local butcher", SupplierId = "butcher", Portions = 8,  PackPrice = 18, Quality = 5 },
+            new ProductDef { Id = "bulk_soda", Short = "soda",       ItemId = Soda,     Name = "Soda case",              Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 14, Quality = 3 },
+            new ProductDef { Id = "corner_soda", Short = "soda",     ItemId = Soda,     Name = "Soda 6-pack",            Supplier = "Corner store", SupplierId = "corner", Portions = 6,  PackPrice = 5,  Quality = 4 },
+            new ProductDef { Id = "bulk_fries", Short = "frozen fries",      ItemId = Fries,    Name = "Frozen fries bag",       Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 30, PackPrice = 15, Quality = 3 },
+            new ProductDef { Id = "farm_fries", Short = "potatoes",      ItemId = Fries,    Name = "Hand-cut potatoes",      Supplier = "Farm stand", SupplierId = "farm", Portions = 12, PackPrice = 10, Quality = 5 },
+            new ProductDef { Id = "butcher_burger", Short = "patties",  ItemId = Burger,   Name = "Beef patties + buns",    Supplier = "Local butcher", SupplierId = "butcher", Portions = 12, PackPrice = 18, Quality = 3 },
+            new ProductDef { Id = "farm_burger", Short = "patties",     ItemId = Burger,   Name = "Premium patties",        Supplier = "Farm stand", SupplierId = "farm", Portions = 10, PackPrice = 20, Quality = 5 },
+            new ProductDef { Id = "farm_lemons", Short = "lemons",     ItemId = Lemonade, Name = "Lemons + sugar",         Supplier = "Farm stand", SupplierId = "farm", Portions = 24, PackPrice = 9,  Quality = 4 },
+            new ProductDef { Id = "bakery_buns", Short = "brioche buns",       ItemId = Buns,        Name = "Brioche buns",           Supplier = "Rosa's Bakery",  SupplierId = "bakery",  Portions = 20, PackPrice = 6,  Quality = 5 },
+            new ProductDef { Id = "dairy_cheese", Short = "cheese",      ItemId = Cheese,      Name = "Cheese slices",          Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 30, PackPrice = 15, Quality = 4 },
+            new ProductDef { Id = "dairy_cocoa", Short = "cocoa",       ItemId = Cocoa,       Name = "Milk + cocoa",           Supplier = "Dairy co-op",    SupplierId = "dairy",   Portions = 20, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "roaster_beans", Short = "coffee beans",     ItemId = Coffee,      Name = "Coffee beans",           Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "roaster_coldbrew", Short = "cold brew",  ItemId = IcedCoffee,  Name = "Cold brew",              Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 20, PackPrice = 20, Quality = 5 },
             // step 1.2 seasonal stock: only for deliveries in its season
-            new ProductDef { Id = "farm_herbs",        ItemId = HerbFries,       Name = "Fresh spring herbs",     Supplier = "Farm stand",      SupplierId = "farm",    Portions = 20, PackPrice = 8,  Quality = 5, OnlyIn = Season.Spring },
-            new ProductDef { Id = "market_berries",    ItemId = BerryTea,        Name = "Summer berries + tea",   Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Summer },
-            new ProductDef { Id = "market_pumpkin",    ItemId = PumpkinLemonade, Name = "Pumpkin spice + lemons", Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Autumn },
-            new ProductDef { Id = "dairy_peppermint",  ItemId = PeppermintCocoa, Name = "Peppermint cocoa mix",   Supplier = "Dairy co-op",     SupplierId = "dairy",   Portions = 20, PackPrice = 14, Quality = 5, OnlyIn = Season.Winter }
+            new ProductDef { Id = "farm_herbs", Short = "spring herbs",        ItemId = HerbFries,       Name = "Fresh spring herbs",     Supplier = "Farm stand",      SupplierId = "farm",    Portions = 20, PackPrice = 8,  Quality = 5, OnlyIn = Season.Spring },
+            new ProductDef { Id = "market_berries", Short = "berries",    ItemId = BerryTea,        Name = "Summer berries + tea",   Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Summer },
+            new ProductDef { Id = "market_pumpkin", Short = "pumpkin spice",    ItemId = PumpkinLemonade, Name = "Pumpkin spice + lemons", Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Autumn },
+            new ProductDef { Id = "dairy_peppermint", Short = "peppermint cocoa mix",  ItemId = PeppermintCocoa, Name = "Peppermint cocoa mix",   Supplier = "Dairy co-op",     SupplierId = "dairy",   Portions = 20, PackPrice = 14, Quality = 5, OnlyIn = Season.Winter }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>

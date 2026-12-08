@@ -146,6 +146,7 @@ namespace Cafe.Unity
         private static void BuildOrder(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
+            BuildSupplierCards(c, root);   // step 2.3: loyalty levels
             root.Add(Ui.SectionTitle("Order for tomorrow"));
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet." };
@@ -168,22 +169,55 @@ namespace Cafe.Unity
                 SortKey = p => p.Name,
                 Text = p => p.Name,
                 Sub = p => c.Sim.SupplierLockedReason(p.SupplierId)
-                    ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint : p.Portions + " portions, pack " + Ui.Money(p.PackPrice))
+                    ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + ", " : "") + p.Portions + " portions, pack " + PackPriceText(c.Sim, p)
             });
             t.Col(new Column<ProductDef>("Each", 62)
             {
                 Right = true,
                 DescFirst = true,
                 SortKey = p => p.PerPortion,
-                Text = p => Ui.Money(p.PerPortion),
-                Tip = "Price of one portion (the pack price divided by the portions in the pack)."
+                Text = p => Ui.Money(c.Sim.PackPriceNow(p) / p.Portions),
+                Tip = "Price of one portion (the pack price, with your tier and discount, divided by the portions in the pack)."
             });
             t.Col(new Column<ProductDef>("Quality", 90)
             {
                 DescFirst = true,
                 SortKey = p => p.Quality,
-                Tip = "Star quality. Better quality costs more and keeps guests happier.",
-                Cell = (cx, p) => Ui.Stars(p.Quality)
+                Tip = "Star quality of what arrives (the tier you pick adds stars). Better quality costs more and keeps guests happier.",
+                Cell = (cx, p) =>
+                {
+                    VisualElement holder = Ui.El();
+                    int shown = -1;
+                    Action update = () =>
+                    {
+                        int q = Simulation.TierQuality(p, cx.Sim.TierOf(p.Id));
+                        if (q == shown) return;
+                        shown = q;
+                        holder.Clear();
+                        holder.Add(Ui.Stars(q));
+                    };
+                    update();
+                    cx.Add(update);
+                    return holder;
+                }
+            });
+            t.Col(new Column<ProductDef>("Tier", 168)
+            {
+                Tip = "Standard, Select (+1 star, price x1.25) or Reserve (+2 stars, price x1.60). Select opens at Valued, Reserve at Partner, once Chapter 2 is done.",
+                Cell = (cx, p) =>
+                {
+                    if (p.Quality >= 5) return Ui.Text("already 5 stars", "t-small", "t-soft");
+                    string[] names = Balance.Loyalty.TierNames;
+                    VisualElement seg = Ui.Segmented(cx, names, i => cx.Sim.TierOf(p.Id) == i, i => cx.Sim.SetTier(p.Id, i), true);
+                    int idx = 0;
+                    foreach (VisualElement child in seg.Children())
+                    {
+                        int tier = idx++;
+                        cx.Enabled(child, () => cx.Sim.TierBlockReason(p, tier) == null);
+                        Tooltip.Add(child, () => cx.Sim.TierBlockReason(p, tier) ?? (tier == 0 ? "Standard quality and price." : names[tier] + ": +" + Balance.Loyalty.TierStars[tier] + " star" + (tier > 1 ? "s" : "") + ", pack " + Ui.Money(cx.Sim.PackPriceFor(p, tier)) + "."));
+                    }
+                    return seg;
+                }
             });
             t.Col(new Column<ProductDef>("Packs", 124)
             {
@@ -200,8 +234,8 @@ namespace Cafe.Unity
             {
                 Right = true,
                 BoldText = true,
-                Text = p => Ui.Money(c.Sim.PacksOrdered(p.Id) * p.PackPrice),
-                Tip = "Packs times pack price."
+                Text = p => Ui.Money(c.Sim.PacksOrdered(p.Id) * c.Sim.PackPriceNow(p)),
+                Tip = "Packs times pack price (with your tier and discount)."
             });
             root.Add(t.Build(c, RestockProducts));
 
@@ -248,6 +282,61 @@ namespace Cafe.Unity
             });
             root.Add(onHand);
             root.Add(Ui.Note("Overnight orders arrive next morning. Stock does not spoil overnight."));
+        }
+        /// <summary>"$35.25 (was $30.00)" when a tier or a discount changes the price, else "$30.00".</summary>
+        private static string PackPriceText(Simulation sim, ProductDef p)
+        {
+            double now = sim.PackPriceNow(p);
+            return Math.Abs(now - p.PackPrice) < 0.005 ? Ui.Money(p.PackPrice) : Ui.Money(now) + " (was " + Ui.Money(p.PackPrice) + ")";
+        }
+
+        /// <summary>One card per open supplier: level badge, progress to the next level and the discount (step 2.3).</summary>
+        private static void BuildSupplierCards(UiCtx c, VisualElement root)
+        {
+            root.Add(Ui.SectionTitle("Your suppliers"));
+            Label locked = Ui.Text("Loyalty levels unlock with Chapter 2. Your points are already counting.", "t-small", "t-soft", "t-wrap");
+            c.Visible(locked, () => !c.Sim.LoyaltyOn);
+            root.Add(locked);
+            for (int i = 0; i < Catalog.Suppliers.Length; i++)
+            {
+                SupplierDef sup = Catalog.Suppliers[i];
+                string id = sup.Id;
+                if (!c.Sim.SupplierUnlocked(id)) continue;
+                VisualElement card = Ui.Card("card-sunken");
+                card.style.marginTop = 4;
+                VisualElement head = Ui.Row();
+                Label name = Ui.BoldText(sup.Name, "t-big");
+                name.style.flexGrow = 1;
+                head.Add(name);
+                VisualElement badge = Ui.Chip(Simulation.LevelShort(c.Sim.SupplierLevel(id)), "star", "warm");
+                c.Add(() => Ui.SetChipText(badge, Simulation.LevelShort(c.Sim.SupplierLevel(id))));
+                c.Visible(badge, () => c.Sim.LoyaltyOn);
+                Tooltip.Add(badge, () => "Level: " + Simulation.LevelName(c.Sim.SupplierLevel(id)) + ". Every $1 you pay this supplier is 1 point. Unused suppliers slowly lose points.");
+                head.Add(badge);
+                card.Add(head);
+                VisualElement bar = Ui.Bar(0f, "warm");
+                bar.style.marginTop = 4;
+                c.BarValue(bar, () =>
+                {
+                    int next = c.Sim.NextLevelPoints(id);
+                    if (next < 0) return 1f;
+                    int cur = c.Sim.CurrentLevelPoints(id);
+                    return (c.Sim.SupplierPoints(id) - cur) / (float)(next - cur);
+                });
+                c.Add(() => bar.style.opacity = c.Sim.LoyaltyOn ? 1f : 0.45f);
+                card.Add(bar);
+                Label info = Ui.Text("", "t-small", "t-soft", "t-wrap");
+                c.Text(info, () =>
+                {
+                    int pts = c.Sim.SupplierPoints(id), next = c.Sim.NextLevelPoints(id);
+                    string pointsText = next < 0 ? pts + " points (top level)" : pts + " / " + next + " points";
+                    if (!c.Sim.LoyaltyOn) return pointsText + ". Levels unlock with Chapter 2.";
+                    double disc = c.Sim.SupplierDiscount(id);
+                    return pointsText + (disc > 0 ? ", " + Ui.Pct(disc) + " off" : ", no discount yet");
+                });
+                card.Add(info);
+                root.Add(card);
+            }
         }
     }
 }
