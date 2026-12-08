@@ -80,15 +80,21 @@ namespace CoreCheck
             Check("Points: $1 paid = 1 point (2 packs of $30 = 60 points), the order day is remembered", a.SupplierPoints("bulk") == 60 && a.State.Suppliers.Get("bulk").LastOrderDay == 3, a.SupplierPoints("bulk").ToString());
 
             Simulation b = LoySim(23002, 2);
-            b.State.Suppliers.Get("bulk").Points = 200;   // Regular: 3% off
+            b.State.Suppliers.Get("bulk").Points = 400;   // Regular: 3% off
             b.SetPacks("bulk_hotdog", 2);
             b.StartNextDay();
-            Check("Points count the money actually paid, after the discount ($29.10 x 2 = $58.20 -> 58 more points)", b.SupplierPoints("bulk") == 258, b.SupplierPoints("bulk").ToString());
+            Check("Points count the money actually paid, after the discount ($29.10 x 2 = $58.20 -> 58 more points)", b.SupplierPoints("bulk") == 458, b.SupplierPoints("bulk").ToString());
 
             Simulation c = LoySim(23003, 2);
             c.SetPacks("bulk_hotdog", 1); c.SetPacks("butcher_hotdog", 1);
             c.StartNextDay();
-            Check("Each supplier keeps its own points", c.SupplierPoints("bulk") == 30 && c.SupplierPoints("butcher") == 18 && c.SupplierPoints("farm") == 0, "");
+            Check("Each supplier keeps its own points", c.SupplierPoints("bulk") == 30 && c.SupplierPoints("butcher") == 36 && c.SupplierPoints("farm") == 0, "");
+
+            Simulation loc = LoySim(23005, 2);
+            loc.SetPacks("butcher_hotdog", 1); loc.SetPacks("bakery_buns", 1);
+            double locPaid = loc.PackPriceNow(Catalog.Product("butcher_hotdog")) + loc.PackPriceNow(Catalog.Product("bakery_buns"));
+            loc.StartNextDay();
+            Check("Local suppliers earn 2 points per $1 (butcher $18 = 36 points, Bulk Foods keeps 1 per $1)", loc.SupplierPoints("butcher") == 36 && loc.SupplierPoints("bakery") == (int)Math.Floor(2 * loc.PackPriceNow(Catalog.Product("bakery_buns")) + 1e-9) && Balance.Loyalty.PointsPerDollar == 1.0 && Balance.Loyalty.LocalPointsPerDollar == 2.0, loc.SupplierPoints("butcher") + "/" + loc.SupplierPoints("bakery") + " " + F(locPaid));
 
             Simulation r = Simulation.NewGame(23004);
             r.State.Tutorial.On = false;
@@ -150,7 +156,7 @@ namespace CoreCheck
 
         private static void CheckLoyaltyLevels()
         {
-            int[] pts = { 0, 199, 200, 599, 600, 1499, 1500, 9000 };
+            int[] pts = { 0, 399, 400, 1499, 1500, 3999, 4000, 9000 };
             int[] lvl = { 0, 0, 1, 1, 2, 2, 3, 3 };
             bool ok = true; string why = "";
             Simulation s = LoySim(23101, 2);
@@ -159,7 +165,7 @@ namespace CoreCheck
                 s.State.Suppliers.Get("bulk").Points = pts[i];
                 if (s.SupplierLevel("bulk") != lvl[i]) { ok = false; why += pts[i] + "->" + s.SupplierLevel("bulk") + " "; }
             }
-            Check("Levels: New 0, Regular 200, Valued 600, Partner 1500 points", ok, why);
+            Check("Levels: New 0, Regular 400, Valued 1500, Partner 4000 points", ok, why);
 
             double[] disc = { 0, 0.03, 0.06, 0.10 };
             ok = true;
@@ -170,7 +176,7 @@ namespace CoreCheck
                 if (!Near(s.PackPriceFor(Catalog.Product("bulk_hotdog"), 0), Math.Round(30 * (1 - disc[l]), 2), 1e-9)) ok = false;
             }
             Check("Discounts 0 / 3 / 6 / 10% on the pack price", ok, "");
-            s.State.Suppliers.Get("bulk").Points = 600;
+            s.State.Suppliers.Get("bulk").Points = 1500;
             s.SetPacks("bulk_hotdog", 2); s.SetPacks("bulk_soda", 1);
             Check("The order total uses the discounted pack prices ($28.20 x 2 + $13.16 = $69.56)", Near(s.OrderTotal(), 28.2 * 2 + 13.16, 1e-9), F(s.OrderTotal()));
 
@@ -186,19 +192,19 @@ namespace CoreCheck
 
             // nothing works before chapter 2, but the points are kept and the level shows up when the chapter is done
             Simulation e = LoySim(23102, 1);
-            e.State.Suppliers.Get("bulk").Points = 700;
+            e.State.Suppliers.Get("bulk").Points = 1700;
             ProductDef hd = Catalog.Product("bulk_hotdog");
-            Check("Before Chapter 2: level 0, no discount, no tiers, but the 700 points are kept",
-                e.SupplierLevel("bulk") == 0 && e.SupplierDiscount("bulk") == 0 && Near(e.PackPriceFor(hd, 0), 30, 1e-9) && e.TierBlockReason(hd, 1) == "Loyalty levels unlock with Chapter 2" && e.SupplierPoints("bulk") == 700, e.TierBlockReason(hd, 1));
+            Check("Before Chapter 2: level 0, no discount, no tiers, but the 1700 points are kept",
+                e.SupplierLevel("bulk") == 0 && e.SupplierDiscount("bulk") == 0 && Near(e.PackPriceFor(hd, 0), 30, 1e-9) && e.TierBlockReason(hd, 1) == "Loyalty levels unlock with Chapter 2" && e.SupplierPoints("bulk") == 1700, e.TierBlockReason(hd, 1));
             e.State.ChaptersCompleted = 2;
-            Check("...and once Chapter 2 is done the 700 points are a Valued customer at once", e.SupplierLevel("bulk") == 2 && Near(e.SupplierDiscount("bulk"), 0.06, 1e-9), "");
+            Check("...and once Chapter 2 is done the 1700 points are a Valued customer at once", e.SupplierLevel("bulk") == 2 && Near(e.SupplierDiscount("bulk"), 0.06, 1e-9), "");
 
             // the level-up notice and the day report line
             Simulation up = LoySim(23103, 2);
-            up.State.Suppliers.Get("bakery").Points = 590;
+            up.State.Suppliers.Get("bakery").Points = 1490;
             List<string> notes = new List<string>();
             up.Events.Notice += delegate (string t) { notes.Add(t); };
-            up.SetPacks("bakery_buns", 2);   // Regular 3%: $5.82 x 2 = $11.64 -> 11 points: 601
+            up.SetPacks("bakery_buns", 2);   // Regular 3%: $5.82 x 2 = $11.64 -> 23 points (local, 2 per $1): 1513
             up.StartNextDay();
             Check("Level-up notice: \"Rosa's Bakery now counts you as a Valued customer: 6% off, and Select quality.\"", Has(notes, "Rosa's Bakery now counts you as a Valued customer: 6% off, and Select quality."), string.Join(" | ", notes.ToArray()));
             RunDay(up, null);
@@ -206,12 +212,12 @@ namespace CoreCheck
 
             // no notice before Chapter 2, then one at the next level check
             Simulation pre = LoySim(23104, 1);
-            pre.State.Suppliers.Get("bulk").Points = 190;
+            pre.State.Suppliers.Get("bulk").Points = 390;
             List<string> n2 = new List<string>();
             pre.Events.Notice += delegate (string t) { n2.Add(t); };
             pre.SetPacks("bulk_hotdog", 1);
             pre.StartNextDay();
-            Check("Before Chapter 2 crossing 200 points shows no notice", !Has(n2, "counts you as"), string.Join(" | ", n2.ToArray()));
+            Check("Before Chapter 2 crossing 400 points shows no notice", !Has(n2, "counts you as"), string.Join(" | ", n2.ToArray()));
             RunDay(pre, null);
             pre.State.ChaptersCompleted = 2;
             pre.SetPacks("bulk_hotdog", 1);
@@ -229,9 +235,9 @@ namespace CoreCheck
             s.SetTier("bulk_hotdog", 1);
             Check("A tier the level does not allow is ignored", s.TierOf("bulk_hotdog") == 0, "");
 
-            s.State.Suppliers.Get("bulk").Points = 600;
-            s.State.Suppliers.Get("corner").Points = 600;
-            s.State.Suppliers.Get("farm").Points = 600;
+            s.State.Suppliers.Get("bulk").Points = 1500;
+            s.State.Suppliers.Get("corner").Points = 1500;
+            s.State.Suppliers.Get("farm").Points = 1500;
             Check("Valued: Select is open, Reserve is not", s.TierBlockReason(hd, 1) == null && s.TierBlockReason(hd, 2) == "Partners only", "");
             Check("Select costs x1.25 then the 6% discount ($30 -> $35.25), Reserve x1.60 ($48 -> $45.12 at 6%)", Near(s.PackPriceFor(hd, 1), 35.25, 1e-9) && Near(s.PackPriceFor(hd, 2), 45.12, 1e-9), F(s.PackPriceFor(hd, 1)));
             Check("Tier stars: +1 and +2, capped at 5 (3 -> 4 / 5, a 4-star soda -> 5 / 5)", Simulation.TierQuality(hd, 1) == 4 && Simulation.TierQuality(hd, 2) == 5 && Simulation.TierQuality(soda, 1) == 5 && Simulation.TierQuality(soda, 2) == 5, "");
@@ -244,7 +250,7 @@ namespace CoreCheck
             double cash = s.Cash;
             s.StartNextDay();
             Check("The delivery arrives at Select quality (4 stars) and is charged at the tier price",
-                Near(s.State.Stock.AvgQuality(Catalog.HotDog), 4.0, 1e-9) && s.State.Stock.Qty(Catalog.HotDog) == 48 && Near(cash - s.Cash, 70.5, 1e-9) && s.SupplierPoints("bulk") == 600 + 70, s.State.Stock.AvgQuality(Catalog.HotDog) + " / " + F(cash - s.Cash));
+                Near(s.State.Stock.AvgQuality(Catalog.HotDog), 4.0, 1e-9) && s.State.Stock.Qty(Catalog.HotDog) == 48 && Near(cash - s.Cash, 70.5, 1e-9) && s.SupplierPoints("bulk") == 1500 + 70, s.State.Stock.AvgQuality(Catalog.HotDog) + " / " + F(cash - s.Cash));
 
             RunDay(s, null);
             s.State.Stock.Get(Catalog.HotDog).Qty = 0;
@@ -253,7 +259,7 @@ namespace CoreCheck
             Check("Clear order forgets the tiers too", s.TierOf("bulk_hotdog") == 0, "");
 
             Simulation p = LoySim(23202, 2);
-            p.State.Suppliers.Get("bulk").Points = 1500;
+            p.State.Suppliers.Get("bulk").Points = 4000;
             p.State.Stock.Get(Catalog.HotDog).Qty = 0;
             p.SetPacks("bulk_hotdog", 1);
             p.SetTier("bulk_hotdog", 2);
@@ -268,22 +274,22 @@ namespace CoreCheck
         {
             Simulation s = LoySim(23301, 2, 9);
             int partner = 0, valued = 0, early = 0; int n = 4000;
-            s.State.Suppliers.Get("bakery").Points = 1500;
+            s.State.Suppliers.Get("bakery").Points = 4000;
             for (int i = 1; i <= n; i++)
             {
                 s.State.Rng.State = (uint)i * 2654435769u;
                 if (s.RollSample("bakery", 10)) partner++;
             }
-            s.State.Suppliers.Get("bakery").Points = 600;
+            s.State.Suppliers.Get("bakery").Points = 1500;
             for (int i = 1; i <= n; i++) { s.State.Rng.State = (uint)i * 2654435769u; if (s.RollSample("bakery", 10)) valued++; }
-            s.State.Suppliers.Get("bakery").Points = 1500; s.State.ChaptersCompleted = 1;
+            s.State.Suppliers.Get("bakery").Points = 4000; s.State.ChaptersCompleted = 1;
             for (int i = 1; i <= n; i++) { s.State.Rng.State = (uint)i * 2654435769u; if (s.RollSample("bakery", 10)) early++; }
             double share = partner / (double)n;
             Check("Free sample: a Partner gets one about 10% of mornings (" + F(share * 100) + "%)", share > 0.085 && share < 0.115, F(share * 100));
             Check("...never for a Valued customer, and not before Chapter 2", valued == 0 && early == 0, valued + "/" + early);
 
             Simulation w = LoySim(23302, 2, 9);
-            w.State.Suppliers.Get("bakery").Points = 1500;
+            w.State.Suppliers.Get("bakery").Points = 4000;
             bool found = false;
             for (uint x = 1; x < 4000 && !found; x++) { w.State.Rng.State = x * 40503u; found = w.RollSample("bakery", w.State.Day + 1); }
             List<string> notes = new List<string>();
@@ -293,7 +299,7 @@ namespace CoreCheck
             uint rngBefore = w.State.Rng.State;
             w.StartNextDay();
             Check("A free sample adds one pack of the cheapest product (20 brioche buns, 5 stars) and costs nothing; no points",
-                found && w.State.Stock.Qty(Catalog.Buns) == buns + 20 && Near(w.Cash, cash, 1e-9) && w.SupplierPoints("bakery") == 1500, w.State.Stock.Qty(Catalog.Buns) + "");
+                found && w.State.Stock.Qty(Catalog.Buns) == buns + 20 && Near(w.Cash, cash, 1e-9) && w.SupplierPoints("bakery") == 4000, w.State.Stock.Qty(Catalog.Buns) + "");
             Check("...with the notice \"Rosa's Bakery added a free pack of brioche buns. Thanks for being a partner!\"", Has(notes, "Rosa's Bakery added a free pack of brioche buns. Thanks for being a partner!"), string.Join(" | ", notes.ToArray()));
             RunDay(w, null);
             Check("...and a line in the day report", w.LastReport.SuppliersLine.Contains("Rosa's Bakery added a free pack of brioche buns."), w.LastReport.SuppliersLine);
@@ -309,9 +315,9 @@ namespace CoreCheck
             double pb = BadHits(s, bulk, 12, tries) / (double)tries, po = BadHits(s, butcher, 12, tries) / (double)tries;
             Check("Bad batch rate: Bulk Foods about 4% (" + F(pb * 100) + "%), Local butcher about 2% (" + F(po * 100) + "%) per delivered line", pb > 0.034 && pb < 0.046 && po > 0.015 && po < 0.025, F(pb * 100) + " / " + F(po * 100));
 
-            s.State.Suppliers.Get("bulk").Points = 600;
-            double pv = BadHits(s, bulk, 12, tries) / (double)tries;
             s.State.Suppliers.Get("bulk").Points = 1500;
+            double pv = BadHits(s, bulk, 12, tries) / (double)tries;
+            s.State.Suppliers.Get("bulk").Points = 4000;
             double pp = BadHits(s, bulk, 12, tries) / (double)tries;
             s.State.Suppliers.Get("bulk").Points = 0;
             Check("...times the level factor: Valued x0.6 = 2.4% (" + F(pv * 100) + "%), Partner x0.4 = 1.6% (" + F(pp * 100) + "%)", pv > 0.018 && pv < 0.030 && pp > 0.010 && pp < 0.022, F(pv * 100) + " / " + F(pp * 100));
@@ -447,7 +453,7 @@ namespace CoreCheck
             Check("...really clamped at 0", z2.SupplierPoints("bulk") == 0, z2.SupplierPoints("bulk") + "");
 
             // a level drops quietly when the discount costs the points
-            Simulation lv = BadMorning(23507, out notes, 620, "butcher_hotdog", 1);
+            Simulation lv = BadMorning(23507, out notes, 1500, "butcher_hotdog", 1);
             lv.StartNextDay();
             int levelBefore = lv.SupplierLevel("butcher");
             int noticesBefore = notes.Count;
@@ -481,8 +487,8 @@ namespace CoreCheck
         {
             // a level-up at the overnight delivery reaches the morning's day report, also after a load of that morning
             Simulation lu = LoySim(23611, 2, 9);
-            lu.State.Suppliers.Get("butcher").Points = 590;
-            lu.SetPacks("butcher_hotdog", 1);   // 18 points: 608, Valued
+            lu.State.Suppliers.Get("butcher").Points = 1490;
+            lu.SetPacks("butcher_hotdog", 1);   // 18 dollars = 36 points (local, 2 per $1): 1526, Valued
             lu.StartNextDay();
             Check("A level-up at the overnight delivery is in this morning's Stats", lu.Stats.SupplierLines.Exists(delegate (string x) { return x == "Local butcher is now Valued."; }), string.Join(" | ", lu.Stats.SupplierLines.ToArray()));
             SaveService luSvc = new SaveService(new MemorySaveStore(), delegate { return "2026-12-08T10:00:00Z"; });
@@ -495,7 +501,7 @@ namespace CoreCheck
             // the refund the moment promises is the refund that is paid, to the cent, for every product, level and pack count
             int tested = 0, mismatches = 0;
             string[] prods = { "bulk_hotdog", "butcher_burger", "corner_soda", "bakery_buns", "dairy_cocoa", "roaster_beans" };
-            int[] pts = { 0, 600 };
+            int[] pts = { 0, 1500 };
             uint seed = 23620;
             for (int pi = 0; pi < prods.Length; pi++)
             {
@@ -525,8 +531,8 @@ namespace CoreCheck
         {
             Func<string> fixedTime = delegate { return "2026-12-08T10:00:00Z"; };
             Simulation sim = LoySim(23601, 2, 9);
-            sim.State.Suppliers.Get("bulk").Points = 650;
-            sim.State.Suppliers.Get("bakery").Points = 1600;
+            sim.State.Suppliers.Get("bulk").Points = 1650;
+            sim.State.Suppliers.Get("bakery").Points = 4100;
             sim.State.Suppliers.Get("bakery").Level = 3;
             sim.SetPacks("bulk_hotdog", 1); sim.SetTier("bulk_hotdog", 1);
             sim.SetPacks("butcher_burger", 1);
@@ -541,7 +547,7 @@ namespace CoreCheck
             string json2 = ((MemorySaveStore)GetStore(svc2)).Read("slot1");
             Check("Suppliers save: save -> load -> save gives identical JSON, with a suppliers block", json1 == json2 && json1.Contains("\"suppliers\"") && json1.Contains("\"lastTiers\"") && json1.Contains("\"lastOrderDay\""), "");
             Check("Load keeps points, order days, the remembered level and the tiers of the last order (reorder last works after loading)",
-                loaded.SupplierPoints("bulk") == sim.SupplierPoints("bulk") && loaded.SupplierPoints("bakery") == 1600 && loaded.State.Suppliers.Get("bakery").Level == 3
+                loaded.SupplierPoints("bulk") == sim.SupplierPoints("bulk") && loaded.SupplierPoints("bakery") == 4100 && loaded.State.Suppliers.Get("bakery").Level == 3
                 && loaded.State.Suppliers.Get("bulk").LastOrderDay == 9 && loaded.State.Suppliers.LastTiers.ContainsKey("bulk_hotdog") && loaded.State.Suppliers.LastTiers["bulk_hotdog"] == 1, "");
 
             Simulation fresh = FreshSim(23602);
@@ -554,13 +560,13 @@ namespace CoreCheck
             Check("Old save without a suppliers block: 0 points everywhere, nothing pending, no moment", oldSim.SupplierPoints("bulk") == 0 && oldSim.State.Suppliers.Pending == null && oldSim.PendingMoment == null && oldSim.State.UsedBadBatchDay == 0, "");
 
             string silly = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":5,\"chaptersCompleted\":2,\"suppliers\":{\"bySupplier\":{"
-                + "\"bulk\":{\"points\":-40,\"lastOrderDay\":-3,\"lastBadDay\":-1,\"level\":9},\"butcher\":{\"points\":250,\"level\":3},\"nobody\":{\"points\":999}},"
+                + "\"bulk\":{\"points\":-40,\"lastOrderDay\":-3,\"lastBadDay\":-1,\"level\":9},\"butcher\":{\"points\":450,\"level\":3},\"nobody\":{\"points\":999}},"
                 + "\"lastTiers\":{\"bulk_hotdog\":1,\"farm_fries\":7,\"nothing\":1,\"bulk_soda\":-2},"
                 + "\"pendingBad\":{\"product\":\"nothing\",\"packs\":2,\"tier\":0,\"paid\":10}}}}";
             Simulation s1 = Simulation.FromSave(svc.FromJson(silly).State);
             Check("Silly suppliers block: negative points and days fixed to 0, the level cannot be above the points, unknown suppliers dropped",
                 s1.SupplierPoints("bulk") == 0 && s1.State.Suppliers.Get("bulk").LastOrderDay == 0 && s1.State.Suppliers.Get("bulk").LastBadDay == 0 && s1.State.Suppliers.Get("bulk").Level == 0
-                && s1.SupplierPoints("butcher") == 250 && s1.State.Suppliers.Get("butcher").Level == 1 && !s1.State.Suppliers.By.ContainsKey("nobody"), s1.State.Suppliers.Get("butcher").Level + "");
+                && s1.SupplierPoints("butcher") == 450 && s1.State.Suppliers.Get("butcher").Level == 1 && !s1.State.Suppliers.By.ContainsKey("nobody"), s1.State.Suppliers.Get("butcher").Level + "");
             Check("...unknown products and tiers dropped (only the valid tier stays), a pending line for an unknown product is forgotten and no moment opens",
                 s1.State.Suppliers.LastTiers.Count == 1 && s1.State.Suppliers.LastTiers["bulk_hotdog"] == 1 && s1.State.Suppliers.Pending == null && s1.PendingMoment == null, s1.State.Suppliers.LastTiers.Count + "");
 
@@ -600,7 +606,7 @@ namespace CoreCheck
                 bulkPointsMin = Math.Min(bulkPointsMin, sim.SupplierPoints("bulk"));
             }
             Console.WriteLine("Loyalty bot: Bulk Foods level " + bestLevel + " after 30 nights, lowest bulk points " + bulkPointsMin + ", " + bad + " bad batches answered (" + answers[0] + "/" + answers[1] + "/" + answers[2] + ")");
-            Check("30-day bot that orders every night reaches at least Regular with Bulk Foods in every run (lowest " + bulkPointsMin + " points)", bulkPointsMin >= 200, bulkPointsMin + "");
+            Check("30-day bot that orders every night reaches at least Regular with Bulk Foods in every run (lowest " + bulkPointsMin + " points)", bulkPointsMin >= 400, bulkPointsMin + "");
             Check("...never goes bankrupt, no NaN, and it met bad batches and answered them with all three choices (" + bad + ")", !broke && !nan && bad > 0 && answers[0] > 0 && answers[1] > 0 && answers[2] > 0, bad + "");
         }
     }

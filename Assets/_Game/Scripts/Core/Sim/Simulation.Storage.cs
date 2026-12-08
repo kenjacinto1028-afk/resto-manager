@@ -10,7 +10,7 @@ namespace Cafe.Core
         // spoiled by things that happen at the start of a morning (before the day's counters exist): added to the day's counters in BeginMorning
         private readonly List<SpoilLine> _morningSpoil = new List<SpoilLine>();
 
-        public static int CoolerSize { get { return Balance.Storage.CoolerPortions; } }
+        public int CoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
 
         /// <summary>Portions in the cooler right now.</summary>
         public int CoolerNow() { return State.Stock.CoolerUsed(); }
@@ -33,14 +33,14 @@ namespace Cafe.Core
         /// <summary>The cooler after tomorrow's delivery: what is in the fridge now, minus what spoils tonight, plus the order.</summary>
         public int CoolerAfterDelivery() { return State.Stock.CoolerUsed(2) + OrderCoolerPortions(); }
 
-        public static string CoolerFullText(int after) { return "Not enough cooler space (" + after + " / " + Balance.Storage.CoolerPortions + "). Order less or sell some first."; }
+        public string CoolerFullText(int after) { return "Not enough cooler space (" + after + " / " + CoolerSize + "). Order less or sell some first."; }
 
         /// <summary>Why the order cannot be placed (too much for the cooler), or null.</summary>
         public string OrderBlockReason()
         {
             if (OrderCoolerPortions() <= 0) return null;   // no cooler food ordered: nothing to refuse
             int after = CoolerAfterDelivery();
-            return after > Balance.Storage.CoolerPortions ? CoolerFullText(after) : null;
+            return after > CoolerSize ? CoolerFullText(after) : null;
         }
 
         /// <summary>Why one more pack of this product cannot be added to the order (it would overflow the cooler), or null.</summary>
@@ -49,7 +49,7 @@ namespace Cafe.Core
             ProductDef p = Catalog.Product(productId);
             if (p == null || !UsesCooler(p.ItemId)) return null;
             int after = CoolerAfterDelivery() + p.Portions;
-            return after > Balance.Storage.CoolerPortions ? CoolerFullText(after) : null;
+            return after > CoolerSize ? CoolerFullText(after) : null;
         }
 
         /// <summary>Cooler portions on their way by rush delivery.</summary>
@@ -69,8 +69,8 @@ namespace Cafe.Core
         {
             if (!UsesCooler(d.ItemId)) return null;
             int after = CoolerNow() + RushCoolerPortions() + d.Portions;
-            return after > Balance.Storage.CoolerPortions
-                ? "Not enough cooler space (" + after + " / " + Balance.Storage.CoolerPortions + "). Sell some first." : null;
+            return after > CoolerSize
+                ? "Not enough cooler space (" + after + " / " + CoolerSize + "). Sell some first." : null;
         }
 
         /// <summary>
@@ -81,7 +81,7 @@ namespace Cafe.Core
         {
             if (portions <= 0) return 0;
             int keep = portions;
-            if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, Balance.Storage.CoolerPortions - State.Stock.CoolerUsed()));
+            if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, CoolerSize - State.Stock.CoolerUsed()));
             int toss = portions - keep;
             if (keep > 0) State.Stock.Receive(itemId, keep, quality, totalCost * keep / portions, nights);
             if (toss > 0)

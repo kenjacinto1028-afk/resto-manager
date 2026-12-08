@@ -19,6 +19,7 @@ namespace Cafe.Unity
         private GameObject _fryer;
         private GameObject _pitcher;
         private GameObject _table2;
+        private GameObject _fridge2;      // step 2.6: second small fridge box next to the stand (placeholder)
         private readonly List<Renderer> _seatRenderers = new List<Renderer>();
         private GameObject _cook;
         private GameObject _board;
@@ -69,6 +70,11 @@ namespace Cafe.Unity
             _built = true;
             if (_dressing != null) BuildDressed();
             else BuildPlaceholder();
+            Transform fr = PlaceholderFactory.Group("Second fridge", transform, new Vector3(-2.9f, 0f, 2.3f));
+            PlaceholderFactory.Box("Fridge body", fr, new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.9f, 0.55f), new Color(0.88f, 0.9f, 0.93f));
+            PlaceholderFactory.Box("Fridge door line", fr, new Vector3(0f, 0.5f, -0.28f), new Vector3(0.5f, 0.02f, 0.02f), new Color(0.5f, 0.52f, 0.56f));
+            _fridge2 = fr.gameObject;
+            _fridge2.SetActive(false);
         }
 
         // ------------------------------------------------------------------ real art
@@ -309,6 +315,7 @@ namespace Cafe.Unity
             if (!_built || _runner == null || _runner.Sim == null) return;
             Simulation sim = _runner.Sim;
             if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
+            if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             if (_dressing != null) { UpdateDressed(sim); return; }
 

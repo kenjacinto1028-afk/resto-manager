@@ -363,7 +363,7 @@ namespace Cafe.Core
             packs = Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));
             if (packs > PacksOrdered(productId) && UsesCooler(p.ItemId))   // step 2.4: the cooler is full, so a bigger jump keeps only the packs that fit
             {
-                int room = Balance.Storage.CoolerPortions - CoolerAfterDelivery();
+                int room = CoolerSize - CoolerAfterDelivery();
                 packs = Math.Min(packs, PacksOrdered(productId) + (room > 0 ? room / p.Portions : 0));
             }
             if (packs == 0) State.PendingOrder.Remove(productId); else State.PendingOrder[productId] = packs;

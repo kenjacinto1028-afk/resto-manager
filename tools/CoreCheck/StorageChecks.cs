@@ -40,8 +40,8 @@ namespace CoreCheck
             Check("Groups: lemonade, cold brew, pumpkin lemonade = F (7 nights)", GroupLine(Catalog.Lemonade) == "F7" && GroupLine(Catalog.IcedCoffee) == "F7" && GroupLine(Catalog.PumpkinLemonade) == "F7", "");
             Check("Groups: coffee beans = G (30 nights), soda = H (60 nights)", GroupLine(Catalog.Coffee) == "G30" && GroupLine(Catalog.Soda) == "H60", "");
             Check("A-F use the cooler, G and H do not", Simulation.UsesCooler(Catalog.HotDog) && Simulation.UsesCooler(Catalog.Lemonade) && Simulation.UsesCooler(Catalog.Buns) && !Simulation.UsesCooler(Catalog.Coffee) && !Simulation.UsesCooler(Catalog.Soda), "");
-            Check("The cooler holds 120 portions and group nights are 1 / 2 / 3 / 5 / 6 / 7 / 30 / 60",
-                Balance.Storage.CoolerPortions == 120 && Catalog.GroupById("A").Nights == 1 && Catalog.GroupById("B").Nights == 2 && Catalog.GroupById("C").Nights == 3 && Catalog.GroupById("D").Nights == 5
+            Check("The cooler holds 160 portions and group nights are 1 / 2 / 3 / 5 / 6 / 7 / 30 / 60",
+                Balance.Storage.CoolerPortions == 160 && Catalog.GroupById("A").Nights == 1 && Catalog.GroupById("B").Nights == 2 && Catalog.GroupById("C").Nights == 3 && Catalog.GroupById("D").Nights == 5
                 && Catalog.GroupById("E").Nights == 6 && Catalog.GroupById("F").Nights == 7 && Catalog.GroupById("G").Nights == 30 && Catalog.GroupById("H").Nights == 60, "");
         }
 
@@ -176,7 +176,7 @@ namespace CoreCheck
             sim.State.Stock.Receive(Catalog.HotDog, 40, 3.0, 40.0, 1);
             sim.State.Stock.Receive(Catalog.Fries, 10, 3.0, 5.0);
             sim.SetPacks("bulk_hotdog", 1);
-            Check("Restock line: fridge 10 now + what survives tonight, plus the order = 10 + 24 = 34 / 120", sim.CoolerAfterDelivery() == 34 && sim.OrderBlockReason() == null, sim.CoolerAfterDelivery() + "");
+            Check("Restock line: fridge 10 now + what survives tonight, plus the order = 10 + 24 = 34 / 160", sim.CoolerAfterDelivery() == 34 && sim.OrderBlockReason() == null, sim.CoolerAfterDelivery() + "");
         }
 
         // ------------------------------------------------------------------ orders and rush
@@ -184,44 +184,70 @@ namespace CoreCheck
         private static void CheckStorageOrderAndRush()
         {
             Simulation o = LoySim(25401, 2, 3);
-            o.SetPacks("bulk_hotdog", 5);
-            Check("5 packs of hot dogs = exactly 120: the order is allowed", o.PacksOrdered("bulk_hotdog") == 5 && o.CoolerAfterDelivery() == 120 && o.OrderBlockReason() == null && o.CanStartNextDay, o.CoolerAfterDelivery() + "");
+            o.SetPacks("bulk_hotdog", 6);
+            Check("6 packs of hot dogs = 144 of 160: the order is allowed", o.PacksOrdered("bulk_hotdog") == 6 && o.CoolerAfterDelivery() == 144 && o.OrderBlockReason() == null && o.CanStartNextDay, o.CoolerAfterDelivery() + "");
             string why = o.PackBlockReason("bulk_hotdog");
-            Check("A 6th pack is refused with the reason \"Not enough cooler space (144 / 120). Order less or sell some first.\"", why == "Not enough cooler space (144 / 120). Order less or sell some first.", why);
+            Check("A 7th pack is refused with the reason \"Not enough cooler space (168 / 160). Order less or sell some first.\"", why == "Not enough cooler space (168 / 160). Order less or sell some first.", why);
             o.AddPacks("bulk_hotdog", 1);
-            Check("...and the + does nothing (still 5 packs)", o.PacksOrdered("bulk_hotdog") == 5, o.PacksOrdered("bulk_hotdog") + "");
+            Check("...and the + does nothing (still 6 packs)", o.PacksOrdered("bulk_hotdog") == 6, o.PacksOrdered("bulk_hotdog") + "");
             Simulation jump = LoySim(25403, 2, 3);
             jump.SetPacks("bulk_hotdog", 10);   // a jump past the cooler (Reorder last does this): only the 5 packs that fit
-            Check("Setting 10 packs at once keeps only the 5 that fit (120 / 120), so the order can still be placed", jump.PacksOrdered("bulk_hotdog") == 5 && jump.OrderBlockReason() == null, jump.PacksOrdered("bulk_hotdog") + "");
+            Check("Setting 10 packs at once keeps only the 6 that fit (144 / 160), so the order can still be placed", jump.PacksOrdered("bulk_hotdog") == 6 && jump.OrderBlockReason() == null, jump.PacksOrdered("bulk_hotdog") + "");
             o.SetPacks("bulk_soda", 10);
             Check("Soda goes on the shelf: 10 packs of soda (240) are fine next to a full cooler", o.PacksOrdered("bulk_soda") == 10 && o.OrderBlockReason() == null && o.PackBlockReason("bulk_soda") == null, "");
 
-            o.State.PendingOrder["bulk_hotdog"] = 6;   // forced past the limit (old data or a bot)
-            Check("An order over 120 cannot be placed: reason text, Open tomorrow is off, StartNextDay says no",
-                o.OrderBlockReason() == "Not enough cooler space (144 / 120). Order less or sell some first." && !o.CanStartNextDay && !o.StartNextDay() && o.Phase == DayPhase.Midnight, o.OrderBlockReason());
+            o.State.PendingOrder["bulk_hotdog"] = 7;   // forced past the limit (old data or a bot)
+            Check("An order over 160 cannot be placed: reason text, Open tomorrow is off, StartNextDay says no",
+                o.OrderBlockReason() == "Not enough cooler space (168 / 160). Order less or sell some first." && !o.CanStartNextDay && !o.StartNextDay() && o.Phase == DayPhase.Midnight, o.OrderBlockReason());
 
             Simulation f = LoySim(25402, 2, 3);
-            f.State.Stock.Receive(Catalog.HotDog, 100, 3.0, 100.0);
+            f.State.Stock.Receive(Catalog.HotDog, 140, 3.0, 140.0);
             f.SetPacks("bulk_hotdog", 1);
-            Check("100 hot dogs in the fridge: even one pack (100 + 24) does not fit", f.PacksOrdered("bulk_hotdog") == 0 && f.PackBlockReason("bulk_hotdog") != null, "");
+            Check("140 hot dogs in the fridge: even one pack (140 + 24) does not fit", f.PacksOrdered("bulk_hotdog") == 0 && f.PackBlockReason("bulk_hotdog") != null, "");
             Simulation g = LoySim(25403, 2, 3);
-            g.State.Stock.Receive(Catalog.HotDog, 100, 3.0, 100.0, 1);   // spoils tonight
-            g.SetPacks("bulk_hotdog", 5);
-            Check("...but 100 that spoil tonight make room: 5 packs fit", g.PacksOrdered("bulk_hotdog") == 5, g.PacksOrdered("bulk_hotdog") + "");
+            g.State.Stock.Receive(Catalog.HotDog, 140, 3.0, 140.0, 1);   // spoils tonight
+            g.SetPacks("bulk_hotdog", 6);
+            Check("...but 140 that spoil tonight make room: 6 packs fit", g.PacksOrdered("bulk_hotdog") == 6, g.PacksOrdered("bulk_hotdog") + "");
 
             // rush
             Simulation r = FreshSim(25404);
             r.State.Tutorial.On = false;
             r.State.Wallet.Cash = 500;
             r.State.Stock.Get(Catalog.HotDog).Qty = 0;
-            r.State.Stock.Receive(Catalog.HotDog, 105, 3.0, 100.0);
+            r.State.Stock.Receive(Catalog.HotDog, 145, 3.0, 140.0);
             string rr = r.RushBlockReason(Catalog.HotDog);
-            Check("Rush hot dogs (12) with 105 in the fridge: 117 fits, allowed", rr == null, rr);
+            Check("Rush hot dogs (12) with 145 in the fridge: 157 fits, allowed", rr == null, rr);
             r.State.Stock.Receive(Catalog.HotDog, 10, 3.0, 10.0);
             rr = r.RushBlockReason(Catalog.HotDog);
-            Check("Rush with 115 in the fridge: refused (127 / 120)", rr != null && rr.StartsWith("Not enough cooler space (127 / 120)"), rr);
+            Check("Rush with 155 in the fridge: refused (167 / 160)", rr != null && rr.StartsWith("Not enough cooler space (167 / 160)"), rr);
             Check("...and RushBuy does nothing (no money spent)", !r.RushBuy(Catalog.HotDog) && Near(r.Cash, 500, 1e-9), "");
             Check("Rush sodas still work with a full cooler (shelf)", r.RushBlockReason(Catalog.Soda) == null && r.RushBuy(Catalog.Soda), "");
+
+            // second fridge (2.6)
+            Simulation fr = FreshSim(25405);
+            fr.State.Tutorial.On = false;
+            fr.State.Wallet.Cash = 1000;
+            UpgradeDef fd = Catalog.Upgrade(Catalog.UpFridge2);
+            Check("Second fridge: id 'fridge2', $250, in Upgrades, not a recipe", fd != null && fd.Id == "fridge2" && fd.Price == 250 && fd.Where == "Upgrades" && !fd.IsRecipe && fd.Name == "Second fridge" && fd.Description == "Room for 120 more portions of fresh food.", "");
+            Check("Without it the cooler is 160", fr.CoolerSize == 160, fr.CoolerSize + "");
+            bool boughtFridge = fr.BuyUpgrade(Catalog.UpFridge2);
+            Check("Buying the fridge raises the cooler to 280 and costs $250", boughtFridge && fr.CoolerSize == 280 && Near(fr.Cash, 750, 1e-9), fr.CoolerSize + "");
+            fr.State.Stock.Receive(Catalog.HotDog, 150, 3.0, 150.0);
+            Check("...the space check and the Restock text use 280 (150 in the fridge + a 24 pack = 174 fits, text says / 280)", fr.PackBlockReason("bulk_hotdog") == null && fr.CoolerFullText(300) == "Not enough cooler space (300 / 280). Order less or sell some first.", "");
+            fr.State.Stock.Get(Catalog.HotDog).Qty = 0;
+            fr.State.Stock.Receive(Catalog.HotDog, 270, 3.0, 270.0);
+            string frr = fr.RushBlockReason(Catalog.HotDog);
+            Check("Rush with 270 in the fridge: refused (282 / 280)", frr != null && frr.StartsWith("Not enough cooler space (282 / 280)"), frr);
+            Check("The fridge is on the sell-back list at half price ($125)", Array.IndexOf(Balance.Rescue.Sellable, "fridge2") >= 0 && fr.SellableEquipment().Exists(u => u.Id == "fridge2") && Near(fr.SellBackPrice("fridge2"), 125, 1e-9), "");
+            Simulation sb = Simulation.NewGame(25406);
+            sb.State.Owned.Add("fridge2");
+            sb.State.Stock.Get(Catalog.HotDog).Qty = 0;
+            sb.State.Stock.Receive(Catalog.HotDog, 250, 3.0, 250.0);
+            RescueNight(sb, -30);
+            double cashSb = sb.Cash;
+            bool sold = sb.SellBack("fridge2");
+            Check("Sold back in Money trouble: cooler back to 160, nothing thrown out (250 stay), new orders blocked until it fits",
+                sold && !sb.Owns("fridge2") && sb.CoolerSize == 160 && Near(sb.Cash, cashSb + 125, 1e-9) && sb.State.Stock.Qty(Catalog.HotDog) > 160 && sb.PackBlockReason("bulk_hotdog") != null, sb.CoolerSize + " / " + sb.State.Stock.Qty(Catalog.HotDog));
         }
 
         // ------------------------------------------------------------------ freebies
@@ -232,11 +258,11 @@ namespace CoreCheck
             f.State.Tutorial.On = false;
             f.State.Wallet.Cash = 5000;
             f.State.Stock.Get(Catalog.HotDog).Qty = 0;
-            f.State.Stock.Receive(Catalog.HotDog, 118, 3.0, 118.0);
+            f.State.Stock.Receive(Catalog.HotDog, 158, 3.0, 158.0);
             List<string> notes = new List<string>();
             f.Events.Notice += delegate (string t) { notes.Add(t); };
             bool bought = f.BuyUpgrade(Catalog.UpBurger);
-            Check("A recipe is always bought, even with a full cooler (118 / 120)", bought && f.Owns(Catalog.UpBurger), "");
+            Check("A recipe is always bought, even with a full cooler (158 / 160)", bought && f.Owns(Catalog.UpBurger), "");
             Check("...the 8 free patties: 2 fit, 6 are thrown out", f.State.Stock.Qty(Catalog.Burger) == 2 && f.Stats.SpoiledOver.Count == 1 && f.Stats.SpoiledOver[0].ItemId == Catalog.Burger && f.Stats.SpoiledOver[0].Qty == 6, f.State.Stock.Qty(Catalog.Burger) + "");
             Check("...the thrown-out cost is the share of the bundle ($12 x 6/8 = $9.00)", Near(f.Stats.SpoiledOver[0].Cost, 9.0, 1e-9), F(f.Stats.SpoiledOver[0].Cost));
             Check("...and a notice says so", notes.Exists(n => n.Contains("cooler is full") && n.Contains("6")), string.Join(" | ", notes.ToArray()));
@@ -254,7 +280,7 @@ namespace CoreCheck
             s.State.Wallet.Cash = 5000;
             s.State.ChaptersCompleted = 3;
             s.State.Stock.Get(Catalog.HotDog).Qty = 0;
-            s.State.Stock.Receive(Catalog.HotDog, 120, 3.0, 120.0);
+            s.State.Stock.Receive(Catalog.HotDog, 160, 3.0, 160.0);
             s.BuyUpgrade(Catalog.UpEspresso);
             Check("Coffee beans go on the shelf: a full cooler does not touch them (10 coffees kept)", s.State.Stock.Qty(Catalog.Coffee) == 10 && s.Stats.SpoiledOver.Count == 0, s.State.Stock.Qty(Catalog.Coffee) + "");
         }

@@ -104,7 +104,7 @@ namespace Cafe.Core
 
         // ---------- ordering: points, fading, level-ups ----------
 
-        /// <summary>1 point per dollar actually paid to each supplier on tonight's order (day = the night's day number).</summary>
+        /// <summary>1 point per dollar paid to Bulk Foods Co., 2 per dollar to local suppliers (dollars actually paid to each supplier on tonight's order (day = the night's day number).</summary>
         private void LoyaltyEarn(List<KeyValuePair<string, int>> lines, int day)
         {
             Dictionary<string, double> paid = new Dictionary<string, double>();
@@ -119,7 +119,8 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, double> kv in paid)
             {
                 SupplierRel r = State.Suppliers.Get(kv.Key);
-                r.Points += (int)Math.Floor(kv.Value * Balance.Loyalty.PointsPerDollar + 1e-9);
+                double rate = kv.Key == Balance.Loyalty.BadBulkSupplier ? Balance.Loyalty.PointsPerDollar : Balance.Loyalty.LocalPointsPerDollar;
+                r.Points += (int)Math.Floor(kv.Value * rate + 1e-9);
                 r.LastOrderDay = day;
             }
         }

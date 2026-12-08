@@ -143,7 +143,7 @@ namespace CoreCheck
             p.LevelsPending = 1;
             sim.GrowthMidnight();
             m0 = p.Morale; w0 = p.Wage;
-            Check("Decline: morale -15, wage unchanged", sim.DeclineRaise(p.Id) && p.Morale == m0 - 15 && Near(p.Wage, w0, 1e-9), "");
+            Check("Decline: morale -20, wage unchanged", sim.DeclineRaise(p.Id) && p.Morale == m0 - 20 && Near(p.Wage, w0, 1e-9), "");
             Check("The relative cannot be asked or answered", !sim.AcceptRaise("relative"), "");
 
             // ignored for 3 days = declined
@@ -156,8 +156,8 @@ namespace CoreCheck
             ig.GrowthMidnight();
             bool stillOpen = q.RaiseAsk > 0 && q.Morale == 70;
             ig.GrowthMidnight();
-            Check("Ignored for 3 days it counts as declined: still open after 2 more nights, then gone with morale -15",
-                stillOpen && q.RaiseAsk == 0 && q.Morale == 55 && Has(ig.Stats.StaffLines, "no answer"), q.Morale.ToString());
+            Check("Ignored for 3 days it counts as declined: still open after 2 more nights, then gone with morale -20",
+                stillOpen && q.RaiseAsk == 0 && q.Morale == 50 && Has(ig.Stats.StaffLines, "no answer"), q.Morale.ToString());
         }
 
         // ------------------------------------------------------------------ rest days
@@ -335,7 +335,7 @@ namespace CoreCheck
             Check("Worked 8 hours: morale -3", e.Morale == 67, e.Morale.ToString());
             e.Morale = 70; s.Stats.Ratings.Add(5); s.Stats.Ratings.Add(4);
             GMid(s, e, 480, 0, 0, 0);
-            Check("A good day (worked, the day's average rating 4.0+): +2", e.Morale == 69, e.Morale.ToString());
+            Check("A good day (worked, the day's average rating 4.0+): +1", e.Morale == 68, e.Morale.ToString());
             e.Morale = 70; s.Stats.Ratings.Clear(); s.Stats.Ratings.Add(3);
             GMid(s, e, 240, 0, 0, 0);
             Check("A 3.0 day is not a good day; 4 hours changes nothing", e.Morale == 70, e.Morale.ToString());
@@ -461,6 +461,19 @@ namespace CoreCheck
             g.Stress = 95; g.Streak = 6;
             GMid(bo, g, 480, 0, 0, 0);
             Check("Reaching 100: burned out, 2 forced rest days start tomorrow (and the day report says so)", g.Stress >= 100 - 1e-9 && g.ForcedRest == 2 && Has(bo.Stats.StaffLines, "Gil is burned out"), F(g.Stress));
+            Check("Becoming burned out: -15 morale once (70 - 3 full day - 3 stressed day - 15 = 49)", g.Morale == 49, g.Morale.ToString());
+            Simulation sd = FreshSim(21052);
+            Employee sg = GHire(sd, "Sam");
+            sd.State.Staff.Schedule.ClearAll();
+            sg.Morale = 70; sg.Stress = 69; sg.Streak = 0; sg.Hours7.Clear();
+            GMid(sd, sg, 240, 0, 0, 0);
+            Check("A day worked below Stressed (stress 69): no stressed-day loss", sg.Morale == 70, sg.Morale.ToString());
+            sg.Morale = 70; sg.Stress = 70; sg.Streak = 0; sg.Hours7.Clear();
+            GMid(sd, sg, 240, 0, 0, 0);
+            Check("A day worked while Stressed (70+): -3 morale at midnight", sg.Morale == 67, sg.Morale.ToString());
+            sg.Morale = 70; sg.Stress = 80; sg.Streak = 0; sg.Hours7.Clear();
+            GMid(sd, sg, 0, 0, 0, 1);
+            Check("...a rest day while Stressed has no stressed-day loss (+4 only)", sg.Morale == 74, sg.Morale.ToString());
             bo.GrowthMorning();
             bool rest1 = g.RestToday == 3;
             GMid(bo, g, 0, 0, 0, g.RestToday);

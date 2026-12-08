@@ -1298,7 +1298,7 @@ namespace CoreCheck
                     sim.SetPacks(p.Id, packs);
                     if (Simulation.UsesCooler(p.ItemId)) cooler += sim.PacksOrdered(p.Id) * p.Portions;
                 }
-                if (cooler <= Simulation.CoolerSize && sim.OrderBlockReason() == null) break;
+                if (cooler <= sim.CoolerSize && sim.OrderBlockReason() == null) break;
             }
             // never spend more than we have: trim packs from the most expensive line first
             int guard = 0;
