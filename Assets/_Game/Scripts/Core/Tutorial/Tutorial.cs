@@ -37,7 +37,7 @@ namespace Cafe.Core
             new TutorialStepDef { Title = "Hire someone and schedule them", Text = "Hire a person in Staff, then its Hours tab, and click an empty hour on the Grill or Counter row to give them a shift.", Panel = "Hours", Done = s => HiredAndScheduled(s) },
             new TutorialStepDef { Title = "Stay open past 17:00", Text = "Your relative stops at 17:00. Schedule your hire into the evening, set a later closing time in Staff, Hours, and serve after 17:00.", Panel = "Hours", Done = s => OpenInTheEvening(s) },
             new TutorialStepDef { Title = "Prep ahead", Text = "In Kitchen, switch the hot dog to Prep ahead. Your cook fills the warmer in quiet moments so guests get served instantly. Old ones get thrown out.", Panel = "Kitchen", Done = s => s.State.Warmer.Get(Catalog.HotDog).PrepAhead },
-            new TutorialStepDef { Title = "Add a new drink", Text = "In Upgrades, buy the lemonade pitcher ($75). New items bring more guests.", Panel = "Upgrades", Done = s => s.HasLemonade },
+            new TutorialStepDef { Title = "Add a new drink", Text = "In Recipes, buy the lemonade pitcher ($75). New items bring more guests.", Panel = "Upgrades", Done = s => s.HasLemonade },
             new TutorialStepDef { Title = "Greet a regular", Text = "Five locals come by most days. When a Greet button appears over someone in line, click it to say hello. See who they are in Regulars.", Panel = "Regulars", Done = s => s.State.Regulars.Greetings > 0 }
         };
 

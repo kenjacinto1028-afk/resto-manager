@@ -78,10 +78,10 @@ namespace Cafe.Core
         public string Where;         // which window sells it (text for the UI)
         public string Description;
         public double Price;
-        public bool IsRecipe;        // recipes live under Menu > Research
+        public bool IsRecipe;        // recipes live in the Recipes window (id "upgrades")
         public string NeedsSupplier; // null, or the id of a supplier that must be unlocked first
         public string NeedsUpgrade;  // null, or the id of an upgrade you must own first (step 1.2: herb fries need the fryer)
-        public bool Hidden;          // step 3.1: not listed in the Upgrades window (the id still works for old saves)
+        public bool Hidden;          // step 3.1: not listed in the Shop (the id still works for old saves)
     }
 
     /// <summary>A spoilage group (step 2.4): how many nights food keeps in the fridge, and whether it takes cooler space.</summary>
@@ -282,20 +282,20 @@ namespace Cafe.Core
         /// <summary>RULES §5 upgrades, equipment and recipes.</summary>
         public static readonly UpgradeDef[] Upgrades =
         {
-            new UpgradeDef { Id = UpSign,     Name = "Street sign",         Where = "Upgrades",         Price = 120, IsRecipe = false, Description = "60% of passersby notice it and are 1.6x more likely to stop." },
-            new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Build mode",       Price = 150, IsRecipe = false, Hidden = true, Description = "+2 seats (4 in total)." },
-            new UpgradeDef { Id = UpBin,      Name = "Litter bin",          Where = "Upgrades",         Price = Balance.Clean.BinPrice, IsRecipe = false, Description = "Guests leaving with food to go make 20% less mess." },
-            new UpgradeDef { Id = UpFridge2,  Name = "Second fridge",       Where = "Upgrades",         Price = Balance.Storage.Fridge2Price, IsRecipe = false, Description = "Room for " + Balance.Storage.Fridge2Portions + " more portions of fresh food." },
-            new UpgradeDef { Id = UpLemonade, Name = "Lemonade pitcher",    Where = "Menu > Research",  Price = 75,  IsRecipe = true,  Description = "Adds lemonade. Comes with 12 cups." },
-            new UpgradeDef { Id = UpBurger,   Name = "Cheeseburger recipe", Where = "Menu > Research",  Price = 200, IsRecipe = true,  Description = "Adds burgers (uses the grill). Comes with 8 patties. +10% passerby interest." },
-            new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Menu > Research",  Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." },
-            new UpgradeDef { Id = UpCocoaPot, Name = "Cocoa pot",        Where = "Menu > Research",  Price = 120, IsRecipe = true,  Description = "Adds hot cocoa. Comes with 10 cups.", NeedsSupplier = "dairy" },
-            new UpgradeDef { Id = UpEspresso, Name = "Espresso machine", Where = "Menu > Research",  Price = 900, IsRecipe = true,  Description = "Adds coffee and iced coffee. Comes with 10 coffees. More early birds and night owls stop.", NeedsSupplier = "roaster" },
+            new UpgradeDef { Id = UpSign,     Name = "Street sign",         Where = "Shop",             Price = 120, IsRecipe = false, Description = "60% of passersby notice it and are 1.6x more likely to stop." },
+            new UpgradeDef { Id = UpTable,    Name = "Extra table",         Where = "Shop",             Price = 150, IsRecipe = false, Hidden = true, Description = "+2 seats (4 in total)." },
+            new UpgradeDef { Id = UpBin,      Name = "Litter bin",          Where = "Shop",             Price = Balance.Clean.BinPrice, IsRecipe = false, Description = "Guests leaving with food to go make 20% less mess." },
+            new UpgradeDef { Id = UpFridge2,  Name = "Second fridge",       Where = "Shop",             Price = Balance.Storage.Fridge2Price, IsRecipe = false, Description = "Room for " + Balance.Storage.Fridge2Portions + " more portions of fresh food." },
+            new UpgradeDef { Id = UpLemonade, Name = "Lemonade pitcher",    Where = "Recipes", Price = 75,  IsRecipe = true,  Description = "Adds lemonade. Comes with 12 cups." },
+            new UpgradeDef { Id = UpBurger,   Name = "Cheeseburger recipe", Where = "Recipes", Price = 200, IsRecipe = true,  Description = "Adds burgers (uses the grill). Comes with 8 patties. +10% passerby interest." },
+            new UpgradeDef { Id = UpFryer,    Name = "Fryer",               Where = "Recipes", Price = 400, IsRecipe = true,  Description = "Adds fries and a Fryer station. Comes with 10 portions. +15% passerby interest." },
+            new UpgradeDef { Id = UpCocoaPot, Name = "Cocoa pot",        Where = "Recipes", Price = 120, IsRecipe = true,  Description = "Adds hot cocoa. Comes with 10 cups.", NeedsSupplier = "dairy" },
+            new UpgradeDef { Id = UpEspresso, Name = "Espresso machine", Where = "Recipes", Price = 900, IsRecipe = true,  Description = "Adds coffee and iced coffee. Comes with 10 coffees. More early birds and night owls stop.", NeedsSupplier = "roaster" },
             // step 1.2 seasonal recipes: buy any time, sold only in their season
-            new UpgradeDef { Id = UpHerbFries,  Name = "Herb fries recipe",       Where = "Menu > Research", Price = 60, IsRecipe = true, Description = "Spring only. Fresh herbs from the Farm stand on your fries: +0.5 quality, $3.50.", NeedsUpgrade = UpFryer },
-            new UpgradeDef { Id = UpBerryTea,   Name = "Berry iced tea recipe",   Where = "Menu > Research", Price = 40, IsRecipe = true, Description = "Summer only. A cold afternoon favourite, best in a heat wave.", NeedsSupplier = SupMarket },
-            new UpgradeDef { Id = UpPumpkin,    Name = "Pumpkin lemonade recipe", Where = "Menu > Research", Price = 40, IsRecipe = true, Description = "Autumn only. A harvest twist on your lemonade.", NeedsSupplier = SupMarket, NeedsUpgrade = UpLemonade },
-            new UpgradeDef { Id = UpPeppermint, Name = "Peppermint cocoa recipe", Where = "Menu > Research", Price = 50, IsRecipe = true, Description = "Winter only. Hot cocoa with a candy-cane kick, huge on cold evenings.", NeedsSupplier = "dairy", NeedsUpgrade = UpCocoaPot }
+            new UpgradeDef { Id = UpHerbFries,  Name = "Herb fries recipe",       Where = "Recipes",Price = 60, IsRecipe = true, Description = "Spring only. Fresh herbs from the Farm stand on your fries: +0.5 quality, $3.50.", NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpBerryTea,   Name = "Berry iced tea recipe",   Where = "Recipes",Price = 40, IsRecipe = true, Description = "Summer only. A cold afternoon favourite, best in a heat wave.", NeedsSupplier = SupMarket },
+            new UpgradeDef { Id = UpPumpkin,    Name = "Pumpkin lemonade recipe", Where = "Recipes",Price = 40, IsRecipe = true, Description = "Autumn only. A harvest twist on your lemonade.", NeedsSupplier = SupMarket, NeedsUpgrade = UpLemonade },
+            new UpgradeDef { Id = UpPeppermint, Name = "Peppermint cocoa recipe", Where = "Recipes",Price = 50, IsRecipe = true, Description = "Winter only. Hot cocoa with a candy-cane kick, huge on cold evenings.", NeedsSupplier = "dairy", NeedsUpgrade = UpCocoaPot }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -487,7 +487,7 @@ namespace Cafe.Core
 
         private static SeatSpot[] TwoChairs() { return new[] { new SeatSpot(-Balance.Build.ChairOffsetX, 0), new SeatSpot(Balance.Build.ChairOffsetX, 0) }; }
 
-        /// <summary>Everything you can place (build mode). Prices and cozy points are the spec's; footprints and seat spots follow the models.</summary>
+        /// <summary>Everything you can place (the Shop). Prices and cozy points are the spec's; footprints and seat spots follow the models.</summary>
         public static readonly FurnitureDef[] Furniture =
         {
             new FurnitureDef { Id = FurnTableClassic, Name = "Classic table", Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 150, W = 4, D = 2, SeatSpots = TwoChairs(), Cozy = 0,   ColorNames = TableColors },

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Cafe.Core
 {
     /// <summary>
-    /// Build mode at the stand (step 3.1, spec docs/specs/3.1-build-mode.md): buy, place, move, turn, recolour and sell
+    /// The Shop at the stand (step 3.1, spec docs/specs/3.1-build-mode.md): buy, place, move, turn, recolour and sell
     /// furniture on the patio, with undo and redo. Seats come from the furniture. Every action has a "...BlockReason" that
     /// says why it is refused (null = allowed); the action itself does nothing when refused. Guests' taste has its own
     /// deterministic dice, never <c>State.Rng</c>.
@@ -17,7 +17,7 @@ namespace Cafe.Core
         private int[] _seatGroup = new int[0];       // per seat: uid of the table or bench it belongs to
         private Vec2[] _seatFace = new Vec2[0];      // per seat: unit direction from the seat to the middle of its table
         private Vec2[] _seatCentre = new Vec2[0];    // per seat: the middle of its table or bench
-        private bool _buildMode;
+        private bool _inShop;
         private uint _tasteSeed = 1;
 
         /// <summary>The ground the player may build on.</summary>
@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>The middle of the table or bench seat <paramref name="i"/> belongs to.</summary>
         public Vec2 SeatTableCentre(int i) { return i >= 0 && i < _seatCentre.Length ? _seatCentre[i] : new Vec2(0, 0); }
         public int SeatCap { get { return Area.SeatCap; } }
-        public bool InBuildMode { get { return _buildMode; } }
+        public bool InShop { get { return _inShop; } }
 
         /// <summary>Rebuild the seat list from the furniture. Guests, taken seats and messes follow their seats, not their numbers.</summary>
         internal void RefreshSeats()
@@ -126,29 +126,29 @@ namespace Cafe.Core
             return State.Furniture.Original == null ? "Any seat" : RegularCatalog.SeatText(d.FavSeat);
         }
 
-        // ---------- build mode on / off ----------
+        // ---------- the Shop on / off ----------
 
-        public string BuildModeBlockReason()
+        public string ShopBlockReason()
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
-            if (Phase != DayPhase.Open) return "You can only build during the day.";
+            if (Phase != DayPhase.Open) return "You can only shop during the day.";
             if (PendingMoment != null) return "Answer the question first.";
             return null;
         }
 
-        /// <summary>Open build mode: the game waits and a new undo history starts.</summary>
-        public bool EnterBuildMode()
+        /// <summary>Open the Shop: the game waits and a new undo history starts.</summary>
+        public bool EnterShop()
         {
-            if (BuildModeBlockReason() != null) return false;
-            _buildMode = true;
+            if (ShopBlockReason() != null) return false;
+            _inShop = true;
             _undo.Clear(); _redo.Clear();
             return true;
         }
 
-        /// <summary>Leave build mode: the undo history is cleared.</summary>
-        public void ExitBuildMode()
+        /// <summary>Leave the Shop: the undo history is cleared.</summary>
+        public void ExitShop()
         {
-            _buildMode = false;
+            _inShop = false;
             _undo.Clear(); _redo.Clear();
         }
 
@@ -477,7 +477,7 @@ namespace Cafe.Core
             return null;
         }
 
-        /// <summary>Why the old Extra table upgrade cannot be bought (it is only used by old code and the checks; build mode replaces it).</summary>
+        /// <summary>Why the old Extra table upgrade cannot be bought (it is only used by old code and the checks; the Shop replaces it).</summary>
         private string ExtraTableBlockReason()
         {
             if (State.Furniture.SeatCount + 2 > Area.SeatCap) return "No room for more seats here.";

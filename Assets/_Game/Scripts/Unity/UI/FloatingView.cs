@@ -133,7 +133,7 @@ namespace Cafe.Unity
             Label order = Ui.Text("", "t-small", "t-wrap");
             card.Add(order);
             Label taste = Ui.Text("", "t-small", "t-soft", "t-wrap");   // step 3.1
-            Tooltip.Add(taste, "Decor of this style counts 1.5 times for this guest's rating. See Build mode.");
+            Tooltip.Add(taste, "Decor of this style counts 1.5 times for this guest's rating. See the Shop.");
             card.Add(taste);
             VisualElement starsRow = Ui.Row();
             card.Add(starsRow);

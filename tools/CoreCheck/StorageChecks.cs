@@ -228,7 +228,7 @@ namespace CoreCheck
             fr.State.Tutorial.On = false;
             fr.State.Wallet.Cash = 1000;
             UpgradeDef fd = Catalog.Upgrade(Catalog.UpFridge2);
-            Check("Second fridge: id 'fridge2', $250, in Upgrades, not a recipe", fd != null && fd.Id == "fridge2" && fd.Price == 250 && fd.Where == "Upgrades" && !fd.IsRecipe && fd.Name == "Second fridge" && fd.Description == "Room for 120 more portions of fresh food.", "");
+            Check("Second fridge: id 'fridge2', $250, in the Shop, not a recipe", fd != null && fd.Id == "fridge2" && fd.Price == 250 && fd.Where == "Shop" && !fd.IsRecipe && fd.Name == "Second fridge" && fd.Description == "Room for 120 more portions of fresh food.", "");
             Check("Without it the cooler is 160", fr.CoolerSize == 160, fr.CoolerSize + "");
             bool boughtFridge = fr.BuyUpgrade(Catalog.UpFridge2);
             Check("Buying the fridge raises the cooler to 280 and costs $250", boughtFridge && fr.CoolerSize == 280 && Near(fr.Cash, 750, 1e-9), fr.CoolerSize + "");

@@ -45,7 +45,7 @@ namespace Cafe.Unity
         public VisualElement TooltipLayer { get; private set; }
         public VisualElement PhotoLayer { get; private set; }
         public VisualElement BuildLayer { get; private set; }   // step 3.1
-        public BuildPanel BuildUi { get; private set; }
+        public ShopPanel ShopUi { get; private set; }
         public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
         public GameRunner Runner { get { return _runner; } }
@@ -182,7 +182,7 @@ namespace Cafe.Unity
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
             Photo = new PhotoBar(this, PhotoLayer);
-            BuildUi = new BuildPanel(this, BuildLayer);
+            ShopUi = new ShopPanel(this, BuildLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -199,8 +199,8 @@ namespace Cafe.Unity
             Tooltip.Hide();
         }
 
-        /// <summary>Build mode on: the working-day UI steps aside and the catalogue shows. Off: back again.</summary>
-        public void SetBuildUi(bool on)
+        /// <summary>The Shop on: the working-day UI steps aside and the Shop list shows. Off: back again.</summary>
+        public void SetShopUi(bool on)
         {
             Ui.Show(OverlayLayer, !on);
             Ui.Show(HudLayer, !on);
@@ -272,7 +272,7 @@ namespace Cafe.Unity
             _hud.Tick(now);
             _floating.Tick(now);
             if (PhotoMode.Active) Photo.Tick();
-            if (BuildMode.Active) BuildUi.Tick();
+            if (ShopMode.Active) ShopUi.Tick();
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);

@@ -5,15 +5,15 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Build mode at the stand (step 3.1, spec docs/specs/3.1-build-mode.md section 8). B or the Build button: the game pauses,
-    /// a soft grid shows over the patio and the catalogue opens along the bottom. Pick a card and a ghost follows the mouse
+    /// The Shop at the stand (step 3.1, spec docs/specs/3.1-build-mode.md section 8). B or the Shop button: the game pauses,
+    /// a soft grid shows over the patio and the Shop opens along the bottom. Pick a card and a ghost follows the mouse
     /// (green when it fits, red with the reason when not); click to place, R turns, right-click or Esc lets go. Click a placed
     /// item for its bar: Move, Turn, Colour, Sell. Ctrl+Z / Ctrl+Y undo and redo. This script only asks the game
     /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
     /// </summary>
-    public sealed class BuildMode : MonoBehaviour
+    public sealed class ShopMode : MonoBehaviour
     {
-        public static BuildMode Instance { get; private set; }
+        public static ShopMode Instance { get; private set; }
         public static bool Active { get { return Instance != null && Instance._active; } }
 
         private const string GhostOkHex = "#9ee6a8";
@@ -69,7 +69,7 @@ namespace Cafe.Unity
             {
                 Simulation sim = _runner != null ? _runner.Sim : null;
                 UiRoot ui = UiRoot.Instance;
-                return sim != null && ui != null && ui.Active && !_active && !PhotoMode.Active && sim.BuildModeBlockReason() == null;
+                return sim != null && ui != null && ui.Active && !_active && !PhotoMode.Active && sim.ShopBlockReason() == null;
             }
         }
 
@@ -83,7 +83,7 @@ namespace Cafe.Unity
             if (!CanEnter) return;
             UiRoot ui = UiRoot.Instance;
             Simulation sim = _runner.Sim;
-            if (!sim.EnterBuildMode()) return;
+            if (!sim.EnterShop()) return;
             _prevPaused = _runner.Paused;
             _prevSpeed = _runner.SpeedIndex;
             _runner.Paused = true;
@@ -93,8 +93,8 @@ namespace Cafe.Unity
             _holdDef = null; _movingUid = 0; _selectedUid = 0;
             BuildGrid();
             _gridRoot.gameObject.SetActive(true);
-            ui.SetBuildUi(true);
-            SetHint("Pick something from the list. Esc or Done leaves build mode.", false);
+            ui.SetShopUi(true);
+            SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
         }
 
         public void Exit()
@@ -106,12 +106,12 @@ namespace Cafe.Unity
             if (_gridRoot != null) _gridRoot.gameObject.SetActive(false);
             if (_runner != null)
             {
-                if (_runner.Sim != null) _runner.Sim.ExitBuildMode();
+                if (_runner.Sim != null) _runner.Sim.ExitShop();
                 _runner.SpeedIndex = _prevSpeed;
                 _runner.Paused = _prevPaused;
             }
             UiRoot ui = UiRoot.Instance;
-            if (ui != null) ui.SetBuildUi(false);
+            if (ui != null) ui.SetShopUi(false);
             UiRoot.MarkDirty();
         }
 
@@ -125,7 +125,7 @@ namespace Cafe.Unity
             }
             if (!_active) return;
             Simulation sim = _runner.Sim;
-            if (!sim.InBuildMode || sim.Phase != DayPhase.Open) { Exit(); return; }   // for example game over
+            if (!sim.InShop || sim.Phase != DayPhase.Open) { Exit(); return; }   // for example game over
             if (_selectedUid != 0 && sim.State.Furniture.ByUid(_selectedUid) == null) Select(0);
             UpdateGhost(sim);
         }
@@ -167,7 +167,7 @@ namespace Cafe.Unity
             _movingUid = 0;
             if (_furniture != null) _furniture.HiddenUid = 0;
             DestroyGhost();
-            if (_active) SetHint("Pick something from the list. Esc or Done leaves build mode.", false);
+            if (_active) SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
         }
 
         public void Select(int uid)
@@ -222,7 +222,7 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ input (called by InputFeeder for every IMGUI event)
 
-        /// <summary>Handles the event if build mode wants it. Returns true when it was used.</summary>
+        /// <summary>Handles the event if the Shop wants it. Returns true when it was used.</summary>
         public bool HandleEvent(Event e, bool overUi)
         {
             if (!_active || _runner == null || _runner.Sim == null) return false;

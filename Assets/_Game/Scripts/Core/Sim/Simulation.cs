@@ -302,7 +302,7 @@ namespace Cafe.Core
         public void Advance(double simSeconds)
         {
             if (simSeconds > Balance.Time.MaxSimSecondsPerFrame) simSeconds = Balance.Time.MaxSimSecondsPerFrame;
-            if (_buildMode) return;   // step 3.1: the game waits while the player is building
+            if (_inShop) return;   // step 3.1: the game waits while the player is building
             while (simSeconds > 1e-9 && Phase == DayPhase.Open)
             {
                 if (PendingMoment != null) return;   // the game waits for the player's answer

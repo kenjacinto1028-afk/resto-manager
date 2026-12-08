@@ -191,7 +191,7 @@ namespace Cafe.Unity
             AddChip(row, "info", "warm", () => Sim.Phase == DayPhase.Open && Sim.UseTodayText().Length > 0 ? Sim.UseTodayText() : null, "Food on its last night in the fridge: it is thrown out at midnight. Sell it or use it today.");   // step 2.4
             AddChip(row, "kitchen", "", () => Sim.Phase == DayPhase.Open ? WindowText() : null, "What the serving window is doing right now.");
             AddChip(row, "staff", "", () => Sim.Phase == DayPhase.Open ? "Line " + Sim.Queue.Count + "/" + Balance.Guests.MaxQueue : null, "People waiting in line. When the line is full, passersby walk on.");
-            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. Build more tables and benches in Build mode (B) to let more guests sit and stay.");
+            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. Buy more tables and benches in the Shop (B) to let more guests sit and stay.");
             AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
             return row;
         }
@@ -275,19 +275,19 @@ namespace Cafe.Unity
             _ctx.Text(rl, () => _ui.Stand != null && !_ui.Stand.RoofVisible ? "Roof off" : "Roof");
             Tooltip.Add(roof, "Show or hide the awning so you can see inside (R).");
             dock.Add(roof);
-            // step 3.1: build mode
-            Button build = new Button();
-            build.AddToClassList("dock-btn");
-            build.text = "";
-            build.Add(Ui.Icon("plus"));
-            Label bl = Ui.Bold(new Label("Build"));
+            // step 3.1: the Shop
+            Button shop = new Button();
+            shop.AddToClassList("dock-btn");
+            shop.text = "";
+            shop.Add(Ui.Icon("plus"));
+            Label bl = Ui.Bold(new Label("Shop"));
             bl.AddToClassList("dock-label");
             bl.pickingMode = PickingMode.Ignore;
-            build.Add(bl);
-            build.clicked += () => { Ui.Click(); if (BuildMode.Instance != null) BuildMode.Instance.Toggle(); UiRoot.MarkDirty(); };
-            _ctx.Enabled(build, () => BuildMode.Instance != null && BuildMode.Instance.CanEnter);
-            Tooltip.Add(build, () => Sim.BuildModeBlockReason() ?? "Build mode (B): the game pauses and you place, move, turn, recolour and sell tables, seats and decor on the patio.");
-            dock.Add(build);
+            shop.Add(bl);
+            shop.clicked += () => { Ui.Click(); if (ShopMode.Instance != null) ShopMode.Instance.Toggle(); UiRoot.MarkDirty(); };
+            _ctx.Enabled(shop, () => ShopMode.Instance != null && ShopMode.Instance.CanEnter);
+            Tooltip.Add(shop, () => Sim.ShopBlockReason() ?? "The Shop (B): the game pauses and you buy equipment, tables, seats and decor, and place, move, turn, recolour and sell furniture on the patio.");
+            dock.Add(shop);
             // step 1.4: photo mode (hidden until it unlocks)
             Button cam = new Button();
             cam.AddToClassList("dock-btn");

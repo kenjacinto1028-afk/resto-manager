@@ -268,7 +268,7 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>Placeholder for "Move to a bigger venue" (RULES §5): text for the Upgrades window.</summary>
+        /// <summary>Placeholder for "Move to a bigger venue" (RULES §5): text for the Recipes window.</summary>
         public string VenueStatusText()
         {
             bool chapter = State.ChaptersCompleted >= Balance.Venue.ChaptersNeeded;

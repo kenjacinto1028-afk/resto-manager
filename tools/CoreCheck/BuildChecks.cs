@@ -4,7 +4,7 @@ using Cafe.Core;
 
 namespace CoreCheck
 {
-    /// <summary>Checks for step 3.1 (build mode at the stand). See docs/specs/3.1-build-mode.md section 9.</summary>
+    /// <summary>Checks for step 3.1 (the Shop at the stand). See docs/specs/3.1-build-mode.md section 9.</summary>
     internal static partial class Program
     {
         private static void CheckBuild()
@@ -92,8 +92,8 @@ namespace CoreCheck
             Check("Catalogue: unknown id is null; the Extra table upgrade is hidden but its id still exists", Catalog.FurnitureItem("nope") == null && Catalog.Upgrade(Catalog.UpTable) != null && Catalog.Upgrade(Catalog.UpTable).Hidden, "");
 
             BuildArea a = BuildArea.StandPatio;
-            Check("Patio: id stand_patio, 0.5 m cells, whole cells, seat cap 8, three kinds",
-                a.Id == "stand_patio" && Near(a.Cell, 0.5, 1e-9) && Near(a.Width / a.Cell, Math.Round(a.Width / a.Cell), 1e-9) && Near(a.Depth / a.Cell, Math.Round(a.Depth / a.Cell), 1e-9) && a.SeatCap == 8 && a.Kinds.Length == 3 && BuildArea.ById("stand_patio") == a, "");
+            Check("Patio: id stand_patio, 0.5 m cells, whole cells, a safety limit, three kinds",
+                a.Id == "stand_patio" && Near(a.Cell, 0.5, 1e-9) && Near(a.Width / a.Cell, Math.Round(a.Width / a.Cell), 1e-9) && Near(a.Depth / a.Cell, Math.Round(a.Depth / a.Cell), 1e-9) && a.SeatCap == Balance.Build.StandSeatCap && a.Kinds.Length == 3 && BuildArea.ById("stand_patio") == a, "");
 
             // the patio against the scene: line, standing spot, boards, bin, second fridge, sidewalk
             bool clear = a.Z0 + a.Depth < Balance.Layout.QueueZ - 0.5 && a.Z0 + a.Depth < Balance.Layout.StandSpotZ - 0.5 && a.Z0 + a.Depth < Balance.Layout.SidewalkZ0
@@ -125,7 +125,7 @@ namespace CoreCheck
 
         // ------------------------------------------------------------------ a new game plays exactly as before
 
-        // served and cash at the end of days 1-3 of the game before build mode existed (recorded from the 2.6 code)
+        // served and cash at the end of days 1-3 of the game before the Shop existed (recorded from the 2.6 code)
         private static readonly uint[] OldSeeds = { 7, 42, 20261208 };
         private static readonly int[][] OldServed = { new[] { 16, 7, 8 }, new[] { 23, 2, 6 }, new[] { 15, 8, 0 } };
         private static readonly double[][] OldCash = { new[] { 183.0, 216.0, 244.0 }, new[] { 222.0, 219.0, 245.0 }, new[] { 189.0, 227.0, 224.0 } };
@@ -201,14 +201,28 @@ namespace CoreCheck
             RunDay(night, null);
             Check("Refused: only during the day", night.Phase == DayPhase.Midnight && night.PlaceBlockReason("plant_pot", 8, 0, 0) == "You can only buy during the day.", "");
 
-            // seat cap 8: the table has 2, a picnic table 4, a bench 2
-            Simulation cap = BSim(8126);
-            int pic = cap.Place("table_picnic", 8.0, -1.5, 0);
-            int ben = cap.Place("bench", 7.75, 2.25, 0);
-            Check("Seat cap: 2 + 4 + 2 = 8 seats", pic > 0 && ben > 0 && cap.Seats.Count == 8, cap.Seats.Count.ToString());
-            string reason = cap.PlaceBlockReason("bench", 5.0, -1.5, 0);
-            Check("Refused: a ninth seat (the cap is 8)", reason != null && reason.Contains("8") && cap.Place("bench", 5.0, -1.5, 0) == 0 && cap.Seats.Count == 8, reason);
-            Check("Decor does not use seats: a plant still fits at 8 seats", cap.Place("plant_pot", 5.0, -1.5, 0) > 0 && cap.Seats.Count == 8, "");
+            // no fixed cap at the stand: space decides. 12 seats fit on the patio (3 picnic tables + the starting table = 14)
+            Simulation twelve = BSim(8126);
+            int p1 = twelve.Place("table_picnic", 4.5, -1.5, 0), p2 = twelve.Place("table_picnic", 6.5, -1.5, 0), p3 = twelve.Place("table_picnic", 4.5, 0.5, 0);
+            Check("12 seats can be placed on the patio when they fit (no cap of 8)", p1 > 0 && p2 > 0 && p3 > 0 && twelve.Seats.Count == 14, twelve.Seats.Count.ToString());
+            Check("...decor still fits next to them and the seat count stays", twelve.Place("plant_pot", 8.0, -1.5, 0) > 0 && twelve.Seats.Count == 14, "");
+
+            // the safety limit (Balance.Build.StandSeatCap): benches can reach it, and the next bench is refused with a reason
+            Simulation cap = BSim(8128, 50000);
+            int limit = Balance.Build.StandSeatCap;
+            for (int zi = 0; zi < 10 && cap.Seats.Count < limit; zi++)
+                for (int xi = 0; xi < 3 && cap.Seats.Count < limit; xi++) cap.Place("bench", 4.25 + 1.5 * xi, -2.25 + 0.5 * zi, 0);
+            string reason = null;
+            for (int zi = 9; zi >= 0 && reason == null; zi--)
+                for (int xi = 0; xi < 3 && reason == null; xi++)
+                {
+                    string rr = cap.PlaceBlockReason("bench", 4.25 + 1.5 * xi, -2.25 + 0.5 * zi, 0);
+                    if (rr != null && rr.Contains("at most")) reason = rr;
+                }
+            Check("Safety limit: seats stop at Balance.Build.StandSeatCap and the next bench is refused with a reason", limit >= 16 && cap.Seats.Count == limit && reason != null && reason.Contains(limit.ToString()) && cap.SeatCap == limit && BuildArea.StandPatio.SeatCap == limit, cap.Seats.Count + " " + reason);
+            Check("Decor does not use seats: a plant still fits at the limit", cap.Place("plant_pot", 8.75, 2.25, 0) > 0 && cap.Seats.Count == limit, "");
+            RunDay(cap, null);
+            Check("A day with a full patio of seats runs without trouble", cap.LastReport != null, "");
 
             // edges: touching is fine, one cell over is not
             Simulation ed = BSim(8127);
@@ -311,15 +325,15 @@ namespace CoreCheck
             Guest c2 = SeatedGuest(m, 1);
             Check("...the other seat of the original table is a mate of seat 0", m.TableMate(other) == c2 && m.TableMate(c2) == other, "");
 
-            // build mode stops the clock
+            // the Shop stops the clock
             Simulation w = BSim(8143);
             double min = w.Clock.Minute;
-            w.EnterBuildMode();
+            w.EnterShop();
             w.Advance(5.0);
-            Check("The game is paused while build mode is on", w.InBuildMode && Near(w.Clock.Minute, min, 1e-9), "");
-            w.ExitBuildMode();
+            Check("The game is paused while the Shop is open", w.InShop && Near(w.Clock.Minute, min, 1e-9), "");
+            w.ExitShop();
             w.Advance(1.0);
-            Check("...and runs again when it is left", !w.InBuildMode && w.Clock.Minute > min, "");
+            Check("...and runs again when it is left", !w.InShop && w.Clock.Minute > min, "");
         }
 
         // ------------------------------------------------------------------ undo / redo
@@ -327,7 +341,7 @@ namespace CoreCheck
         private static void CheckBuildUndoRedo()
         {
             Simulation sim = BSim(8150);
-            sim.EnterBuildMode();
+            sim.EnterShop();
             Check("Nothing to undo or redo at first", sim.UndoBlockReason() == "Nothing to undo." && sim.RedoBlockReason() == "Nothing to redo." && !sim.Undo() && !sim.Redo(), "");
             double c0 = sim.Cash;
             int uid = sim.Place("table_bistro", 8.0, 0.0, 0);
@@ -338,7 +352,7 @@ namespace CoreCheck
 
             // move, turn, recolour round trips
             Simulation r = BSim(8151);
-            r.EnterBuildMode();
+            r.EnterShop();
             int b = r.Place("bench", 7.75, 2.25, 0);
             PlacedItem p = r.State.Furniture.ByUid(b);
             double x = p.X, z = p.Z;
@@ -353,7 +367,7 @@ namespace CoreCheck
 
             // sell undone: the item comes back in the same place of the list, the refund is taken away
             Simulation s = BSim(8152);
-            s.EnterBuildMode();
+            s.EnterShop();
             int t = s.Place("table_bistro", 8.0, 0.0, 0);
             int pot = s.Place("plant_pot", 5.0, -1.5, 0);
             int seatsBefore = s.Seats.Count;
@@ -370,23 +384,23 @@ namespace CoreCheck
 
             // blocked by a guest
             Simulation g = BSim(8153);
-            g.EnterBuildMode();
+            g.EnterShop();
             int bn = g.Place("bench", 7.75, 2.25, 0);
             SeatedGuest(g, 2);
             Check("Undo of a purchase is refused while someone sits on it", g.UndoBlockReason() == "Someone is sitting there." && !g.Undo() && g.State.Furniture.ByUid(bn) != null, g.UndoBlockReason());
 
-            // leaving build mode clears the history
+            // leaving the Shop clears the history
             Simulation e = BSim(8154);
-            e.EnterBuildMode();
+            e.EnterShop();
             e.Place("bench", 7.75, 2.25, 0);
             e.Undo();
-            e.ExitBuildMode();
-            Check("Leaving build mode clears undo and redo", !e.CanUndo && !e.CanRedo && !e.InBuildMode, "");
-            e.EnterBuildMode();
+            e.ExitShop();
+            Check("Leaving the Shop clears undo and redo", !e.CanUndo && !e.CanRedo && !e.InShop, "");
+            e.EnterShop();
             Check("...and a new visit starts empty", !e.CanUndo && !e.CanRedo, "");
             Simulation night = BSim(8155);
             RunDay(night, null);
-            Check("Build mode cannot be opened at midnight or after game over", night.BuildModeBlockReason() != null && !night.EnterBuildMode(), "");
+            Check("The Shop cannot be opened at midnight or after game over", night.ShopBlockReason() != null && !night.EnterShop(), "");
         }
 
         // ------------------------------------------------------------------ seats follow the furniture
@@ -691,7 +705,7 @@ namespace CoreCheck
                 + "{\"uid\":4,\"id\":\"bench\",\"x\":5.0,\"z\":-1.0},"
                 + "{\"uid\":3,\"id\":\"plant_pot\",\"x\":5.0,\"z\":0.0}]}}}";
             Simulation ov = Simulation.FromSave(svc.FromJson(over).State);
-            Check("Silly furniture: more than 8 seats are cut at the cap, a repeated number gets a new one", ov.Seats.Count == 8 && ov.Furniture.Count == 4 && ov.Furniture[3].Uid >= 9, ov.Seats.Count + " seats, " + ov.Furniture.Count + " items");
+            Check("Silly furniture: 10 seats are fine (no cap of 8 any more), a repeated number gets a new one", ov.Seats.Count == 10 && ov.Furniture.Count == 5 && ov.Furniture[4].Uid >= 9, ov.Seats.Count + " seats, " + ov.Furniture.Count + " items");
 
             string empty = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"furniture\":{\"nextUid\":4,\"items\":[]}}}";
             Simulation em = Simulation.FromSave(svc.FromJson(empty).State);

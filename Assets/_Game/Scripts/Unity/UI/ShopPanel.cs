@@ -8,17 +8,18 @@ using Cafe.Unity.UI;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The UI of build mode (step 3.1): the catalogue along the bottom (tabs Tables / Seating / Decor, style chips, sort),
-    /// the header line "Seats 4 / 8 - Cozy 6 (...) - $1,240", Undo / Redo / Done, a hint line, the bar over a selected item
+    /// The UI of the Shop (step 3.1): the list along the bottom (tabs Equipment / Tables / Seating / Decor, style chips, sort),
+    /// the header line "Seats 4 - Cozy 6 (...) - $1,240", Undo / Redo / Done, a hint line, the bar over a selected item
     /// (Move, Turn, Colour, Sell) and the red reason label beside the mouse. All numbers and refusal texts come from Core.
     /// </summary>
-    public sealed class BuildPanel
+    public sealed class ShopPanel
     {
-        private static readonly string[] Tabs = { "Tables", "Seating", "Decor" };
-        private static readonly string[] TabKinds = { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor };
+        private static readonly string[] Tabs = { "Equipment", "Tables", "Seating", "Decor" };
+        private static readonly string[] TabKinds = { null, FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor };
         private static readonly string[] Styles = { "All", "Modern", "Rustic", "Cute" };
         private static readonly string[] StyleIds = { null, FurnitureDef.StyleModern, FurnitureDef.StyleRustic, FurnitureDef.StyleCute };
         private static readonly string[] Sorts = { "Price", "Cozy", "Name" };
+        private static readonly string[] EquipSorts = { "Price", "Name" };
 
         private readonly UiRoot _ui;
         private readonly VisualElement _layer;
@@ -29,13 +30,14 @@ namespace Cafe.Unity
         private readonly Label _selName;
         private readonly Button _selMove, _selTurn, _selColour, _selSell;
         private readonly Label _cursorLabel;
-        private int _tab, _style, _sort;
+        private int _tab = 1, _style, _sort, _eqSort;
+        private readonly VisualElement _chips, _sortFurn, _sortEquip;
         private string _builtKey = "";
 
         private Simulation Sim { get { return _ui.Sim; } }
-        private BuildMode BM { get { return BuildMode.Instance; } }
+        private ShopMode BM { get { return ShopMode.Instance; } }
 
-        public BuildPanel(UiRoot ui, VisualElement layer)
+        public ShopPanel(UiRoot ui, VisualElement layer)
         {
             _ui = ui;
             _layer = layer;
@@ -46,7 +48,7 @@ namespace Cafe.Unity
 
             // header: seats, cozy, cash, undo / redo / done
             VisualElement head = Ui.Row("build-head");
-            Label title = Ui.BoldText("Build", "t-big");
+            Label title = Ui.BoldText("Shop", "t-big");
             title.style.marginRight = 12;
             head.Add(title);
             Label summary = Ui.BoldText("", "t");
@@ -62,7 +64,7 @@ namespace Cafe.Unity
             Tooltip.Add(redo, () => Sim == null ? "" : (Sim.CanRedo ? "Do the change again (Ctrl+Y)." : "Nothing to redo."));
             head.Add(undo); head.Add(redo);
             Button done = Ui.Btn("Done", () => { if (BM != null) BM.Exit(); }, "primary", "check");
-            Tooltip.Add(done, "Leave build mode and carry on with the day (B or Esc).");
+            Tooltip.Add(done, "Leave the Shop and carry on with the day (B or Esc).");
             head.Add(done);
             _panel.Add(head);
 
@@ -76,14 +78,17 @@ namespace Cafe.Unity
             // tabs, style chips, sort
             VisualElement bar = Ui.Row("build-bar");
             bar.Add(Ui.Segmented(_ctx, Tabs, i => _tab == i, i => { _tab = i; }));
-            VisualElement chips = Ui.Segmented(_ctx, Styles, i => _style == i, i => { _style = i; }, true);
-            chips.style.marginLeft = 14;
-            bar.Add(chips);
+            _chips = Ui.Segmented(_ctx, Styles, i => _style == i, i => { _style = i; }, true);
+            _chips.style.marginLeft = 14;
+            bar.Add(_chips);
             bar.Add(Ui.Spacer());
             Label sl = Ui.Text("Sort", "t-small", "t-soft");
             sl.style.marginRight = 6;
             bar.Add(sl);
-            bar.Add(Ui.Segmented(_ctx, Sorts, i => _sort == i, i => { _sort = i; }, true));
+            _sortFurn = Ui.Segmented(_ctx, Sorts, i => _sort == i, i => { _sort = i; }, true);
+            _sortEquip = Ui.Segmented(_ctx, EquipSorts, i => _eqSort == i, i => { _eqSort = i; }, true);
+            bar.Add(_sortFurn);
+            bar.Add(_sortEquip);
             _panel.Add(bar);
 
             ScrollView scroll = new ScrollView(ScrollViewMode.Horizontal);
@@ -127,7 +132,7 @@ namespace Cafe.Unity
         {
             Simulation s = Sim;
             if (s == null) return "";
-            return "Seats " + s.Seats.Count + " / " + Balance.Build.StandSeatCap + "  -  " + s.CozyText() + "  -  " + Wallet.Money(s.Cash);
+            return "Seats " + s.Seats.Count + "  -  " + s.CozyText() + "  -  " + Wallet.Money(s.Cash);
         }
 
         // ------------------------------------------------------------------ cards
@@ -135,6 +140,7 @@ namespace Cafe.Unity
         private void RebuildCards()
         {
             _cards.Clear();
+            if (_tab == 0) { RebuildEquipment(); return; }
             List<FurnitureDef> list = new List<FurnitureDef>();
             for (int i = 0; i < Catalog.Furniture.Length; i++)
             {
@@ -152,6 +158,53 @@ namespace Cafe.Unity
             });
             if (list.Count == 0) _cards.Add(Ui.Text("Nothing here matches that style.", "t-soft"));
             for (int i = 0; i < list.Count; i++) _cards.Add(MakeCard(list[i]));
+        }
+
+        /// <summary>The Equipment tab: the non-recipe upgrades (street sign, litter bin, second fridge...). Bought exactly like in the old Upgrades window.</summary>
+        private void RebuildEquipment()
+        {
+            List<UpgradeDef> list = new List<UpgradeDef>();
+            for (int i = 0; i < Catalog.Upgrades.Length; i++)
+                if (!Catalog.Upgrades[i].IsRecipe && !Catalog.Upgrades[i].Hidden) list.Add(Catalog.Upgrades[i]);
+            int sort = _eqSort;
+            list.Sort((a, b) =>
+            {
+                int c = sort == 0 ? a.Price.CompareTo(b.Price) : string.CompareOrdinal(a.Name, b.Name);
+                return c != 0 ? c : string.CompareOrdinal(a.Name, b.Name);
+            });
+            if (list.Count == 0) _cards.Add(Ui.Text("Nothing to buy here.", "t-soft"));
+            for (int i = 0; i < list.Count; i++) _cards.Add(MakeEquipmentCard(list[i]));
+        }
+
+        private VisualElement MakeEquipmentCard(UpgradeDef def)
+        {
+            Button card = new Button();
+            card.AddToClassList("build-card");
+            card.AddToClassList("build-card-wide");
+            card.text = "";
+            Label name = Ui.BoldText(def.Name, "t");
+            name.pickingMode = PickingMode.Ignore;
+            card.Add(name);
+            Label price = Ui.BoldText(Wallet.Money(def.Price), "t");
+            price.pickingMode = PickingMode.Ignore;
+            card.Add(price);
+            Label desc = Ui.Text(def.Description, "t-small", "t-soft", "t-wrap");
+            desc.pickingMode = PickingMode.Ignore;
+            card.Add(desc);
+            Label status = Ui.BoldText("", "t-small");
+            status.pickingMode = PickingMode.Ignore;
+            card.Add(status);
+            UpgradeDef d = def;
+            _ctx.Text(status, () => Sim == null ? "" : Sim.Owns(d.Id) ? "Owned" : (Sim.BuyBlockReason(d.Id) ?? "Click to buy"));
+            card.clicked += () =>
+            {
+                Ui.Click();
+                if (Sim != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else Sim.BuyUpgrade(d.Id); }
+                UiRoot.MarkDirty();
+            };
+            _ctx.Class(card, "poor", () => Sim != null && (Sim.Owns(d.Id) || Sim.BuyBlockReason(d.Id) != null));
+            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + d.Description + (Sim != null && Sim.Owns(d.Id) ? " You own this." : ""));
+            return card;
         }
 
         private VisualElement MakeCard(FurnitureDef def)
@@ -204,7 +257,11 @@ namespace Cafe.Unity
         public void Tick()
         {
             if (Sim == null || BM == null) return;
-            string key = _tab + "/" + _style + "/" + _sort;
+            bool equip = _tab == 0;
+            Ui.Show(_chips, !equip);
+            Ui.Show(_sortFurn, !equip);
+            Ui.Show(_sortEquip, equip);
+            string key = _tab + "/" + _style + "/" + _sort + "/" + _eqSort;
             if (key != _builtKey) { _builtKey = key; RebuildCards(); }
             _ctx.Refresh();
 

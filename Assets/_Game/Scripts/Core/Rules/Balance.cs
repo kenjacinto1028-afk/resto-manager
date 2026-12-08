@@ -698,7 +698,7 @@ namespace Cafe.Core
             public const double RivalCurbZ = 8.3;
         }
 
-        /// <summary>Step 3.1 build mode at the stand (spec docs/specs/3.1-build-mode.md). Playtest starting points.</summary>
+        /// <summary>Step 3.1 Shop at the stand (spec docs/specs/3.1-build-mode.md). Playtest starting points.</summary>
         public static class Build
         {
             public const string StandVenue = "stand";            // furniture items list the venues that sell them
@@ -708,7 +708,7 @@ namespace Cafe.Core
             // the line (z 3.5), the standing spot (z 3.4-3.9), the specials and combo boards (z 3.4), the bin, the second fridge and the sidewalk (z 4.6).
             public const double PatioX0 = 3.5, PatioZ0 = -2.5;
             public const double PatioWidth = 5.5, PatioDepth = 5.0;
-            public const int StandSeatCap = 8;                   // most seats on the stand's patio
+            public const int StandSeatCap = 40;                  // safety limit only (space decides how many seats fit); benches could in theory reach it
             public const double RecolourPrice = 10.0;
             public const double SellBackFactor = 0.5;            // selling gives back 50% of what was paid (recolours are not refunded)
             public const int MaxColors = 3;                      // colour choices per item
@@ -722,7 +722,7 @@ namespace Cafe.Core
             public const double SecondTableZ = Layout.Table2Z;   // where the old "Extra table" upgrade put the second table
             public const double ChairOffsetX = Layout.SeatOffsetX;   // chairs of a 2-seat table sit this far left and right of its middle
             public const double BenchFrontReach = 0.6;           // people on a bench look straight ahead; this far in front is where their food would be
-            public const int HistoryMax = 50;                    // undo steps kept in one build-mode visit
+            public const int HistoryMax = 50;                    // undo steps kept in one shop visit
         }
 
         /// <summary>Step 1.6 bankruptcy rescue (spec docs/specs/1.6-bankruptcy-rescue.md).</summary>

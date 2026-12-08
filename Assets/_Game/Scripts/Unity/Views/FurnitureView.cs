@@ -6,8 +6,8 @@ namespace Cafe.Unity
 {
     /// <summary>
     /// Draws every piece of furniture on the patio from the game's furniture list (step 3.1): tables with their chairs, benches
-    /// and decor. KayKit models where one fits, plain boxes and cylinders otherwise. It only READS the game; build mode
-    /// (<see cref="BuildMode"/>) is what changes the list. <see cref="Build"/> is also used for the ghost under the mouse.
+    /// and decor. KayKit models where one fits, plain boxes and cylinders otherwise. It only READS the game; the Shop
+    /// (<see cref="ShopMode"/>) is what changes the list. <see cref="Build"/> is also used for the ghost under the mouse.
     /// </summary>
     public sealed class FurnitureView : MonoBehaviour
     {
@@ -26,7 +26,7 @@ namespace Cafe.Unity
 
         /// <summary>An item hidden while it is being moved (its ghost is shown instead), or 0.</summary>
         public int HiddenUid;
-        /// <summary>An item shown lifted a little (selected in build mode), or 0.</summary>
+        /// <summary>An item shown lifted a little (selected in the Shop), or 0.</summary>
         public int LiftedUid;
         private const float LiftHeight = 0.18f;
 

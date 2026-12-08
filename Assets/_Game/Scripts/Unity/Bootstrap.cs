@@ -99,7 +99,7 @@ namespace Cafe.Unity
             furnGo.transform.SetParent(world.transform, false);
             FurnitureView furniture = furnGo.AddComponent<FurnitureView>();
             furniture.Bind(runner);
-            BuildMode build = root.AddComponent<BuildMode>();
+            ShopMode build = root.AddComponent<ShopMode>();
             build.Bind(runner, furniture);
 
             // step 1.4: keepsakes from the regulars' stories

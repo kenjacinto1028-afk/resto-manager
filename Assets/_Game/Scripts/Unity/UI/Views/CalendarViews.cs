@@ -81,7 +81,7 @@ namespace Cafe.Unity
                 {
                     UpgradeDef u = Catalog.Upgrade(d.RequiresUpgrade);
                     string why = sim.BuyBlockReason(d.RequiresUpgrade);
-                    status = why != null && why.StartsWith("Needs") ? why.TrimEnd('.') + (u.NeedsSupplier == Catalog.SupMarket ? ": a goal for next year" : "") : "Recipe in Upgrades, Recipes (" + Ui.Money(u.Price) + ")";
+                    status = why != null && why.StartsWith("Needs") ? why.TrimEnd('.') + (u.NeedsSupplier == Catalog.SupMarket ? ": a goal for next year" : "") : "Recipe in the Recipes window (" + Ui.Money(u.Price) + ")";
                 }
                 else status = d.OnlyIn.Value == now ? "On the menu now" : "Back in " + Calendar.Name(d.OnlyIn.Value);
                 Ui.KeyValue(menu, d.Name + "  (" + Calendar.Name(d.OnlyIn.Value).ToLowerInvariant() + ")", status,

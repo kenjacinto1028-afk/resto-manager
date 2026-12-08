@@ -380,7 +380,7 @@
 .clip-head { font-size: 18px; color: var(--ink); white-space: normal; }
 .clip-text { font-size: 13px; color: var(--ink-soft); white-space: normal; }
 
-/* ---------- build mode (step 3.1) ---------- */
+/* ---------- the Shop (step 3.1; class names still say build) ---------- */
 .build-layer { }
 .build-panel { position: absolute; left: 40px; right: 40px; bottom: 12px; background-color: var(--cream); border-radius: 18px; border-width: 2px 2px 5px 2px; border-color: var(--line); padding: 8px 12px; }
 .build-head { flex-direction: row; align-items: center; margin-bottom: 4px; }
@@ -389,6 +389,7 @@
 .build-bar { flex-direction: row; align-items: center; margin-bottom: 6px; }
 .build-scroll { height: 150px; }
 .build-card { width: 138px; margin: 3px 6px 3px 0; padding: 6px; align-items: flex-start; background-color: #FFFFFF; border-radius: 12px; border-width: 2px; border-color: var(--line); }
+.build-card-wide { width: 230px; }
 .build-card:hover { background-color: var(--teal-soft); }
 .build-card.on { border-color: var(--teal-dark); background-color: var(--teal-soft); }
 .build-card.poor { opacity: 0.6; }

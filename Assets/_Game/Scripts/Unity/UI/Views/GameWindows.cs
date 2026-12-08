@@ -11,7 +11,7 @@ namespace Cafe.Unity
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
-    ///   Staff (Team, Hire, Hours) · Upgrades (Equipment, Recipes, Bigger venue) · Bank (Loans) ·
+    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Bigger venue) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
@@ -71,8 +71,7 @@ namespace Cafe.Unity
             staff.Tab("hours", "Hours", BuildHours, SigHours);
             wm.Register(staff);
 
-            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Upgrades", Icon = "shop", Help = "Upgrades: equipment and recipes that grow your menu, and the move to a bigger venue." };
-            upg.Tab("equipment", "Equipment", (c, r) => BuildUpgrades(c, r, false), SigUpgrades);
+            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Recipes", Icon = "shop", Help = "Recipes: new food and drinks for your menu, and the move to a bigger venue. Equipment, tables and decor are in the Shop (B)." };
             upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
             upg.Tab("venue", "Bigger venue", BuildVenue, null);
             wm.Register(upg);
@@ -131,7 +130,7 @@ namespace Cafe.Unity
                 case "Staff": return new[] { Staff, "hire" };
                 case "Hours": return new[] { Staff, "hours" };
                 case "Kitchen": return new[] { Kitchen, "prep" };
-                case "Upgrades": return new[] { Upgrades, "equipment" };
+                case "Upgrades": return new[] { Upgrades, "recipes" };   // the tutorial step is about a recipe (lemonade)
                 case "Regulars": return new[] { Regulars, "people" };
                 default: return null;
             }
