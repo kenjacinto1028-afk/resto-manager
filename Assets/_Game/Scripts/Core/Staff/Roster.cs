@@ -60,10 +60,57 @@ namespace Cafe.Core
         /// <summary>Number of work stations you have (grill and counter, plus the fryer once bought).</summary>
         public static int StationCount(bool hasFryer) { return hasFryer ? 3 : 2; }
 
+        /// <summary>Step 3.4: the stations that exist now, counting window 2 and the waiters (<paramref name="extra"/> of them).</summary>
+        public static int StationCount(bool hasFryer, int extra) { return StationCount(hasFryer) + extra; }
+
         /// <summary>Team limit: 1 person per piece of equipment per shift (your relative counts).</summary>
-        public static int TeamMax(double plannedHours, bool hasFryer)
+        public static int TeamMax(double plannedHours, bool hasFryer, int extraStations = 0)
         {
-            return StationCount(hasFryer) * ShiftsNeeded(plannedHours) + Balance.Staff.VenueExtraPeople + Balance.Growth.ReliefPeople;   // step 2.1: one relief place so a rest day leaves no hole
+            return StationCount(hasFryer, extraStations) * ShiftsNeeded(plannedHours) + Balance.Staff.VenueExtraPeople + Balance.Growth.ReliefPeople;   // step 2.1: one relief place so a rest day leaves no hole
+        }
+
+        // ---------- the stations that exist (step 3.4) ----------
+
+        private string[] _extras = new string[0];
+        private string[] _activeFry = Stations.All, _activeNoFry = { Stations.Grill, Stations.Counter };
+
+        /// <summary>The extra stations that exist now (grill2, counter2, fryer2, waiter1-3), in the schedule's order. Empty at the stand.</summary>
+        public IReadOnlyList<string> ExtraStations { get { return _extras; } }
+
+        /// <summary>The stations that exist now, in order: grill, counter, fryer (if owned), then the extra ones.</summary>
+        public string[] ActiveStations(bool hasFryer) { return hasFryer ? _activeFry : _activeNoFry; }
+
+        public bool IsActive(string station, bool hasFryer) { return Array.IndexOf(ActiveStations(hasFryer), station) >= 0; }
+
+        /// <summary>How many waiter places exist now.</summary>
+        public int WaiterPlaces { get { int n = 0; for (int i = 0; i < _extras.Length; i++) if (Stations.IsWaiter(_extras[i])) n++; return n; } }
+
+        /// <summary>
+        /// Tell the roster which extra stations exist (the Simulation does this after every layout change). The schedule rows of stations that
+        /// do not exist are cleared. Returns true when something changed.
+        /// </summary>
+        internal bool SetExtraStations(IList<string> extras)
+        {
+            string[] want = new string[extras.Count];
+            for (int i = 0; i < want.Length; i++) want[i] = extras[i];
+            bool same = want.Length == _extras.Length;
+            for (int i = 0; same && i < want.Length; i++) if (want[i] != _extras[i]) same = false;
+            _extras = want;
+            _activeFry = new string[3 + want.Length];
+            for (int i = 0; i < 3; i++) _activeFry[i] = Stations.All[i];
+            for (int i = 0; i < want.Length; i++) _activeFry[3 + i] = want[i];
+            _activeNoFry = new string[2 + want.Length];
+            _activeNoFry[0] = Stations.Grill; _activeNoFry[1] = Stations.Counter;
+            for (int i = 0; i < want.Length; i++) _activeNoFry[2 + i] = want[i];
+            bool cleared = false;
+            for (int s = 3; s < Stations.Every.Length; s++)
+            {
+                string st = Stations.Every[s];
+                if (Array.IndexOf(_extras, st) >= 0) continue;
+                for (int h = 0; h < Schedule.Hours; h++) if (Schedule.At(st, h) != "") { Schedule.Put(st, h, ""); cleared = true; }
+            }
+            if (!same || cleared) MarkTodayDirty();
+            return !same || cleared;
         }
 
         // ---------- today's grid (step 2.1) ----------
@@ -162,8 +209,8 @@ namespace Cafe.Core
                 bool idle = worked == 0;
                 if (best == null) { best = c; bestIdle = idle; continue; }
                 if (idle != bestIdle) { if (idle) { best = c; bestIdle = true; } continue; }
-                int sc = station == Stations.Counter ? c.Service : c.Cook;
-                int sb = station == Stations.Counter ? best.Service : best.Cook;
+                int sc = Stations.IsServiceStation(station) ? c.Service : c.Cook;
+                int sb = Stations.IsServiceStation(station) ? best.Service : best.Cook;
                 if (sc != sb) { if (sc > sb) best = c; continue; }
                 if (c.Wage < best.Wage) best = c;
             }
@@ -203,6 +250,38 @@ namespace Cafe.Core
             return crew;
         }
 
+        /// <summary>
+        /// Step 3.4: window 2's crew. Lead = Grill 2, else Counter 2, else Fryer 2; helper = Counter 2; fry = Fryer 2. No fallback: with nobody
+        /// there (or everyone late) the crew is empty (Lead null) and window 2 is closed.
+        /// </summary>
+        public Crew Crew2At(int hour)
+        {
+            Employee g = Here(Find(Today.At(Stations.Grill2, hour)));
+            Employee c = Here(Find(Today.At(Stations.Counter2, hour)));
+            Employee f = Here(Find(Today.At(Stations.Fryer2, hour)));
+            Crew crew = new Crew();
+            Employee lead = g != null ? g : (c != null ? c : f);
+            if (lead == null) return crew;
+            crew.Lead = lead;
+            if (c != null && c != lead) crew.Helper = c;
+            if (f != null && f != lead) crew.Fry = f;
+            return crew;
+        }
+
+        /// <summary>The person on duty at waiter place 1-3 (null when nobody, resting, or running late).</summary>
+        public Employee WaiterAt(int hour, int place)
+        {
+            if (place < 1 || place > Stations.Waiters.Length) return null;
+            return Here(Find(Today.At(Stations.Waiters[place - 1], hour)));
+        }
+
+        /// <summary>Is at least one waiter on duty this hour? (Table service is on then.)</summary>
+        public bool AnyWaiterAt(int hour)
+        {
+            for (int i = 1; i <= Stations.Waiters.Length; i++) if (WaiterAt(hour, i) != null) return true;
+            return false;
+        }
+
         /// <summary>The person, or null while they are running late (RULES §15).</summary>
         private static Employee Here(Employee e) { return e != null && !e.Away ? e : null; }
 
@@ -227,12 +306,8 @@ namespace Cafe.Core
         /// <summary>True when every station (grill, counter and the fryer if you own it) has somebody scheduled this hour.</summary>
         public bool EveryStationStaffed(int hour, bool hasFryer)
         {
-            for (int i = 0; i < Stations.All.Length; i++)
-            {
-                string st = Stations.All[i];
-                if (st == Stations.Fryer && !hasFryer) continue;
-                if (Find(Today.At(st, hour)) == null) return false;
-            }
+            string[] act = ActiveStations(hasFryer);
+            for (int i = 0; i < act.Length; i++) if (Find(Today.At(act[i], hour)) == null) return false;
             return true;
         }
 
@@ -240,11 +315,10 @@ namespace Cafe.Core
         public List<Employee> OnDuty(int hour, bool hasFryer)
         {
             List<Employee> res = new List<Employee>();
-            for (int i = 0; i < Stations.All.Length; i++)
+            string[] act = ActiveStations(hasFryer);
+            for (int i = 0; i < act.Length; i++)
             {
-                string st = Stations.All[i];
-                if (st == Stations.Fryer && !hasFryer) continue;
-                Employee e = Here(Find(Today.At(st, hour)));
+                Employee e = Here(Find(Today.At(act[i], hour)));
                 if (e != null && !res.Contains(e)) res.Add(e);
             }
             return res;
@@ -293,8 +367,9 @@ namespace Cafe.Core
         public string AssignBlockReason(string station, int hour, string empId, bool hasFryer)
         {
             if (hour < 0 || hour >= Schedule.Hours) return "That hour does not exist.";
-            if (Array.IndexOf(Stations.All, station) < 0) return "Unknown station.";
+            if (Array.IndexOf(Stations.Every, station) < 0) return "Unknown station.";
             if (station == Stations.Fryer && !hasFryer) return "You do not own a fryer yet.";
+            if (!IsActive(station, hasFryer)) return Stations.Label(station) + " does not exist yet.";   // step 3.4
             Employee e = Find(empId);
             if (e == null) return "Unknown person.";
             if (e.AtStand) return e.Name + " runs the stand.";   // step 3.2
@@ -335,10 +410,10 @@ namespace Cafe.Core
         /// </summary>
         public void AutoFill(int fromHour, bool hasFryer)
         {
-            for (int s = 0; s < Stations.All.Length; s++)
+            string[] act = ActiveStations(hasFryer);
+            for (int s = 0; s < act.Length; s++)
             {
-                string st = Stations.All[s];
-                if (st == Stations.Fryer && !hasFryer) continue;
+                string st = act[s];
                 for (int h = Math.Max(0, fromHour); h < Schedule.Hours; h++)
                 {
                     if (Schedule.At(st, h) != "") continue;
@@ -357,8 +432,8 @@ namespace Cafe.Core
 
         private static bool Better(string station, Employee a, Employee b)
         {
-            int sa = station == Stations.Counter ? a.Service : a.Cook;
-            int sb = station == Stations.Counter ? b.Service : b.Cook;
+            int sa = Stations.IsServiceStation(station) ? a.Service : a.Cook;
+            int sb = Stations.IsServiceStation(station) ? b.Service : b.Cook;
             if (sa != sb) return sa > sb;
             return a.Wage < b.Wage;
         }

@@ -154,6 +154,7 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Restaurant interior and layout efficiency (step 3.3) ===");
             CheckKitchen();
+            CheckWaiters();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

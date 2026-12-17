@@ -23,6 +23,7 @@ namespace Cafe.Core
         public const string MachineGrill = "grill";
         public const string MachineFryer = "fryer";
         public const string MachineDrinks = "drinks";
+        public const string MachineTill = "till";         // step 3.4: the second till on the counter (fixed, window 2)
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
@@ -38,6 +39,8 @@ namespace Cafe.Core
         public double Cozy;
         public string[] ColorNames = new string[0];   // 0-3 choices; the first is the colour it is sold in
         public string[] Venues = { Balance.Build.StandVenue };
+        /// <summary>Step 3.4: stands in one fixed place (the second till): no move, no turn, not placed with the mouse.</summary>
+        public bool Fixed;
 
         public int Seats { get { return SeatSpots.Length; } }
         public bool IsMachine { get { return Kind == KindMachine; } }
@@ -296,6 +299,20 @@ namespace Cafe.Core
             return n;
         }
 
+        /// <summary>Step 3.4: all placed machines with this role, in the order they were placed.</summary>
+        public List<PlacedItem> MachinesOf(string role)
+        {
+            List<PlacedItem> l = new List<PlacedItem>();
+            for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && Items[i].Def.Machine == role) l.Add(Items[i]);
+            return l;
+        }
+
+        /// <summary>Step 3.4: is the second till placed?</summary>
+        public bool HasTill2 { get { return MachineCount(FurnitureDef.MachineTill) > 0; } }
+
+        /// <summary>Step 3.4: the machine copies you bought (grill or fryer with Paid above 0, not the free first copies).</summary>
+        public int PaidMachines { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && !Items[i].Def.Fixed && Items[i].Paid > 0) n++; return n; } }
+
         /// <summary>The placed machine with this role (the first), or null.</summary>
         public PlacedItem MachineOf(string role)
         {
@@ -325,8 +342,9 @@ namespace Cafe.Core
             for (int m = 0; m < Catalog.Machines.Length; m++)
             {
                 FurnitureDef d = Catalog.Machines[m];
+                if (d.Fixed) continue;   // step 3.4: the till is bought, not given
                 if (d.Machine == FurnitureDef.MachineFryer && !owned.Contains(Catalog.UpFryer)) continue;
-                while (MachineCount(d.Machine) < Balance.Kitchen.MaxPerMachine)
+                while (MachineCount(d.Machine) < Balance.Kitchen.FreeCopies)
                 {
                     double x, z;
                     if (!FindMachineSpot(area, d, out x, out z)) break;

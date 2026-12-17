@@ -708,13 +708,42 @@ namespace Cafe.Core
             public const double PassX0 = 0.0, PassZ0 = 1.5;      // the pass: the cell x 0.0 to 0.5, z 1.5 to 2.0, where food is handed over (the old stand window)
             public const double SecondsPerTile = 0.3;            // UNITY-PLAN C3: each tile of walking past the free ones adds 0.3 s per trip
             public const int FreeTiles = 2;                      // the first two tiles cost nothing
-            public const int MaxPerMachine = 1;                  // one of each machine in 3.3 (step 3.4 raises this)
+            public const int MaxPerMachine = 2;                  // step 3.4: up to two grills and two fryers (the drinks station stays one)
+            public const int FreeCopies = 1;                     // the first copy of each machine is free and comes with the kitchen
             public const double LooksSecondsPerTile = 0.3;       // how fast staff walk for the looks: 1 tile per 0.3 s
             // default spots (middles) that come with a new kitchen: a little clumsy, not punishing. With the walking rules the grill is
             // 3 tiles from the pass (+0.3 s), the fryer 4 (+0.6 s) and the drinks station 4 (+0.6 s) (the Core checks count them)
             public const double GrillX = -1.25, GrillZ = 0.5;    // 3 x 2 cells at x -2.0 to -0.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
             public const double FryerX = 2.0, FryerZ = 0.5;      // 2 x 2 cells at x 1.5 to 2.5, z 0.0 to 1.0: worked from the row z 1.0 to 1.5
             public const double DrinksX = 1.0, DrinksZ = -0.25;  // 2 x 1 cells at x 0.5 to 1.5, z -0.5 to 0.0: worked from the row z 0.0 to 0.5
+            // step 3.4: the second till opens window 2 on the counter strip, with its own pass in the aisle behind it
+            public const double Till2Price = 350.0, Grill2Price = 500.0, Fryer2Price = 400.0;
+            public const double Till2X = -1.75, Till2Z = 2.25;   // the till: one cell at x -2.0 to -1.5, z 2.0 to 2.5 (fixed: no move, no turn)
+            public const double Pass2X0 = -2.0, Pass2Z0 = 1.5;   // window 2's pass: the aisle cell behind the till
+            public const double Window2X = -1.75;                // guests are served at window 2 here (street side, same z as window 1)
+        }
+
+        /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
+        public static class Restaurant
+        {
+            public const double DoorX = 4.25, DoorZ = 2.75;      // the door cell on the dining room's walk grid (x 4.0 to 4.5, z 2.5 to 3.0)
+            public const double OutsideZ = 3.4;                  // guests come to the door from the street at this z
+        }
+
+        /// <summary>Step 3.4 several machines and waiters (spec docs/specs/3.4-machines-waiters.md). Playtest starting points.</summary>
+        public static class Waiters
+        {
+            public static readonly double[] GroupSizeChances = { 0.50, 0.30, 0.12, 0.08 };   // a sitter comes with 1, 2, 3 or 4 people
+            public const int TablesPerWaiter = 4;                // waiter places = ceil(tables / 4), 1 to 3
+            public const int MaxWaiters = 3;
+            public const double DoorPatienceSeconds = 60.0;      // a group waits this long at the door for a table
+            public const double TablePatienceSeconds = 90.0;     // a seated group waits this long for its order to be taken
+            public const double FoodPatienceSeconds = 150.0;     // ...and this long after ordering for the food
+            public const double PerExtraGuest = 0.25;            // taking an order takes 25% longer for each extra person
+            public const double QuickServiceSeconds = 60.0;      // food within this long of ordering earns the bonus
+            public const double QuickServiceRating = 0.25;
+            public const double SecondsPerTile = 0.3;            // waiters walk 1 tile per 0.3 s (like the kitchen)
+            public const int MaxAtDoor = 8;                      // more people than this waiting at the door and passersby walk on
         }
 
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>

@@ -21,7 +21,7 @@ namespace Cafe.Core
 
         public Schedule()
         {
-            for (int i = 0; i < Stations.All.Length; i++) _grid[Stations.All[i]] = NewRow();
+            for (int i = 0; i < Stations.Every.Length; i++) _grid[Stations.Every[i]] = NewRow();
         }
 
         private static string[] NewRow()
@@ -50,22 +50,22 @@ namespace Cafe.Core
         /// <summary>Make this grid an exact copy of another one.</summary>
         internal void CopyFrom(Schedule other)
         {
-            for (int s = 0; s < Stations.All.Length; s++)
-                for (int h = 0; h < Hours; h++) _grid[Stations.All[s]][h] = other.At(Stations.All[s], h);
+            for (int s = 0; s < Stations.Every.Length; s++)
+                for (int h = 0; h < Hours; h++) _grid[Stations.Every[s]][h] = other.At(Stations.Every[s], h);
             Version++;
         }
 
         /// <summary>Is this person on any station at this hour?</summary>
         public bool IsBusy(string empId, int hour)
         {
-            for (int i = 0; i < Stations.All.Length; i++) if (At(Stations.All[i], hour) == empId) return true;
+            for (int i = 0; i < Stations.Every.Length; i++) if (At(Stations.Every[i], hour) == empId) return true;
             return false;
         }
 
         /// <summary>The station this person works at this hour, or "".</summary>
         public string StationOf(string empId, int hour)
         {
-            for (int i = 0; i < Stations.All.Length; i++) if (At(Stations.All[i], hour) == empId) return Stations.All[i];
+            for (int i = 0; i < Stations.Every.Length; i++) if (At(Stations.Every[i], hour) == empId) return Stations.Every[i];
             return "";
         }
 
@@ -89,7 +89,9 @@ namespace Cafe.Core
         public bool AnyoneOn(int hour, bool hasFryer)
         {
             if (At(Stations.Grill, hour) != "" || At(Stations.Counter, hour) != "") return true;
-            return hasFryer && At(Stations.Fryer, hour) != "";
+            if (hasFryer && At(Stations.Fryer, hour) != "") return true;
+            for (int i = 3; i < Stations.Every.Length; i++) if (At(Stations.Every[i], hour) != "") return true;   // step 3.4: window 2 and the waiters (rows of stations that do not exist are always empty)
+            return false;
         }
 
         /// <summary>First hour from "fromHour" on with somebody scheduled (24 when none).</summary>
@@ -110,9 +112,9 @@ namespace Cafe.Core
         /// <summary>Take a person off every station.</summary>
         internal void Remove(string empId)
         {
-            for (int s = 0; s < Stations.All.Length; s++)
+            for (int s = 0; s < Stations.Every.Length; s++)
             {
-                string[] row = _grid[Stations.All[s]];
+                string[] row = _grid[Stations.Every[s]];
                 for (int h = 0; h < Hours; h++) if (row[h] == empId) row[h] = "";
             }
             Version++;
@@ -128,9 +130,9 @@ namespace Cafe.Core
         public List<string> Blocks(string empId)
         {
             List<string> res = new List<string>();
-            for (int s = 0; s < Stations.All.Length; s++)
+            for (int s = 0; s < Stations.Every.Length; s++)
             {
-                string st = Stations.All[s];
+                string st = Stations.Every[s];
                 int h = 0;
                 while (h < Hours)
                 {
@@ -149,9 +151,9 @@ namespace Cafe.Core
         public void Save(SaveState s)
         {
             s.Schedule = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-            for (int i = 0; i < Stations.All.Length; i++)
+            for (int i = 0; i < Stations.Every.Length; i++)
             {
-                string st = Stations.All[i];
+                string st = Stations.Every[i];
                 List<string> row = new List<string>(Hours);
                 bool any = false;
                 for (int h = 0; h < Hours; h++) { row.Add(At(st, h)); if (At(st, h) != "") any = true; }
