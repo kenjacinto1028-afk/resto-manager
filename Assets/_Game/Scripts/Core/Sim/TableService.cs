@@ -305,8 +305,8 @@ namespace Cafe.Core
                     case GroupState.AtDoor:
                     {
                         int uid;
-                        if (_waiters.Count == 0) { NoTable(grp); break; }   // nobody left to serve a table (the shift ended)
-                        if (_dining != null && FindTable(grp.Size, out uid, seats)) { SeatGroup(grp, uid, seats); break; }
+                        // nobody is seated while no waiter is there to serve (the shift ended or the waiter is late): the group waits at the door
+                        if (_waiters.Count > 0 && _dining != null && FindTable(grp.Size, out uid, seats)) { SeatGroup(grp, uid, seats); break; }
                         if (_now - grp.DoorAt >= Balance.Waiters.DoorPatienceSeconds) NoTable(grp);
                         break;
                     }

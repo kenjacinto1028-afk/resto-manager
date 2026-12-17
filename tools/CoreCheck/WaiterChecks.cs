@@ -331,10 +331,10 @@ namespace CoreCheck
             double[] ch = Balance.Waiters.GroupSizeChances;
             bool ok = n[0] == 0 && n[1] + n[2] + n[3] + n[4] == draws;
             for (int k = 1; k <= 4; k++) if (Math.Abs(n[k] / (double)draws - ch[k - 1]) > 0.01) ok = false;
-            Check("Group sizes: 50% / 30% / 12% / 8%, they add up over " + draws + " draws (" + n[1] + "/" + n[2] + "/" + n[3] + "/" + n[4] + ")", ok && Near(ch.Sum(), 1.0, 1e-9), "");
-            Check("Group sizes: the edges of the dice", Simulation.GroupSizeFor(0.0) == 1 && Simulation.GroupSizeFor(0.4999) == 1 && Simulation.GroupSizeFor(0.5) == 2 && Simulation.GroupSizeFor(0.8) == 3 && Simulation.GroupSizeFor(0.92) == 4 && Simulation.GroupSizeFor(0.9999) == 4, "");
+            Check("Group sizes: 40% / 32% / 17% / 11%, they add up over " + draws + " draws (" + n[1] + "/" + n[2] + "/" + n[3] + "/" + n[4] + ")", ok && Near(ch.Sum(), 1.0, 1e-9), "");
+            Check("Group sizes: the edges of the dice", Simulation.GroupSizeFor(0.0) == 1 && Simulation.GroupSizeFor(0.3999) == 1 && Simulation.GroupSizeFor(0.4) == 2 && Simulation.GroupSizeFor(0.72) == 3 && Simulation.GroupSizeFor(0.89) == 4 && Simulation.GroupSizeFor(0.9999) == 4, "");
 
-            // no tables: groups wait at the door and leave after 60 s with "No table for N."
+            // no tables: groups wait at the door and leave after 90 s with "No table for N."
             Simulation s = KResto(9460);
             foreach (PlacedItem p in s.State.Furniture.Items.Where(p => p.Def.HasSeats).ToList()) s.Sell(p.Uid);
             WStaff(s, "w1", Stations.Waiter1);
@@ -365,7 +365,7 @@ namespace CoreCheck
             bool waited60 = leftAt.Count > 3;
             foreach (KeyValuePair<int, double> kv in leftAt) if (leftAt[kv.Key] - doorAt[kv.Key] < Balance.Waiters.DoorPatienceSeconds - 1e-6 || leftAt[kv.Key] - doorAt[kv.Key] > Balance.Waiters.DoorPatienceSeconds + 0.5) waited60 = false;
             Check("Door: guests of a group stand together in the cluster by the door", door, "");
-            Check("Door: a group that finds no table waits 60 s at the door and then leaves (" + leftAt.Count + " groups)", waited60 && Balance.Waiters.DoorPatienceSeconds == 60.0, leftAt.Count + "");
+            Check("Door: a group that finds no table waits 90 s at the door and then leaves (" + leftAt.Count + " groups)", waited60 && Balance.Waiters.DoorPatienceSeconds == 90.0, leftAt.Count + "");
             Check("Door: they say \"No table for N.\" (N = the group size, e.g. \"No table for 3.\") and it is counted", noTableText && size3 && s.Stats.GroupsNoTable > 3 && s.Stats.GuestsNoTable >= s.Stats.GroupsNoTable, s.Stats.GroupsNoTable + " groups");
             Check("Door: the \"waiting for a table\" chip appears after 15 s at the door", chip && Balance.Waiters.ChipAfterSeconds == 15.0, "");
             Check("Door: nobody was served or charged at a table (no seats)", s.Stats.TableGroups == 0, "");
@@ -460,7 +460,7 @@ namespace CoreCheck
             Check("Order time: OrderSeconds x service multiplier x (1 + 0.25 x (size - 1)) (" + orderSeen + " orders measured)", orderSeen >= 4 && orderBad == 0 && Near(Balance.Waiters.PerExtraGuest, 0.25, 1e-9), orderBad + " off");
             Check("Deliveries go before new orders (a ready tray is never left for an order)", deliveryFirst, "");
             Check("Payments at the table are exactly the window's (every plain order paid the sum of its prices, " + billChecked + " checked)", billsOk && billChecked >= 6, "");
-            Check("Rating: a group served within 60 s of ordering gets +0.25 (\"Lovely table service\")", quickBonus && Near(Balance.Waiters.QuickServiceRating, 0.25, 1e-9) && Balance.Waiters.QuickServiceSeconds == 60.0 && lovely, "");
+            Check("Rating: a group served within 75 s of ordering gets +0.25 (\"Lovely table service\")", quickBonus && Near(Balance.Waiters.QuickServiceRating, 0.25, 1e-9) && Balance.Waiters.QuickServiceSeconds == 75.0 && lovely, "");
             Check("Window 2 and the tables worked in the same day (both counted)", s.Stats.Window2Served > 0 && s.Stats.TableGroups > 0, s.Stats.Window2Served + " / " + s.Stats.TableGroups);
 
             // tickets and counter guests: the one that has waited longer goes first
@@ -489,32 +489,29 @@ namespace CoreCheck
 
         private static void CheckWaitersPatience()
         {
-            Check("Table patience numbers: 90 s for the order, 150 s for the food, 60 s at the door",
-                Balance.Waiters.TablePatienceSeconds == 90.0 && Balance.Waiters.FoodPatienceSeconds == 150.0 && Balance.Waiters.DoorPatienceSeconds == 60.0, "");
-            // a waiter works only the first hour; once the hour is over nobody takes the order
+            Check("Table patience numbers: 120 s for the order, 180 s for the food, 90 s at the door",
+                Balance.Waiters.TablePatienceSeconds == 120.0 && Balance.Waiters.FoodPatienceSeconds == 180.0 && Balance.Waiters.DoorPatienceSeconds == 90.0, "");
+            // last call (step 3.4 tuning): a waiter works only the first hour. No new group is seated in the last 15 minutes of the last
+            // waiter's shift, the waiter stays until the groups inside are served, so nobody is stranded.
             Simulation s = KResto(9480);
             WStaff(s, "w1", Stations.Waiter1, 9, 10);
             s.State.Wallet.Cash = 5000;
             Restock(s);
-            double salesBefore = 0;
-            bool gaveUp = false, text = false, noCharge = true;
-            int oneStar = 0;
-            Dictionary<int, double> salesAt = new Dictionary<int, double>();
+            Dictionary<int, double> seatedHour = new Dictionary<int, double>();
+            bool onBefore = false, offAfter = false;
             for (int tick = 0; tick < 36000 && s.Phase == DayPhase.Open; tick++)
             {
                 s.Tick(0.1);
-                if (!s.TableServiceOn && s.Groups.Any(g => g.State == GroupState.WaitOrder && !g.Taken && g.Waiter == null))
-                {
-                    // nobody can take this order: it must end in "We gave up."
-                    if (salesBefore == 0) salesBefore = s.State.Ledger.Sales;
-                }
-                foreach (Guest g in s.Guests) if (g.Bubble == "We gave up.") text = true;
+                double hr = s.State.Clock.Hour;
+                if (hr > 9.3 && hr < 9.7 && s.TableServiceOn) onBefore = true;
+                if (hr > 9.76 && hr < 9.99 && !s.TableServiceOn) offAfter = true;
+                foreach (TableGroup g in s.Groups)
+                    if (g.State != GroupState.AtDoor && g.State != GroupState.ToDoor && g.State != GroupState.Gone && !seatedHour.ContainsKey(g.Id)) seatedHour[g.Id] = hr;
             }
-            gaveUp = s.Stats.GroupsGaveUp > 0;
-            foreach (int r in s.Stats.Ratings) if (r == 1) oneStar++;
-            foreach (GuestComment c in s.Stats.Comments) if (c.Text == "We gave up.") { if (c.Stars != 1) noCharge = false; }
-            Check("Seated and nobody comes: the group gives up after 90 s (1 star each, \"We gave up.\", counted)", gaveUp && text && oneStar >= s.Stats.GroupsGaveUp && s.Stats.Comments.Any(c => c.Text == "We gave up."), s.Stats.GroupsGaveUp + " groups");
-            Check("...and they are never charged (the comment is a 1-star one and the table leaves)", noCharge, "");
+            bool late = seatedHour.Values.Any(h => h > 9.75 + 0.01 && h < 12.0);
+            Check("Last call: table service is on at 09:30 and off from 09:45 when the last waiter's shift ends at 10:00", onBefore && offAfter, "");
+            Check("Last call: no group is seated in the last 15 minutes of the shift (" + seatedHour.Count + " groups seated)", seatedHour.Count > 0 && !late, "");
+            Check("Last call: nobody is stranded (no group gave up) and every seated group was served", s.Stats.GroupsGaveUp == 0 && s.Stats.TableGroups == seatedHour.Count, s.Stats.GroupsGaveUp + " gave up, " + s.Stats.TableGroups + " served, " + seatedHour.Count + " seated");
             Check("The day ends cleanly: no group left over, no ticket left, the seats are free", s.Groups.Count == 0 && s._tickets.Count == 0 && s.Seats.Count > 0 && Enumerable.Range(0, s.Seats.Count).All(i => !s.IsSeatTaken(i) || s.Guests.Any(g => g.SeatIndex == i)), "");
         }
 
