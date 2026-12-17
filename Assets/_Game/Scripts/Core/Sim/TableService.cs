@@ -73,9 +73,9 @@ namespace Cafe.Core
     public sealed partial class Simulation
     {
         private double _now;                                   // sim seconds since this morning (the clock for waits and tickets)
-        private readonly List<TableGroup> _groups = new List<TableGroup>();
-        private readonly List<Waiter> _waiters = new List<Waiter>();
-        private readonly List<Guest> _tickets = new List<Guest>();   // orders at the pass, waiting for a window to cook them
+        internal readonly List<TableGroup> _groups = new List<TableGroup>();
+        internal readonly List<Waiter> _waiters = new List<Waiter>();
+        internal readonly List<Guest> _tickets = new List<Guest>();   // orders at the pass, waiting for a window to cook them
         private int _nextGroupId = 1;
         internal ServiceLine Service2 { get; private set; }
 
@@ -187,9 +187,12 @@ namespace Cafe.Core
             return n;
         }
 
-        private int RollGroupSize()
+        private int RollGroupSize() { return GroupSizeFor(State.Rng.NextDouble()); }
+
+        /// <summary>The group size (1 to 4) for a random number from 0 to 1 (50% alone, 30% two, 12% three, 8% four).</summary>
+        public static int GroupSizeFor(double r)
         {
-            double r = State.Rng.NextDouble(), acc = 0;
+            double acc = 0;
             double[] ch = Balance.Waiters.GroupSizeChances;
             for (int i = 0; i < ch.Length; i++) { acc += ch[i]; if (r < acc) return i + 1; }
             return ch.Length;

@@ -177,6 +177,7 @@ namespace Cafe.Core
         /// <summary>The cook step of a table's order: no order step, no hand-off. The ticket waits at this window's pass.</summary>
         private void StartTicket(Guest g, Crew crew)
         {
+            _sim.RemoveTicket(g);
             Current = g;
             Phase = ServicePhase.Cook;
             TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk(Lane));
@@ -620,6 +621,6 @@ namespace Cafe.Core
         }
 
         /// <summary>The speed factor of whoever takes an order or hands food over (skill, quirk, mood and tiredness).</summary>
-        internal static double ServeFactor(Employee e) { return ServiceMultiplier(e.Service) * QuirkOrderFactor(e) * e.ServeMult; }
+        public static double ServeFactor(Employee e) { return ServiceMultiplier(e.Service) * QuirkOrderFactor(e) * e.ServeMult; }
     }
 }

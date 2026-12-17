@@ -114,7 +114,7 @@ namespace Cafe.Core
             return lay;
         }
 
-        /// <summary>The free cell a guest steps to before sitting: the one nearest to a point a little in front of the seat (on its open side). -1 when none is near.</summary>
+        /// <summary>The free cell a guest steps to before sitting: the one nearest to a point a little in front of the seat, on its open side (within 0.8 m of that point). -1 when the open side is closed.</summary>
         private static void Approach(PlacedItem p, int k, bool[,] blocked, out int cx, out int cz)
         {
             Vec2 s = p.SeatPos(k);
@@ -138,9 +138,8 @@ namespace Cafe.Core
                 {
                     if (blocked[x, z]) continue;
                     Vec2 m = Middle(x, z);
-                    double dSeat = Math.Sqrt((m.X - s.X) * (m.X - s.X) + (m.Z - s.Z) * (m.Z - s.Z));
-                    if (dSeat > 1.3) continue;
                     double d = (m.X - tx) * (m.X - tx) + (m.Z - tz) * (m.Z - tz);
+                    if (d > 0.8 * 0.8) continue;   // only the cells on the seat's open side count
                     if (d < best - 1e-9) { best = d; cx = x; cz = z; }
                 }
         }
