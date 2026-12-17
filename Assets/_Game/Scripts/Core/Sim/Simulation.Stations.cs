@@ -30,6 +30,14 @@ namespace Cafe.Core
         /// <summary>The stations that exist now, in order: grill, counter, fryer (if owned), grill 2, counter 2, fryer 2, waiter 1-3.</summary>
         public string[] ActiveStations() { return State.Staff.ActiveStations(HasFryer); }
 
+        /// <summary>The rows of the Hours grid: grill, counter and fryer (locked until the Fryer), then the extra stations that exist (window 2, the second grill and fryer, the waiters).</summary>
+        public string[] HoursRows()
+        {
+            List<string> l = new List<string>(Stations.All);
+            foreach (string st in ActiveStations()) if (!l.Contains(st)) l.Add(st);
+            return l.ToArray();
+        }
+
         /// <summary>How many stations exist now (the stand: 2 or 3).</summary>
         public int StationCount { get { return ActiveStations().Length; } }
 
@@ -123,6 +131,72 @@ namespace Cafe.Core
             double x, z;
             if (!SuggestMachineSpot(role, out x, out z)) return 0;
             return Place(d.Id, x, z, 0);
+        }
+
+        // ---------- the Kitchen tab's rows (one per placed machine) ----------
+
+        /// <summary>The item numbers of the placed grills, fryers and drinks stations, grill first, in the order placed.</summary>
+        public List<int> KitchenMachineUids()
+        {
+            List<int> l = new List<int>();
+            if (!AtRestaurant) return l;
+            for (int r = 0; r < KitchenRoles.Length; r++)
+            {
+                List<PlacedItem> ms = State.Furniture.MachinesOf(KitchenRoles[r]);
+                for (int i = 0; i < ms.Count; i++) l.Add(ms[i].Uid);
+            }
+            return l;
+        }
+
+        /// <summary>The placed copy of a machine a window works at (for the looks), or null.</summary>
+        public PlacedItem KitchenMachineAt(string role, int lane)
+        {
+            KitchenPath p = PathOf(role, lane);
+            return p == null ? null : State.Furniture.ByUid(p.Uid);
+        }
+
+        /// <summary>"Grill", or "Grill 2" for the second copy.</summary>
+        public string KitchenMachineName(int uid)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return "";
+            List<PlacedItem> ms = State.Furniture.MachinesOf(p.Def.Machine);
+            int n = ms.FindIndex(m => m.Uid == uid);
+            return n > 0 ? p.Def.Name + " " + (n + 1) : p.Def.Name;
+        }
+
+        /// <summary>Which window uses this copy: "Window 1", "Window 2", "Both" (drinks, or the only copy) or "Spare" (a copy no window picked).</summary>
+        public string KitchenLaneText(int uid)
+        {
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null || !AtRestaurant) return "";
+            if (!_kitchen.HasLane2) return "Window 1";
+            KitchenPath a1 = _kitchen.Assigned(p.Def.Machine, 1), a2 = _kitchen.Assigned(p.Def.Machine, 2);
+            bool one = a1 != null && a1.Uid == uid, two = a2 != null && a2.Uid == uid;
+            return one && two ? "Both" : one ? "Window 1" : two ? "Window 2" : "Spare";
+        }
+
+        /// <summary>Tiles from the pass of the window that uses this copy (window 1's pass for a spare one).</summary>
+        public int KitchenTilesOfUid(int uid)
+        {
+            KitchenPath p = KitchenPathOfUid(uid);
+            return p == null || !p.Reachable ? 0 : p.Tiles;
+        }
+
+        public double KitchenExtraOfUid(int uid) { KitchenPath p = KitchenPathOfUid(uid); return p == null ? 0.0 : p.ExtraSeconds; }
+
+        private KitchenPath KitchenPathOfUid(int uid)
+        {
+            if (!AtRestaurant) return null;
+            PlacedItem p = State.Furniture.ByUid(uid);
+            if (p == null) return null;
+            KitchenPath a1 = _kitchen.Assigned(p.Def.Machine, 1);
+            if (_kitchen.HasLane2 && (a1 == null || a1.Uid != uid))
+            {
+                KitchenPath a2 = _kitchen.Assigned(p.Def.Machine, 2);
+                if (a2 != null && a2.Uid == uid) return a2;
+            }
+            return _kitchen.Of(uid, 1);
         }
 
         // ---------- guests must reach every seat ----------

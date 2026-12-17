@@ -59,7 +59,25 @@ namespace Cafe.Unity
                     g.SetActive(false);
                     _cells[z * nx + x] = r;
                 }
+            // step 3.4: the dining room's cells (where waiters walked)
+            int dx = DiningMap.CellsX, dz = DiningMap.CellsZ;
+            _dcells = new Renderer[dx * dz];
+            _dlevel = new int[dx * dz];
+            for (int z = 0; z < dz; z++)
+                for (int x = 0; x < dx; x++)
+                {
+                    Vec2 m = DiningMap.Middle(x, z);
+                    GameObject g = PlaceholderFactory.Box("Dining heat " + x + "," + z, _root, new Vector3((float)m.X, 0.125f, (float)m.Z), new Vector3(cell * 0.92f, 0.012f, cell * 0.92f), Color.white);
+                    Renderer r = g.GetComponent<Renderer>();
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                    g.SetActive(false);
+                    _dcells[z * dx + x] = r;
+                }
         }
+
+        private Renderer[] _dcells;
+        private int[] _dlevel;
 
         private void Update()
         {
@@ -89,6 +107,19 @@ namespace Cafe.Unity
                     if (lvl == 0) { _cells[i].gameObject.SetActive(false); continue; }
                     if (!_cells[i].gameObject.activeSelf) _cells[i].gameObject.SetActive(true);
                     _cells[i].sharedMaterial = _mats[lvl];
+                }
+            int ddx = DiningMap.CellsX, ddz = DiningMap.CellsZ;
+            for (int z = 0; z < ddz; z++)
+                for (int x = 0; x < ddx; x++)
+                {
+                    int i = z * ddx + x;
+                    int c = k.DiningHeat[x, z];
+                    int lvl = c <= 0 || max <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(Levels * c / (float)max), 1, Levels);
+                    if (lvl == _dlevel[i]) continue;
+                    _dlevel[i] = lvl;
+                    if (lvl == 0) { _dcells[i].gameObject.SetActive(false); continue; }
+                    if (!_dcells[i].gameObject.activeSelf) _dcells[i].gameObject.SetActive(true);
+                    _dcells[i].sharedMaterial = _mats[lvl];
                 }
         }
     }

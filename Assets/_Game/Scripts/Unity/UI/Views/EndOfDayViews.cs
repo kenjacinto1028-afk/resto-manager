@@ -104,6 +104,13 @@ namespace Cafe.Unity
                 Tooltip.Add(kw, "Staff walk between the counter and the machines. Each tile past the first two adds 0.3 s to an order. Move the machines closer to the counter in the Shop (B), Kitchen tab.");
                 kit.Add(kw);
             }
+            if (!string.IsNullOrEmpty(r.Window2Line)) kit.Add(Ui.Text(r.Window2Line, "t-wrap"));   // step 3.4
+            if (!string.IsNullOrEmpty(r.TableLine))
+            {
+                Label tl = Ui.Text(r.TableLine, "t-wrap");
+                Tooltip.Add(tl, "Groups who sat at a table with a waiter: how many were served, and how many left without a table or gave up waiting.");
+                kit.Add(tl);
+            }
             string cozy = "Cozy: " + r.Lingered + " lingered at the tables (" + r.ExtraSodas + " bought one more soda)";
             if (r.DuckedIn > 0) cozy += ", " + r.DuckedIn + " ducked in from the rain";
             if (r.SingAlong) cozy += ", evening sing-along";

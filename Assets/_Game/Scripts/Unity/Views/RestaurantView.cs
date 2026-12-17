@@ -28,6 +28,7 @@ namespace Cafe.Unity
         private Renderer _signBoard;
         private TextMesh _signText;
         private string _builtFor = "";
+        private GameObject _window2;   // step 3.4: the second window's frame and sign, shown while the second till is placed
         private int _generation = -1;
 
         public void Bind(GameRunner runner, SceneDressing dressing) { _runner = runner; _dressing = dressing; }
@@ -57,6 +58,7 @@ namespace Cafe.Unity
             bool at = sim.AtRestaurant;
             if (at && (_shell == null || _builtFor != sim.City.Here)) BuildShell(sim.HerePlace);
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
+            if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
             if (_dressing != null) _dressing.SetHideRects(at ? HideRects : null);
         }
 
@@ -115,6 +117,14 @@ namespace Cafe.Unity
             // the counter where the stand's window was (the pass is the cell at x 0.0 to 0.5 in front of it)
             Box("Counter", t, new Vector3(-0.6f, 0.45f, 2.3f), new Vector3(7.4f, 0.9f, 0.6f), new Color(0.78f, 0.7f, 0.6f));
             Box("Counter top", t, new Vector3(-0.6f, 0.92f, 2.3f), new Vector3(7.5f, 0.06f, 0.7f), dark);
+            // step 3.4: window 2, a frame and a sign over the counter where the second till stands (x -1.75); hidden until the till is bought
+            _window2 = new GameObject("Window 2");
+            _window2.transform.SetParent(t, false);
+            Box("Window 2 post L", _window2.transform, new Vector3(-2.15f, 1.4f, 2.3f), new Vector3(0.08f, 1.0f, 0.08f), dark);
+            Box("Window 2 post R", _window2.transform, new Vector3(-1.35f, 1.4f, 2.3f), new Vector3(0.08f, 1.0f, 0.08f), dark);
+            Box("Window 2 lintel", _window2.transform, new Vector3(-1.75f, 1.95f, 2.3f), new Vector3(0.9f, 0.1f, 0.1f), dark);
+            Box("Window 2 sign", _window2.transform, new Vector3(-1.75f, 2.15f, 2.3f), new Vector3(0.5f, 0.2f, 0.06f), tone * 0.8f);
+            _window2.SetActive(false);
             // step 3.3: the kitchen has its own tiled floor and no back wall of its own (it runs to the back wall of the building);
             // a low partition (1.0 m) at x about 3.25 separates it from the dining room, with the pass side open at the counter
             Color tiles = Color.Lerp(tone, new Color(0.82f, 0.86f, 0.88f), 0.78f);

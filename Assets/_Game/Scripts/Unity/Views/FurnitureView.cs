@@ -192,6 +192,10 @@ namespace Cafe.Unity
                 case Catalog.FurnDrinks:
                     DrinksStation(body, flat, tintOverride != null);
                     break;
+                case Catalog.FurnTill2:   // step 3.4: the second till on the counter, one cell (the first window's till is part of the shell)
+                    PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
+                    PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
+                    break;
                 default:
                     PlaceholderFactory.Box(d.Name, body, new Vector3(0f, 0.25f, 0f), new Vector3((float)d.Width(0) * 0.9f, 0.5f, (float)d.Depth(0) * 0.9f), flat);
                     break;
