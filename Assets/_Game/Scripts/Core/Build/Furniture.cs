@@ -412,8 +412,16 @@ namespace Cafe.Core
             double w = d.Width(rot), dd = d.Depth(rot);
             double x0 = cx - w / 2.0, x1 = cx + w / 2.0, z0 = cz - dd / 2.0, z1 = cz + dd / 2.0;
             if (!area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
-            string zone = area.ZoneReason(d, x0, z0, x1, z1);
-            if (zone != null) return zone;
+            if (d.Fixed)
+            {
+                // step 3.4: the second till stands in one place on the counter, outside both rooms
+                if (rot != 0 || Math.Abs(cx - Balance.Kitchen.Till2X) > 1e-6 || Math.Abs(cz - Balance.Kitchen.Till2Z) > 1e-6) return "The till only goes on the counter.";
+            }
+            else
+            {
+                string zone = area.ZoneReason(d, x0, z0, x1, z1);
+                if (zone != null) return zone;
+            }
             const double e = 1e-6;
             for (int i = 0; i < Items.Count; i++)
             {
@@ -457,6 +465,7 @@ namespace Cafe.Core
             AreaId = Balance.Build.StandAreaId;
             OtherAreaId = "";
             NextUid = 1;
+            LoadRefund = 0;
             FurnitureSave f = s.Furniture;
             if (f == null)
             {
@@ -490,7 +499,7 @@ namespace Cafe.Core
             {
                 Items.AddRange(room); AreaId = restaurantAreaId;
                 Other.AddRange(stand); OtherAreaId = Balance.Build.StandAreaId;
-                DropFryerMachine(owned);
+                LoadRefund += DropFryerMachine(owned);
                 EnsureMachines(owned);   // step 3.3: a restaurant save from before the machines gets the three defaults
             }
             else
@@ -500,12 +509,18 @@ namespace Cafe.Core
             }
         }
 
-        /// <summary>A fryer machine without the Fryer upgrade is not a real thing: it goes.</summary>
-        internal void DropFryerMachine(ICollection<string> owned)
+        /// <summary>A fryer machine without the Fryer upgrade is not a real thing: it goes. A bought second fryer is sold back for half; that cash is returned.</summary>
+        internal double DropFryerMachine(ICollection<string> owned)
         {
-            if (owned.Contains(Catalog.UpFryer)) return;
-            for (int i = Items.Count - 1; i >= 0; i--) if (Items[i].Def.IsMachine && Items[i].Def.Machine == FurnitureDef.MachineFryer) Items.RemoveAt(i);
+            double refund = 0;
+            if (owned.Contains(Catalog.UpFryer)) return refund;
+            for (int i = Items.Count - 1; i >= 0; i--)
+                if (Items[i].Def.IsMachine && Items[i].Def.Machine == FurnitureDef.MachineFryer) { refund += Items[i].Paid * Balance.Build.SellBackFactor; Items.RemoveAt(i); }
+            return refund;
         }
+
+        /// <summary>Step 3.4: cash owed to the player by load fixes (a second grill or fryer without the second till is sold back for half). The caller adds it to the wallet.</summary>
+        internal double LoadRefund;
 
         /// <summary>The load fixes for one area (see <see cref="Load"/>); the original table only exists on the patio.</summary>
         private List<PlacedItem> Sanitize(List<FurnitureItemSave> saved, BuildArea area, bool allowOriginal, HashSet<int> uids, ref int maxUid)
@@ -533,6 +548,11 @@ namespace Cafe.Core
             {
                 double a0, b0, a1, b1;
                 raw[i].Rect(out a0, out b0, out a1, out b1);
+                if (raw[i].Def.Fixed)   // step 3.4: the second till: only in its one place
+                {
+                    if (raw[i].Rot == 0 && Math.Abs(raw[i].X - Balance.Kitchen.Till2X) < 1e-6 && Math.Abs(raw[i].Z - Balance.Kitchen.Till2Z) < 1e-6 && area.Contains(a0, b0, a1, b1)) inside.Add(raw[i]);
+                    continue;
+                }
                 if (area.Contains(a0, b0, a1, b1) && area.ZoneReason(raw[i].Def, a0, b0, a1, b1) == null) inside.Add(raw[i]);   // step 3.3: also whole inside a room that allows it
             }
             // overlapping (first placed wins) and over the seat cap
@@ -554,14 +574,28 @@ namespace Cafe.Core
                 if (clash) continue;
                 if (p.Def.IsMachine)
                 {
-                    // step 3.3: a second copy of a machine is dropped (first wins), and so is one that would cut staff off from a machine
-                    int same = 0;
-                    for (int k = 0; k < kept.Count; k++) if (kept[k].Def.IsMachine && kept[k].Def.Machine == p.Def.Machine) same++;
-                    if (same >= Balance.Kitchen.MaxPerMachine) continue;
-                    List<PlacedItem> test = new List<PlacedItem>(kept);
-                    test.Add(p);
-                    if (KitchenMap.Compute(test).Unreachable != null) continue;
-                    p.Paid = 0.0; p.Color = 0;   // machines are free and come in one colour
+                    if (p.Def.Fixed)
+                    {
+                        // step 3.4: one second till; its price is the catalogue price
+                        bool have = false;
+                        for (int k = 0; k < kept.Count; k++) if (kept[k].Def.Fixed) have = true;
+                        if (have) continue;
+                        p.Paid = Balance.Kitchen.Till2Price; p.Color = 0;
+                    }
+                    else
+                    {
+                        // step 3.3: a second free copy of a machine is dropped (first wins); step 3.4: a bought copy (Paid above 0) is the second grill or fryer
+                        bool bought = p.Paid > 0;
+                        int free = 0, paid = 0;
+                        for (int k = 0; k < kept.Count; k++)
+                            if (kept[k].Def.IsMachine && kept[k].Def.Machine == p.Def.Machine) { if (kept[k].Paid > 0) paid++; else free++; }
+                        if (bought) { if (paid >= 1 || free + paid >= Catalog.MaxCopies(p.Def.Machine) || Catalog.CopyPrice(p.Def.Machine) <= 0) continue; }
+                        else if (free >= Balance.Kitchen.FreeCopies) continue;
+                        List<PlacedItem> test = new List<PlacedItem>(kept);
+                        test.Add(p);
+                        if (KitchenMap.Compute(test).Unreachable != null) continue;   // one that would cut staff off from a machine is dropped
+                        p.Paid = bought ? Catalog.CopyPrice(p.Def.Machine) : 0.0; p.Color = 0;   // free first copies cost nothing, bought ones the catalogue price
+                    }
                 }
                 if (seats + p.Def.Seats > area.SeatCap) continue;
                 seats += p.Def.Seats;
@@ -571,6 +605,12 @@ namespace Cafe.Core
                 else maxUid = Math.Max(maxUid, p.Uid);
                 kept.Add(p);
             }
+            // step 3.4: a second grill or fryer needs the second till; without it the copy is sold back for half
+            bool tillKept = false;
+            for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Fixed) tillKept = true;
+            if (!tillKept)
+                for (int i = kept.Count - 1; i >= 0; i--)
+                    if (kept[i].Def.IsMachine && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
             return kept;
         }
     }

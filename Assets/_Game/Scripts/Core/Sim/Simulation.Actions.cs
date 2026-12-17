@@ -77,7 +77,7 @@ namespace Cafe.Core
 
         public int Shifts { get { return Roster.ShiftsNeeded(PlannedHours); } }
         /// <summary>The most people you can have: 1 per piece of equipment per shift (your relative counts).</summary>
-        public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer) + StandStaffCount; } }   // step 3.2: plus the people who run the stand
+        public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer, State.Staff.ExtraStations.Count) + StandStaffCount; } }   // step 3.2: plus the people who run the stand
         public int TeamCount { get { return State.Staff.People.Count; } }
         public Roster Staff { get { return State.Staff; } }
 

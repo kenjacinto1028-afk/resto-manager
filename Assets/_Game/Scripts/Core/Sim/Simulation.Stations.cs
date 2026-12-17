@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// Step 3.4 several machines and waiters (spec docs/specs/3.4-machines-waiters.md), part 1: which stations exist (window 2, the waiters), the team
+    /// limit, buying the second till, grill and fryer, and the refusal when a placement would leave a seat unreachable. Lanes are in
+    /// Simulation.Lanes.cs, table service in Simulation.TableService.cs.
+    /// </summary>
+    public sealed partial class Simulation
+    {
+        private DiningLayout _dining;
+
+        /// <summary>The dining room's walk grid (null at the stand).</summary>
+        public DiningLayout Dining { get { return _dining; } }
+
+        // ---------- which stations exist ----------
+
+        /// <summary>Waiter places at a restaurant: 1 per 4 tables (benches and booths count as one each), at least 1, at most 3.</summary>
+        public static int WaiterPlacesFor(int tables)
+        {
+            int n = (tables + Balance.Waiters.TablesPerWaiter - 1) / Balance.Waiters.TablesPerWaiter;
+            return Math.Max(1, Math.Min(Balance.Waiters.MaxWaiters, n));
+        }
+
+        /// <summary>Tables, booths and benches in the dining room (the things that give seats).</summary>
+        public int TableCount { get { return State.Furniture.SeatingItems; } }
+
+        /// <summary>The stations that exist now, in order: grill, counter, fryer (if owned), grill 2, counter 2, fryer 2, waiter 1-3.</summary>
+        public string[] ActiveStations() { return State.Staff.ActiveStations(HasFryer); }
+
+        /// <summary>How many stations exist now (the stand: 2 or 3).</summary>
+        public int StationCount { get { return ActiveStations().Length; } }
+
+        /// <summary>Keep the roster's extra stations in step with the furniture (called after every layout change and every morning).</summary>
+        internal void SyncStations()
+        {
+            List<string> extras = new List<string>();
+            FurnitureState f = State.Furniture;
+            if (AtRestaurant && f.AtRestaurant)
+            {
+                if (f.HasTill2)
+                {
+                    if (f.MachineCount(FurnitureDef.MachineGrill) >= 2) extras.Add(Stations.Grill2);
+                    extras.Add(Stations.Counter2);
+                    if (HasFryer && f.MachineCount(FurnitureDef.MachineFryer) >= 2) extras.Add(Stations.Fryer2);
+                }
+                int places = WaiterPlacesFor(f.SeatingItems);
+                for (int i = 0; i < places; i++) extras.Add(Stations.Waiters[i]);
+            }
+            State.Staff.SetExtraStations(extras);
+        }
+
+        /// <summary>Window 2 exists (the second till is placed at a restaurant).</summary>
+        public bool HasTill2 { get { return AtRestaurant && State.Furniture.HasTill2; } }
+
+        // ---------- buying the second till, grill and fryer ----------
+
+        /// <summary>Why a second till / grill / fryer cannot be bought now (null = it can be). The Shop's cards show this text greyed.</summary>
+        public string CopyBlockReason(string role)
+        {
+            if (!AtRestaurant) return "Only at a restaurant.";
+            FurnitureState f = State.Furniture;
+            if (role == FurnitureDef.MachineTill)
+            {
+                if (f.HasTill2) return "You already have the second till.";
+            }
+            else if (role == FurnitureDef.MachineGrill || role == FurnitureDef.MachineFryer)
+            {
+                if (f.MachineCount(role) >= Catalog.MaxCopies(role)) return "You already have two.";
+                if (role == FurnitureDef.MachineFryer && !HasFryer) return "Needs the Fryer first.";
+                if (!f.HasTill2) return "Needs the second till.";
+                if (f.MachineCount(role) < Balance.Kitchen.FreeCopies) return "Machines come with the kitchen.";
+            }
+            else return "Machines come with the kitchen.";
+            if (Phase != DayPhase.Open) return "You can only buy during the day.";
+            if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
+            if (!State.Wallet.CanAfford(Catalog.CopyPrice(role))) return "Not enough cash.";
+            return null;
+        }
+
+        /// <summary>Buy the second till: it goes on the counter by itself (no ghost). Returns the item number, or 0 when refused.</summary>
+        public int BuyTill2()
+        {
+            return Place(Catalog.FurnTill2, Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z, 0);
+        }
+
+        /// <summary>
+        /// The best free spot for a bought second grill or fryer: the one with the fewest tiles from window 2's pass (the first spot found on a tie,
+        /// scanning from the back-left). False when nothing fits. Used by bots and by a plain click on the card; the player can place it anywhere.
+        /// </summary>
+        public bool SuggestMachineSpot(string role, out double x, out double z)
+        {
+            x = 0; z = 0;
+            FurnitureDef d = Catalog.MachineFor(role);
+            if (d == null || d.Fixed) return false;
+            FurnitureState f = State.Furniture;
+            int bestTiles = int.MaxValue;
+            bool found = false;
+            for (int iz = 0; iz < Balance.Kitchen.CellsZ; iz++)
+                for (int ix = 0; ix < Balance.Kitchen.CellsX; ix++)
+                {
+                    double cx = Balance.Kitchen.X0 + (ix + d.W / 2.0) * Area.Cell, cz = Balance.Kitchen.Z0 + (iz + d.D / 2.0) * Area.Cell;
+                    if (f.FitReason(Area, d, 0, cx, cz, -1) != null) continue;
+                    PlacedItem cand = new PlacedItem { Uid = -1, Id = d.Id, X = cx, Z = cz, Rot = 0 };
+                    if (ReachReason(cand) != null) continue;
+                    List<PlacedItem> l = new List<PlacedItem>(f.Items);
+                    l.Add(cand);
+                    KitchenLayout lay = KitchenMap.Compute(l);
+                    KitchenPath path = lay.Of(-1, f.HasTill2 ? 2 : 1);
+                    if (path == null || !path.Reachable) continue;
+                    if (path.Tiles < bestTiles) { bestTiles = path.Tiles; x = cx; z = cz; found = true; }
+                }
+            return found;
+        }
+
+        /// <summary>Buy a second grill or fryer and put it at the suggested spot. Returns the item number, or 0 when refused or there is no room.</summary>
+        public int BuyMachineCopy(string role)
+        {
+            FurnitureDef d = Catalog.MachineFor(role);
+            if (d == null || CopyBlockReason(role) != null) return 0;
+            double x, z;
+            if (!SuggestMachineSpot(role, out x, out z)) return 0;
+            return Place(d.Id, x, z, 0);
+        }
+
+        // ---------- guests must reach every seat ----------
+
+        /// <summary>"Guests could not reach that table." when this item (standing here instead of where it stood) leaves a seat or the kitchen door unreachable and worse than it was.</summary>
+        private string DiningReason(PlacedItem candidate)
+        {
+            if (!AtRestaurant || _dining == null) return null;
+            List<PlacedItem> l = new List<PlacedItem>();
+            IList<PlacedItem> items = State.Furniture.Items;
+            for (int i = 0; i < items.Count; i++) if (items[i].Uid != candidate.Uid) l.Add(items[i]);
+            l.Add(candidate);
+            return DiningMap.Compute(l).Bad > _dining.Bad ? "Guests could not reach that table." : null;
+        }
+    }
+}

@@ -192,6 +192,7 @@ namespace Cafe.Core
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
+            if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.SyncExtraTable();
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
