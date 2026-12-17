@@ -20,7 +20,9 @@ namespace BalanceSim
     {
         private const int PreDays = 24;     // days played once per seed; every arm starts from the morning of day 25
         private const int PlayDays = 14;    // days counted after signing (the signing is at midnight of day 25)
-        private static readonly int[][] Windows = { new[] { 7, 18 }, new[] { 9, 18 }, new[] { 9, 21 }, new[] { 9, 24 }, new[] { 7, 24 }, new[] { 11, 24 } };
+        private static readonly int[][] AllWindows = { new[] { 7, 18 }, new[] { 9, 18 }, new[] { 9, 21 }, new[] { 9, 24 }, new[] { 7, 24 }, new[] { 11, 24 } };
+        private static readonly int[][] Windows = Environment.GetEnvironmentVariable("CITYWINDOWS") == null ? AllWindows : AllWindows.Where(w => w[0] + "-" + w[1] == Environment.GetEnvironmentVariable("CITYWINDOWS")).ToArray();
+        private static readonly string L2 = Environment.GetEnvironmentVariable("L2") ?? "gcf";   // which window-2 stations the full bot staffs: g grill2, c counter2, f fryer2
 
         private sealed class Cell
         {
@@ -38,28 +40,34 @@ namespace BalanceSim
             sim.AutoFillSchedule();
             if (Full && sim.AtRestaurant && NoWaiter == false && sim.State.Staff.People.Count > 0)
             {
-                // one waiter for the whole open day (a shift that ends strands the seated groups): the best service person, taken off the other stations
-                int from = sim.State.Clock.PlannedOpenMinute / 60, to = Math.Min(Schedule.Hours, (sim.State.Clock.CloseMinute + 59) / 60);
-                foreach (Employee w in sim.State.Staff.People.OrderByDescending(x => x.Service).Take(1).ToList())   // one waiter for as many hours as one person can work in a day
-                {
-                    int h0 = from;
-                    while (h0 < to && sim.State.Staff.Schedule.At(Stations.Waiter1, h0) != "") h0++;
-                    if (h0 >= to) break;
-                    sim.ClearShiftsOf(w.Id);
-                    sim.SetShiftRun(Stations.Waiter1, h0, to, w.Id);
-                }
+                // the waiter is on at the two rushes (lunch 11-14, evening 17-21, 7 hours: one person), the same hours as window 2; he is taken off the other stations
+                for (int h = 0; h < Schedule.Hours; h++) if (sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") sim.ClearShift(Stations.Waiter1, h);
+                Employee w = sim.State.Staff.People.OrderByDescending(x => x.Service).First();
+                sim.ClearShiftsOf(w.Id);
+                foreach (int h in Peaks(sim)) sim.SetShift(Stations.Waiter1, h, w.Id);
                 sim.AutoFillSchedule();
             }
+            HashSet<int> peaks = Full ? Peaks(sim) : null;
             foreach (string st in Stations.Every)
             {
                 bool waiter = Array.IndexOf(Stations.Waiters, st) >= 0, extra = waiter || st == Stations.Grill2 || st == Stations.Counter2 || st == Stations.Fryer2;
                 if (!extra) continue;
                 for (int h = 0; h < Schedule.Hours; h++)
                 {
-                    bool keep = Full && ((st == Stations.Waiter1 && !NoWaiter) || (!waiter && ((h >= 11 && h < 14) || (h >= 17 && h < 21))));   // the second window, grill and fryer at lunch and in the evening, the waiter all day
+                    bool keep = Full && ((st == Stations.Waiter1 && !NoWaiter) || (!waiter && peaks.Contains(h) && L2.Contains(st == Stations.Grill2 ? 'g' : st == Stations.Counter2 ? 'c' : 'f')));   // the second window, grill and fryer at lunch and in the evening, the waiter all day
                     if (!keep && sim.State.Staff.Schedule.At(st, h) != "") sim.ClearShift(st, h);
                 }
             }
+        }
+
+        private static readonly int TeamCap = int.Parse(Environment.GetEnvironmentVariable("TEAMCAP") ?? "8");
+        private static readonly int PeakHours = int.Parse(Environment.GetEnvironmentVariable("PEAKS") ?? "7");
+
+        /// <summary>The busiest hours of this street inside the opening hours (by walkers): window 2 and the waiter work those.</summary>
+        private static HashSet<int> Peaks(Simulation sim)
+        {
+            int from = sim.State.Clock.PlannedOpenMinute / 60, to = Math.Min(Schedule.Hours, (sim.State.Clock.CloseMinute + 59) / 60);
+            return new HashSet<int>(Enumerable.Range(from, Math.Max(0, to - from)).OrderByDescending(h => Demand.Walkers(h + 0.5, sim.HerePlace, sim.State.Known, sim.TodayEvent, 5)).Take(PeakHours));
         }
 
         private static readonly bool NoWaiter = Environment.GetEnvironmentVariable("FULLWAITER") == "0";   // lanes only, no waiter on duty
@@ -70,14 +78,14 @@ namespace BalanceSim
             if (!sim.AtRestaurant || sim.HasTill2) return 0;
             double before = sim.Cash;
             Gift = 0;
-            if (sim.Cash < 2200) { Gift = 2200 - sim.Cash; sim.State.Wallet.Cash += Gift; before += Gift; }   // saved-up money for the buys; counted back out of the profit (cashBefore)
+            if (sim.Cash < 3600) { Gift = 3600 - sim.Cash; sim.State.Wallet.Cash += Gift; before += Gift; }   // saved-up money for the buys; counted back out of the profit (cashBefore)
             sim.BuyTill2();
             sim.BuyMachineCopy(FurnitureDef.MachineGrill);
             if (sim.HasFryer) sim.BuyMachineCopy(FurnitureDef.MachineFryer);
-            int tables = 0;   // a waiter is only worth it with places to seat the groups: up to 8 more tables
-            for (double z = -1.5; z > -11 && tables < 8; z -= 3.0)
-                for (double x = 6.0; x < 12 && tables < 8; x += 3.0)
-                    if (sim.Place("table_classic", x, z, 0) != 0) tables++;
+            int tables = 0;   // a waiter needs places for groups of 3 and 4: up to 6 square tables (4 seats each) in the dining room
+            for (double z = 1.0; z > -6 && tables < 6; z -= 2.5)
+                for (double x = 11.0; x > 4 && tables < 6; x -= 2.5)
+                    if (sim.Place("table_square", x, z, 0) != 0) tables++;
             return before - sim.Cash;
         }
 
@@ -116,12 +124,15 @@ namespace BalanceSim
             Console.WriteLine("window".PadRight(8) + string.Join("", places.Select(p => p.PadLeft(12))));
             for (int w = 0; w < Windows.Length; w++)
                 Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => cells[p][w].PerDay(cells[p][w].Profit).ToString("0.0").PadLeft(12))));
+            Console.WriteLine("Profit/day excluding the one-time purchase (and guests/day):");
+            for (int w = 0; w < Windows.Length; w++)
+                Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => (cells[p][w].PerDay(cells[p][w].Profit + cells[p][w].Capex).ToString("0.0") + "/" + cells[p][w].PerDay(cells[p][w].Served).ToString("0")).PadLeft(12))));
             Console.WriteLine();
             foreach (string p in places)
             {
                 Cell[] c = cells[p];
                 int best = 0, worst = 0;
-                for (int w = 1; w < c.Length; w++) { if (c[w].Profit > c[best].Profit) best = w; if (c[w].Profit < c[worst].Profit) worst = w; }
+                for (int w = 1; w < c.Length; w++) { if (c[w].Profit + c[w].Capex > c[best].Profit + c[best].Capex) best = w; if (c[w].Profit + c[w].Capex < c[worst].Profit + c[worst].Capex) worst = w; }
                 foreach (int w in new[] { best, worst })
                 {
                     Cell x = c[w];
@@ -164,14 +175,14 @@ namespace BalanceSim
             {
                 if (e.IsRelative) continue;
                 if (e.RaiseAsk > 0) sim.AcceptRaise(e.Id);
-                if (team && e.Title == "")
+                if (team && e.Title == "" && !sim.AtRestaurant)
                 {
                     if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleHead) == null) sim.Promote(e.Id, Balance.Growth.TitleHead);
                     else if (sim.PromoteBlockReason(e.Id, Balance.Growth.TitleLead) == null) sim.Promote(e.Id, Balance.Growth.TitleLead);
                 }
             }
             if (sim.Cash > 150) sim.SetCloseHour(24);
-            while (team && sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && (!Full || !sim.AtRestaurant || sim.TeamCount < 8) && sim.Cash > 150)
+            while (team && sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && (!Full || !sim.AtRestaurant || sim.TeamCount < TeamCap) && sim.Cash > 150)
             {
                 Employee best = sim.Staff.Applicants.OrderByDescending(e => (e.Cook + e.Service) - e.Wage * 0.5).First();
                 if (!sim.Hire(best.Id)) break;
@@ -211,8 +222,9 @@ namespace BalanceSim
                 if (Tidy && sim.AtRestaurant) { if (Full) { cell.Capex += BuyFull(sim); cashBefore += Gift; Gift = 0; } TidyKitchen(sim); }
                 RunDay(sim);
                 DayReport r = sim.LastReport;
-                if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == 7 && close == 24 && sim.State.Rng.State % 3 == 0)
-                    Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0"));
+                if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
+                    Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0"));
+                if (Environment.GetEnvironmentVariable("SCHEDTRACE") == place && open == 9 && close == 18 && d == PreDays + 4) Console.WriteLine(string.Join("\n", Stations.Every.Select(st => st.PadRight(10) + string.Join("", Enumerable.Range(0, Schedule.Hours).Select(h => sim.State.Staff.Schedule.At(st, h) == "" ? "." : "#")))) + " wages " + r.Wages + " team " + sim.TeamCount);
                 if (d > PreDays + 1)
                 {
                     cell.Served += r.Served; cell.Sales += r.Sales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;

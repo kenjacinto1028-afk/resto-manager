@@ -93,7 +93,15 @@ namespace Cafe.Core
         /// <summary>Is a waiter on duty right now? Then guests who want to sit come as groups and are served at the table. Only at a restaurant.</summary>
         public bool TableServiceOn
         {
-            get { return AtRestaurant && State.Staff.AnyWaiterAt(Math.Min(23, (int)Math.Floor(State.Clock.Hour))); }
+            get
+            {
+                if (!AtRestaurant) return false;
+                int hour = Math.Min(23, (int)Math.Floor(State.Clock.Hour));
+                if (!State.Staff.AnyWaiterAt(hour)) return false;
+                // last call: no new groups in the last minutes of the last waiter's shift (the waiter then finishes the groups already inside)
+                bool lastHour = hour >= 23 || !State.Staff.AnyWaiterAt(hour + 1);
+                return !lastHour || State.Clock.Hour - hour < 1.0 - Balance.Waiters.LastCallMinutes / 60.0;
+            }
         }
 
         /// <summary>Real paths are walked in the dining room: while table service is on or window 2 exists (a restaurant without either plays as in 3.3, straight lines).</summary>
@@ -297,6 +305,7 @@ namespace Cafe.Core
                     case GroupState.AtDoor:
                     {
                         int uid;
+                        if (_waiters.Count == 0) { NoTable(grp); break; }   // nobody left to serve a table (the shift ended)
                         if (_dining != null && FindTable(grp.Size, out uid, seats)) { SeatGroup(grp, uid, seats); break; }
                         if (_now - grp.DoorAt >= Balance.Waiters.DoorPatienceSeconds) NoTable(grp);
                         break;
@@ -427,6 +436,11 @@ namespace Cafe.Core
                 for (int i = 0; i < _waiters.Count; i++) if (_waiters[i].Place == p) w = _waiters[i];
                 if (e == null)
                 {
+                    if (w != null && GroupsInside())
+                    {
+                        // the shift is over but guests are seated: the waiter finishes them first (no new groups come in, see TableServiceOn)
+                        continue;
+                    }
                     if (w != null)
                     {
                         HandBackJob(w);   // the job goes back to the pool
@@ -457,6 +471,17 @@ namespace Cafe.Core
             if (w.Stage == WaiterStage.ToPassWithOrders) HandInTickets(g);
             g.Waiter = null;
             w.Group = null;
+        }
+
+        /// <summary>Groups that have a table but are not served yet (they still need a waiter).</summary>
+        private bool GroupsInside()
+        {
+            for (int i = 0; i < _groups.Count; i++)
+            {
+                GroupState st = _groups[i].State;
+                if (st == GroupState.ToTable || st == GroupState.WaitOrder || st == GroupState.Cooking) return true;
+            }
+            return false;
         }
 
         private void AssignJobs()

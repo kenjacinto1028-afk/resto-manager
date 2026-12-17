@@ -733,14 +733,16 @@ namespace Cafe.Core
         /// <summary>Step 3.4 several machines and waiters (spec docs/specs/3.4-machines-waiters.md). Playtest starting points.</summary>
         public static class Waiters
         {
-            public static readonly double[] GroupSizeChances = { 0.50, 0.30, 0.12, 0.08 };   // a sitter comes with 1, 2, 3 or 4 people
+            public static readonly double[] GroupSizeChances = { 0.40, 0.32, 0.17, 0.11 };   // a sitter comes with 1, 2, 3 or 4 people
             public const int TablesPerWaiter = 4;                // waiter places = ceil(tables / 4), 1 to 3
             public const int MaxWaiters = 3;
-            public const double DoorPatienceSeconds = 60.0;      // a group waits this long at the door for a table
-            public const double TablePatienceSeconds = 90.0;     // a seated group waits this long for its order to be taken
-            public const double FoodPatienceSeconds = 150.0;     // ...and this long after ordering for the food
+            public const double DoorPatienceSeconds = 90.0;      // a group waits this long at the door for a table
+            public const double TablePatienceSeconds = 120.0;     // a seated group waits this long for its order to be taken
+            public const double FoodPatienceSeconds = 180.0;     // ...and this long after ordering for the food
             public const double PerExtraGuest = 0.25;            // taking an order takes 25% longer for each extra person
-            public const double QuickServiceSeconds = 60.0;      // food within this long of ordering earns the bonus
+            public const double LastCallMinutes = 15.0;          // no new groups in the last 15 min of the last waiter's shift; the waiter then stays until the groups inside are served
+            public const double QuickServiceSeconds = 75.0;      // food within this long of ordering earns the bonus
+            public const double TableDrinkBonus = 0.15;          // at a table a guest orders a drink 15 points more often (the waiter asks)
             public const double QuickServiceRating = 0.25;
             public const double SecondsPerTile = 0.3;            // waiters walk 1 tile per 0.3 s (like the kitchen)
             public const int MaxAtDoor = 8;                      // more people than this waiting at the door and passersby walk on
