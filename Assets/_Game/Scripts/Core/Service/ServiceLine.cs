@@ -115,6 +115,7 @@ namespace Cafe.Core
         internal void Update(double dt)
         {
             Crew crew = Lane == 1 ? _sim.CurrentCrew() : _sim.Crew2();
+            if (Lane == 2 && crew.Lead == null && Current != null && _sim.HasTill2) crew = _sim.CurrentCrew();   // step 3.4: window 2's shift ended mid-job: the job is finished at the other crew's pace (never left hanging)
             if (crew.Lead == null) return;
             if (Lane == 2 && !_sim.HasTill2) return;
 
