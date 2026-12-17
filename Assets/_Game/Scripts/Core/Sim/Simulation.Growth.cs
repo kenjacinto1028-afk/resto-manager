@@ -25,7 +25,7 @@ namespace Cafe.Core
                 if (hour < Balance.Staff.NightEndHour) e.NightMinutes += minutes;
                 if (busy) e.BusyMinutes += minutes;
                 double hrs = minutes / 60.0 * GrowthRules.PersonalityXp(e.Personality);
-                if (st.Today.StationOf(e.Id, hour) == Stations.Counter)
+                if (Stations.IsServiceStation(st.Today.StationOf(e.Id, hour)))   // step 3.4: counters and waiters train Service
                 {
                     GainXp(e, 1, hrs * Balance.Growth.XpPerHour);
                     GainXp(e, 2, hrs * Balance.Growth.CharmXpPerHour);
@@ -253,7 +253,7 @@ namespace Cafe.Core
             {
                 if (duty[i].Title != Balance.Growth.TitleHead) continue;
                 string station = st.Today.StationOf(duty[i].Id, hour);
-                if (station == Stations.Grill || station == Stations.Fryer) return Balance.Growth.HeadQuality;
+                if (station == Stations.Grill || station == Stations.Fryer || station == Stations.Grill2 || station == Stations.Fryer2) return Balance.Growth.HeadQuality;
             }
             return 0.0;
         }

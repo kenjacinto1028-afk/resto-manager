@@ -744,6 +744,8 @@ namespace Cafe.Core
             public const double QuickServiceRating = 0.25;
             public const double SecondsPerTile = 0.3;            // waiters walk 1 tile per 0.3 s (like the kitchen)
             public const int MaxAtDoor = 8;                      // more people than this waiting at the door and passersby walk on
+            public const double ChipAfterSeconds = 15.0;         // the "Group of 4 waiting for a table" chip shows after this long at the door
+            public const double WaitGraceSeconds = 45.0;         // at a table the first 45 s of waiting (seated to served) cost no stars: a table is a slower pace than the window
         }
 
         /// <summary>World layout in metres (demo layout; x east, z south, stand window faces +z).</summary>

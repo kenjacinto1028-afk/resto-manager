@@ -19,7 +19,10 @@ namespace Cafe.Core
         AtRival,         // buying at the rival stand
         Lingering,       // finished eating at a seat but staying a while (RULES §15)
         ToInspect,       // the health inspector walking up to the stand (step 2.5)
-        Inspecting       // the health inspector standing by the stand with a clipboard (step 2.5)
+        Inspecting,      // the health inspector standing by the stand with a clipboard (step 2.5)
+        ToWindow2,       // step 3.4: left the line and walking to window 2
+        WaitingForTable, // step 3.4: with the group at the restaurant door, waiting for a table big enough
+        SeatedWaiting    // step 3.4: sitting at a table waiting for the waiter (to take the order, then to bring the food)
     }
 
     /// <summary>What a seated guest is doing for show (step 1.5, spec 1.5-seated-moments.md). Looks only: never changes how the game plays.</summary>
@@ -196,5 +199,17 @@ namespace Cafe.Core
         internal bool ActInit;            // the sit-down activity was picked
         internal GuestState ActState;     // state when the activity was last picked
         internal double MaxPatience;      // patience when they joined (for the guest card)
+        // ---- step 3.4 ----
+        internal double SlotSince;        // sim time when they reached their slot in the line (a window picks the longer wait, a counter guest or a ticket)
+        internal bool OnTicket;           // this guest's order is a ticket in the kitchen (table service)
+        internal double TicketAt;         // sim time the ticket reached the pass (set when the waiter hands it in); the oldest is cooked first
+        internal bool TicketReady;        // the food is ready at the pass
+        internal int TicketLane;          // which window cooked it
+        internal TableGroup Group;        // the group this guest belongs to (table service), or null
+        internal bool TakeAway;           // decided to take away when table service was on: no seat after the order
+        internal bool Quick;              // served within a minute of ordering at the table (rating bonus)
+        /// <summary>The group this guest came with (step 3.4), or null when alone / at the counter. For the view.</summary>
+        public int GroupId { get { return Group == null ? 0 : Group.Id; } }
+        public int GroupSize { get { return Group == null ? 1 : Group.Members.Count; } }
     }
 }
