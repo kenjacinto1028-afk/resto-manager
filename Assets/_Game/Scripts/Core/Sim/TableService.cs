@@ -429,7 +429,7 @@ namespace Cafe.Core
                 {
                     if (w != null)
                     {
-                        if (w.Group != null) { w.Group.Waiter = null; w.Group = null; }   // the job goes back to the pool
+                        HandBackJob(w);   // the job goes back to the pool
                         _waiters.Remove(w);
                     }
                     continue;
@@ -443,10 +443,20 @@ namespace Cafe.Core
                 else if (w.Person != e)
                 {
                     // somebody else took over this place: the job goes back to the pool
-                    if (w.Group != null) { w.Group.Waiter = null; w.Group = null; }
+                    HandBackJob(w);
                     w.Person = e; w.Stage = WaiterStage.Idle; w.Carrying = false; w.Path.Clear();
                 }
             }
+        }
+
+        /// <summary>A waiter leaves or is replaced mid-job. Orders already in the waiter's hands go to the pass as tickets (else they would never be cooked); the group goes back to the pool.</summary>
+        private void HandBackJob(Waiter w)
+        {
+            TableGroup g = w.Group;
+            if (g == null) return;
+            if (w.Stage == WaiterStage.ToPassWithOrders) HandInTickets(g);
+            g.Waiter = null;
+            w.Group = null;
         }
 
         private void AssignJobs()
