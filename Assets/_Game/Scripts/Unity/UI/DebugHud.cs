@@ -956,7 +956,7 @@ namespace Cafe.Unity
             }
             y += 6;
             Wrap(x, y, w, 120, "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
-                + Roster.StationCount(sim.HasFryer) + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
+                + sim.StationCount + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
                 + " open hours). Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.");
         }
 
@@ -1063,9 +1063,10 @@ namespace Cafe.Unity
                 Fill(R(x + labelW + h * cell + 1, y + 3, cell - 2, 18f), isOpen ? new Color(0.35f, 0.75f, 0.45f, 0.9f) : new Color(0.2f, 0.2f, 0.22f, 0.9f));
             }
             y += 28;
-            for (int s = 0; s < Stations.All.Length; s++)
+            string[] rows = sim.HoursRows();
+            for (int s = 0; s < rows.Length; s++)
             {
-                string st = Stations.All[s];
+                string st = rows[s];
                 bool exists = st != Stations.Fryer || sim.HasFryer;
                 LblStyle(x, y, labelW, Stations.Label(st) + (exists ? "" : " (locked)"), exists ? _label : _labelSmall);
                 for (int h = 0; h < Schedule.Hours; h++)

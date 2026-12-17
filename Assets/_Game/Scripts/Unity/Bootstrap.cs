@@ -105,6 +105,10 @@ namespace Cafe.Unity
             kitchenGo.transform.SetParent(world.transform, false);
             KitchenStaffView kitchenStaff = kitchenGo.AddComponent<KitchenStaffView>();
             kitchenStaff.Bind(runner);
+            GameObject waiterGo = new GameObject("Waiters");   // step 3.4: the waiters on the dining floor
+            waiterGo.transform.SetParent(world.transform, false);
+            WaiterView waiters = waiterGo.AddComponent<WaiterView>();
+            waiters.Bind(runner);
             GameObject heatGo = new GameObject("Heat map");   // step 3.3: where staff walked today (H)
             heatGo.transform.SetParent(world.transform, false);
             HeatMapView heat = heatGo.AddComponent<HeatMapView>();

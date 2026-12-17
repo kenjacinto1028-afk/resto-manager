@@ -18,6 +18,7 @@ namespace Cafe.Unity
         private readonly List<Tag> _tags = new List<Tag>();
         private Camera _cam;
         private Label _sticker;   // step 2.5: the health grade letter on the stand window
+        private Label _doorChip;   // step 3.4: "Group of 3 waiting for a table" above the door
         private Label _closed;    // step 2.5: "CLOSED" while the inspector has shut the stand
         private const int MaxBubbles = 24;
 
@@ -104,6 +105,20 @@ namespace Cafe.Unity
                 Place(_sticker, p, false);
             }
             else Ui.Show(_sticker, false);
+            if (_doorChip == null)
+            {
+                _doorChip = new Label();
+                _doorChip.AddToClassList("bubble");
+                _doorChip.pickingMode = PickingMode.Ignore;
+                _layer.Add(_doorChip);
+            }
+            string chip = open ? sim.WaitingGroupText() : "";
+            if (chip.Length > 0 && ToPanel(new Vector3((float)Balance.Restaurant.DoorX, 2.4f, (float)Balance.Restaurant.DoorZ), out p))
+            {
+                if (_doorChip.text != chip) _doorChip.text = chip;
+                Place(_doorChip, p, true);
+            }
+            else Ui.Show(_doorChip, false);
             if (open && sim.ClosedByInspector && ToPanel(new Vector3(0.3f, 1.9f, 2.4f), out p)) Place(_closed, p, false);
             else Ui.Show(_closed, false);
         }

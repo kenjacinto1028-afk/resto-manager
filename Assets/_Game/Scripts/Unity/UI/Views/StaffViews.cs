@@ -201,7 +201,7 @@ namespace Cafe.Unity
             {
                 Simulation sim = c.Sim;
                 return "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
-                    + Roster.StationCount(sim.HasFryer) + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
+                    + sim.StationCount + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
                     + " open hours), plus one relief place so a day off does not leave a hole. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
             });
             root.Add(limit);

@@ -16,6 +16,10 @@ namespace Cafe.Core
     {
         private readonly Simulation _sim;
         internal Guest Current;
+        /// <summary>Step 3.4: 1 = window 1 (the stand's window), 2 = window 2 (the second till).</summary>
+        public int Lane { get; private set; }
+        /// <summary>Step 3.4: lane 2 only: the guest who left the line and is walking to window 2 (service starts on arrival).</summary>
+        internal Guest Reserved;
 
         public ServicePhase Phase { get; private set; }
         /// <summary>Seconds left in the current step.</summary>
@@ -31,11 +35,15 @@ namespace Cafe.Core
         /// <summary>Who is serving the current guest.</summary>
         public Employee CurrentServer { get { return Current == null ? null : Current.Server; } }
 
-        internal ServiceLine(Simulation sim) { _sim = sim; }
+        internal ServiceLine(Simulation sim, int lane = 1) { _sim = sim; Lane = lane; }
+
+        /// <summary>Is the guest at this window being served, or still on the way there?</summary>
+        public bool Busy { get { return Current != null || Reserved != null; } }
 
         internal void Reset()
         {
             Current = null;
+            Reserved = null;
             Phase = ServicePhase.Idle;
             TimeLeft = 0;
         }
@@ -106,11 +114,13 @@ namespace Cafe.Core
 
         internal void Update(double dt)
         {
-            Crew crew = _sim.CurrentCrew();
+            Crew crew = Lane == 1 ? _sim.CurrentCrew() : _sim.Crew2();
+            if (Lane == 2 && crew.Lead == null && Current != null && _sim.HasTill2) crew = _sim.CurrentCrew();   // step 3.4: window 2's shift ended mid-job: the job is finished at the other crew's pace (never left hanging)
             if (crew.Lead == null) return;
+            if (Lane == 2 && !_sim.HasTill2) return;
 
             // Everyone still waiting leaves when the food is all gone.
-            if (!_sim.FoodLeft() && _sim.QueueList.Count > 0)
+            if (Lane == 1 && !_sim.FoodLeft() && _sim.QueueList.Count > 0)
             {
                 List<Guest> waiting = new List<Guest>();
                 for (int i = 0; i < _sim.QueueList.Count; i++) if (_sim.QueueList[i] != Current) waiting.Add(_sim.QueueList[i]);
@@ -124,28 +134,30 @@ namespace Cafe.Core
                 }
             }
 
-            if (Current == null) TryStart(crew);
-            _sim.RunPrep(crew, dt);   // free moments: make food ahead for the warmer (RULES §8)
+            if (Current == null && Reserved == null) TryStart(crew);
+            if (Lane == 1) _sim.RunPrep(crew, dt);   // free moments: make food ahead for the warmer (RULES §8)
             if (Current == null) return;
 
             TimeLeft -= dt;
             if (TimeLeft > 0) return;
 
             Guest g = Current;
+            WalkExtras walk = _sim.KitchenWalk(Lane);
             switch (Phase)
             {
                 case ServicePhase.Order:
                     Phase = ServicePhase.Cook;
-                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk());
-                    _sim.KitchenCookTrips(g.Order);
+                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, walk);
+                    _sim.KitchenCookTrips(g.Order, Lane);
                     break;
                 case ServicePhase.Cook:
                     if (g.Order.Drink != null)
                     {
                         Phase = ServicePhase.Drink;
-                        TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew, _sim.KitchenWalk());
-                        _sim.KitchenTrip(FurnitureDef.MachineDrinks);
+                        TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew, walk);
+                        _sim.KitchenTrip(FurnitureDef.MachineDrinks, Lane);
                     }
+                    else if (g.OnTicket) FinishTicket(g);   // step 3.4: a table's food has no hand-off at the window: it waits at the pass
                     else
                     {
                         Phase = ServicePhase.HandOff;
@@ -153,6 +165,7 @@ namespace Cafe.Core
                     }
                     break;
                 case ServicePhase.Drink:
+                    if (g.OnTicket) { FinishTicket(g); break; }
                     Phase = ServicePhase.HandOff;
                     TimeLeft = PhaseSeconds(ServicePhase.HandOff, g.Order, crew);
                     break;
@@ -162,13 +175,119 @@ namespace Cafe.Core
             }
         }
 
-        /// <summary>The guest at the front of the line decides what to order (RULES §6) and the cook starts.</summary>
+        /// <summary>The cook step of a table's order: no order step, no hand-off. The ticket waits at this window's pass.</summary>
+        private void StartTicket(Guest g, Crew crew)
+        {
+            _sim.RemoveTicket(g);
+            Current = g;
+            Phase = ServicePhase.Cook;
+            TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk(Lane));
+            _sim.KitchenCookTrips(g.Order, Lane);
+        }
+
+        private void FinishTicket(Guest g)
+        {
+            Current = null;
+            Phase = ServicePhase.Idle;
+            TimeLeft = 0;
+            _sim.TicketReady(g, Lane);
+        }
+
+        /// <summary>A ticket's guest left (gave up waiting) while this window was cooking it: the window is free again.</summary>
+        internal void Drop(Guest g)
+        {
+            if (Current != g) return;
+            Current = null;
+            Phase = ServicePhase.Idle;
+            TimeLeft = 0;
+        }
+
+        /// <summary>The guest at the front of the line for this window: window 1 takes the one at slot 0, window 2 the first in line who is waiting at their slot and is not being served.</summary>
+        private Guest NextCounterGuest()
+        {
+            if (!_sim.FoodLeft() || _sim.QueueList.Count == 0) return null;
+            if (Lane == 1)
+            {
+                Guest f = _sim.QueueList[0];
+                return f.State != GuestState.Queued || !f.AtSlot || f.Slot != 0 ? null : f;
+            }
+            for (int i = 0; i < _sim.QueueList.Count; i++)
+            {
+                Guest g = _sim.QueueList[i];
+                if (g.State == GuestState.Queued && g.AtSlot && g != _sim.Service.Current) return g;
+            }
+            return null;
+        }
+
+        /// <summary>Window 2 takes a guest out of the line (everyone behind steps up) and the guest walks to the window.</summary>
+        private void Reserve(Guest g)
+        {
+            _sim.RemoveFromQueue(g);
+            g.State = GuestState.ToWindow2;
+            g.AtSlot = false;
+            g.Path.Clear();
+            g.Path.Add(new Vec2(Balance.Kitchen.Window2X, Balance.Layout.QueueZ));
+            Reserved = g;
+        }
+
+        /// <summary>The guest reached window 2: the order is taken and service starts.</summary>
+        internal void Arrived(Guest g)
+        {
+            if (Reserved != g) return;
+            Reserved = null;
+            Crew crew = _sim.Crew2();
+            if (crew.Lead == null || !_sim.HasTill2)
+            {
+                // the window closed on the way: back to the end of the line
+                g.State = GuestState.ToQueue;
+                _sim.QueueList.Add(g);
+                g.Slot = _sim.QueueList.Count - 1;
+                g.Path.Clear();
+                g.Path.Add(Layout.QueueSpot(g.Slot));
+                g.AtSlot = false;
+                return;
+            }
+            BeginOrder(g, crew);
+        }
+
+        /// <summary>The window picks its next job: the next counter guest or the oldest ticket from a table, whichever has waited longer.</summary>
         private void TryStart(Crew crew)
         {
-            if (_sim.QueueList.Count == 0) return;
-            Guest f = _sim.QueueList[0];
-            if (f.State != GuestState.Queued || !f.AtSlot || f.Slot != 0 || !_sim.FoodLeft()) return;
+            Guest f = NextCounterGuest();
+            Guest t = _sim.OldestTicket();   // null unless table service is on and a ticket is waiting
+            if (t != null && (f == null || t.TicketAt <= f.SlotSince)) { StartTicket(t, crew); return; }
+            if (f == null) return;
+            if (Lane == 2) { Reserve(f); return; }
+            BeginOrder(f, crew);
+        }
 
+        /// <summary>The guest at the window decides what to order (RULES §6) and the order step starts.</summary>
+        private void BeginOrder(Guest f, Crew crew)
+        {
+            if (!RollOrder(f, crew.Helper != null ? crew.Helper : crew.Lead, crew.Lead))
+            {
+                _sim.RemoveFromQueue(f);
+                _sim.Stats.SoldOut++;
+                _sim.Say(f, "Sold out!", 2.6);
+                _sim.Ai.Leave(f);
+                return;
+            }
+            Order od = f.Order;
+            Regular reg = f.Regular;
+            Combo combo = f.Combo;
+            f.State = GuestState.Ordering;
+            Current = f;
+            Phase = ServicePhase.Order;
+            TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
+            _sim.Say(f, f.Free ? "Free with my card!" : (combo != null ? "Combo, please!" : (reg != null && reg.Met ? "The usual, please!" : od.Text + ", please")), 2.2);
+        }
+
+        /// <summary>
+        /// Roll what this guest orders (RULES §6) and take the stock for it: the order, drink, combo, stamp card and specials. Used by the window and by waiters at
+        /// a table (step 3.4), so both play the same rules. False when the guest wanted something that is sold out and leaves instead (the caller sends them off).
+        /// </summary>
+        internal bool RollOrder(Guest f, Employee server, Employee lead)
+        {
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
             Inventory stock = _sim.State.Stock;
@@ -223,14 +342,7 @@ namespace Cafe.Core
                 }
             }
 
-            if (declined)
-            {
-                _sim.RemoveFromQueue(f);
-                _sim.Stats.SoldOut++;
-                _sim.Say(f, "Sold out!", 2.6);
-                _sim.Ai.Leave(f);
-                return;
-            }
+            if (declined) return false;
 
             bool dog = wDog && (_sim.Avail(Catalog.HotDog) > 0 || spD);
             bool bur = wBur && _sim.Avail(Catalog.Burger) > 0;
@@ -285,7 +397,7 @@ namespace Cafe.Core
 
             // drink (regulars: their usual soda, always; no dice)
             bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda
-                : rng.Chance(Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso, _sim.Season));
+                : rng.Chance(Math.Min(Balance.Guests.DrinkCap, Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso, _sim.Season) + (f.Group != null ? Balance.Waiters.TableDrinkBonus : 0.0)));
             bool comboSoda = combo != null && combo.Drink && !wantsDrink;   // step 2.2: the combo adds a soda, no extra dice
             if (comboSoda) wantsDrink = true;
             if (wantsDrink)
@@ -349,13 +461,9 @@ namespace Cafe.Core
             if (headBonus > 0) quality = Math.Min(Balance.Suppliers.QualityCap, quality + headBonus);
             f.Order = od;
             f.Quality = quality;
-            f.Server = crew.Helper != null ? crew.Helper : crew.Lead;
-            f.WrongOrder = _sim.RollWrongOrder(f.Server, crew.Lead);   // step 2.1: dice only when someone is burned out
-            f.State = GuestState.Ordering;
-            Current = f;
-            Phase = ServicePhase.Order;
-            TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
-            _sim.Say(f, f.Free ? "Free with my card!" : (combo != null ? "Combo, please!" : (reg != null && reg.Met ? "The usual, please!" : od.Text + ", please")), 2.2);
+            f.Server = server;
+            f.WrongOrder = _sim.RollWrongOrder(f.Server, lead);   // step 2.1: dice only when someone is burned out
+            return true;
         }
 
         /// <summary>
@@ -425,6 +533,23 @@ namespace Cafe.Core
         /// <summary>The guest gets the food, pays, and decides where to eat.</summary>
         private void HandOff(Guest g)
         {
+            double bill = Charge(g);
+            if (Lane == 2) _sim.Stats.Window2Served++;   // step 3.4
+            _sim.RemoveFromQueue(g);
+            Current = null;
+            Phase = ServicePhase.Idle;
+            TimeLeft = 0;
+            _sim.Ai.AfterOrder(g);
+            _sim.Say(g, g.Free ? "Free with my card!" : "Thanks!", 1.8);
+            _sim.Events.RaiseServed(g, bill);
+        }
+
+        /// <summary>
+        /// The bill (step 3.4: one method for the window and for a waiter at a table): prices, combo, stamp card and free meal, the money into the till,
+        /// the day's counts. Returns what the guest paid.
+        /// </summary>
+        internal double Charge(Guest g)
+        {
             Pricing pr = _sim.State.Prices;
             Order o = g.Order;
             double food = 0, fair = 0;
@@ -493,14 +618,10 @@ namespace Cafe.Core
             if (pr.Get(Catalog.HotDog) <= 3.0 + 1e-9) st.ServedCheap++;
             if (hr >= 23) st.ServedNight++;
             if (_sim.Raining) st.ServedRain++;
-
-            _sim.RemoveFromQueue(g);
-            Current = null;
-            Phase = ServicePhase.Idle;
-            TimeLeft = 0;
-            _sim.Ai.AfterOrder(g);
-            _sim.Say(g, g.Free ? "Free with my card!" : "Thanks!", 1.8);
-            _sim.Events.RaiseServed(g, bill);
+            return bill;
         }
+
+        /// <summary>The speed factor of whoever takes an order or hands food over (skill, quirk, mood and tiredness).</summary>
+        public static double ServeFactor(Employee e) { return ServiceMultiplier(e.Service) * QuirkOrderFactor(e) * e.ServeMult; }
     }
 }

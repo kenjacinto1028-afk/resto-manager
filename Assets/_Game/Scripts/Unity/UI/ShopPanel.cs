@@ -284,6 +284,9 @@ namespace Cafe.Unity
         private void RebuildKitchen()
         {
             for (int i = 0; i < Simulation.KitchenRoles.Length; i++) _cards.Add(MakeMachineCard(Simulation.KitchenRoles[i]));
+            _cards.Add(MakeCopyCard(FurnitureDef.MachineTill, "Second till"));   // step 3.4
+            _cards.Add(MakeCopyCard(FurnitureDef.MachineGrill, "Second grill"));
+            _cards.Add(MakeCopyCard(FurnitureDef.MachineFryer, "Second fryer"));
 
             VisualElement right = Ui.Col();
             right.style.marginLeft = 8;
@@ -293,15 +296,16 @@ namespace Cafe.Unity
             Tooltip.Add(summary, "How far staff walked in the kitchen today, and the seconds that added to orders. The first two tiles of each walk are free, every tile after that costs 0.3 s.");
             right.Add(summary);
 
-            DataTable<string> t = new DataTable<string>("shop.kitchen") { Empty = "No machines in the kitchen yet." };
-            t.DefaultSort = 1; t.DefaultDesc = true;
-            t.Col(new Column<string>("Machine") { Grow = 1.3f, SortKey = r => MachineName(r), Text = r => MachineName(r), BoldText = true, Tip = "The grill, the fryer and the drinks station." });
-            t.Col(new Column<string>("Tiles to counter", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenTiles(r), Text = r => Sim == null ? "" : TilesText(Sim.KitchenTiles(r)), Tip = "Steps from the counter (the pass) to where the person stands at the machine. Staff walk 1 tile in 0.3 s." });
-            t.Col(new Column<string>("Extra per order", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenExtra(r), Text = r => Sim == null ? "" : ExtraText(Sim.KitchenExtra(r)), Tip = "Seconds each order loses to walking: 0.3 s for every tile after the first two." });
-            t.Col(new Column<string>("Trips today", 90) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenToday.TripsOf(r), Text = r => Sim == null ? "" : Sim.KitchenToday.TripsOf(r).ToString(), Tip = "How many times staff went to this machine today (food from the warmer needs no trip)." });
-            t.Col(new Column<string>("Time walked today", 120) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenToday.SecondsOf(r), Text = r => Sim == null ? "" : "+" + Simulation.WalkTimeText(Sim.KitchenToday.SecondsOf(r)), Tip = "The seconds these trips added to orders today." });
-            t.RowTip = r => Sim == null ? "" : MachineName(r) + ": " + TilesText(Sim.KitchenTiles(r)) + " from the counter, " + ExtraText(Sim.KitchenExtra(r)) + " per order, " + Sim.KitchenToday.TripsOf(r) + " trips today.";
-            right.Add(t.Build(_kctx, () => PlacedRoles(Sim)));
+            DataTable<int> t = new DataTable<int>("shop.kitchen") { Empty = "No machines in the kitchen yet." };
+            t.DefaultSort = 2; t.DefaultDesc = true;
+            t.Col(new Column<int>("Machine") { Grow = 1.3f, SortKey = r => Sim == null ? "" : Sim.KitchenMachineName(r), Text = r => Sim == null ? "" : Sim.KitchenMachineName(r), BoldText = true, Tip = "The grill, the fryer and the drinks station (and the second grill and fryer if you bought them)." });
+            t.Col(new Column<int>("Lane", 80) { SortKey = r => Sim == null ? "" : Sim.KitchenLaneText(r), Text = r => Sim == null ? "" : Sim.KitchenLaneText(r), Tip = "Which window uses this machine. With the second till, window 1 takes the copy nearest its counter and window 2 takes the other one. Drinks are shared." });
+            t.Col(new Column<int>("Tiles to counter", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenTilesOfUid(r), Text = r => Sim == null ? "" : TilesText(Sim.KitchenTilesOfUid(r)), Tip = "Steps from the counter (the pass) of the window that uses it to where the person stands at the machine. Staff walk 1 tile in 0.3 s." });
+            t.Col(new Column<int>("Extra per order", 110) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenExtraOfUid(r), Text = r => Sim == null ? "" : ExtraText(Sim.KitchenExtraOfUid(r)), Tip = "Seconds each order loses to walking: 0.3 s for every tile after the first two." });
+            t.Col(new Column<int>("Trips today", 90) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0 : Sim.KitchenToday.TripsOfUid(r), Text = r => Sim == null ? "" : Sim.KitchenToday.TripsOfUid(r).ToString(), Tip = "How many times staff went to this machine today (food from the warmer needs no trip)." });
+            t.Col(new Column<int>("Time walked today", 120) { Right = true, DescFirst = true, SortKey = r => Sim == null ? 0.0 : Sim.KitchenToday.SecondsOfUid(r), Text = r => Sim == null ? "" : "+" + Simulation.WalkTimeText(Sim.KitchenToday.SecondsOfUid(r)), Tip = "The seconds these trips added to orders today." });
+            t.RowTip = r => Sim == null ? "" : Sim.KitchenMachineName(r) + " (" + Sim.KitchenLaneText(r) + "): " + TilesText(Sim.KitchenTilesOfUid(r)) + " from the counter, " + ExtraText(Sim.KitchenExtraOfUid(r)) + " per order, " + Sim.KitchenToday.TripsOfUid(r) + " trips today.";
+            right.Add(t.Build(_kctx, () => Sim == null ? new List<int>() : Sim.KitchenMachineUids()));
 
             Label tip = Ui.Text("", "t-small", "t-soft", "t-wrap");
             _kctx.Text(tip, () => Sim == null ? "" : Sim.KitchenTip());
@@ -340,6 +344,40 @@ namespace Cafe.Unity
             _kctx.Class(card, "poor", () => Sim == null || !Sim.KitchenHas(r));
             _kctx.Class(card, "on", () => Sim != null && BM != null && Sim.State.Furniture.MachineOf(r) != null && BM.SelectedUid == Sim.State.Furniture.MachineOf(r).Uid);
             Tooltip.Add(card, () => def.Name + ". " + (Sim != null && Sim.KitchenHas(r) ? "It is " + TilesText(Sim.KitchenTiles(r)) + " from the counter, so each order that uses it takes " + ExtraText(Sim.KitchenExtra(r)) + " longer. Click it, then Move or Turn it to change that." : r == FurnitureDef.MachineFryer ? "You get the fryer when you buy the Fryer (Recipes). It then appears in the kitchen." : "Not in the kitchen."));
+            return card;
+        }
+
+        /// <summary>Step 3.4: the Second till / grill / fryer cards. Clicking buys it and puts it at the best free spot; the reason it cannot be bought is shown greyed.</summary>
+        private VisualElement MakeCopyCard(string role, string title)
+        {
+            Button card = new Button();
+            card.AddToClassList("build-card");
+            card.text = "";
+            VisualElement sw = Ui.El("build-swatch");
+            sw.style.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
+            sw.pickingMode = PickingMode.Ignore;
+            card.Add(sw);
+            Label name = Ui.BoldText(title, "t");
+            name.pickingMode = PickingMode.Ignore;
+            card.Add(name);
+            Label price = Ui.BoldText(Wallet.Money(Catalog.CopyPrice(role)), "t-small");
+            price.pickingMode = PickingMode.Ignore;
+            card.Add(price);
+            Label status = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            status.pickingMode = PickingMode.Ignore;
+            card.Add(status);
+            string r = role;
+            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : "Click to buy")));
+            card.clicked += () =>
+            {
+                Ui.Click();
+                if (Sim == null || Sim.CopyBlockReason(r) != null) return;
+                int uid = r == FurnitureDef.MachineTill ? Sim.BuyTill2() : Sim.BuyMachineCopy(r);
+                if (uid != 0 && BM != null) BM.Select(uid);
+                UiRoot.MarkDirty();
+            };
+            _kctx.Class(card, "poor", () => Sim == null || Sim.CopyBlockReason(r) != null);
+            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
             return card;
         }
 

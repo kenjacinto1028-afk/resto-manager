@@ -17,7 +17,7 @@ namespace Cafe.Unity
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
             System.Collections.Generic.List<Employee> p = Sim.Staff.People;
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
-            sb.Append(Sim.HasFryer);
+            sb.Append(Sim.HasFryer).Append(string.Join(",", Sim.HoursRows()));
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w");
             return sb.ToString();
         }
@@ -135,9 +135,10 @@ namespace Cafe.Unity
             }
             grid.Add(openRow);
 
-            for (int s = 0; s < Stations.All.Length; s++)
+            string[] rows = sim.HoursRows();
+            for (int s = 0; s < rows.Length; s++)
             {
-                string st = Stations.All[s];
+                string st = rows[s];
                 bool exists = st != Stations.Fryer || sim.HasFryer;
                 VisualElement row = Ui.El("grid-row");
                 Label lab = Ui.Text(Stations.Label(st) + (exists ? "" : " (locked)"), "grid-label");

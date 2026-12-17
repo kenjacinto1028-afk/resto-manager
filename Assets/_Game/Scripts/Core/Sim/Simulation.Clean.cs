@@ -174,6 +174,18 @@ namespace Cafe.Core
                     if (crew.Fry != null) busy.Add(crew.Fry);
                     break;
             }
+            // step 3.4: window 2's crew and the waiters on a job
+            if (HasTill2 && Service2.Current != null)
+            {
+                Crew c2 = Crew2();
+                if (c2.Lead != null)
+                {
+                    Employee front2 = c2.Helper != null ? c2.Helper : c2.Lead;
+                    if (Service2.Phase == ServicePhase.Cook) { busy.Add(c2.Lead); if (c2.Fry != null) busy.Add(c2.Fry); }
+                    else busy.Add(front2);
+                }
+            }
+            for (int i = 0; i < _waiters.Count; i++) if (_waiters[i].Stage != WaiterStage.Idle) busy.Add(_waiters[i].Person);
             // Filling the warmer in a free moment counts as busy too.
             if (State.Warmer.Get(Catalog.HotDog).Busy || State.Warmer.Get(Catalog.Burger).Busy) busy.Add(crew.Lead);
             if (State.Warmer.Get(Catalog.Fries).Busy) busy.Add(crew.Fry != null ? crew.Fry : crew.Lead);

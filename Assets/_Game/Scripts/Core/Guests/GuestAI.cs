@@ -86,6 +86,7 @@ namespace Cafe.Core
                     }
                     break;
                 case GuestState.Ordering:
+                case GuestState.ToWindow2:
                     g.Waited += dt;
                     break;
                 case GuestState.EatingAtSeat:
@@ -153,6 +154,7 @@ namespace Cafe.Core
                     return;
                 }
                 // regulars always stop (RULES §6); strangers roll the dice
+                bool tableRolled = false;   // step 3.4
                 double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
                 if (reg == null && !g.IsCritic && !Rng.Chance(chance)) return;
 
@@ -168,6 +170,12 @@ namespace Cafe.Core
                     if (reg != null) reg.Note = "Found you sold out";
                     if (g.IsCritic) _sim.Critic.Missed("found the stand sold out");
                 }
+                else if (_sim.TableServiceOn && reg == null && !g.IsCritic && RollSitter(g, ref tableRolled))
+                {
+                    // step 3.4: table service: the walker sits and comes with friends; they wait by the door for a table
+                    if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.Say(g, "Too busy", 2.4); }
+                    else { _sim.MaybeDuckIn(g); _sim.StartGroup(g); }
+                }
                 else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
                     _sim.Stats.LineTooLong++;
@@ -180,6 +188,7 @@ namespace Cafe.Core
                     if (reg != null) RegularArrives(g, reg);
                     if (g.IsCritic) _sim.Events.RaiseNotice("A food critic from The Daily Bite is in line. Their review runs in tonight's paper. Serve them fast and well!");
                     _sim.MaybeDuckIn(g);
+                    g.TakeAway = tableRolled;   // step 3.4: with table service on, a walker who did not want to sit takes away
                     g.State = GuestState.ToQueue;
                     _sim.QueueList.Add(g);
                     g.Slot = _sim.QueueList.Count - 1;
@@ -188,6 +197,34 @@ namespace Cafe.Core
                     g.AtSlot = false;
                 }
             }
+        }
+
+        /// <summary>Step 3.4: with table service on, does this walker sit down (the usual seat chance, 95% in the rain)? Marks that the dice were rolled.</summary>
+        private bool RollSitter(Guest g, ref bool rolled)
+        {
+            rolled = true;
+            return Rng.Chance(_sim.Raining ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance);
+        }
+
+        /// <summary>Step 3.4: a friend who came with <paramref name="first"/>: same spot, same walk, own look.</summary>
+        internal Guest SpawnCompanion(Guest first)
+        {
+            Guest g = new Guest();
+            g.Id = _sim.NextGuestId();
+            g.Taste = _sim.RollTaste(g.Id);
+            g.Dir = first.Dir;
+            g.Pos = first.Pos;
+            g.Heading = first.Heading;
+            g.Speed = first.Speed;
+            g.PatienceLeft = first.PatienceLeft;
+            g.MaxPatience = first.MaxPatience;
+            g.Look = Rng.NextDouble();
+            g.Decided = true;
+            _sim.MaybeUmbrella(g);
+            g.State = GuestState.Walking;
+            _sim.GuestList.Add(g);
+            _sim.Events.RaiseGuestSpawned(g);
+            return g;
         }
 
         // ---------- the rival across the road (RULES §13) ----------
@@ -273,12 +310,19 @@ namespace Cafe.Core
                 case GuestState.Queued:
                     g.State = GuestState.Queued;
                     g.AtSlot = true;
+                    g.SlotSince = _sim.Now;   // step 3.4
                     g.Heading = new Vec2(0, -1);
                     break;
+                case GuestState.ToWindow2:
+                    g.Heading = new Vec2(0, -1);
+                    _sim.Service2.Arrived(g);   // step 3.4: the order is taken at window 2
+                    break;
+                case GuestState.WaitingForTable:
+                    _sim.GroupMemberAtDoor(g);   // step 3.4
+                    break;
                 case GuestState.ToSeat:
-                    g.State = GuestState.EatingAtSeat;
-                    g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
-                    _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
+                    if (g.Group != null) { _sim.GroupMemberSeated(g); break; }   // step 3.4: wait for the waiter
+                    StartEating(g);
                     break;
                 case GuestState.ToInspect:
                     g.State = GuestState.Inspecting;
@@ -296,6 +340,15 @@ namespace Cafe.Core
                     g.EatTimer = Rng.Range(Balance.Guests.EatStandMin, Balance.Guests.EatStandMax);
                     break;
             }
+        }
+
+        /// <summary>The guest sits at their seat and eats (after walking there, or when a waiter brings the food).</summary>
+        internal void StartEating(Guest g)
+        {
+            g.State = GuestState.EatingAtSeat;
+            g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
+            if (g.SeatIndex >= 0) g.Heading = _sim.SeatFacing(g.SeatIndex);
+            _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
         }
 
         // ---------- after the hand-off ----------
@@ -321,19 +374,17 @@ namespace Cafe.Core
                 g.SeatIndex = fav;
                 g.OwnSeat = true;
                 g.State = GuestState.ToSeat;
-                g.Path.Clear();
-                g.Path.Add(_sim.SeatPositions[fav]);
+                _sim.SeatPath(g, fav);
                 return;
             }
             int free = _sim.PickFreeSeat();
             double seatChance = _sim.Raining ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
-            if (free >= 0 && Rng.Chance(seatChance))
+            if (free >= 0 && !g.TakeAway && Rng.Chance(seatChance))
             {
                 _sim.TakeSeat(free);
                 g.SeatIndex = free;
                 g.State = GuestState.ToSeat;
-                g.Path.Clear();
-                g.Path.Add(_sim.SeatPositions[free]);
+                _sim.SeatPath(g, free);
             }
             else if (Rng.Chance(Balance.Guests.StandChance))
             {
@@ -352,10 +403,12 @@ namespace Cafe.Core
         /// <summary>Walk off the street toward the exit on their own side.</summary>
         internal void Leave(Guest g)
         {
+            int seat = g.SeatIndex;
             if (g.SeatIndex >= 0) { _sim.FreeSeat(g.SeatIndex); g.SeatIndex = -1; }
             g.State = GuestState.Leaving;
             g.AtSlot = false;
             g.Path.Clear();
+            if (seat >= 0 && _sim.WalksPaths(g)) { _sim.LeavePath(g, seat); return; }   // step 3.4: out through the dining room and the door
             double z = g.Pos.Z < Balance.Layout.SidewalkZ0 ? Balance.Layout.LeaveZ : g.Pos.Z;
             g.Path.Add(new Vec2(g.Pos.X, z));
             g.Path.Add(new Vec2(g.Dir > 0 ? Balance.Layout.ExitX : -Balance.Layout.ExitX, Rng.Pick(Balance.Layout.LaneZ)));
@@ -395,6 +448,7 @@ namespace Cafe.Core
             string cleanNote;
             extra += _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
             if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
+            if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;

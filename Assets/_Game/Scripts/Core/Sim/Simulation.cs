@@ -73,6 +73,7 @@ namespace Cafe.Core
             Events = new GameEvents();
             Critic = new FoodCritic();
             Service = new ServiceLine(this);
+            Service2 = new ServiceLine(this, 2);   // step 3.4: window 2 (works only with the second till)
             Ai = new GuestAI(this);
         }
 
@@ -319,7 +320,8 @@ namespace Cafe.Core
             if (Phase != DayPhase.Open) return;
             GameClock clock = State.Clock;
 
-            clock.FastForward = clock.Closed && QueueList.Count == 0 && Service.Current == null;
+            _now += dt;   // step 3.4
+            clock.FastForward = clock.Closed && QueueList.Count == 0 && ServiceIdle();
             int hourBefore = (int)Math.Floor(clock.Hour);
             double minutesAdded = clock.Advance(dt);
 
@@ -369,6 +371,8 @@ namespace Cafe.Core
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60, HasFryer);
             TickRush(dt);
             Service.Update(dt);
+            if (HasTill2) Service2.Update(dt);   // step 3.4: window 2
+            if (AtRestaurant) TickTables(dt);   // step 3.4: groups, tickets and waiters (nothing happens without a waiter on duty)
 
             for (int i = GuestList.Count - 1; i >= 0; i--)
             {
@@ -414,7 +418,7 @@ namespace Cafe.Core
             GameClock clock = State.Clock;
             Rival rv = State.Rival;
             if (rv.StopsByToday && clock.Minute > Balance.Rival.StopsByLastMinute) rv.StopsByToday = false;   // too busy all morning: he gives up
-            if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || Service.Current != null) return;
+            if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || !ServiceIdle()) return;
             _momentNext++;
             if (TryHolidayMoment()) return;   // step 1.2: trick-or-treat / gifts take the first free slot
             if (rv.Active && rv.StopsByToday) OfferMoment(MomentIds.RivalVisit);
@@ -478,6 +482,7 @@ namespace Cafe.Core
             clock.Midnight = true;
             CloseDrain();
 
+            AbandonTableGroups();   // step 3.4: tables still waiting for food give up (nothing charged)
             // guests still eating give their rating now
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
 
@@ -570,6 +575,9 @@ namespace Cafe.Core
             r.TilesWalked = Stats.TilesWalked;   // step 3.3
             r.WalkSeconds = Stats.WalkSeconds;
             r.KitchenLine = AtRestaurant ? KitchenReportLine(Stats.TilesWalked, Stats.WalkSeconds) : "";
+            r.TableGroups = Stats.TableGroups; r.TableGuests = Stats.TableGuests; r.GroupsNoTable = Stats.GroupsNoTable; r.GroupsGaveUp = Stats.GroupsGaveUp; r.Window2Served = Stats.Window2Served;   // step 3.4
+            r.TableLine = AtRestaurant ? TableServiceLine(Stats) : "";
+            r.Window2Line = AtRestaurant && State.Furniture.HasTill2 ? "Window 2 served " + Stats.Window2Served + (Stats.Window2Served == 1 ? " guest." : " guests.") : "";
             r.PlaceName = HerePlace.Name;
             r.CloseCash = State.Wallet.Cash;
             r.StockUsedAtCost = l.StockUsedCost;
@@ -709,6 +717,8 @@ namespace Cafe.Core
             QueueList.Clear();
             _removals.Clear();
             Service.Reset();
+            Service2.Reset();   // step 3.4
+            _groups.Clear(); _waiters.Clear(); _tickets.Clear(); _now = 0;
             State.Warmer.ClearFood();
             _drained = false;
             _seatTaken = new bool[0];

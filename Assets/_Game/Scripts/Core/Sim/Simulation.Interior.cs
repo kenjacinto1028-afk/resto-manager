@@ -28,47 +28,48 @@ namespace Cafe.Core
         {
             FurnitureState f = State.Furniture;
             if (!f.AtRestaurant) return;
-            f.DropFryerMachine(State.Owned);
+            double back = f.DropFryerMachine(State.Owned);
+            if (back > 0) State.Wallet.Add(back);   // step 3.4: a bought second fryer is sold back for half with the Fryer
             f.EnsureMachines(State.Owned);
             FurnitureChanged();
         }
 
         // ---------- the numbers ----------
 
-        /// <summary>The route of a machine (null at the stand or when there is no such machine).</summary>
-        private KitchenPath PathOf(string role) { return AtRestaurant ? _kitchen.Get(role) : null; }
+        /// <summary>The route of the copy of a machine that a window uses (null at the stand or when there is no such machine). Step 3.4: lane 1 takes the copy with the fewest tiles from pass 1, lane 2 the other (or the only) one, counted from pass 2.</summary>
+        private KitchenPath PathOf(string role, int lane = 1) { return AtRestaurant ? _kitchen.Assigned(role, lane == 2 && !_kitchen.HasLane2 ? 1 : lane) : null; }
 
         /// <summary>Is this machine placed (and in a kitchen)?</summary>
         public bool KitchenHas(string role) { return PathOf(role) != null; }
 
-        /// <summary>Tiles from the pass to the place the machine is worked from (0 at the stand, or when there is no such machine).</summary>
-        public int KitchenTiles(string role) { KitchenPath p = PathOf(role); return p == null || !p.Reachable ? 0 : p.Tiles; }
+        /// <summary>Tiles from a window's pass to the place the machine is worked from (0 at the stand, or when there is no such machine).</summary>
+        public int KitchenTiles(string role, int lane = 1) { KitchenPath p = PathOf(role, lane); return p == null || !p.Reachable ? 0 : p.Tiles; }
 
         /// <summary>Seconds one trip to this machine adds: 0.3 s for each tile past the first two (0 at the stand).</summary>
-        public double KitchenExtra(string role) { KitchenPath p = PathOf(role); return p == null ? 0.0 : p.ExtraSeconds; }
+        public double KitchenExtra(string role, int lane = 1) { KitchenPath p = PathOf(role, lane); return p == null ? 0.0 : p.ExtraSeconds; }
 
         /// <summary>The route as a list of cell middles in metres, from the pass to the machine (for the looks). Empty at the stand.</summary>
-        public List<Vec2> KitchenRoute(string role) { List<Vec2> l = new List<Vec2>(); KitchenRouteInto(role, l); return l; }
+        public List<Vec2> KitchenRoute(string role, int lane = 1) { List<Vec2> l = new List<Vec2>(); KitchenRouteInto(role, l, lane); return l; }
 
         /// <summary>As <see cref="KitchenRoute"/>, but fills a list the caller keeps (the looks ask every frame, so no new list each time).</summary>
-        public void KitchenRouteInto(string role, List<Vec2> into)
+        public void KitchenRouteInto(string role, List<Vec2> into, int lane = 1)
         {
             into.Clear();
-            KitchenPath p = PathOf(role);
+            KitchenPath p = PathOf(role, lane);
             if (p == null) return;
             for (int i = 0; i < p.Cells.Count; i++) into.Add(KitchenMap.Middle(p.Cells[i]));
         }
 
-        /// <summary>What a trip adds right now for the grill, the fryer and the drinks station.</summary>
-        internal WalkExtras KitchenWalk()
+        /// <summary>What a trip adds right now for the grill, the fryer and the drinks station of a window.</summary>
+        internal WalkExtras KitchenWalk(int lane = 1)
         {
-            return new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill), Fryer = KitchenExtra(FurnitureDef.MachineFryer), Drinks = KitchenExtra(FurnitureDef.MachineDrinks) };
+            return new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill, lane), Fryer = KitchenExtra(FurnitureDef.MachineFryer, lane), Drinks = KitchenExtra(FurnitureDef.MachineDrinks, lane) };
         }
 
         /// <summary>One trip to a machine and back: counted for the heat map and the day's totals.</summary>
-        internal void KitchenTrip(string role)
+        internal void KitchenTrip(string role, int lane = 1)
         {
-            KitchenPath p = PathOf(role);
+            KitchenPath p = PathOf(role, lane);
             if (p == null || !p.Reachable) return;
             _kitchenToday.Record(p);
             Stats.TilesWalked += 2 * p.Tiles;
@@ -76,12 +77,12 @@ namespace Cafe.Core
         }
 
         /// <summary>The trips of the cook step of an order: the grill for a dog or burger cooked to order, the fryer for fries cooked to order. Food from the warmer needs none.</summary>
-        internal void KitchenCookTrips(Order o)
+        internal void KitchenCookTrips(Order o, int lane = 1)
         {
             if (!AtRestaurant) return;
-            if (o.Dog && !o.DogPre) KitchenTrip(FurnitureDef.MachineGrill);
-            if (o.Burger && !o.BurgerPre) KitchenTrip(FurnitureDef.MachineGrill);
-            if (o.Fries && !o.FriesPre) KitchenTrip(FurnitureDef.MachineFryer);
+            if (o.Dog && !o.DogPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
+            if (o.Burger && !o.BurgerPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
+            if (o.Fries && !o.FriesPre) KitchenTrip(FurnitureDef.MachineFryer, lane);
         }
 
         /// <summary>Which machine makes a menu food (fries: the fryer, everything else on the warmer: the grill).</summary>
@@ -98,32 +99,63 @@ namespace Cafe.Core
 
         /// <summary>
         /// Tiles from the pass if this machine stood here (snapped to the grid, with this turn), for the live count while it is held. -1 when it cannot go
-        /// there or staff could not reach a machine.
+        /// there or staff could not reach a machine. <paramref name="lane"/> says which window's pass the count starts from (0 = the one this copy would serve).
         /// </summary>
-        public int KitchenTilesIf(int uid, double x, double z, int rot)
+        public int KitchenTilesIf(int uid, double x, double z, int rot, int lane = 0)
         {
-            PlacedItem p = State.Furniture.ByUid(uid);
-            if (p == null || !p.Def.IsMachine || !AtRestaurant) return -1;
+            int l;
+            return KitchenTilesFor(uid, null, x, z, rot, lane, out l);
+        }
+
+        private int KitchenTilesFor(int uid, FurnitureDef newDef, double x, double z, int rot, int lane, out int usedLane)
+        {
+            usedLane = 1;
+            PlacedItem p = uid > 0 ? State.Furniture.ByUid(uid) : null;
+            FurnitureDef def = p != null ? p.Def : newDef;
+            if (def == null || !def.IsMachine || def.Fixed || !AtRestaurant) return -1;
             rot = ((rot % 4) + 4) % 4;
-            Vec2 c = Area.Snap(p.Def, rot, x, z);
-            PlacedItem cand = new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = rot };
-            if (State.Furniture.FitReason(Area, p.Def, rot, c.X, c.Z, uid) != null) return -1;
+            Vec2 c = Area.Snap(def, rot, x, z);
+            int candUid = uid > 0 ? uid : -1;
+            PlacedItem cand = new PlacedItem { Uid = candUid, Id = def.Id, X = c.X, Z = c.Z, Rot = rot };
+            if (State.Furniture.FitReason(Area, def, rot, c.X, c.Z, candUid) != null) return -1;
             List<PlacedItem> l = new List<PlacedItem>();
-            for (int i = 0; i < State.Furniture.Items.Count; i++) if (State.Furniture.Items[i].Uid != uid) l.Add(State.Furniture.Items[i]);
+            for (int i = 0; i < State.Furniture.Items.Count; i++) if (State.Furniture.Items[i].Uid != candUid) l.Add(State.Furniture.Items[i]);
             l.Add(cand);
             KitchenLayout lay = KitchenMap.Compute(l);
-            KitchenPath path = lay.Get(p.Def.Machine);
+            if (lay.Unreachable != null) return -1;
+            if (lane == 0)
+            {
+                KitchenPath a1 = lay.Assigned(def.Machine, 1);
+                lane = lay.HasLane2 && (a1 == null || a1.Uid != candUid) ? 2 : 1;
+            }
+            usedLane = lane;
+            KitchenPath path = lay.Of(candUid, lane);
             return path == null || !path.Reachable ? -1 : path.Tiles;
         }
 
-        /// <summary>"Grill: 3 tiles (+0.3 s)" for the live count while a machine is held, or "" when the spot does not work.</summary>
+        /// <summary>"Grill: 3 tiles (+0.3 s)" for the live count while a machine is held ("Grill 2 · window 2: 3 tiles (+0.3 s)" for the copy window 2 uses), or "" when the spot does not work.</summary>
         public string KitchenTilesText(int uid, double x, double z, int rot)
         {
             PlacedItem p = State.Furniture.ByUid(uid);
-            int t = KitchenTilesIf(uid, x, z, rot);
-            if (p == null || t < 0) return "";
+            return p == null ? "" : TilesTextFor(uid, p.Def, x, z, rot);
+        }
+
+        /// <summary>The same live count for a machine you are about to buy (no item yet).</summary>
+        public string KitchenTilesTextNew(string furnitureId, double x, double z, int rot)
+        {
+            FurnitureDef d = Catalog.FurnitureItem(furnitureId);
+            return d == null ? "" : TilesTextFor(-1, d, x, z, rot);
+        }
+
+        private string TilesTextFor(int uid, FurnitureDef d, double x, double z, int rot)
+        {
+            int lane;
+            int t = KitchenTilesFor(uid, uid > 0 ? null : d, x, z, rot, 0, out lane);
+            if (t < 0) return "";
             double extra = Balance.Kitchen.SecondsPerTile * Math.Max(0, t - Balance.Kitchen.FreeTiles);
-            return p.Def.Name + ": " + t + (t == 1 ? " tile" : " tiles") + " (+" + extra.ToString("0.0", CultureInfo.InvariantCulture) + " s)";
+            string name = d.Name;
+            if (lane == 2 && d.Machine != FurnitureDef.MachineDrinks) name += " 2 · window 2";
+            return name + ": " + t + (t == 1 ? " tile" : " tiles") + " (+" + extra.ToString("0.0", CultureInfo.InvariantCulture) + " s)";
         }
 
         // ---------- texts for the Shop and the day report ----------

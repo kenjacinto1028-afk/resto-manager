@@ -14,10 +14,20 @@ namespace Cafe.Core
         public readonly Dictionary<string, int> Trips = new Dictionary<string, int>();
         public readonly Dictionary<string, int> Tiles = new Dictionary<string, int>();
         public readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();   // extra seconds those trips added
+        // step 3.4: the same numbers per placed machine (a kitchen can hold two grills), and the dining room's heat (waiter trips)
+        public readonly Dictionary<int, int> TripsByUid = new Dictionary<int, int>();
+        public readonly Dictionary<int, int> TilesByUid = new Dictionary<int, int>();
+        public readonly Dictionary<int, double> SecondsByUid = new Dictionary<int, double>();
+        public readonly int[,] DiningHeat = new int[DiningMap.CellsX, DiningMap.CellsZ];
+        public int WaiterTrips;       // waiter walks counted today
+        public int WaiterTiles;       // tiles they covered
 
         public int TotalTiles { get { int n = 0; foreach (KeyValuePair<string, int> kv in Tiles) n += kv.Value; return n; } }
         public double TotalSeconds { get { double n = 0; foreach (KeyValuePair<string, double> kv in Seconds) n += kv.Value; return n; } }
         public int TripsOf(string role) { int n; Trips.TryGetValue(role, out n); return n; }
+        public int TripsOfUid(int uid) { int n; TripsByUid.TryGetValue(uid, out n); return n; }
+        public int TilesOfUid(int uid) { int n; TilesByUid.TryGetValue(uid, out n); return n; }
+        public double SecondsOfUid(int uid) { double n; SecondsByUid.TryGetValue(uid, out n); return n; }
         public int TilesOf(string role) { int n; Tiles.TryGetValue(role, out n); return n; }
         public double SecondsOf(string role) { double n; Seconds.TryGetValue(role, out n); return n; }
 
@@ -27,6 +37,7 @@ namespace Cafe.Core
             {
                 int m = 0;
                 for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) m = Math.Max(m, Heat[x, z]);
+                for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) m = Math.Max(m, DiningHeat[x, z]);   // step 3.4: waiters count too
                 return m;
             }
         }
@@ -35,6 +46,19 @@ namespace Cafe.Core
         {
             for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) Heat[x, z] = 0;
             Trips.Clear(); Tiles.Clear(); Seconds.Clear();
+            TripsByUid.Clear(); TilesByUid.Clear(); SecondsByUid.Clear();
+            for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) DiningHeat[x, z] = 0;
+            WaiterTrips = 0; WaiterTiles = 0;
+        }
+
+        /// <summary>Step 3.4: a waiter walked these dining room cells (every cell stepped on counts once; the path is counted there and back by the caller).</summary>
+        public void RecordWalk(IList<KitchenCell> cells)
+        {
+            if (cells == null || cells.Count == 0) return;
+            for (int i = 0; i < cells.Count; i++)
+                if (cells[i].X >= 0 && cells[i].Z >= 0 && cells[i].X < DiningMap.CellsX && cells[i].Z < DiningMap.CellsZ) DiningHeat[cells[i].X, cells[i].Z]++;
+            WaiterTrips++;
+            WaiterTiles += cells.Count;
         }
 
         /// <summary>One trip from the pass to the machine and back: every cell stepped on counts, the work spot and the pass once, the cells between twice.</summary>
@@ -49,6 +73,10 @@ namespace Cafe.Core
             Tiles.TryGetValue(r.Role, out t); Tiles[r.Role] = t + 2 * r.Tiles;
             double s;
             Seconds.TryGetValue(r.Role, out s); Seconds[r.Role] = s + r.ExtraSeconds;
+            TripsByUid.TryGetValue(r.Uid, out t); TripsByUid[r.Uid] = t + 1;
+            TilesByUid.TryGetValue(r.Uid, out t); TilesByUid[r.Uid] = t + 2 * r.Tiles;
+            double su;
+            SecondsByUid.TryGetValue(r.Uid, out su); SecondsByUid[r.Uid] = su + r.ExtraSeconds;
         }
     }
 

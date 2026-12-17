@@ -65,8 +65,8 @@ namespace CoreCheck
             bool apart = true;
             for (int i = 0; i < Catalog.Furniture.Length; i++) if (Catalog.Furniture[i].IsMachine) apart = false;
             Check("Machines: the Shop's furniture list (14 items) does not hold them, the catalogue lookup finds them", apart && Catalog.Furniture.Length == 14 && Catalog.MachineFor("fryer") == f && Catalog.MachineFor("nope") == null, "");
-            Check("Kitchen numbers: 0.3 s per tile past the first 2, one of each machine, walk grid 15 x 16",
-                Near(Balance.Kitchen.SecondsPerTile, 0.3, 1e-9) && Balance.Kitchen.FreeTiles == 2 && Balance.Kitchen.MaxPerMachine == 1 && Balance.Kitchen.CellsX == 15 && Balance.Kitchen.CellsZ == 16, "");
+            Check("Kitchen numbers: 0.3 s per tile past the first 2, one free copy of each machine (step 3.4: at most 2 grills and fryers), walk grid 15 x 16",
+                Near(Balance.Kitchen.SecondsPerTile, 0.3, 1e-9) && Balance.Kitchen.FreeTiles == 2 && Balance.Kitchen.FreeCopies == 1 && Balance.Kitchen.MaxPerMachine == 2 && Balance.Kitchen.CellsX == 15 && Balance.Kitchen.CellsZ == 16, "");
         }
 
         // ------------------------------------------------------------------ zones

@@ -9,9 +9,27 @@ namespace Cafe.Core
         public const string Grill = "grill";
         public const string Counter = "counter";
         public const string Fryer = "fryer";
+        // step 3.4: window 2 (needs the second till) and the waiters (restaurant only)
+        public const string Grill2 = "grill2";
+        public const string Counter2 = "counter2";
+        public const string Fryer2 = "fryer2";
+        public const string Waiter1 = "waiter1";
+        public const string Waiter2 = "waiter2";
+        public const string Waiter3 = "waiter3";
 
-        /// <summary>Every station, in the order the schedule shows them and Auto-fill fills them.</summary>
+        /// <summary>The stand's three stations, in the order the schedule shows them and Auto-fill fills them.</summary>
         public static readonly string[] All = { Grill, Counter, Fryer };
+
+        /// <summary>Every station that can ever exist, in the order they are listed (step 3.4). Which ones exist now is <see cref="Roster.ActiveStations"/>.</summary>
+        public static readonly string[] Every = { Grill, Counter, Fryer, Grill2, Counter2, Fryer2, Waiter1, Waiter2, Waiter3 };
+
+        /// <summary>The waiter stations, in order.</summary>
+        public static readonly string[] Waiters = { Waiter1, Waiter2, Waiter3 };
+
+        public static bool IsWaiter(string id) { return id == Waiter1 || id == Waiter2 || id == Waiter3; }
+
+        /// <summary>Stations that train Service and Charm (the counters and the waiters); the others train Cook.</summary>
+        public static bool IsServiceStation(string id) { return id == Counter || id == Counter2 || IsWaiter(id); }
 
         public static string Label(string id)
         {
@@ -20,6 +38,12 @@ namespace Cafe.Core
                 case Grill: return "Grill";
                 case Counter: return "Counter";
                 case Fryer: return "Fryer";
+                case Grill2: return "Grill 2";
+                case Counter2: return "Counter 2";
+                case Fryer2: return "Fryer 2";
+                case Waiter1: return "Waiter 1";
+                case Waiter2: return "Waiter 2";
+                case Waiter3: return "Waiter 3";
                 default: return id;
             }
         }

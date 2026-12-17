@@ -37,6 +37,7 @@ namespace Cafe.Core
         internal void RefreshSeats()
         {
             RefreshKitchen();   // step 3.3: the walking routes follow the furniture
+            SyncStations();     // step 3.4: window 2 and the waiters exist (or not) with the furniture
             // the old "Extra table" is owned but no second table is placed (an old-style save or state): put one where it always stood
             if (State.Owned.Contains(Catalog.UpTable) && State.Furniture.SeatingItems < 2 && State.Furniture.SeatCount + 2 <= Area.SeatCap) BuyExtraTable(false);
             int[] oldKeys = _seatKeys;
@@ -70,6 +71,7 @@ namespace Cafe.Core
                 }
             }
             _seatPositions = pos;
+            _dining = AtRestaurant ? DiningMap.Compute(items) : null;   // step 3.4: where guests and waiters can walk
             _seatKeys = keys.ToArray();
             _seatGroup = groups.ToArray();
             _seatFace = faces.ToArray();
@@ -189,11 +191,22 @@ namespace Cafe.Core
         {
             FurnitureDef d = Catalog.FurnitureItem(furnitureId);
             if (d == null) return "Unknown item.";
-            if (d.IsMachine) return "Machines come with the kitchen.";   // step 3.3: you move them, you do not buy them
+            if (d.IsMachine)
+            {
+                // step 3.3: the first copies come with the kitchen; step 3.4: the second till, grill and fryer are bought
+                if (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2)) return "Machines come with the kitchen.";
+                string cr = CopyBlockReason(d.Machine);
+                if (cr != null) return cr;
+            }
             if (!Area.Allows(d)) return "That does not fit here.";
-            Vec2 c = Area.Snap(d, ((rot % 4) + 4) % 4, x, z);
-            return PlaceCheck(d, ((rot % 4) + 4) % 4, c.X, c.Z, d.Price, true);
+            rot = ((rot % 4) + 4) % 4;
+            if (d.Fixed) { rot = 0; x = Balance.Kitchen.Till2X; z = Balance.Kitchen.Till2Z; }
+            Vec2 c = d.Fixed ? new Vec2(x, z) : Area.Snap(d, rot, x, z);
+            return PlaceCheck(d, rot, c.X, c.Z, PriceOf(d), true);
         }
+
+        /// <summary>What buying this item costs: its price, or for a second till, grill or fryer the price of the copy.</summary>
+        private static double PriceOf(FurnitureDef d) { return d.IsMachine ? Catalog.CopyPrice(d.Machine) : d.Price; }
 
         private string PlaceCheck(FurnitureDef d, int rot, double cx, double cz, double price, bool needCash)
         {
@@ -203,6 +216,9 @@ namespace Cafe.Core
             r = State.Furniture.FitReason(Area, d, rot, cx, cz, -1);
             if (r != null) return r;
             if (State.Furniture.SeatCount + d.Seats > Area.SeatCap) return "No room for more seats here (" + Area.SeatCap + " at most).";
+            PlacedItem cand = new PlacedItem { Uid = -1, Id = d.Id, X = cx, Z = cz, Rot = rot };
+            r = d.IsMachine ? (d.Fixed ? null : ReachReason(cand)) : DiningReason(cand);   // step 3.4: staff reach the machines, guests reach the seats
+            if (r != null) return r;
             if (needCash && !State.Wallet.CanAfford(price)) return "Not enough cash.";
             return null;
         }
@@ -215,16 +231,18 @@ namespace Cafe.Core
             rot = ((rot % 4) + 4) % 4;
             Vec2 c = Area.Snap(d, rot, x, z);
             FurnitureState f = State.Furniture;
+            if (d.Fixed) { rot = 0; c = new Vec2(Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z); }
+            double price = PriceOf(d);
             PlacedItem p = new PlacedItem
             {
                 Uid = f.NextUid++, Id = d.Id, X = c.X, Z = c.Z, Rot = rot,
-                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = d.Price, Original = false
+                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = price, Original = false
             };
             f.Items.Add(p);
-            State.Wallet.Spend(d.Price);
-            State.Ledger.Equipment += d.Price;
+            State.Wallet.Spend(price);
+            State.Ledger.Equipment += price;
             FurnitureChanged();
-            Record(new BuildOp { Kind = OpAdd, After = p.Copy(), Index = f.Items.Count - 1, Cash = -d.Price, Text = "placing " + d.Name });
+            Record(new BuildOp { Kind = OpAdd, After = p.Copy(), Index = f.Items.Count - 1, Cash = -price, Text = "placing " + d.Name });
             Events.RaiseNotice(d.Name + " placed.");
             return p.Uid;
         }
@@ -236,12 +254,14 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
+            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
             r = State.Furniture.FitReason(Area, p.Def, p.Rot, c.X, c.Z, uid);
-            if (r != null || !p.Def.IsMachine) return r;
-            return ReachReason(new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = p.Rot });   // step 3.3: staff must still get to every machine
+            if (r != null) return r;
+            PlacedItem cand = new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = p.Rot };
+            return p.Def.IsMachine ? ReachReason(cand) : DiningReason(cand);   // step 3.3: staff must still get to every machine; step 3.4: guests must still reach every seat
         }
 
         public bool Move(int uid, double x, double z)
@@ -262,13 +282,15 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
+            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             int rot = (p.Rot + 1) & 3;
             Vec2 c = Area.Snap(p.Def, rot, p.X, p.Z);
             string fit = State.Furniture.FitReason(Area, p.Def, rot, c.X, c.Z, uid);
             if (fit != null) return "No room to turn it here.";
-            return p.Def.IsMachine ? ReachReason(new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = rot }) : null;
+            PlacedItem cand = new PlacedItem { Uid = uid, Id = p.Id, X = c.X, Z = c.Z, Rot = rot };
+            return p.Def.IsMachine ? ReachReason(cand) : DiningReason(cand);
         }
 
         public bool Turn(int uid)
@@ -327,7 +349,17 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
-            if (p.Def.IsMachine) return MachineSellReason(p);
+            if (p.Def.IsMachine)
+            {
+                if (p.Def.Fixed)
+                {
+                    // step 3.4: the second till goes last: the second grill and fryer need it
+                    if (State.Furniture.PaidMachines > 0) return "Sell the second grill and fryer first.";
+                    return PhaseReason();
+                }
+                if (p.Paid > 0) return PhaseReason();   // a bought second copy can be sold
+                return MachineSellReason(p);
+            }
             return PhaseReason() ?? OccupiedReason(p);
         }
 
@@ -438,7 +470,8 @@ namespace Cafe.Core
                 r = f.FitReason(Area, target.Def, target.Rot, target.X, target.Z, target.Uid);
                 if (r != null) return r;
                 if (adding && f.SeatCount + target.Def.Seats > Area.SeatCap) return "No room for more seats here (" + Area.SeatCap + " at most).";
-                if (target.Def.IsMachine) { r = ReachReason(target); if (r != null) return r; }   // step 3.3
+                if (target.Def.IsMachine) { if (!target.Def.Fixed) { r = ReachReason(target); if (r != null) return r; } }   // step 3.3
+                else { r = DiningReason(target); if (r != null) return r; }   // step 3.4
             }
             if (cash < 0 && !State.Wallet.CanAfford(-cash)) return "Not enough cash.";
             if (checkOnly) return null;

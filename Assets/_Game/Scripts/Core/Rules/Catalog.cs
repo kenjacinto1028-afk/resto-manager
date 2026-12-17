@@ -528,6 +528,7 @@ namespace Cafe.Core
         public const string FurnGrill = "m_grill";           // step 3.3: the kitchen's machines
         public const string FurnFryer = "m_fryer";
         public const string FurnDrinks = "m_drinks";
+        public const string FurnTill2 = "m_till2";           // step 3.4: the second till (window 2)
 
         private static readonly string[] TableColors = { "Natural", "White", "Teal" };
         private static readonly string[] BenchColors = { "Natural", "White", "Teal" };
@@ -572,17 +573,42 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnDrinks, Name = "Drinks station", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineDrinks, Style = FurnitureDef.StyleModern, Price = 0, W = 2, D = 1, Cozy = 0, Venues = RestaurantOnly }
         };
 
+        /// <summary>
+        /// Step 3.4: the second till. A fixed item on the counter strip (no move, no turn), bought in the Shop's Kitchen tab, restaurant only. It is not in
+        /// <see cref="Machines"/> (those are the three that come with the kitchen). The second grill and second fryer are second copies of the grill and fryer.
+        /// </summary>
+        public static readonly FurnitureDef Till2 =
+            new FurnitureDef { Id = FurnTill2, Name = "Second till", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineTill, Style = FurnitureDef.StyleModern,
+                Price = Balance.Kitchen.Till2Price, W = 1, D = 1, Cozy = 0, Fixed = true, Venues = RestaurantOnly };
+
         public static FurnitureDef FurnitureItem(string id)
         {
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];
+            if (id == FurnTill2) return Till2;
             return null;
+        }
+
+        /// <summary>Step 3.4: what a bought copy costs: the second till, the second grill, the second fryer (0 for anything else).</summary>
+        public static double CopyPrice(string role)
+        {
+            if (role == FurnitureDef.MachineTill) return Balance.Kitchen.Till2Price;
+            if (role == FurnitureDef.MachineGrill) return Balance.Kitchen.Grill2Price;
+            if (role == FurnitureDef.MachineFryer) return Balance.Kitchen.Fryer2Price;
+            return 0.0;
+        }
+
+        /// <summary>Step 3.4: how many of this machine a kitchen can hold (the drinks station and the till: 1, grill and fryer: 2).</summary>
+        public static int MaxCopies(string role)
+        {
+            return role == FurnitureDef.MachineGrill || role == FurnitureDef.MachineFryer ? Balance.Kitchen.MaxPerMachine : 1;
         }
 
         /// <summary>The machine with this role ("grill", "fryer", "drinks"), or null.</summary>
         public static FurnitureDef MachineFor(string role)
         {
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Machine == role) return Machines[i];
+            if (role == FurnitureDef.MachineTill) return Till2;
             return null;
         }
 

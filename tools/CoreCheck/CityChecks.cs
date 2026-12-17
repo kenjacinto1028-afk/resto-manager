@@ -538,7 +538,7 @@ namespace CoreCheck
             // team limit, let go
             CNextDay(s);
             s.SetStand("staff", Ids("a1", "a2"));
-            Check("Team limit: the two at the stand add 2 to the limit", s.TeamMax == Roster.TeamMax(s.PlannedHours, s.HasFryer) + 2, s.TeamMax.ToString());
+            Check("Team limit: the two at the stand add 2 to the limit", s.TeamMax == Roster.TeamMax(s.PlannedHours, s.HasFryer, s.State.Staff.ExtraStations.Count) + 2, s.TeamMax.ToString());
             s.State.Wallet.Cash = 6000;
             s.LetGo("a1");
             Check("Let one go: the other still runs it (one person now)", s.City.StandMode == "staff" && s.City.StandStaff.Count == 1 && s.City.StandStaff[0] == "a2", string.Join(",", s.City.StandStaff));

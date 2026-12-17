@@ -11,6 +11,12 @@ namespace Cafe.Core
         public string StandLine = "";    // step 3.2: "Stand (run by staff): +$84 sales", "Stand closed" or ""
         public int TilesWalked;          // step 3.3: tiles staff walked in the restaurant kitchen today (there and back)
         public double WalkSeconds;       // step 3.3: the seconds those walks added to orders
+        public int Window2Served;        // step 3.4: guests served at window 2
+        public int TableGroups;          // step 3.4: groups seated at a table
+        public int TableGuests;          // ...and the people in them
+        public int GroupsNoTable;        // groups that left the door without a table ("No table for 3.")
+        public int GuestsNoTable;
+        public int GroupsGaveUp;         // seated groups that gave up waiting ("We gave up.")
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -123,6 +129,10 @@ namespace Cafe.Core
         public int TilesWalked;
         public double WalkSeconds;
         public string KitchenLine = "";
+        /// <summary>Step 3.4: "Table service: 38 guests in 17 groups; 2 groups left waiting for a table." and "Window 2 served 41 guests." ("" when it does not apply).</summary>
+        public string TableLine = "";
+        public string Window2Line = "";
+        public int TableGroups, TableGuests, GroupsNoTable, GroupsGaveUp, Window2Served;
         /// <summary>The neighbourhood you worked in today.</summary>
         public string PlaceName = "";
         public double CloseCash;

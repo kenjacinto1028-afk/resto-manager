@@ -377,7 +377,7 @@ namespace Cafe.Unity
                 else e.Moving = e.Speed > 0.3f;
             }
 
-            bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering;
+            bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering || g.State == GuestState.SeatedWaiting;   // step 3.4: waiting at the table sits too
             float targetYaw = e.Yaw;
             Vec2 c = default(Vec2);
             if (seated)
