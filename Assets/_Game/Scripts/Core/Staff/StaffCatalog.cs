@@ -19,6 +19,10 @@ namespace Cafe.Core
         public int Min;
         public int Max;
         public string Description;
+        /// <summary>Step 3.5: added to the skill base of the applicants this ad brings.</summary>
+        public double SkillBonus;
+        /// <summary>Step 3.5: only after HR unlocks.</summary>
+        public bool NeedsHr;
     }
 
     /// <summary>The data tables of the staff system: quirks, personalities, roles, names and job ads.</summary>
@@ -34,6 +38,7 @@ namespace Cafe.Core
 
         public const string AdWindow = "window";
         public const string AdPaper = "paper";
+        public const string AdFair = "fair";   // step 3.5
 
         public static readonly QuirkDef[] Quirks =
         {
@@ -85,6 +90,8 @@ namespace Cafe.Core
                         Description = "Free. 1-2 applicants tomorrow." },
             new AdDef { Id = AdPaper, Name = "Newspaper ad", Cost = Balance.Staff.PaperAdCost, Min = Balance.Staff.PaperAdMin, Max = Balance.Staff.PaperAdMax,
                         Description = "$20. 3-5 applicants tomorrow." },
+            new AdDef { Id = AdFair, Name = "Job fair", Cost = Balance.Hr.FairCost, Min = Balance.Hr.FairMin, Max = Balance.Hr.FairMax, SkillBonus = Balance.Hr.FairSkill, NeedsHr = true,
+                        Description = "$60. 5-8 better applicants tomorrow." },
         };
 
         public static QuirkDef Quirk(string id)

@@ -64,11 +64,12 @@ namespace Cafe.Unity
             wm.Register(stock);
 
             WindowDef staff = new WindowDef { Id = Staff, Title = "Staff", Icon = "staff", Help = "Staff: your team, job ads and applicants, and the hour-by-hour schedule.", Wide = true };
-            staff.Subtitle = () => Sim.TeamCount + " / " + Sim.TeamMax + " on the team";
+            staff.Subtitle = () => Sim.TeamText + " on the team";
             staff.Badge = () => Sim.Staff.Applicants.Count;
             staff.Tab("team", "Team", BuildTeam, SigTeam);
             staff.Tab("hire", () => "Hire" + (Sim.Staff.Applicants.Count > 0 ? " (" + Sim.Staff.Applicants.Count + ")" : ""), BuildHire, SigHire);
             staff.Tab("hours", "Hours", BuildHours, SigHours);
+            staff.Tab("hr", "HR", BuildHr, SigHr);   // step 3.5
             wm.Register(staff);
 
             WindowDef upg = new WindowDef { Id = Upgrades, Title = "Recipes", Icon = "shop", Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B)." };

@@ -111,8 +111,18 @@ namespace Cafe.Core
         /// <summary>Raise they ask for (dollars per hour), 0 = no request.</summary>
         public double RaiseAsk;
         public int RaiseDays;
-        /// <summary>Why they rest today: 0 working, 1 day off, 2 sick, 3 burned out (saved so a loaded morning matches).</summary>
+        /// <summary>Why they rest today: 0 working, 1 day off, 2 sick, 3 burned out, 4 training (saved so a loaded morning matches).</summary>
         public int RestToday;
+
+        // ---- step 3.5 contracts and training (saved; the relative has none of these) ----
+        /// <summary>"full", "part" or "night" (see <see cref="Contracts"/>).</summary>
+        public string Contract = Contracts.Full;
+        /// <summary>Days left on the contract (1-14).</summary>
+        public int ContractDays = Balance.Hr.ContractDays;
+        /// <summary>Renew the contract by itself when it ends; off means they leave then.</summary>
+        public bool Renew = true;
+        /// <summary>"" or "cook", "service", "charm": training booked for tomorrow (or going on today, when <see cref="RestToday"/> is 4).</summary>
+        public string TrainSkill = "";
 
         // ---- today's tallies (reset every morning, not saved) ----
         public double WorkedMinutes;
@@ -122,6 +132,8 @@ namespace Cafe.Core
 
         public bool IsRelative { get { return Id == "relative"; } }
         public bool Resting { get { return RestToday != 0; } }
+        /// <summary>Away on a training day (step 3.5).</summary>
+        public bool InTraining { get { return RestToday == 4; } }
 
         /// <summary>May this person be put on the schedule at this hour? (The relative only works 09:00-17:00.)</summary>
         public bool CanWorkAt(int hour)
@@ -141,6 +153,7 @@ namespace Cafe.Core
             s.Hours7 = new List<double>(Hours7);
             s.TotalHours = TotalHours; s.Title = Title; s.Rest = RestSetting; s.OffTomorrow = OffTomorrow;
             s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
+            s.Contract = Contract; s.ContractDays = ContractDays; s.Renew = Renew; s.TrainSkill = TrainSkill; s.LevelsPending = LevelsPending;
             return s;
         }
 
@@ -152,6 +165,12 @@ namespace Cafe.Core
                 Cook = Clamp(s.Cook), Service = Clamp(s.Service), Charm = Clamp(s.Charm),
                 Quirk = s.Quirk, Wage = s.Wage, DaysLeft = s.DaysLeft
             };
+            // step 3.5: old saves have none of these fields, so they load as full-time, 14 days, renew on
+            e.Contract = Contracts.IsType(s.Contract) ? s.Contract : Contracts.Full;
+            e.ContractDays = Math.Max(1, Math.Min(Balance.Hr.ContractDays, s.ContractDays));
+            e.Renew = s.Renew;
+            e.TrainSkill = Skills.Index(s.TrainSkill) >= 0 && !e.IsRelative ? s.TrainSkill : "";
+            e.LevelsPending = e.IsRelative ? 0 : Math.Max(0, Math.Min(8, s.LevelsPending));
             if (s.GrowthV < 1) return e;   // old save: XP 0, morale 70, stress 0, rest after 5 days
             e.XpCook = ClampXp(s.XpCook, e.Cook); e.XpService = ClampXp(s.XpService, e.Service); e.XpCharm = ClampXp(s.XpCharm, e.Charm);
             e.Morale = Math.Max(0, Math.Min(100, s.Morale));
@@ -169,6 +188,7 @@ namespace Cafe.Core
             e.RaiseAsk = double.IsNaN(s.RaiseAsk) ? 0 : Math.Max(0, Math.Min(10, s.RaiseAsk));
             e.RaiseDays = e.RaiseAsk > 0 ? Math.Max(1, Math.Min(Balance.Growth.RaiseDays, s.RaiseDays)) : 0;
             e.RestToday = s.RestToday >= 1 && s.RestToday <= 3 ? s.RestToday : 0;
+            if (s.RestToday == 4 && e.TrainSkill != "") e.RestToday = 4;   // step 3.5: a training day needs its skill
             if (e.IsRelative) { e.Morale = Balance.Growth.MoraleStart; e.Stress = 0; e.Streak = 0; e.Title = ""; e.OffTomorrow = false; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.RestToday = 0; }
             return e;
         }
@@ -180,6 +200,14 @@ namespace Cafe.Core
         }
 
         private static int Clamp(int v) { return Math.Max(Balance.Staff.SkillMin, Math.Min(Balance.Staff.SkillMax, v)); }
+    }
+
+    /// <summary>The three skills by id and number (step 3.5 training): 0 Cook, 1 Service, 2 Charm.</summary>
+    public static class Skills
+    {
+        public static readonly string[] Ids = { "cook", "service", "charm" };
+        public static readonly string[] Names = { "Cook", "Service", "Charm" };
+        public static int Index(string id) { return Array.IndexOf(Ids, id); }
     }
 
     /// <summary>Who is working at which station right now. Lead cooks (and, alone, does everything).</summary>

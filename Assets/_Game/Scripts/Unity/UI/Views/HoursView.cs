@@ -18,7 +18,7 @@ namespace Cafe.Unity
             System.Collections.Generic.List<Employee> p = Sim.Staff.People;
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
             sb.Append(Sim.HasFryer).Append(string.Join(",", Sim.HoursRows()));
-            for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w");
+            for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w").Append(p[i].Contract);
             return sb.ToString();
         }
 
@@ -83,7 +83,7 @@ namespace Cafe.Unity
             for (int i = 0; i < roster.People.Count; i++)
             {
                 Employee e = roster.People[i];
-                string id = e.Id, nm = e.Name;
+                string id = e.Id, nm = e.Name + (!e.IsRelative && e.Contract == Contracts.Part ? " PT" : "");   // step 3.5
                 Button b = Ui.Btn(nm, () => { _brush = _brush == id ? "" : id; }, "");
                 b.style.marginLeft = 0;
                 b.style.borderBottomColor = PersonColor(id);
@@ -231,7 +231,7 @@ namespace Cafe.Unity
 
             Label hint = Ui.Note("");
             c.Text(hint, () => _hoursHint != "" ? _hoursHint
-                : "Pick a person, then click an hour to put them on that station. Click a filled hour to empty it. Max 8 hours a day each; after 6 hours people get tired (15% slower). Night hours (00:00-06:00) pay 1.5x and everyone except Night owls works 10% slower. Your relative only works 09:00-17:00 and is unpaid.");
+                : "Pick a person, then click an hour to put them on that station. Click a filled hour to empty it. Max 8 hours a day each (4 for part-timers, marked PT); after 6 hours people get tired (15% slower). Night hours (00:00-06:00) pay 1.5x and everyone except Night owls works 10% slower. Your relative only works 09:00-17:00 and is unpaid.");
             c.Class(hint, "t-bad", () => _hoursHint != "" && _hoursHint != "Pick a person first." && !_hoursHint.StartsWith("Filled"));
             root.Add(hint);
         }

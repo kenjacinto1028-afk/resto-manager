@@ -552,7 +552,6 @@ namespace Cafe.Core
             public const double SkillPerHrLevel = 0.5;
             public const double SkillSpread = 1.4;
             public const double ReputationBaseline = 3.0;         // RULES §10: (reputation - 3)
-            public const int HrLevel = 0;                         // RULES §10: HR level is 0 in the demo
             public const int SkillMin = 1;
             public const int SkillMax = 5;
             public const double WageBase = 2.0;                   // RULES §10: wage/h = 2.0 + 0.5 x (Cook+Service+Charm) +-0.5
@@ -566,6 +565,27 @@ namespace Cafe.Core
             public const double PaperAdCost = 20.0;               // RULES §10: newspaper ad $20, 3-5 applicants
             public const int PaperAdMin = 3;
             public const int PaperAdMax = 5;
+        }
+
+        /// <summary>Step 3.5 HR tab, job fair and contracts (docs/specs/3.5-hr-contracts.md). Playtest starting points.</summary>
+        public static class Hr
+        {
+            public const int UnlockChapter = 3;                   // HR unlocks when Chapter 3 is done
+            public const int ContractDays = 14;                   // a contract runs this long
+            public const int WarnDays = 2;                        // the to-do list shows contracts with this many days left or fewer
+            public const int PartHours = 4;                       // part-time: at most 4 hours a day
+            public const double PartPlace = 0.5;                  // ...and half a place in the team limit
+            public const double NightWage = 0.5;                  // night contract: +$0.50/h
+            public const double MinFee = 10.0;                    // leaving early: one day's pay, at least this
+            public const double TrainingCost = 40.0;
+            public const double TrainingXp = 8.0;                 // XP (hours) in one skill, times the personality factor
+            public const int MoraleTraining = 3;
+            public const double FairCost = 60.0;                  // job fair
+            public const int FairMin = 5;
+            public const int FairMax = 8;
+            public const double FairSkill = 0.5;                  // ...applicants are this much better
+            public const double LevelCost = 300.0;                // HR office, per level
+            public const int MaxLevel = 3;                        // each level: SkillPerHrLevel on new applicants
         }
 
         /// <summary>Step 2.1 staff growth (docs/specs/2.1-staff-growth.md). All numbers are playtest starting points.</summary>

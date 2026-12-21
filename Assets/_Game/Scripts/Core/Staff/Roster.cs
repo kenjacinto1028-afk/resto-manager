@@ -205,7 +205,7 @@ namespace Cafe.Core
                 Employee c = People[i];
                 if (c.Resting || c.AtStand || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
                 int worked = _today.HoursOf(c.Id);
-                if (worked >= Balance.Growth.CoverMaxHours) continue;
+                if (worked >= Math.Min(Balance.Growth.CoverMaxHours, Contracts.MaxHours(c))) continue;   // step 3.5: part-timers cover 4 hours at most
                 bool idle = worked == 0;
                 if (best == null) { best = c; bestIdle = idle; continue; }
                 if (idle != bestIdle) { if (idle) { best = c; bestIdle = true; } continue; }
@@ -298,7 +298,7 @@ namespace Cafe.Core
             {
                 Employee e = People[i];
                 e.Away = false; e.LateUntil = 0; e.HappyToday = false;
-                e.WorkedMinutes = 0; e.NightMinutes = 0; e.BusyMinutes = 0; e.LevelsPending = 0;
+                e.WorkedMinutes = 0; e.NightMinutes = 0; e.BusyMinutes = 0;   // LevelsPending is cleared by the midnight that asks for the raise (step 3.5)
             }
             MarkTodayDirty();
         }
@@ -350,7 +350,7 @@ namespace Cafe.Core
                 int worked = Today.HoursBetween(e.Id, openHour, hour);
                 e.Tired = worked >= Balance.Staff.TiredAfterHours;
                 double common = (e.Tired ? Balance.Staff.TiredFactor : 1.0)
-                              * (night && e.Quirk != StaffCatalog.QuirkNightOwl ? Balance.Staff.NightSlowFactor : 1.0);
+                              * (night && e.Quirk != StaffCatalog.QuirkNightOwl && !Contracts.OnNights(e) ? Balance.Staff.NightSlowFactor : 1.0);   // step 3.5
                 double quirk = 1.0;
                 if (e.Quirk == StaffCatalog.QuirkNightOwl && (hour >= Balance.Staff.NightOwlFromHour || night)) quirk = Balance.Staff.QuirkFastFactor;
                 else if (e.Quirk == StaffCatalog.QuirkEarlyBird && !night && hour < Balance.Staff.EarlyBirdUntilHour) quirk = Balance.Staff.QuirkFastFactor;
@@ -376,7 +376,10 @@ namespace Cafe.Core
             if (Schedule.At(station, hour) == empId) return null;
             if (!e.CanWorkAt(hour)) return e.Name + " only works 09:00-17:00.";
             if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
-            if (Schedule.HoursOf(empId) >= Balance.Staff.MaxHoursPerDay) return e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours (the maximum).";
+            if (Schedule.HoursOf(empId) >= Contracts.MaxHours(e))   // step 3.5: the contract sets the most hours
+                return !e.IsRelative && e.Contract == Contracts.Part
+                    ? e.Name + " is part-time: " + Balance.Hr.PartHours + " hours a day at most."
+                    : e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours (the maximum).";
             return null;
         }
 
@@ -438,12 +441,55 @@ namespace Cafe.Core
             return a.Wage < b.Wage;
         }
 
+        // ---------- the team (step 3.5) ----------
+
+        /// <summary>HR office level 0-3: each level lifts every new applicant's skill base.</summary>
+        public int HrLevel { get; internal set; }
+
+        /// <summary>Places taken in the team limit: a part-timer takes half a one.</summary>
+        public double TeamPlaces
+        {
+            get
+            {
+                double n = 0;
+                for (int i = 0; i < People.Count; i++) n += Contracts.Places(People[i]);
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// Keep only the earliest hours of the base grid a person's contract allows. Returns the dropped hours as
+        /// "13:00-17:00" (comma separated), or "" when nothing was dropped.
+        /// </summary>
+        internal string TrimHours(Employee e)
+        {
+            int max = Contracts.MaxHours(e), kept = 0;
+            List<int> dropped = new List<int>();
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                string st = Schedule.StationOf(e.Id, h);
+                if (st == "") continue;
+                if (kept < max) { kept++; continue; }
+                while (st != "") { Schedule.Put(st, h, ""); st = Schedule.StationOf(e.Id, h); }
+                dropped.Add(h);
+            }
+            string text = "";
+            for (int i = 0; i < dropped.Count; i++)
+            {
+                int j = i;
+                while (j + 1 < dropped.Count && dropped[j + 1] == dropped[j] + 1) j++;
+                text += (text == "" ? "" : ", ") + GameClock.Format(dropped[i] * 60) + "-" + GameClock.Format((dropped[j] + 1) * 60);
+                i = j;
+            }
+            return text;
+        }
+
         // ---------- hiring ----------
 
         /// <summary>Make one random applicant (RULES §10). Skills depend on reputation; wage on skills.</summary>
-        public Employee MakeApplicant(Rng rng, double reputation)
+        public Employee MakeApplicant(Rng rng, double reputation, double skillBonus = 0.0)
         {
-            double b = Balance.Staff.SkillBase + (reputation - Balance.Staff.ReputationBaseline) * Balance.Staff.SkillPerReputation + Balance.Staff.HrLevel * Balance.Staff.SkillPerHrLevel;
+            double b = Balance.Staff.SkillBase + (reputation - Balance.Staff.ReputationBaseline) * Balance.Staff.SkillPerReputation + HrLevel * Balance.Staff.SkillPerHrLevel + skillBonus;
             Employee e = new Employee();
             e.Id = "emp" + (NextNumber++);
             e.Cook = RollSkill(rng, b);
@@ -491,7 +537,7 @@ namespace Cafe.Core
             if (ad != null)
             {
                 int n = rng.Int(ad.Min, ad.Max);
-                for (int i = 0; i < n; i++) Applicants.Add(MakeApplicant(rng, reputation));
+                for (int i = 0; i < n; i++) Applicants.Add(MakeApplicant(rng, reputation, ad.SkillBonus));
                 arrived = n;
             }
             PendingAdId = "";
@@ -538,6 +584,7 @@ namespace Cafe.Core
             for (int i = 0; i < Applicants.Count; i++) s.Applicants.Add(Applicants[i].ToSave());
             s.PendingAd = PendingAdId;
             s.NextStaffNumber = NextNumber;
+            s.HrLevel = HrLevel;
             Schedule.Save(s);
         }
 
@@ -554,6 +601,8 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++) ids.Add(People[i].Id);
             if (s.Schedule == null) DefaultSchedule();   // saves from before the schedule existed
             else Schedule.Load(s, ids);
+            HrLevel = Math.Max(0, Math.Min(Balance.Hr.MaxLevel, s.HrLevel));
+            for (int i = 0; i < People.Count; i++) if (People[i].Contract == Contracts.Part) TrimHours(People[i]);   // step 3.5
             MarkTodayDirty();
         }
     }

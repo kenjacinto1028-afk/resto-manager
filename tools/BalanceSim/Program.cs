@@ -29,7 +29,7 @@ namespace BalanceSim
             public int Combos, FreeMeals; public double FreeWorth;
             public int BadBatches;
             public Dictionary<string, int> Grades = new Dictionary<string, int>();
-            public double BulkLevel; public int TeamEnd;
+            public double BulkLevel; public double TeamEnd;
             public double PerDayServedLate; public int LateN;   // days 31-60
         }
 

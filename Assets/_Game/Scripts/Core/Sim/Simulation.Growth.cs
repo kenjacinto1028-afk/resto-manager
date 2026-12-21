@@ -70,7 +70,10 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
+                if (e.AtStand && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
                 if (e.IsRelative || e.AtStand) continue;   // step 3.2: the people at the stand work there every day
+                if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
+                if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
                 if (e.ForcedRest > 0) e.RestToday = 3;
                 else if (e.OffTomorrow) e.RestToday = 1;
                 else if (GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
@@ -107,6 +110,7 @@ namespace Cafe.Core
             {
                 if (p[i].RestToday == 2) Stats.StaffLines.Add(p[i].Name + " called in sick today.");
                 else if (p[i].RestToday == 3) Stats.StaffLines.Add(p[i].Name + " is resting today (burned out).");
+                else if (p[i].RestToday == 4) Stats.StaffLines.Add(p[i].Name + " is at training today.");   // step 3.5
             }
         }
 
@@ -122,14 +126,15 @@ namespace Cafe.Core
                 if (e.IsRelative) continue;
                 double hours = e.WorkedMinutes / 60.0;
                 bool worked = e.WorkedMinutes >= 1.0;
-                bool rested = e.Resting;
+                bool training = e.InTraining;   // step 3.5: not a rest day; streak and stress stay as they are
+                bool rested = e.Resting && !training;
                 bool forced = e.RestToday == 3;
 
                 // morale
                 int d = 0;
                 if (e.WorkedMinutes >= Balance.Growth.FullDayHours * 60.0 - 0.5) d += Balance.Growth.MoraleFullDay;
                 if (worked && e.Stress >= Balance.Growth.StressStressedFrom) d += Balance.Growth.MoraleStressedDay;
-                if (e.Quirk != StaffCatalog.QuirkNightOwl) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
+                if (e.Quirk != StaffCatalog.QuirkNightOwl && !Contracts.OnNights(e)) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
                 if (worked && Stats.Ratings.Count > 0 && Stats.AverageRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
                 if (rested)
                 {
@@ -138,10 +143,11 @@ namespace Cafe.Core
                 }
                 if (e.Morale < Balance.Growth.MoraleSettleBelow) d += Balance.Growth.MoraleSettleGain;
                 if (hours >= Balance.Growth.BusyMinHours && e.BusyMinutes >= Balance.Growth.BusyShare * e.WorkedMinutes) d += Balance.Growth.MoraleBusyLine;
+                if (training) d += Balance.Hr.MoraleTraining;
                 e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
 
                 // days in a row, hours of the week
-                if (worked) e.Streak++; else e.Streak = 0;
+                if (worked) e.Streak++; else if (!training) e.Streak = 0;
                 e.Hours7.Add(worked ? hours : 0.0);
                 while (e.Hours7.Count > 7) e.Hours7.RemoveAt(0);
                 e.TotalHours += hours;
@@ -188,12 +194,22 @@ namespace Cafe.Core
                     Stats.StaffLines.Add(e.Name + " asks for a raise of " + Wallet.Money(e.RaiseAsk) + "/h.");
                 }
 
+                // step 3.5: the training day's XP (after the raise check, so a level-up here is asked about next midnight)
+                if (training)
+                {
+                    int skill = Skills.Index(e.TrainSkill);
+                    if (skill >= 0) GainXp(e, skill, Balance.Hr.TrainingXp * GrowthRules.PersonalityXp(e.Personality));
+                    e.TrainSkill = "";
+                    Stats.InTraining++;
+                }
+
                 // notice and leaving
                 if (e.NoticeDays > 0)
                 {
                     e.NoticeDays--;
                     if (e.NoticeDays == 0)
                     {
+                        if (e.TrainSkill != "") RefundTraining(e);   // step 3.5
                         st.LetGo(e.Id, false);
                         Events.RaiseNotice(e.Name + " has left the stand.");
                         Stats.StaffLines.Add(e.Name + " has left.");
@@ -205,6 +221,9 @@ namespace Cafe.Core
                     Events.RaiseNotice(e.Name + " has handed in their notice and leaves in " + Balance.Growth.QuitNoticeDays + " days.");
                     Stats.StaffLines.Add(e.Name + " handed in their notice (leaves in " + Balance.Growth.QuitNoticeDays + " days).");
                 }
+
+                // step 3.5: the contract runs down (only once HR is unlocked, so the stand before it plays as before)
+                if (HrUnlocked && st.Find(e.Id) != null) ContractMidnight(e);
             }
             // who rests tomorrow, and why (what the game knows tonight; sick days are rolled in the morning)
             for (int i = 0; i < st.People.Count; i++)
@@ -213,6 +232,7 @@ namespace Cafe.Core
                 if (e.IsRelative) continue;
                 string why = null;
                 if (e.ForcedRest > 0) why = "burned out";
+                else if (e.TrainSkill != "") { Stats.StaffLines.Add(e.Name + " goes to training tomorrow."); continue; }   // step 3.5
                 else if (e.OffTomorrow) why = "day off";
                 else
                 {
@@ -230,6 +250,8 @@ namespace Cafe.Core
             List<string> bits = new List<string>();
             if (s.LevelUps > 0) bits.Add(s.LevelUps + (s.LevelUps == 1 ? " level-up" : " level-ups"));
             if (s.RaisesAsked > 0) bits.Add(s.RaisesAsked + (s.RaisesAsked == 1 ? " raise asked" : " raises asked"));
+            if (s.ContractsRenewed > 0) bits.Add(s.ContractsRenewed + (s.ContractsRenewed == 1 ? " contract renewed" : " contracts renewed"));   // step 3.5
+            if (s.InTraining > 0) bits.Add(s.InTraining + " in training");
             if (s.RestTomorrow.Count > 0) bits.Add(string.Join(" and ", s.RestTomorrow.ToArray()) + " resting tomorrow");
             if (bits.Count == 0) return "";
             return "Team: " + string.Join(", ", bits.ToArray()) + ".";

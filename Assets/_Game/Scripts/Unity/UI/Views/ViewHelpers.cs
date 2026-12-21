@@ -14,7 +14,7 @@ namespace Cafe.Unity
         /// A button that asks twice for anything destructive: the first click turns it into "Sure?" (red) for
         /// 3 seconds, the second click does it. When needsConfirm says no, one click is enough.
         /// </summary>
-        private static Button ConfirmBtn(UiCtx c, string text, string sureText, string kind, Action action, Func<bool> needsConfirm = null, string tip = null)
+        private static Button ConfirmBtn(UiCtx c, string text, string sureText, string kind, Action action, Func<bool> needsConfirm = null, string tip = null, Func<string> liveText = null)
         {
             bool armed = false;
             float until = 0f;
@@ -28,7 +28,7 @@ namespace Cafe.Unity
             c.Add(() =>
             {
                 if (armed && Time.unscaledTime > until) armed = false;
-                Ui.SetBtnText(b, armed ? sureText : text);
+                Ui.SetBtnText(b, armed ? sureText : (liveText != null ? liveText() : text));
                 b.EnableInClassList("btn-danger", armed || kind == "danger");
             });
             if (tip != null) Tooltip.Add(b, () => armed ? "Click again within 3 seconds to confirm." : tip);
