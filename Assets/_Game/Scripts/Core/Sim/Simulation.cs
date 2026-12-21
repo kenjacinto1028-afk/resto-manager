@@ -145,10 +145,11 @@ namespace Cafe.Core
         // ---------- suppliers (step 1.1) ----------
 
         /// <summary>Is this supplier open? Later ones open when enough chapters are completed.</summary>
-        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted); }
+        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted) && !NoRestaurantFor(supplierId); }
+        private bool NoRestaurantFor(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsRestaurant && !AtRestaurant; }   // step 3.6
 
         /// <summary>Why a supplier is closed ("Unlocks at: Chapter 2 done"), or null when it is open.</summary>
-        public string SupplierLockedReason(string supplierId) { return Catalog.SupplierLockText(supplierId, State.ChaptersCompleted); }
+        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.ChaptersCompleted); }
 
         /// <summary>Is this menu item on the menu? (hot dog and soda always; the rest after the upgrade.)</summary>
         public bool OwnsItem(string itemId)
@@ -550,6 +551,8 @@ namespace Cafe.Core
             Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
             State.PendingOrder.Clear();
             State.PendingTiers.Clear();
+            ClearStandingResult();
+            if (!over) FillStandingOrders();   // step 3.6: tonight's order starts with the standing lines
             Events.RaiseDayEnded(LastReport);
             if (over) Events.RaiseGameOver();
         }
@@ -572,6 +575,7 @@ namespace Cafe.Core
             r.Rent = l.Rent;                    // step 3.2
             r.StandSales = Stats.StandSales;
             r.StandLine = Stats.StandLine ?? "";
+            r.StandingLine = StandingReportLine();   // step 3.6
             r.TilesWalked = Stats.TilesWalked;   // step 3.3
             r.WalkSeconds = Stats.WalkSeconds;
             r.KitchenLine = AtRestaurant ? KitchenReportLine(Stats.TilesWalked, Stats.WalkSeconds) : "";
@@ -720,6 +724,7 @@ namespace Cafe.Core
             Service2.Reset();   // step 3.4
             _groups.Clear(); _waiters.Clear(); _tickets.Clear(); _now = 0;
             State.Warmer.ClearFood();
+            ClearStandingResult();   // step 3.6
             _drained = false;
             _seatTaken = new bool[0];
             _seatKeys = new int[0];   // a new morning: nobody is seated, so seats are not matched with the old ones

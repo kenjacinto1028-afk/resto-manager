@@ -24,6 +24,7 @@ namespace Cafe.Core
         public const string MachineFryer = "fryer";
         public const string MachineDrinks = "drinks";
         public const string MachineTill = "till";         // step 3.4: the second till on the counter (fixed, window 2)
+        public const string MachineWalkIn = "walkin";     // step 3.6: the walk-in cooler behind the kitchen (fixed)
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
@@ -406,16 +407,29 @@ namespace Cafe.Core
             return c;
         }
 
+        /// <summary>The one spot a fixed item stands in (the second till on the counter, the walk-in behind the back wall).</summary>
+        public static Vec2 FixedSpot(FurnitureDef d)
+        {
+            return d.Machine == FurnitureDef.MachineWalkIn ? new Vec2(Balance.Storage.WalkInX, Balance.Storage.WalkInZ) : new Vec2(Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z);
+        }
+
+        private static bool AtFixedSpot(FurnitureDef d, int rot, double x, double z)
+        {
+            Vec2 s = FixedSpot(d);
+            return rot == 0 && Math.Abs(x - s.X) < 1e-6 && Math.Abs(z - s.Z) < 1e-6;
+        }
+
         /// <summary>Why this footprint does not work in this area (null = it fits). <paramref name="ignoreUid"/> is an item that is being moved.</summary>
         public string FitReason(BuildArea area, FurnitureDef d, int rot, double cx, double cz, int ignoreUid)
         {
             double w = d.Width(rot), dd = d.Depth(rot);
             double x0 = cx - w / 2.0, x1 = cx + w / 2.0, z0 = cz - dd / 2.0, z1 = cz + dd / 2.0;
-            if (!area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
+            // step 3.6: the walk-in stands behind the back wall, outside the area
+            if (d.Machine != FurnitureDef.MachineWalkIn && !area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
             if (d.Fixed)
             {
                 // step 3.4: the second till stands in one place on the counter, outside both rooms
-                if (rot != 0 || Math.Abs(cx - Balance.Kitchen.Till2X) > 1e-6 || Math.Abs(cz - Balance.Kitchen.Till2Z) > 1e-6) return "The till only goes on the counter.";
+                if (!AtFixedSpot(d, rot, cx, cz)) return d.Machine == FurnitureDef.MachineWalkIn ? "The walk-in only goes behind the kitchen." : "The till only goes on the counter.";
             }
             else
             {
@@ -548,9 +562,9 @@ namespace Cafe.Core
             {
                 double a0, b0, a1, b1;
                 raw[i].Rect(out a0, out b0, out a1, out b1);
-                if (raw[i].Def.Fixed)   // step 3.4: the second till: only in its one place
+                if (raw[i].Def.Fixed)   // step 3.4: the second till: only in its one place (step 3.6: the walk-in too, outside the area)
                 {
-                    if (raw[i].Rot == 0 && Math.Abs(raw[i].X - Balance.Kitchen.Till2X) < 1e-6 && Math.Abs(raw[i].Z - Balance.Kitchen.Till2Z) < 1e-6 && area.Contains(a0, b0, a1, b1)) inside.Add(raw[i]);
+                    if (AtFixedSpot(raw[i].Def, raw[i].Rot, raw[i].X, raw[i].Z) && (raw[i].Def.Machine == FurnitureDef.MachineWalkIn || area.Contains(a0, b0, a1, b1))) inside.Add(raw[i]);
                     continue;
                 }
                 if (area.Contains(a0, b0, a1, b1) && area.ZoneReason(raw[i].Def, a0, b0, a1, b1) == null) inside.Add(raw[i]);   // step 3.3: also whole inside a room that allows it
@@ -576,11 +590,11 @@ namespace Cafe.Core
                 {
                     if (p.Def.Fixed)
                     {
-                        // step 3.4: one second till; its price is the catalogue price
+                        // step 3.4: one second till (step 3.6: one walk-in); its price is the catalogue price
                         bool have = false;
-                        for (int k = 0; k < kept.Count; k++) if (kept[k].Def.Fixed) have = true;
+                        for (int k = 0; k < kept.Count; k++) if (kept[k].Id == p.Id) have = true;
                         if (have) continue;
-                        p.Paid = Balance.Kitchen.Till2Price; p.Color = 0;
+                        p.Paid = p.Def.Price; p.Color = 0;
                     }
                     else
                     {
@@ -607,10 +621,10 @@ namespace Cafe.Core
             }
             // step 3.4: a second grill or fryer needs the second till; without it the copy is sold back for half
             bool tillKept = false;
-            for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Fixed) tillKept = true;
+            for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Machine == FurnitureDef.MachineTill) tillKept = true;
             if (!tillKept)
                 for (int i = kept.Count - 1; i >= 0; i--)
-                    if (kept[i].Def.IsMachine && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
+                    if (kept[i].Def.IsMachine && !kept[i].Def.Fixed && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
             return kept;
         }
     }

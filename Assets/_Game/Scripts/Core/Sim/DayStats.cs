@@ -127,6 +127,8 @@ namespace Cafe.Core
         public double Rent;
         public double StandSales;
         public string StandLine = "";
+        /// <summary>Step 3.6: "Standing orders: 2 lines delivered ($88.20)." ("" when the morning's delivery had none).</summary>
+        public string StandingLine = "";
         /// <summary>Step 3.3: tiles staff walked in the kitchen today, the seconds that added, and the report line ("" at the stand).</summary>
         public int TilesWalked;
         public double WalkSeconds;

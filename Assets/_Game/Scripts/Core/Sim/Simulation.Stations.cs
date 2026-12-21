@@ -68,9 +68,13 @@ namespace Cafe.Core
         /// <summary>Why a second till / grill / fryer cannot be bought now (null = it can be). The Shop's cards show this text greyed.</summary>
         public string CopyBlockReason(string role)
         {
-            if (!AtRestaurant) return "Only at a restaurant.";
+            if (!AtRestaurant) return role == FurnitureDef.MachineWalkIn ? "Only in a rented restaurant." : "Only at a restaurant.";
             FurnitureState f = State.Furniture;
-            if (role == FurnitureDef.MachineTill)
+            if (role == FurnitureDef.MachineWalkIn)   // step 3.6
+            {
+                if (f.MachineCount(role) > 0) return "You already have the walk-in cooler.";
+            }
+            else if (role == FurnitureDef.MachineTill)
             {
                 if (f.HasTill2) return "You already have the second till.";
             }
@@ -92,6 +96,12 @@ namespace Cafe.Core
         public int BuyTill2()
         {
             return Place(Catalog.FurnTill2, Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z, 0);
+        }
+
+        /// <summary>Step 3.6: buy the walk-in cooler: it goes behind the kitchen by itself. Returns the item number, or 0 when refused.</summary>
+        public int BuyWalkIn()
+        {
+            return Place(Catalog.FurnWalkIn, Balance.Storage.WalkInX, Balance.Storage.WalkInZ, 0);
         }
 
         /// <summary>

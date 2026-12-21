@@ -875,7 +875,9 @@ namespace Cafe.Core
             public const double SampleChance = 0.10;             // a Partner adds a free pack of their cheapest product each morning
             public const double BadBase = 0.02;                  // per delivered product line
             public const double BadBulk = 0.04;                  // Bulk Foods Co.
-            public const string BadBulkSupplier = "bulk";
+
+            /// <summary>Step 3.6: wholesale suppliers (Bulk Foods Co. and Cash &amp; Carry): 1 point per dollar and the wholesale bad-batch chance.</summary>
+            public static bool IsWholesale(string supplierId) { return supplierId == "bulk" || supplierId == CashCarry.Supplier; }
             public const int BadFirstDay = 6;                    // never on days 1-5
             public const int BadGapDays = 5;                     // at most one per supplier per 5 days
             public const double DiscountRefund = 0.5;            // "ask for a discount": half the line back
@@ -900,6 +902,37 @@ namespace Cafe.Core
             public const int NightsG = 30;                       // G. pantry and freezer (shelf, no limit at the stand)
             public const int NightsH = 60;                       // H. drinks and dry goods (shelf, no limit at the stand)
             public const int UseTodayNights = 1;                 // 1 night left = "use today"
+
+            // step 3.6: the walk-in cooler of a rented restaurant
+            public const int WalkInPrice = 1200;
+            public const int WalkInPortions = 500;               // added to the cooler
+            public const int WalkInNightsA = 2;                  // nights new food keeps while you have the walk-in
+            public const int WalkInNightsB = 3;
+            public const int WalkInNightsC = 5;
+            public const int WalkInNightsD = 8;
+            public const int WalkInNightsE = 9;
+            public const int WalkInNightsF = 10;
+            public const int WalkInNightsG = NightsG;            // shelf food does not change
+            public const int WalkInNightsH = NightsH;
+            public const double WalkInX = -3.0, WalkInZ = -6.75; // behind the kitchen's back wall: x -4.0 to -2.0, z -7.5 to -6.0
+        }
+
+        /// <summary>Step 3.6: the Cash &amp; Carry warehouse (about 15% below the cheapest wholesale price per portion).</summary>
+        public static class CashCarry
+        {
+            public const string Supplier = "cashcarry";
+            public const int Quality = 3;                        // standard quality only
+            public const int HotDogPortions = 48, BurgerPortions = 48, FriesPortions = 60, SodaPortions = 48;
+            public const double HotDogPrice = 51.00, BurgerPrice = 61.20, FriesPrice = 25.50, SodaPrice = 23.80;
+        }
+
+        /// <summary>Step 3.6: standing orders.</summary>
+        public static class Standing
+        {
+            public const double PartnerExtraDiscount = 0.02;     // added to the level discount on the packs a standing line covers
+            public const int MinPacks = 1;
+            public const int MaxPacks = Stock.MaxPacksPerProduct;
+            public const int AllDays = 127;                      // bit 0 Monday ... bit 6 Sunday
         }
 
         /// <summary>Step 2.5 health inspector (spec docs/specs/2.5-health-inspector.md).</summary>

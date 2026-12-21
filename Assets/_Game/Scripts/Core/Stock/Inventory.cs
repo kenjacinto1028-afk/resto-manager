@@ -131,13 +131,13 @@ namespace Cafe.Core
 
         /// <summary>Put a new batch on the shelf.</summary>
         /// <param name="totalCost">What all of these portions cost together (the pack price x packs).</param>
-        /// <param name="nights">Nights it keeps; 0 or less means the full shelf life of its group.</param>
+        /// <param name="nights">Nights it keeps; 0 or less means the full shelf life of its group (at most the walk-in nights, step 3.6).</param>
         public void Receive(string itemId, int portions, double quality, double totalCost, int nights = 0)
         {
             if (portions <= 0) return;
             StockEntry e = Get(itemId);
-            int full = Catalog.GroupOf(itemId).Nights;
-            int n = nights <= 0 ? full : Math.Min(nights, full);
+            SpoilGroup group = Catalog.GroupOf(itemId);
+            int n = nights <= 0 ? group.Nights : Math.Min(nights, group.WalkInNights);
             double per = totalCost / portions;
             // the same delivery twice in one morning is one batch (same quality, cost and nights)
             for (int i = 0; i < e.Batches.Count; i++)
@@ -273,7 +273,7 @@ namespace Cafe.Core
                     if (b == null || b.Qty <= 0) continue;
                     double q = double.IsNaN(b.Quality) ? 3.0 : Math.Max(1.0, Math.Min(5.0, b.Quality));
                     double c = double.IsNaN(b.Cost) ? 0.0 : Math.Max(0.0, b.Cost);
-                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(full, b.Nights)) });
+                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(Catalog.GroupOf(kv.Key).WalkInNights, b.Nights)) });
                 }
             }
         }

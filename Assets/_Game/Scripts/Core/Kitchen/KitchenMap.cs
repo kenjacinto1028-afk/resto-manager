@@ -141,7 +141,7 @@ namespace Cafe.Core
             foreach (PlacedItem p in items)
             {
                 if (p.Def == null || p.Def.Kind != FurnitureDef.KindMachine) continue;
-                if (p.Def.Fixed) { till2 = true; continue; }   // step 3.4: the till stands on the counter, not on the walk grid
+                if (p.Def.Fixed) { if (p.Def.Machine == FurnitureDef.MachineTill) till2 = true; continue; }   // step 3.4: the till stands on the counter, not on the walk grid (step 3.6: nor does the walk-in)
                 machines.Add(p);
                 int x0, z0, x1, z1;
                 Footprint(p, out x0, out z0, out x1, out z1);
