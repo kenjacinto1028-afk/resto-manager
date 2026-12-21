@@ -56,6 +56,8 @@ namespace Cafe.Core
         public InspectionResult Inspection;   // today's health inspection, or null (step 2.5)
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
+        public int ContractsRenewed;     // step 3.5: contracts that renewed at midnight
+        public int InTraining;           // step 3.5: people who were at a training day today
         public readonly List<string> StaffLines = new List<string>();   // level-ups, raises, rests, sick days, notices, promotions
         public readonly List<string> SupplierLines = new List<string>();   // level-ups and bad batches (step 2.3)
         public readonly List<string> RestTomorrow = new List<string>();

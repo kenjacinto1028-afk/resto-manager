@@ -78,7 +78,10 @@ namespace Cafe.Core
         public int Shifts { get { return Roster.ShiftsNeeded(PlannedHours); } }
         /// <summary>The most people you can have: 1 per piece of equipment per shift (your relative counts).</summary>
         public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer, State.Staff.ExtraStations.Count) + StandStaffCount; } }   // step 3.2: plus the people who run the stand
-        public int TeamCount { get { return State.Staff.People.Count; } }
+        /// <summary>Places taken: relative and full or night contracts 1, part-time half (step 3.5).</summary>
+        public double TeamCount { get { return State.Staff.TeamPlaces; } }
+        /// <summary>"3.5 / 5".</summary>
+        public string TeamText { get { return Contracts.PlacesText(TeamCount) + " / " + TeamMax; } }
         public Roster Staff { get { return State.Staff; } }
 
         /// <summary>Why a job ad cannot be run now, or null when it can.</summary>
@@ -86,6 +89,7 @@ namespace Cafe.Core
         {
             AdDef ad = StaffCatalog.Ad(adId);
             if (ad == null) return "Unknown ad.";
+            if (ad.NeedsHr && !HrUnlocked) return HrLockedText;   // step 3.5
             if (Phase != DayPhase.Open) return "You can only place an ad during the day.";
             if (State.Staff.PendingAdId != "") return "An ad is already running. Applicants arrive tomorrow morning.";
             if (ad.Cost > 0 && (State.Wallet.Cash < 0 || !State.Wallet.CanAfford(ad.Cost))) return "Not enough cash.";
@@ -109,20 +113,27 @@ namespace Cafe.Core
         }
 
         /// <summary>Why this applicant cannot be hired now, or null when they can.</summary>
-        public string HireBlockReason(string applicantId)
+        public string HireBlockReason(string applicantId, string contract = Contracts.Full)
         {
             if (State.Staff.FindApplicant(applicantId) == null) return "That applicant is gone.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
-            if (TeamCount >= TeamMax)
+            if (!Contracts.IsType(contract)) return "Unknown contract.";
+            if (contract != Contracts.Full && !HrUnlocked) return HrLockedText;   // step 3.5: before that everybody is full-time
+            if (TeamCount + Contracts.PlaceOf(contract) > TeamMax + 1e-9)
                 return "Team is full (" + TeamMax + "): 1 person per equipment per shift. Plan longer hours, buy equipment or move to a bigger venue for more.";
             return null;
         }
 
-        public bool Hire(string applicantId)
+        public bool Hire(string applicantId, string contract = Contracts.Full)
         {
-            if (HireBlockReason(applicantId) != null) return false;
+            if (HireBlockReason(applicantId, contract) != null) return false;
             Employee e = State.Staff.Hire(applicantId);
             if (e == null) return false;
+            e.Contract = contract;   // step 3.5
+            e.ContractDays = Balance.Hr.ContractDays;
+            e.Renew = true;
+            e.TrainSkill = "";
+            e.Wage += Contracts.WageExtra(contract);
             Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Staff, Hours.");
             return true;
         }
@@ -142,7 +153,14 @@ namespace Cafe.Core
             if (LetGoBlockReason(empId) != null) return false;
             Employee e = State.Staff.Find(empId);
             string name = e.Name;
+            double fee = LetGoFee(empId);
+            if (e.TrainSkill != "" && !e.InTraining) RefundTraining(e);   // step 3.5
             bool ok = State.Staff.LetGo(empId);
+            if (ok && fee > 0)
+            {
+                State.Wallet.Spend(fee);   // step 3.5: may go below $0, as with any bill
+                State.Ledger.Wages += fee;
+            }
             if (ok) { SyncStand(); AfterScheduleChange(); Events.RaiseNotice(name + " packs up and leaves. They look pretty sad about it."); }
             return ok;
         }

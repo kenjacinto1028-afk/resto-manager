@@ -11,6 +11,12 @@ namespace Cafe.Unity
     public static partial class GameWindows
     {
         private static string _selStaff = "";   // the person whose card is open (step 2.1)
+        private static string _hireAs = Contracts.Full;   // the "Hire as" choice (step 3.5)
+
+        private static string HireAs(Simulation sim) { return sim.HrUnlocked ? _hireAs : Contracts.Full; }
+
+        /// <summary>No room for the picked contract type.</summary>
+        private static bool TeamFull(Simulation sim) { return sim.TeamCount + Contracts.PlaceOf(HireAs(sim)) > sim.TeamMax + 1e-9; }
 
         private static string SigTeam()
         {
@@ -27,7 +33,7 @@ namespace Cafe.Unity
             StringBuilder sb = new StringBuilder();
             System.Collections.Generic.List<Employee> a = sim.Staff.Applicants;
             for (int i = 0; i < a.Count; i++) sb.Append(a[i].Id).Append(',');
-            sb.Append('|').Append(sim.Staff.PendingAdId).Append('|').Append(sim.TeamCount >= sim.TeamMax);
+            sb.Append('|').Append(sim.Staff.PendingAdId).Append('|').Append(TeamFull(sim)).Append(sim.HrUnlocked);
             return sb.ToString();
         }
 
@@ -90,8 +96,10 @@ namespace Cafe.Unity
             if (e.NoticeDays > 0) b += " | Notice: " + e.NoticeDays + "d";
             if (e.RaiseAsk > 0) b += " | Asks for a raise";
             if (e.RestToday == 2) b += " | Sick today";
+            else if (e.InTraining) b += " | At training";
             else if (e.Resting) b += " | Resting today";
             if (e.OffTomorrow) b += " | Day off tomorrow";
+            if (e.TrainSkill != "" && !e.InTraining) b += " | Training tomorrow";
             return b;
         }
 
@@ -116,7 +124,7 @@ namespace Cafe.Unity
         {
             root.Add(Ui.SectionTitle("Your team"));
             DataTable<Employee> t = new DataTable<Employee>("staff.team") { Empty = "Nobody on the team yet." };
-            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role + BadgeText(e) });
+            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role + (e.IsRelative ? "" : ", " + Contracts.Name(e.Contract)) + BadgeText(e) });
             t.Col(SkillXpCol("Cook", 50, 0, "Cooking sets grill speed (1 to 5)."));
             t.Col(SkillXpCol("Service", 62, 1, "Service sets how fast orders are taken and handed over (1 to 5)."));
             t.Col(SkillXpCol("Charm", 54, 2, "Charm lifts guest ratings (1 to 5)."));
@@ -163,7 +171,7 @@ namespace Cafe.Unity
                 Right = true,
                 SortKey = e => c.Sim.Staff.Schedule.HoursOf(e.Id),
                 DescFirst = true,
-                Text = e => c.Sim.Staff.Schedule.HoursOf(e.Id) + "/" + Balance.Staff.MaxHoursPerDay,
+                Text = e => c.Sim.Staff.Schedule.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
                 Tip = "Hours on today's schedule out of the most one person can work in a day."
             });
             t.Col(new Column<Employee>("Status", 92)
@@ -171,7 +179,7 @@ namespace Cafe.Unity
                 Text = e => StatusText(c.Sim, e),
                 Tip = "On duty means working right now. Tired workers are 15% slower."
             });
-            t.Col(new Column<Employee>("", 96)
+            t.Col(new Column<Employee>("", 118)
             {
                 Cell = (cx, e) =>
                 {
@@ -181,10 +189,7 @@ namespace Cafe.Unity
                         Tooltip.Add(fam, "Your relative helps out for free and cannot be let go.");
                         return fam;
                     }
-                    Button b = ConfirmBtn(cx, "Let go", "Sure?", "", () => cx.Sim.LetGo(e.Id), null, "Let this person go. They leave the team and the schedule.");
-                    b.AddToClassList("btn-small");
-                    cx.Enabled(b, () => cx.Sim.LetGoBlockReason(e.Id) == null);
-                    Tooltip.Add(b, () => cx.Sim.LetGoBlockReason(e.Id) ?? (b.Q<Label>() != null && b.Q<Label>().text == "Sure?" ? "Click again within 3 seconds to confirm." : "Let this person go. They leave the team and the schedule."));
+                    Button b = LetGoBtn(cx, e);
                     return b;
                 }
             });
@@ -202,7 +207,7 @@ namespace Cafe.Unity
                 Simulation sim = c.Sim;
                 return "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
                     + sim.StationCount + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
-                    + " open hours), plus one relief place so a day off does not leave a hole. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
+                    + " open hours), plus one relief place so a day off does not leave a hole. Part-timers take half a place. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
             });
             root.Add(limit);
         }
@@ -234,6 +239,14 @@ namespace Cafe.Unity
             root.Add(pending);
 
             root.Add(Ui.SectionTitle("Applicants"));
+            string[] typeNames = new string[Contracts.All.Length];
+            for (int i = 0; i < typeNames.Length; i++) typeNames[i] = Contracts.Name(Contracts.All[i]);
+            VisualElement hireAs = Ui.Segmented(c, typeNames, i => HireAs(c.Sim) == Contracts.All[i], i => _hireAs = Contracts.All[i], true);
+            c.Enabled(hireAs, () => c.Sim.HrUnlocked);
+            root.Add(LabeledRow("Hire as", hireAs));
+            Label hireNote = Ui.Note("");
+            c.Text(hireNote, () => !c.Sim.HrUnlocked ? Simulation.HrLockedText + ": until then everybody is full-time." : ContractHelp(HireAs(c.Sim)));
+            root.Add(hireNote);
             DataTable<Employee> t = new DataTable<Employee>("staff.hire") { Empty = "No applicants right now. Run a job ad above." };
             t.Col(new Column<Employee>("Name")
             {
@@ -253,8 +266,8 @@ namespace Cafe.Unity
                 Right = true,
                 DescFirst = true,
                 SortKey = e => e.Wage,
-                Text = e => Ui.Money(e.Wage),
-                Sub = e => Ui.Money(e.Wage * 8) + " for 8h",
+                Text = e => Ui.Money(e.Wage + Contracts.WageExtra(HireAs(c.Sim))),
+                Sub = e => Ui.Money((e.Wage + Contracts.WageExtra(HireAs(c.Sim))) * Contracts.MaxHoursOf(HireAs(c.Sim))) + " for " + Contracts.MaxHoursOf(HireAs(c.Sim)) + "h",
                 Tip = "What they cost per hour on the schedule, and for a full 8-hour day."
             });
             t.Col(new Column<Employee>("Left", 46)
@@ -268,7 +281,7 @@ namespace Cafe.Unity
             {
                 Cell = (cx, e) =>
                 {
-                    Button b = ReasonBtn(cx, "Hire", () => cx.Sim.Hire(e.Id), () => cx.Sim.HireBlockReason(e.Id), "warm", "Hire this person for your team.");
+                    Button b = ReasonBtn(cx, "Hire", () => cx.Sim.Hire(e.Id, HireAs(cx.Sim)), () => cx.Sim.HireBlockReason(e.Id, HireAs(cx.Sim)), "warm", "Hire this person for your team.");
                     b.AddToClassList("btn-small");
                     return b;
                 }
@@ -281,7 +294,7 @@ namespace Cafe.Unity
             Label fl = Ui.Text("", "t-wrap");
             c.Text(fl, () => "Team is full (" + c.Sim.TeamMax + "): plan longer hours, buy equipment or move to a bigger venue for more.");
             full.Add(fl);
-            c.Visible(full, () => c.Sim.TeamCount >= c.Sim.TeamMax);
+            c.Visible(full, () => TeamFull(c.Sim));
             root.Add(full);
         }
 
@@ -305,6 +318,11 @@ namespace Cafe.Unity
                 root.Add(card);
                 return;
             }
+            Label con = Ui.Text("", "t-wrap");
+            c.Text(con, () => Contracts.Name(e.Contract) + " contract"
+                + (c.Sim.HrUnlocked ? ", " + DaysLeftText(e) + (e.Renew ? ", renews by itself." : ", ends then.") : "."));
+            Tooltip.Add(con, "Contracts are changed in the HR tab (from Chapter 3).");
+            card.Add(con);
             Label xp = Ui.Text("", "t-small", "t-wrap");
             c.Text(xp, () => "Cook " + e.Cook + " (" + XpText(e, 0) + ")   Service " + e.Service + " (" + XpText(e, 1) + ")   Charm " + e.Charm + " (" + XpText(e, 2) + ")");
             Tooltip.Add(xp, "Hours of work towards the next level. Grill and fryer train Cook; the counter trains Service and (half as fast) Charm. Ambitious learns 25% faster, Laid-back 15% slower.");

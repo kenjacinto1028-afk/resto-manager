@@ -97,6 +97,13 @@ namespace Cafe.Core
         [JsonProperty("raiseDays")] public int RaiseDays;
         /// <summary>0 working, 1 day off, 2 sick, 3 burned out: who rests this morning (so a loaded morning matches the saved one).</summary>
         [JsonProperty("restToday")] public int RestToday;
+        // step 3.5 contracts and training: all optional (old saves keep these defaults)
+        [JsonProperty("contract")] public string Contract = "full";
+        [JsonProperty("contractDays")] public int ContractDays = Balance.Hr.ContractDays;
+        [JsonProperty("renew")] public bool Renew = true;
+        [JsonProperty("trainSkill")] public string TrainSkill = "";
+        /// <summary>Levels gained at a training day's midnight, still to be turned into a raise request.</summary>
+        [JsonProperty("levelsPending")] public int LevelsPending;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
@@ -397,6 +404,8 @@ namespace Cafe.Core
         [JsonProperty("applicants")] public List<EmployeeSave> Applicants = new List<EmployeeSave>();
         [JsonProperty("pendingAd")] public string PendingAd = "";
         [JsonProperty("nextStaffNumber")] public int NextStaffNumber = 1;
+        /// <summary>HR office level 0-3 (step 3.5).</summary>
+        [JsonProperty("hrLevel")] public int HrLevel;
         /// <summary>Station id to 24 person ids ("" = nobody). Null in saves from before the schedule existed.</summary>
         [JsonProperty("schedule")] public SortedDictionary<string, List<string>> Schedule;
 

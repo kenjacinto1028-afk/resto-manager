@@ -157,6 +157,10 @@ namespace CoreCheck
             CheckWaiters();
 
             Console.WriteLine();
+            Console.WriteLine("=== HR, job fair and contracts (step 3.5) ===");
+            CheckHr();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 
