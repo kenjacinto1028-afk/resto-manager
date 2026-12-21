@@ -26,6 +26,10 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Next build step: 3.5 HR tab, job fair and contracts.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
 
+## 2026-12-21 · Plan after Phase 5 (branch `claude/project-thread-u3hz3t`, planning only)
+- New plan `docs/specs/6.0-beyond-phase5-plan.md`: a play-test checkpoint, then Phase 6 better look and sound, Phase 7 challenge and sandbox modes, Phase 8 deeper stories, Phase 9 more neighbourhoods and five new cities.
+- Waiting on Kenneth: which source for better models (free only, KayKit paid tiers, or a new style).
+
 ## 2026-12-17 · Step 3.4 Several machines and waiters (branch `claude/project-thread-bezsxd`, on top of 3.3)
 - **Why:** a rented restaurant can grow past one window. Spec: `docs/specs/3.4-machines-waiters.md`.
 - **Built (Sonnet):** a **second till** ($350, fixed on the counter) opens window 2 with its own crew (Grill 2, Counter 2, Fryer 2); the one line outside splits between the windows. A **second grill** ($500) and **second fryer** ($400) need the till; each window uses the copy closest to its own pass, the drinks station is shared. Bought copies can be sold for half; the free first copies cannot. **Waiters** (1 place per 4 tables, up to 3): while one is on shift, sitting guests come as groups of 1-4, wait at the door for a big enough table (60 s), sit, the waiter takes the order at the table, the kitchen cooks it as a ticket, and the waiter carries it over. Groups leave unpaid if nobody takes the order in 90 s or the food takes over 150 s; food within 60 s gives +0.25 rating. Guests and waiters walk real paths around tables; a table that would block a seat or the door is refused ("Guests could not reach that table."). The team limit grows with the new stations. The stand and a restaurant with no extras and no waiter play exactly as in 3.3.
