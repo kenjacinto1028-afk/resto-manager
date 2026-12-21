@@ -151,7 +151,7 @@ namespace Cafe.Unity
         {
             Simulation sim = _runner.Sim;
             PlacedItem p = sim.State.Furniture.ByUid(uid);
-            if (!_active || p == null || sim.MoveBlockReason(uid, p.X, p.Z) == "Someone is sitting there." || sim.MoveBlockReason(uid, p.X, p.Z) == "Wipe the table first.") return;
+            if (!_active || p == null || p.Def.Fixed || sim.MoveBlockReason(uid, p.X, p.Z) == "Someone is sitting there." || sim.MoveBlockReason(uid, p.X, p.Z) == "Wipe the table first.") return;
             CancelHold();
             _holdDef = p.Def;
             _holdColour = p.Color;

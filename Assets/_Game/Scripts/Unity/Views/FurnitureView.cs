@@ -196,6 +196,12 @@ namespace Cafe.Unity
                     PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
                     PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
                     break;
+                case Catalog.FurnWalkIn:   // step 3.6: a steel box behind the back wall, with its door on the kitchen side
+                    PlaceholderFactory.Box("Walk-in box", body, new Vector3(0f, 0.8f, -0.15f), new Vector3(2.0f, 1.6f, 1.2f), new Color(0.72f, 0.76f, 0.80f));
+                    PlaceholderFactory.Box("Walk-in roof", body, new Vector3(0f, 1.64f, -0.15f), new Vector3(2.08f, 0.08f, 1.28f), new Color(0.55f, 0.58f, 0.62f));
+                    PlaceholderFactory.Box("Walk-in door", body, new Vector3(0f, 0.5f, 0.68f), new Vector3(0.75f, 1.0f, 0.05f), new Color(0.82f, 0.85f, 0.88f));
+                    PlaceholderFactory.Box("Walk-in handle", body, new Vector3(0.25f, 0.55f, 0.73f), new Vector3(0.05f, 0.25f, 0.05f), new Color(0.25f, 0.25f, 0.28f));
+                    break;
                 default:
                     PlaceholderFactory.Box(d.Name, body, new Vector3(0f, 0.25f, 0f), new Vector3((float)d.Width(0) * 0.9f, 0.5f, (float)d.Depth(0) * 0.9f), flat);
                     break;

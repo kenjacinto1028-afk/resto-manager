@@ -61,6 +61,8 @@ namespace Cafe.Unity
             WindowDef stock = new WindowDef { Id = Stock, Title = "Stock", Icon = "stock", Help = "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight." };
             stock.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
             stock.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
+            stock.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
+            stock.Wide = true;   // step 3.6: the standing orders table needs the room
             wm.Register(stock);
 
             WindowDef staff = new WindowDef { Id = Staff, Title = "Staff", Icon = "staff", Help = "Staff: your team, job ads and applicants, and the hour-by-hour schedule.", Wide = true };
@@ -109,7 +111,8 @@ namespace Cafe.Unity
             eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the stand";
             eod.Tab(TabReport, "Report", BuildReport, SigReport);
             eod.Tab("news", "News", BuildNews, null);
-            eod.Tab("restock", "Restock", BuildOrder, SigOwnedItems);
+            eod.Tab("restock", "Restock", BuildOrder, SigRestock);
+            eod.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
             eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
             eod.Tab("staff", "Staff", BuildTeamAndHire, SigTeamAndHire);
             eod.Tab("hours", "Hours", BuildHours, SigHours);
@@ -153,6 +156,15 @@ namespace Cafe.Unity
         }
 
         // ------------------------------------------------------------------ shared signatures
+
+        /// <summary>Step 3.6: the Restock tab also changes shape with the walk-in, the lease and the standing lines.</summary>
+        private static string SigRestock()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(SigOwnedItems());
+            sb.Append(Sim.AtRestaurant).Append(Sim.HasWalkIn);
+            for (int i = 0; i < Sim.State.Standing.Lines.Count; i++) sb.Append(Sim.State.Standing.Lines[i].Product).Append(',');
+            return sb.ToString();
+        }
 
         /// <summary>Changes when an item is bought (new rows in item lists).</summary>
         private static string SigOwnedItems()

@@ -121,6 +121,12 @@ namespace Cafe.Unity
             Label kc = Ui.Text(r.CleanLine, "t-wrap");   // step 1.3
             Tooltip.Add(kc, "How clean the stand was: opening score, closing score and the lowest point. Idle staff clean, spills need wiping, and closing time brings a clean-up if someone worked the last hour.");
             kit.Add(kc);
+            if (!string.IsNullOrEmpty(r.StandingLine))   // step 3.6
+            {
+                Label so = Ui.Text(r.StandingLine, "t-wrap");
+                Tooltip.Add(so, "What your standing orders brought this morning. See Stock, Standing orders.");
+                kit.Add(so);
+            }
             if (!string.IsNullOrEmpty(r.TeamLine))   // step 2.1
             {
                 Label tl = Ui.Text(r.TeamLine, "t-wrap");
