@@ -285,6 +285,25 @@ namespace Cafe.Core
         [JsonProperty("morningLines", NullValueHandling = NullValueHandling.Ignore)] public List<string> MorningLines;
     }
 
+    /// <summary>Step 3.6: one standing order line. Days is a 7-bit mask (bit 0 Monday ... bit 6 Sunday).</summary>
+    public sealed class StandingLineSave
+    {
+        [JsonProperty("product")] public string Product = "";
+        [JsonProperty("packs")] public int Packs = 1;
+        [JsonProperty("tier")] public int Tier;
+        [JsonProperty("days")] public int Days = Balance.Standing.AllDays;
+    }
+
+    /// <summary>Step 3.6: standing orders. Optional: missing means none.</summary>
+    public sealed class StandingSave
+    {
+        [JsonProperty("paused")] public bool Paused;
+        [JsonProperty("lines")] public List<StandingLineSave> Lines = new List<StandingLineSave>();
+        /// <summary>This morning's delivery: how many standing lines it held and what their packs cost (for the day report).</summary>
+        [JsonProperty("deliveredLines")] public int DeliveredLines;
+        [JsonProperty("deliveredCost")] public double DeliveredCost;
+    }
+
     /// <summary>Step 2.5: the health inspector's plan and the grade sticker.</summary>
     public sealed class InspectorSave
     {
@@ -439,6 +458,9 @@ namespace Cafe.Core
 
         /// <summary>Step 2.3: supplier loyalty and bad batches. Null in older saves: 0 points everywhere, nothing pending.</summary>
         [JsonProperty("suppliers", NullValueHandling = NullValueHandling.Ignore)] public SuppliersSave Suppliers;
+
+        /// <summary>Step 3.6: standing orders. Null in older saves: none.</summary>
+        [JsonProperty("standing", NullValueHandling = NullValueHandling.Ignore)] public StandingSave Standing;
 
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;

@@ -161,6 +161,10 @@ namespace CoreCheck
             CheckHr();
 
             Console.WriteLine();
+            Console.WriteLine("=== Walk-in cooler, Cash & Carry and standing orders (step 3.6) ===");
+            CheckCooler36();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

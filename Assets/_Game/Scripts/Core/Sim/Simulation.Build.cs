@@ -110,6 +110,7 @@ namespace Cafe.Core
         {
             State.SyncExtraTable();
             RefreshSeats();
+            DropWalkInPacks();   // step 3.6
         }
 
         /// <summary>Seat number (0 front-left, 1 front-right) of the original table, or -1 when it is gone.</summary>
@@ -194,14 +195,14 @@ namespace Cafe.Core
             if (d.IsMachine)
             {
                 // step 3.3: the first copies come with the kitchen; step 3.4: the second till, grill and fryer are bought
-                if (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2)) return "Machines come with the kitchen.";
+                if (d.Machine != FurnitureDef.MachineWalkIn && (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2))) return "Machines come with the kitchen.";
                 string cr = CopyBlockReason(d.Machine);
                 if (cr != null) return cr;
             }
             if (!Area.Allows(d)) return "That does not fit here.";
             rot = ((rot % 4) + 4) % 4;
-            if (d.Fixed) { rot = 0; x = Balance.Kitchen.Till2X; z = Balance.Kitchen.Till2Z; }
-            Vec2 c = d.Fixed ? new Vec2(x, z) : Area.Snap(d, rot, x, z);
+            if (d.Fixed) rot = 0;
+            Vec2 c = d.Fixed ? FurnitureState.FixedSpot(d) : Area.Snap(d, rot, x, z);
             return PlaceCheck(d, rot, c.X, c.Z, PriceOf(d), true);
         }
 
@@ -231,7 +232,7 @@ namespace Cafe.Core
             rot = ((rot % 4) + 4) % 4;
             Vec2 c = Area.Snap(d, rot, x, z);
             FurnitureState f = State.Furniture;
-            if (d.Fixed) { rot = 0; c = new Vec2(Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z); }
+            if (d.Fixed) { rot = 0; c = FurnitureState.FixedSpot(d); }
             double price = PriceOf(d);
             PlacedItem p = new PlacedItem
             {
@@ -247,6 +248,8 @@ namespace Cafe.Core
             return p.Uid;
         }
 
+        private static string FixedStaysText(FurnitureDef d) { return d.Machine == FurnitureDef.MachineWalkIn ? "The walk-in cooler stays where it is." : "The till stays on the counter."; }
+
         // ---------- move, turn ----------
 
         /// <summary>Why this item cannot be moved to this spot (null = it can). The middle is snapped to the grid; the turn stays as it is.</summary>
@@ -254,7 +257,7 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
-            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
+            if (p.Def.Fixed) return FixedStaysText(p.Def);   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
@@ -282,7 +285,7 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
-            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
+            if (p.Def.Fixed) return FixedStaysText(p.Def);   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             int rot = (p.Rot + 1) & 3;
@@ -351,6 +354,7 @@ namespace Cafe.Core
             if (p == null) return "That item is gone.";
             if (p.Def.IsMachine)
             {
+                if (p.Def.Machine == FurnitureDef.MachineWalkIn) return PhaseReason() ?? WalkInSellReason();   // step 3.6
                 if (p.Def.Fixed)
                 {
                     // step 3.4: the second till goes last: the second grill and fryer need it
@@ -451,6 +455,7 @@ namespace Cafe.Core
                 PlacedItem gone = f.ByUid((op.Kind == OpAdd ? op.After : op.Before).Uid);
                 if (gone == null) return "That item is gone.";
                 r = OccupiedReason(gone);
+                if (r == null && gone.Def.Machine == FurnitureDef.MachineWalkIn) r = WalkInSellReason();   // step 3.6
                 if (r != null) return r;
             }
             else if (op.Kind == OpChange)

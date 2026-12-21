@@ -339,8 +339,24 @@ namespace Cafe.Core
         /// <summary>Can this product be ordered? Its supplier must be open, and it must be for a menu item you own or for an extra (buns, cheese).</summary>
         public bool CanOrderProduct(ProductDef p)
         {
-            return p != null && SupplierUnlocked(p.SupplierId) && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId))
+            return p != null && SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId))
                 && Catalog.InSeason(p.OnlyIn, DeliverySeason);   // step 1.2: seasonal stock only for a delivery in its season
+        }
+
+        /// <summary>Step 3.6: Cash &amp; Carry's cooler packs are too big without the walk-in cooler.</summary>
+        public string WalkInNeededReason(ProductDef p)
+        {
+            return p != null && p.SupplierId == Balance.CashCarry.Supplier && UsesCooler(p.ItemId) && !HasWalkIn ? "Needs the walk-in cooler." : null;
+        }
+
+        /// <summary>Step 3.6: the walk-in went (sold, lease over): its packs come out of tonight's order.</summary>
+        private void DropWalkInPacks()
+        {
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                ProductDef p = Catalog.Products[i];
+                if (WalkInNeededReason(p) != null) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+            }
         }
 
         /// <summary>The products that are on offer: supplier open, and the item is on your menu (or it is an extra).</summary>
@@ -362,7 +378,7 @@ namespace Cafe.Core
             {
                 ProductDef p = Catalog.Products[i];
                 if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) continue;
-                string locked = SupplierLockedReason(p.SupplierId);
+                string locked = SupplierLockedReason(p.SupplierId) ?? WalkInNeededReason(p);
                 if (locked == null && !Catalog.InSeason(p.OnlyIn, DeliverySeason)) locked = "Only for " + Calendar.Name(p.OnlyIn.Value).ToLowerInvariant() + " deliveries";
                 l.Add(new RestockRow { Product = p, Locked = locked });
             }
@@ -420,7 +436,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in State.PendingOrder)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p != null) t += PackPriceFor(p, TierOf(p.Id)) * kv.Value;
+                if (p != null) t += OrderLineCost(p.Id, kv.Value);   // step 3.6: with the standing bonus
             }
             return t;
         }

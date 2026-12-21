@@ -44,6 +44,7 @@ namespace Cafe.Core
         public int UnlockChapters;     // chapters that must be completed (0 = open from the start)
         public string Delivers;        // short words for the toast: "brioche buns"
         public string Blurb;
+        public bool NeedsRestaurant;   // step 3.6: only delivers while you are at a rented restaurant
     }
 
     /// <summary>
@@ -90,6 +91,7 @@ namespace Cafe.Core
         public string Id;            // "A" ... "H"
         public string Name;
         public int Nights;
+        public int WalkInNights;     // step 3.6: nights with the walk-in cooler
         public bool Cooler;          // groups A-F use cooler space, G and H go on the shelf
     }
 
@@ -252,7 +254,8 @@ namespace Cafe.Core
             new SupplierDef { Id = "bakery",  Name = "Rosa's Bakery",   UnlockChapters = 1, Delivers = "brioche buns",                Blurb = "Brioche buns make every hot dog and burger better." },
             new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
             new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
-            new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." }
+            new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." },
+            new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true }   // step 3.6
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -283,7 +286,12 @@ namespace Cafe.Core
             new ProductDef { Id = "farm_herbs", Short = "spring herbs",        ItemId = HerbFries,       Name = "Fresh spring herbs",     Supplier = "Farm stand",      SupplierId = "farm",    Portions = 20, PackPrice = 8,  Quality = 5, OnlyIn = Season.Spring },
             new ProductDef { Id = "market_berries", Short = "berries",    ItemId = BerryTea,        Name = "Summer berries + tea",   Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Summer },
             new ProductDef { Id = "market_pumpkin", Short = "pumpkin spice",    ItemId = PumpkinLemonade, Name = "Pumpkin spice + lemons", Supplier = "Seasonal market", SupplierId = SupMarket, Portions = 20, PackPrice = 12, Quality = 5, OnlyIn = Season.Autumn },
-            new ProductDef { Id = "dairy_peppermint", Short = "peppermint cocoa mix",  ItemId = PeppermintCocoa, Name = "Peppermint cocoa mix",   Supplier = "Dairy co-op",     SupplierId = "dairy",   Portions = 20, PackPrice = 14, Quality = 5, OnlyIn = Season.Winter }
+            new ProductDef { Id = "dairy_peppermint", Short = "peppermint cocoa mix",  ItemId = PeppermintCocoa, Name = "Peppermint cocoa mix",   Supplier = "Dairy co-op",     SupplierId = "dairy",   Portions = 20, PackPrice = 14, Quality = 5, OnlyIn = Season.Winter },
+            // step 3.6: Cash & Carry
+            new ProductDef { Id = "cc_hotdog", Short = "hot dogs", ItemId = HotDog, Name = "Big hot-dog pack", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.HotDogPortions, PackPrice = Balance.CashCarry.HotDogPrice, Quality = Balance.CashCarry.Quality },
+            new ProductDef { Id = "cc_burger", Short = "patties", ItemId = Burger, Name = "Patties + buns box", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.BurgerPortions, PackPrice = Balance.CashCarry.BurgerPrice, Quality = Balance.CashCarry.Quality },
+            new ProductDef { Id = "cc_fries", Short = "frozen fries", ItemId = Fries, Name = "Big fries sack", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.FriesPortions, PackPrice = Balance.CashCarry.FriesPrice, Quality = Balance.CashCarry.Quality },
+            new ProductDef { Id = "cc_soda", Short = "soda", ItemId = Soda, Name = "Big soda case", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.SodaPortions, PackPrice = Balance.CashCarry.SodaPrice, Quality = Balance.CashCarry.Quality }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -416,14 +424,14 @@ namespace Cafe.Core
 
         public static readonly SpoilGroup[] SpoilGroups =
         {
-            new SpoilGroup { Id = "A", Name = "Very fresh",              Nights = Balance.Storage.NightsA, Cooler = true },
-            new SpoilGroup { Id = "B", Name = "Made in-house",           Nights = Balance.Storage.NightsB, Cooler = true },
-            new SpoilGroup { Id = "C", Name = "Bakery and soft fresh",   Nights = Balance.Storage.NightsC, Cooler = true },
-            new SpoilGroup { Id = "D", Name = "Grill and fryer basics",  Nights = Balance.Storage.NightsD, Cooler = true },
-            new SpoilGroup { Id = "E", Name = "Dairy",                   Nights = Balance.Storage.NightsE, Cooler = true },
-            new SpoilGroup { Id = "F", Name = "Week-long",               Nights = Balance.Storage.NightsF, Cooler = true },
-            new SpoilGroup { Id = "G", Name = "Pantry and freezer",      Nights = Balance.Storage.NightsG, Cooler = false },
-            new SpoilGroup { Id = "H", Name = "Drinks and dry goods",    Nights = Balance.Storage.NightsH, Cooler = false }
+            new SpoilGroup { Id = "A", Name = "Very fresh",              Nights = Balance.Storage.NightsA, WalkInNights = Balance.Storage.WalkInNightsA, Cooler = true },
+            new SpoilGroup { Id = "B", Name = "Made in-house",           Nights = Balance.Storage.NightsB, WalkInNights = Balance.Storage.WalkInNightsB, Cooler = true },
+            new SpoilGroup { Id = "C", Name = "Bakery and soft fresh",   Nights = Balance.Storage.NightsC, WalkInNights = Balance.Storage.WalkInNightsC, Cooler = true },
+            new SpoilGroup { Id = "D", Name = "Grill and fryer basics",  Nights = Balance.Storage.NightsD, WalkInNights = Balance.Storage.WalkInNightsD, Cooler = true },
+            new SpoilGroup { Id = "E", Name = "Dairy",                   Nights = Balance.Storage.NightsE, WalkInNights = Balance.Storage.WalkInNightsE, Cooler = true },
+            new SpoilGroup { Id = "F", Name = "Week-long",               Nights = Balance.Storage.NightsF, WalkInNights = Balance.Storage.WalkInNightsF, Cooler = true },
+            new SpoilGroup { Id = "G", Name = "Pantry and freezer",      Nights = Balance.Storage.NightsG, WalkInNights = Balance.Storage.WalkInNightsG, Cooler = false },
+            new SpoilGroup { Id = "H", Name = "Drinks and dry goods",    Nights = Balance.Storage.NightsH, WalkInNights = Balance.Storage.WalkInNightsH, Cooler = false }
         };
 
         /// <summary>Every stock item (menu items and extras) names its group here. New items just add a line.</summary>
@@ -529,6 +537,7 @@ namespace Cafe.Core
         public const string FurnFryer = "m_fryer";
         public const string FurnDrinks = "m_drinks";
         public const string FurnTill2 = "m_till2";           // step 3.4: the second till (window 2)
+        public const string FurnWalkIn = "m_walkin";         // step 3.6: the walk-in cooler
 
         private static readonly string[] TableColors = { "Natural", "White", "Teal" };
         private static readonly string[] BenchColors = { "Natural", "White", "Teal" };
@@ -581,11 +590,17 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnTill2, Name = "Second till", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineTill, Style = FurnitureDef.StyleModern,
                 Price = Balance.Kitchen.Till2Price, W = 1, D = 1, Cozy = 0, Fixed = true, Venues = RestaurantOnly };
 
+        /// <summary>Step 3.6: the walk-in cooler. A fixed item behind the kitchen's back wall (not on the walk grid), bought in the Shop's Kitchen tab.</summary>
+        public static readonly FurnitureDef WalkIn =
+            new FurnitureDef { Id = FurnWalkIn, Name = "Walk-in cooler", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWalkIn, Style = FurnitureDef.StyleModern,
+                Price = Balance.Storage.WalkInPrice, W = 4, D = 3, Cozy = 0, Fixed = true, Venues = RestaurantOnly };
+
         public static FurnitureDef FurnitureItem(string id)
         {
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];
             if (id == FurnTill2) return Till2;
+            if (id == FurnWalkIn) return WalkIn;
             return null;
         }
 
@@ -595,6 +610,7 @@ namespace Cafe.Core
             if (role == FurnitureDef.MachineTill) return Balance.Kitchen.Till2Price;
             if (role == FurnitureDef.MachineGrill) return Balance.Kitchen.Grill2Price;
             if (role == FurnitureDef.MachineFryer) return Balance.Kitchen.Fryer2Price;
+            if (role == FurnitureDef.MachineWalkIn) return Balance.Storage.WalkInPrice;
             return 0.0;
         }
 
@@ -609,6 +625,7 @@ namespace Cafe.Core
         {
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Machine == role) return Machines[i];
             if (role == FurnitureDef.MachineTill) return Till2;
+            if (role == FurnitureDef.MachineWalkIn) return WalkIn;
             return null;
         }
 

@@ -52,6 +52,8 @@ namespace Cafe.Core
         public readonly DealsState Deals = new DealsState();
         /// <summary>Supplier loyalty points, tiers of the last order and a waiting bad batch (step 2.3).</summary>
         public readonly SupplierBook Suppliers = new SupplierBook();
+        /// <summary>Standing orders and the last delivery they were part of (step 3.6).</summary>
+        public readonly StandingBook Standing = new StandingBook();
         /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
@@ -136,6 +138,7 @@ namespace Cafe.Core
             Rescue.Save(s);
             Deals.Save(s);
             Suppliers.Save(s);
+            Standing.Save(s);
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
@@ -189,6 +192,7 @@ namespace Cafe.Core
             g.Rescue.Load(s);
             g.Deals.Load(s, g);   // after prices and upgrades, so the fixes know them
             g.Suppliers.Load(s);
+            g.Standing.Load(s);
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1

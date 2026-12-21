@@ -86,19 +86,21 @@ namespace Cafe.Unity
             root.Add(Ui.Note("Overnight orders are placed when the day ends (at midnight): choose 0-10 packs of each product and they arrive next morning. Need something now? Use Rush delivery (about 40 seconds)."));
         }
 
+        private static string CoolerName(Simulation sim) { return sim.HasWalkIn ? "Cooler + walk-in" : "Cooler"; }   // step 3.6
+
         /// <summary>"Cooler 84 / 120" with a bar (step 2.4).</summary>
         private static void BuildCoolerBar(UiCtx c, VisualElement root)
         {
             VisualElement box = Ui.Card("card-sunken");
             box.style.marginBottom = 6;
             Label l = Ui.BoldText("", "t-small");
-            c.Text(l, () => "Cooler " + c.Sim.CoolerNow() + " / " + c.Sim.CoolerSize);
+            c.Text(l, () => CoolerName(c.Sim) + " " + c.Sim.CoolerNow() + " / " + c.Sim.CoolerSize);
             box.Add(l);
             VisualElement bar = Ui.Bar(0f, "warm");
             bar.style.marginTop = 3;
             c.BarValue(bar, () => c.Sim.CoolerNow() / (float)c.Sim.CoolerSize);
             box.Add(bar);
-            Tooltip.Add(box, "The stand cooler holds " + c.Sim.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
+            Tooltip.Add(box, () => (c.Sim.HasWalkIn ? "Your cooler and walk-in hold " : "The stand cooler holds ") + c.Sim.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
             root.Add(box);
         }
 
@@ -207,14 +209,15 @@ namespace Cafe.Unity
             Simulation sim = c.Sim;
             BuildSupplierCards(c, root);   // step 2.3: loyalty levels
             root.Add(Ui.SectionTitle("Order for tomorrow"));
+            BuildStandingResult(c, root);   // step 3.6
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet." };
             t.Filter("All", p => true);
-            t.Filter("Open", p => c.Sim.SupplierUnlocked(p.SupplierId));
-            t.Filter("Locked", p => !c.Sim.SupplierUnlocked(p.SupplierId));
+            t.Filter("Open", p => LockReason(c.Sim, p) == null);
+            t.Filter("Locked", p => LockReason(c.Sim, p) != null);
             t.Search = p => p.Name + " " + p.Supplier;
-            t.Dim = p => !c.Sim.SupplierUnlocked(p.SupplierId);
-            t.RowTip = p => c.Sim.SupplierLockedReason(p.SupplierId) ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + " while in stock." : p.Name);
+            t.Dim = p => LockReason(c.Sim, p) != null;
+            t.RowTip = p => LockReason(c.Sim, p) ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + " while in stock." : p.Name);
             t.Col(new Column<ProductDef>("Supplier", 118)
             {
                 SortKey = p => SupplierOrder(p.SupplierId),
@@ -226,9 +229,27 @@ namespace Cafe.Unity
                 Grow = 1.6f,
                 BoldText = true,
                 SortKey = p => p.Name,
-                Text = p => p.Name,
-                Sub = p => c.Sim.SupplierLockedReason(p.SupplierId)
-                    ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + ", " : "") + p.Portions + " portions, pack " + PackPriceText(c.Sim, p)
+                Cell = (cx, p) =>
+                {
+                    VisualElement box = Ui.Col();
+                    VisualElement head = Ui.Row();
+                    Label name = Ui.BoldText(p.Name, "t");
+                    head.Add(name);
+                    if (cx.Sim.State.Standing.Find(p.Id) != null)   // step 3.6: the "Standing" tag
+                    {
+                        VisualElement tag = Ui.Chip("Standing", null, "cool");
+                        cx.Add(() => Ui.SetChipText(tag, cx.Sim.StandingBonusApplies(p.Id) ? "Standing -2%" : "Standing"));
+                        Tooltip.Add(tag, "You have a standing order for this. A Partner supplier takes 2% more off the packs it covers.");
+                        head.Add(tag);
+                    }
+                    box.Add(head);
+                    Label sub = Ui.Text("", "tbl-sub");
+                    cx.Text(sub, () => LockReason(cx.Sim, p)
+                        ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + ", " : "") + p.Portions + " portions, pack " + PackPriceText(cx.Sim, p)
+                            + (cx.Sim.StandingBonusApplies(p.Id) ? " (standing -2%)" : ""));
+                    box.Add(sub);
+                    return box;
+                }
             });
             t.Col(new Column<ProductDef>("Each", 62)
             {
@@ -266,6 +287,7 @@ namespace Cafe.Unity
                 Cell = (cx, p) =>
                 {
                     if (p.Quality >= 5) return Ui.Text("already 5 stars", "t-small", "t-soft");
+                    if (!cx.Sim.HasTierChoice(p)) return Ui.Text("Standard only", "t-small", "t-soft");   // step 3.6: Cash & Carry
                     string[] names = Balance.Loyalty.TierNames;
                     VisualElement seg = Ui.Segmented(cx, names, i => cx.Sim.TierOf(p.Id) == i, i => cx.Sim.SetTier(p.Id, i), true);
                     int idx = 0;
@@ -288,7 +310,7 @@ namespace Cafe.Unity
                         () => cx.Sim.AddPacks(p.Id, -1),
                         () => cx.Sim.AddPacks(p.Id, 1),
                         () => cx.Sim.PacksOrdered(p.Id) > 0,
-                        () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct && cx.Sim.SupplierUnlocked(p.SupplierId) && cx.Sim.PackBlockReason(p.Id) == null,
+                        () => cx.Sim.PacksOrdered(p.Id) < Balance.Stock.MaxPacksPerProduct && LockReason(cx.Sim, p) == null && cx.Sim.PackBlockReason(p.Id) == null,
                         "One pack less", null);
                     VisualElement plus = null;
                     foreach (VisualElement child in st.Children()) plus = child;   // the last one is the + button
@@ -300,14 +322,14 @@ namespace Cafe.Unity
             {
                 Right = true,
                 BoldText = true,
-                Text = p => Ui.Money(c.Sim.PacksOrdered(p.Id) * c.Sim.PackPriceNow(p)),
+                Text = p => Ui.Money(c.Sim.OrderLineCost(p.Id, c.Sim.PacksOrdered(p.Id))),
                 Tip = "Packs times pack price (with your tier and discount)."
             });
             root.Add(t.Build(c, RestockProducts));
 
             Label cooler = Ui.Text("", "t-small", "t-wrap");
             cooler.style.marginTop = 6;
-            c.Text(cooler, () => c.Sim.OrderBlockReason() ?? ("Cooler: " + c.Sim.CoolerAfterDelivery() + " / " + c.Sim.CoolerSize + " after delivery"));
+            c.Text(cooler, () => c.Sim.OrderBlockReason() ?? (CoolerName(c.Sim) + ": " + c.Sim.CoolerAfterDelivery() + " / " + c.Sim.CoolerSize + " after delivery"));
             c.Class(cooler, "t-bad", () => c.Sim.OrderBlockReason() != null);
             Tooltip.Add(cooler, "Fridge stock now, minus what spoils tonight, plus this order. The cooler holds " + c.Sim.CoolerSize + " portions.");
             root.Add(cooler);
@@ -356,11 +378,24 @@ namespace Cafe.Unity
             root.Add(onHand);
             root.Add(Ui.Note("Overnight orders arrive next morning. Food spoils: each night a batch loses a night, and one that reaches 0 is thrown out."));
         }
+        /// <summary>Why this product cannot be ordered: its supplier is closed, or it needs the walk-in (step 3.6). Null when it can.</summary>
+        private static string LockReason(Simulation sim, ProductDef p) { return sim.SupplierLockedReason(p.SupplierId) ?? sim.WalkInNeededReason(p); }
+
         /// <summary>"$35.25 (was $30.00)" when a tier or a discount changes the price, else "$30.00".</summary>
         private static string PackPriceText(Simulation sim, ProductDef p)
         {
             double now = sim.PackPriceNow(p);
             return Math.Abs(now - p.PackPrice) < 0.005 ? Ui.Money(p.PackPrice) : Ui.Money(now) + " (was " + Ui.Money(p.PackPrice) + ")";
+        }
+
+        private static VisualElement LockedSupplierCard(SupplierDef sup, string reason)
+        {
+            VisualElement card = Ui.Card("card-sunken");
+            card.style.marginTop = 4;
+            card.style.opacity = 0.6f;
+            card.Add(Ui.BoldText(sup.Name, "t-big"));
+            card.Add(Ui.Text(sup.Blurb + " " + reason + ".", "t-small", "t-soft", "t-wrap"));
+            return card;
         }
 
         /// <summary>One card per open supplier: level badge, progress to the next level and the discount (step 2.3).</summary>
@@ -374,7 +409,11 @@ namespace Cafe.Unity
             {
                 SupplierDef sup = Catalog.Suppliers[i];
                 string id = sup.Id;
-                if (!c.Sim.SupplierUnlocked(id)) continue;
+                if (!c.Sim.SupplierUnlocked(id))
+                {
+                    if (sup.NeedsRestaurant) root.Add(LockedSupplierCard(sup, c.Sim.SupplierLockedReason(id)));   // step 3.6
+                    continue;
+                }
                 VisualElement card = Ui.Card("card-sunken");
                 card.style.marginTop = 4;
                 VisualElement head = Ui.Row();

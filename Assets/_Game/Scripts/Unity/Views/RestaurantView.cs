@@ -20,6 +20,13 @@ namespace Cafe.Unity
             new Vector4((float)Balance.City.RoomX0, (float)Balance.City.RoomZ0, (float)(Balance.City.RoomX0 + Balance.City.RoomWidth), (float)(Balance.City.RoomZ0 + Balance.City.RoomDepth))
         };
 
+        // step 3.6: with the walk-in, the street things behind the back wall where it stands are hidden too
+        private static readonly Vector4[] HideRectsWalkIn =
+        {
+            HideRects[0], HideRects[1], HideRects[2],
+            new Vector4(-4.3f, -7.8f, -1.7f, -6.0f)
+        };
+
         private const float WallX0 = -5f, WallX1 = 12.3f, WallZBack = -6.2f, WallZFront = 2.9f;
 
         private GameRunner _runner;
@@ -59,7 +66,7 @@ namespace Cafe.Unity
             if (at && (_shell == null || _builtFor != sim.City.Here)) BuildShell(sim.HerePlace);
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
-            if (_dressing != null) _dressing.SetHideRects(at ? HideRects : null);
+            if (_dressing != null) _dressing.SetHideRects(at ? (sim.HasWalkIn ? HideRectsWalkIn : HideRects) : null);
         }
 
         private void BuildShell(PlaceDef place)

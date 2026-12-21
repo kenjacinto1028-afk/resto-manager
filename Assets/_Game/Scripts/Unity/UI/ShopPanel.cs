@@ -287,6 +287,7 @@ namespace Cafe.Unity
             _cards.Add(MakeCopyCard(FurnitureDef.MachineTill, "Second till"));   // step 3.4
             _cards.Add(MakeCopyCard(FurnitureDef.MachineGrill, "Second grill"));
             _cards.Add(MakeCopyCard(FurnitureDef.MachineFryer, "Second fryer"));
+            _cards.Add(MakeCopyCard(FurnitureDef.MachineWalkIn, "Walk-in cooler"));   // step 3.6
 
             VisualElement right = Ui.Col();
             right.style.marginLeft = 8;
@@ -367,19 +368,21 @@ namespace Cafe.Unity
             status.pickingMode = PickingMode.Ignore;
             card.Add(status);
             string r = role;
-            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : "Click to buy")));
+            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : r == FurnitureDef.MachineWalkIn ? WalkInPitch : "Click to buy")));
             card.clicked += () =>
             {
                 Ui.Click();
                 if (Sim == null || Sim.CopyBlockReason(r) != null) return;
-                int uid = r == FurnitureDef.MachineTill ? Sim.BuyTill2() : Sim.BuyMachineCopy(r);
+                int uid = r == FurnitureDef.MachineTill ? Sim.BuyTill2() : r == FurnitureDef.MachineWalkIn ? Sim.BuyWalkIn() : Sim.BuyMachineCopy(r);
                 if (uid != 0 && BM != null) BM.Select(uid);
                 UiRoot.MarkDirty();
             };
             _kctx.Class(card, "poor", () => Sim == null || Sim.CopyBlockReason(r) != null);
-            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
+            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : r == FurnitureDef.MachineWalkIn ? "Walk-in cooler, $1,200: " + WalkInPitch + ". It goes behind the kitchen's back wall." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
             return card;
         }
+
+        private static readonly string WalkInPitch = "+" + Balance.Storage.WalkInPortions + " cooler space, fresh food keeps longer";
 
         private static string Cap(string s) { return string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
 
@@ -414,7 +417,9 @@ namespace Cafe.Unity
                 _selBar.style.top = Mathf.Max(8f, pp.y - 46f);
                 _selName.text = p.Def.Name;
                 Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Balance.Build.RecolourPrice) : "Colour");
-                Ui.SetBtnText(_selSell, p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
+                bool walkIn = p.Def.Machine == FurnitureDef.MachineWalkIn;   // step 3.6: it can only be sold
+                Ui.Show(_selMove, !walkIn); Ui.Show(_selTurn, !walkIn); Ui.Show(_selColour, !walkIn);
+                Ui.SetBtnText(_selSell, walkIn ? "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)) : p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
                 _selColour.SetEnabled(!p.Def.IsMachine && p.Def.Colors > 1 && Sim.RecolourBlockReason(p.Uid, (p.Color + 1) % p.Def.Colors) == null);
                 _selTurn.SetEnabled(Sim.TurnBlockReason(p.Uid) == null);
                 _selSell.SetEnabled(Sim.SellBlockReason(p.Uid) == null);

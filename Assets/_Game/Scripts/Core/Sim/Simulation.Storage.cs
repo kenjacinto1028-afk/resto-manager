@@ -10,7 +10,22 @@ namespace Cafe.Core
         // spoiled by things that happen at the start of a morning (before the day's counters exist): added to the day's counters in BeginMorning
         private readonly List<SpoilLine> _morningSpoil = new List<SpoilLine>();
 
-        public int CoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
+        /// <summary>Step 3.6: the walk-in cooler is placed in the restaurant you work in.</summary>
+        public bool HasWalkIn { get { return AtRestaurant && State.Furniture.MachineCount(FurnitureDef.MachineWalkIn) > 0; } }
+
+        /// <summary>The stand's cooler and the Second fridge, plus the walk-in (step 3.6).</summary>
+        public int CoolerSize { get { return StandCoolerSize + (HasWalkIn ? Balance.Storage.WalkInPortions : 0); } }
+        private int StandCoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
+
+        /// <summary>Step 3.6: nights that food arriving now keeps (the walk-in makes it longer).</summary>
+        public int FreshNights(string itemId) { SpoilGroup g = Catalog.GroupOf(itemId); return HasWalkIn ? g.WalkInNights : g.Nights; }
+
+        /// <summary>Why the walk-in cannot go (the fresh food would not fit without it), or null.</summary>
+        private string WalkInSellReason()
+        {
+            int have = CoolerNow();
+            return have > StandCoolerSize ? "Use or sell some fresh food first: " + have + " / " + StandCoolerSize + " would not fit." : null;
+        }
 
         /// <summary>Portions in the cooler right now.</summary>
         public int CoolerNow() { return State.Stock.CoolerUsed(); }
@@ -83,6 +98,7 @@ namespace Cafe.Core
             int keep = portions;
             if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, CoolerSize - State.Stock.CoolerUsed()));
             int toss = portions - keep;
+            if (nights <= 0) nights = FreshNights(itemId);   // step 3.6
             if (keep > 0) State.Stock.Receive(itemId, keep, quality, totalCost * keep / portions, nights);
             if (toss > 0)
             {
@@ -95,7 +111,7 @@ namespace Cafe.Core
         }
 
         /// <summary>A bad batch that was kept keeps only half its group's nights (rounded up).</summary>
-        internal static int HalfNights(string itemId) { return (Catalog.GroupOf(itemId).Nights + 1) / 2; }
+        internal int HalfNights(string itemId) { return (FreshNights(itemId) + 1) / 2; }
 
         internal static void AddSpoil(List<SpoilLine> list, string itemId, int qty, double cost)
         {
