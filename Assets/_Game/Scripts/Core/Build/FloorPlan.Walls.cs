@@ -658,7 +658,9 @@ namespace Cafe.Core
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             foreach (char c in text) if (!char.IsControl(c)) b.Append(c);
             string s = b.ToString().Trim();
-            return s.Length > Balance.Lot.RoomNameMax ? s.Substring(0, Balance.Lot.RoomNameMax).Trim() : s;
+            int max = Balance.Lot.RoomNameMax;
+            if (s.Length <= max) return s;
+            return s.Substring(0, char.IsHighSurrogate(s[max - 1]) ? max - 1 : max).Trim();   // never half an emoji
         }
 
         /// <summary>The part B things of a save, cleaned up (the floor is read already). No money for anything that is dropped.</summary>

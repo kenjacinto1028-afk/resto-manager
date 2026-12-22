@@ -369,11 +369,12 @@ namespace Cafe.Unity
 
         private void PreviewEdge(int n, WallEdge e, Material m)
         {
-            // a bar on the ground, wider than a wall so it shows on both sides of one
+            // as high as a wall and a little wider, so it also shows on one that stands there; flat on the ground while walls are off
+            float high = ViewToggles.WallsOn ? 1.02f : 0.03f;
             bool alongZ = Math.Abs(e.X1 - e.X0) < 0.01;
             float length = (float)Balance.Build.CellSize * 0.92f;
-            PreviewBox(n, new Vector3((float)(e.X0 + e.X1) * 0.5f, 0.14f, (float)(e.Z0 + e.Z1) * 0.5f),
-                alongZ ? new Vector3(0.26f, 0.03f, length) : new Vector3(length, 0.03f, 0.26f), m);
+            PreviewBox(n, new Vector3((float)(e.X0 + e.X1) * 0.5f, 0.125f + high * 0.5f, (float)(e.Z0 + e.Z1) * 0.5f),
+                alongZ ? new Vector3(0.26f, high, length) : new Vector3(length, high, 0.26f), m);
         }
 
         /// <summary>Use the wall tool between two points; says why when it cannot.</summary>
