@@ -1356,6 +1356,42 @@ namespace Cafe.Core
             public const double EatMax = 9.0;
         }
 
+        /// <summary>Step 5.2 specialty importer (docs/specs/5.2-importer-agency.md §1).</summary>
+        public static class Import
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const int WagyuPortions = 8;
+            public const double WagyuPackPrice = 40.0;
+            public const int CraftSodaPortions = 12;
+            public const double CraftSodaPackPrice = 18.0;
+            public const int Quality = 5;
+            public const double BurgerPrice = 16.0, BurgerMin = 6.0, BurgerMax = 36.0;
+            public const double SodaPrice = 5.0, SodaMin = 1.5, SodaMax = 12.0;
+            public const double BurgerRecipe = 200.0;
+            public const double SodaRecipe = 60.0;
+            public const double WagyuCookFactor = 1.1;
+            public const double WagyuShare = 0.35;            // of American burger wishes, x the price factor
+            public const double CraftSodaShare = 0.30;        // of sodas while both are there, x the price factor
+            public const double WagyuRating = 0.1;            // "5 stars+"
+        }
+
+        /// <summary>Step 5.2 hiring agency and one-day temps (spec §2, §3, §7).</summary>
+        public static class Agency
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const double AdCost = 150.0;
+            public const int Applicants = 3;
+            public const int StarSkill = 4;                   // each agency applicant has one skill of this or more
+            public const int StarSkillHigh = 5;
+            public const double StarSkillHighChance = 0.25;
+            public const int TempSkill = 4;                   // Cook (cook temp) or Service (server temp)
+            public const int TempOtherSkill = 2;
+            public const double TempWageFactor = 2.0;
+            public const int TempMax = 2;                     // booked for one day
+            public const int TempHours = 8;                   // a full day on the grid
+            public const double GraceMinutes = 5;   // a temp who stays this long past a full hour is not billed for the next one
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

@@ -195,6 +195,9 @@ namespace Cafe.Core
             _todayDirty = false;
         }
 
+        /// <summary>Step 5.2: is this a station for this temp? A cook: grills and fryers; a server: counters and waiters.</summary>
+        internal static bool TempFits(Employee temp, string station) { return temp.TempCook != Stations.IsServiceStation(station); }
+
         /// <summary>The cover for one station hour: not resting, allowed then, free then, under 8 hours; idle people first, then best skill, then lowest wage.</summary>
         private Employee BestCover(string station, int hour)
         {
@@ -204,10 +207,12 @@ namespace Cafe.Core
             {
                 Employee c = People[i];
                 if (c.Resting || c.OffGrid || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
+                if (c.IsTemp && !TempFits(c, station)) continue;   // step 5.2: a cook temp cooks, a server temp serves
                 int worked = _today.HoursOf(c.Id);
                 if (worked >= Math.Min(Balance.Growth.CoverMaxHours, Contracts.MaxHours(c))) continue;   // step 3.5: part-timers cover 4 hours at most
                 bool idle = worked == 0;
                 if (best == null) { best = c; bestIdle = idle; continue; }
+                if (c.IsTemp != best.IsTemp) { if (c.IsTemp) { best = c; bestIdle = idle; } continue; }   // step 5.2: a temp is the first choice
                 if (idle != bestIdle) { if (idle) { best = c; bestIdle = true; } continue; }
                 int sc = Stations.IsServiceStation(station) ? c.Service : c.Cook;
                 int sb = Stations.IsServiceStation(station) ? best.Service : best.Cook;
@@ -331,7 +336,7 @@ namespace Cafe.Core
         {
             double sum = 0;
             List<Employee> duty = OnDuty(hour, hasFryer);
-            for (int i = 0; i < duty.Count; i++) sum += duty[i].Wage;
+            for (int i = 0; i < duty.Count; i++) if (!duty[i].IsTemp) sum += duty[i].Wage;   // step 5.2: temps are paid for the day at midnight
             // step 4.5: someone sent home ill is still paid for the hours they were scheduled
             string[] act = ActiveStations(hasFryer);
             List<Employee> home = null;
@@ -437,6 +442,7 @@ namespace Cafe.Core
                     {
                         Employee e = People[i];
                         if (AssignBlockReason(st, h, e.Id, hasFryer) != null) continue;
+                        if (e.IsTemp && !TempFits(e, st)) continue;   // step 5.2
                         if (h > 0 && Schedule.At(st, h - 1) == e.Id) { best = e; break; }   // keep the same person going
                         if (best == null || Better(st, e, best)) best = e;
                     }
@@ -464,7 +470,7 @@ namespace Cafe.Core
             get
             {
                 double n = 0;
-                for (int i = 0; i < People.Count; i++) if (People[i].SiteId.Length == 0) n += Contracts.Places(People[i]);   // step 5.1: the limit is per place
+                for (int i = 0; i < People.Count; i++) if (People[i].SiteId.Length == 0 && !People[i].IsTemp) n += Contracts.Places(People[i]);   // step 5.1: the limit is per place; step 5.2: temps take none
                 return n;
             }
         }
@@ -513,10 +519,30 @@ namespace Cafe.Core
             e.Role = rng.Pick(StaffCatalog.Roles);
             e.Quirk = rng.Pick(StaffCatalog.ApplicantQuirks);
             e.Personality = rng.Pick(StaffCatalog.Personalities);
-            double raw = Balance.Staff.WageBase + (e.Cook + e.Service + e.Charm) * Balance.Staff.WagePerSkillPoint + rng.Range(-Balance.Staff.WageSpread, Balance.Staff.WageSpread);
-            e.Wage = Math.Floor(raw / Balance.Staff.WageStep + 0.5) * Balance.Staff.WageStep;
+            e.Wage = RollWage(rng, e);
             e.DaysLeft = Balance.Staff.ApplicantDays;
             return e;
+        }
+
+        /// <summary>The wage for these skills, with the usual spread.</summary>
+        private static double RollWage(Rng rng, Employee e)
+        {
+            return RoundWage(WageForSkills(e.Cook + e.Service + e.Charm) + rng.Range(-Balance.Staff.WageSpread, Balance.Staff.WageSpread));
+        }
+
+        internal static double WageForSkills(int points) { return Balance.Staff.WageBase + points * Balance.Staff.WagePerSkillPoint; }
+        internal static double RoundWage(double raw) { return Math.Floor(raw / Balance.Staff.WageStep + 0.5) * Balance.Staff.WageStep; }
+
+        /// <summary>Step 5.2: the agency's promise: one skill (the applicant dice pick which) of 4, sometimes 5. The wage follows the skills.</summary>
+        private static void GiveStarSkill(Rng rng, Employee e)
+        {
+            int k = rng.Int(0, Skills.Ids.Length - 1);
+            if ((k == 0 ? e.Cook : k == 1 ? e.Service : e.Charm) < Balance.Agency.StarSkill)
+            {
+                int v = rng.Chance(Balance.Agency.StarSkillHighChance) ? Balance.Agency.StarSkillHigh : Balance.Agency.StarSkill;
+                if (k == 0) e.Cook = v; else if (k == 1) e.Service = v; else e.Charm = v;
+            }
+            e.Wage = RollWage(rng, e);
         }
 
         private static int RollSkill(Rng rng, double baseValue)
@@ -549,7 +575,12 @@ namespace Cafe.Core
             if (ad != null)
             {
                 int n = rng.Int(ad.Min, ad.Max);
-                for (int i = 0; i < n; i++) Applicants.Add(MakeApplicant(rng, reputation, ad.SkillBonus));
+                for (int i = 0; i < n; i++)
+                {
+                    Employee a = MakeApplicant(rng, reputation, ad.SkillBonus);
+                    if (ad.StarSkill) GiveStarSkill(rng, a);   // step 5.2
+                    Applicants.Add(a);
+                }
                 arrived = n;
             }
             PendingAdId = "";
@@ -583,8 +614,14 @@ namespace Cafe.Core
         /// <summary>Change everybody's morale (hired people only), kept between 0 and 100.</summary>
         internal void AddMorale(int delta)
         {
-            for (int i = 0; i < People.Count; i++) if (!People[i].IsRelative) People[i].Morale = Math.Max(0, Math.Min(100, People[i].Morale + delta));
+            for (int i = 0; i < People.Count; i++) if (!People[i].IsRelative && !People[i].IsTemp) People[i].Morale = Math.Max(0, Math.Min(100, People[i].Morale + delta));
         }
+
+        // ---------- temps booked for tomorrow (step 5.2) ----------
+
+        public int BookedCooks { get; internal set; }
+        public int BookedServers { get; internal set; }
+        internal void ClearTempBookings() { BookedCooks = 0; BookedServers = 0; }
 
         // ---------- saving ----------
 
@@ -597,6 +634,7 @@ namespace Cafe.Core
             s.PendingAd = PendingAdId;
             s.NextStaffNumber = NextNumber;
             s.HrLevel = HrLevel;
+            s.Agency = BookedCooks + BookedServers > 0 ? new AgencySave { Cooks = BookedCooks, Servers = BookedServers } : null;   // step 5.2
             Schedule.Save(s);
         }
 
@@ -607,6 +645,9 @@ namespace Cafe.Core
             for (int i = 0; i < s.Staff.Count; i++) People.Add(Employee.FromSave(s.Staff[i]));
             if (Find(RelativeId) == null) People.Insert(0, Employee.NewRelative());
             for (int i = 0; i < s.Applicants.Count; i++) Applicants.Add(Employee.FromSave(s.Applicants[i]));
+            for (int i = 0; i < Applicants.Count; i++) Applicants[i].IsTemp = false;   // step 5.2
+            BookedCooks = s.Agency == null ? 0 : Math.Max(0, Math.Min(Balance.Agency.TempMax, s.Agency.Cooks));
+            BookedServers = s.Agency == null ? 0 : Math.Max(0, Math.Min(Balance.Agency.TempMax - BookedCooks, s.Agency.Servers));
             PendingAdId = StaffCatalog.Ad(s.PendingAd) != null ? s.PendingAd : "";
             NextNumber = Math.Max(1, s.NextStaffNumber);
             List<string> ids = new List<string>();

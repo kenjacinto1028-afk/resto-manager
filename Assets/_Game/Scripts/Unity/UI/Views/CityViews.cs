@@ -240,7 +240,7 @@ namespace Cafe.Unity
             for (int i = 0; i < people.Count; i++)
             {
                 Employee e = people[i];
-                if (e.IsRelative) continue;
+                if (e.IsRelative || e.IsTemp) continue;   // step 5.2
                 any = true;
                 string id = e.Id;
                 if (e.SiteId.Length > 0)   // step 5.1: works at another of your restaurants

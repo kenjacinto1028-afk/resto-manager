@@ -953,7 +953,7 @@ namespace Cafe.Unity
                 Small(x, y + 22, w, "Cook " + e.Cook + "  Service " + e.Service + "  Charm " + e.Charm + "  |  " + StaffCatalog.QuirkName(e.Quirk));
                 Small(x, y + 40, w, (e.Wage > 0 ? M(e.Wage) + "/h" : "Unpaid") + "  |  " + hrs + "/" + Balance.Staff.MaxHoursPerDay + " h  |  " + StatusText(e));
                 string reason = sim.LetGoBlockReason(e.Id);
-                if (!e.IsRelative && Btn(x + w - 100, y + 6, 96, 30, "Let go", reason == null)) sim.LetGo(e.Id);
+                if (!e.IsRelative && !e.IsTemp && Btn(x + w - 100, y + 6, 96, 30, "Let go", reason == null)) sim.LetGo(e.Id);
                 y += rowH;
             }
             y += 6;
@@ -968,11 +968,12 @@ namespace Cafe.Unity
             // job ads
             Small(x, y, w, "Reputation " + sim.Reputation.ToString("0.0") + " (last 3 days): better ratings bring better applicants.");
             y += 24;
+            float aw = Mathf.Min(200f, w / StaffCatalog.Ads.Length);   // step 5.2: four ads
             for (int i = 0; i < StaffCatalog.Ads.Length; i++)
             {
                 AdDef ad = StaffCatalog.Ads[i];
                 string reason = sim.AdBlockReason(ad.Id);
-                if (Btn(x + i * 200, y, 194, 30, ad.Name + (ad.Cost > 0 ? " " + M(ad.Cost) : " (free)"), reason == null)) sim.RunAd(ad.Id);
+                if (Btn(x + i * aw, y, aw - 6, 30, ad.Name + (ad.Cost > 0 ? " " + M(ad.Cost) : " (free)"), reason == null)) sim.RunAd(ad.Id);
             }
             y += 34;
             if (sim.Staff.PendingAdId != "") Small(x, y, w, StaffCatalog.Ad(sim.Staff.PendingAdId).Name + " is running. Applicants arrive tomorrow morning.");

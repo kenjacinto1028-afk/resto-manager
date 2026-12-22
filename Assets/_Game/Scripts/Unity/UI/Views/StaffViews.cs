@@ -35,6 +35,7 @@ namespace Cafe.Unity
             System.Collections.Generic.List<Employee> a = sim.Staff.Applicants;
             for (int i = 0; i < a.Count; i++) sb.Append(a[i].Id).Append(',');
             sb.Append('|').Append(sim.Staff.PendingAdId).Append('|').Append(TeamFull(sim)).Append(sim.HrUnlocked).Append(sim.City.Here).Append(sim.SiteCount);
+            sb.Append(sim.AgencyUnlocked);   // step 5.2
             return sb.ToString();
         }
 
@@ -93,7 +94,7 @@ namespace Cafe.Unity
 
         private static string BadgeText(Employee e)
         {
-            if (e.IsRelative) return "";
+            if (e.IsRelative || e.IsTemp) return "";
             string b = "";
             if (e.NoticeDays > 0) b += " | Notice: " + e.NoticeDays + "d";
             if (e.RaiseAsk > 0) b += " | Asks for a raise";
@@ -132,15 +133,15 @@ namespace Cafe.Unity
                 root.Add(Ui.Note("Click a person to open their card and move them to another restaurant."));
             }
             DataTable<Employee> t = new DataTable<Employee>("staff.team") { Empty = "Nobody on the team yet." };
-            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role + (e.IsRelative ? "" : ", " + Contracts.Name(e.Contract)) + BadgeText(e) });
+            t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.IsTemp ? TempTag : e.Role + (e.IsRelative ? "" : ", " + Contracts.Name(e.Contract)) + BadgeText(e) });
             t.Col(SkillXpCol("Cook", 50, 0, "Cooking sets grill speed (1 to 5)."));
             t.Col(SkillXpCol("Service", 62, 1, "Service sets how fast orders are taken and handed over (1 to 5)."));
             t.Col(SkillXpCol("Charm", 54, 2, "Charm lifts guest ratings (1 to 5)."));
             t.Col(new Column<Employee>("Mood", 84)
             {
-                SortKey = e => e.IsRelative ? 50 : e.Morale,
+                SortKey = e => e.IsRelative || e.IsTemp ? 50 : e.Morale,
                 DescFirst = true,
-                Text = e => e.IsRelative ? "" : GrowthRules.MoodFace(GrowthRules.MoodOf(e)) + " " + GrowthRules.MoodName(GrowthRules.MoodOf(e)),
+                Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.MoodFace(GrowthRules.MoodOf(e)) + " " + GrowthRules.MoodName(GrowthRules.MoodOf(e)),
                 Tip = "Morale: Happy (80+) works 5% faster, Unhappy (under 40) 10% slower and may call in sick. Hover a row for the number."
             });
             t.Col(new Column<Employee>("Stress", 78)
@@ -150,7 +151,7 @@ namespace Cafe.Unity
                 Cell = (cx, e) =>
                 {
                     Label l = Ui.Text("", "t-small");
-                    if (e.IsRelative) return l;
+                    if (e.IsRelative || e.IsTemp) return l;
                     cx.Text(l, () => GrowthRules.BandName(GrowthRules.BandOf(e)));
                     cx.Class(l, "t-good", () => GrowthRules.BandOf(e) == StressBand.Fresh);
                     cx.Class(l, "t-warn", () => GrowthRules.BandOf(e) == StressBand.Strained);
@@ -198,12 +199,18 @@ namespace Cafe.Unity
                         Tooltip.Add(fam, "Your relative helps out for free and cannot be let go.");
                         return fam;
                     }
+                    if (e.IsTemp)   // step 5.2: paid at midnight, then gone
+                    {
+                        Label temp = Ui.Text("Temp", "t-faint", "t-small");
+                        Tooltip.Add(temp, "Here for today only. Paid by the hour at midnight, then gone.");
+                        return temp;
+                    }
                     Button b = LetGoBtn(cx, e);
                     return b;
                 }
             });
             t.RowClick = e => { _selStaff = e.Id; UiRoot.MarkDirty(); };
-            t.RowTip = e => e.IsRelative ? "Click for the card." : "Morale " + e.Morale + ", stress " + Math.Round(e.Stress) + ". Click for the card.";
+            t.RowTip = e => e.IsTemp ? TempTag + ". Click for the card." : e.IsRelative ? "Click for the card." : "Morale " + e.Morale + ", stress " + Math.Round(e.Stress) + ". Click for the card.";
             root.Add(t.Build(c, () => PeopleShown(c.Sim)));
 
             Employee sel = c.Sim.Staff.Find(_selStaff);
@@ -236,7 +243,8 @@ namespace Cafe.Unity
             {
                 AdDef ad = StaffCatalog.Ads[i];
                 string id = ad.Id;
-                Button b = ReasonBtn(c, ad.Name + (ad.Cost > 0 ? " " + Ui.Money(ad.Cost) : " (free)"), () => c.Sim.RunAd(id), () => c.Sim.AdBlockReason(id), "warm",
+                bool locked = c.Sim.State.ChaptersCompleted < ad.UnlockChapters;   // step 5.2
+                Button b = ReasonBtn(c, ad.Name + (ad.Cost > 0 ? " " + Ui.Money(ad.Cost) : " (free)") + (locked ? " \u00B7 Chapter " + ad.UnlockChapters : ""), () => c.Sim.RunAd(id), () => c.Sim.AdBlockReason(id), "warm",
                     ad.Description);
                 b.style.marginLeft = 0;
                 ads.Add(b);
@@ -247,6 +255,8 @@ namespace Cafe.Unity
                 ? StaffCatalog.Ad(c.Sim.Staff.PendingAdId).Name + " is running. Applicants arrive tomorrow morning."
                 : "One ad at a time. Applicants arrive the next morning and leave after 3 days.");
             root.Add(pending);
+
+            BuildTemps(c, root);   // step 5.2
 
             root.Add(Ui.SectionTitle("Applicants"));
             if (TwoPlaces(c.Sim)) root.Add(Ui.Note("New people start where you are: " + c.Sim.HerePlace.Name + "."));
@@ -309,6 +319,58 @@ namespace Cafe.Unity
             root.Add(full);
         }
 
+        private const string TempTag = "Temp, today only";   // step 5.2
+
+        /// <summary>Step 5.2: book or cancel a cook or server for tomorrow.</summary>
+        private static void BuildTemps(UiCtx c, VisualElement root)
+        {
+            root.Add(Ui.SectionTitle("Temp for a day"));
+            if (!c.Sim.AgencyUnlocked)
+            {
+                VisualElement locked = Ui.Card("card-sunken");
+                locked.Add(Ui.Chip("Chapter " + Balance.Agency.UnlockChapters, "lock"));
+                locked.Add(Ui.Text("Finish Chapter " + Balance.Agency.UnlockChapters + " to borrow a cook or a server from the agency for one day.", "t-small", "t-soft", "t-wrap"));
+                root.Add(locked);
+                return;
+            }
+            Label need = Ui.Text("", "t-warn", "t-wrap");
+            c.Text(need, () => c.Sim.TempSuggestion());
+            c.Visible(need, () => c.Sim.TempSuggestion().Length > 0);
+            VisualElement card = Ui.Card();
+            card.Add(need);
+            card.Add(Ui.Text("One extra pair of hands for tomorrow. Paid by the hour at midnight; cancelling before then is free.", "t-small", "t-soft", "t-wrap"));
+            card.Add(TempRow(c, Simulation.CookTemp, "Cook", "Cooking " + Balance.Agency.TempSkill));
+            card.Add(TempRow(c, Simulation.ServerTemp, "Server", "Service " + Balance.Agency.TempSkill));
+            Label count = Ui.Note("");
+            c.Text(count, () => c.Sim.TempsBookedTotal + " of " + Balance.Agency.TempMax + " booked for tomorrow.");
+            card.Add(count);
+            root.Add(card);
+        }
+
+        private static VisualElement TempRow(UiCtx c, string role, string name, string skill)
+        {
+            VisualElement row = Ui.Row();
+            row.style.marginTop = 4;
+            VisualElement who = Ui.Col();
+            who.Add(Ui.BoldText(name));
+            Label info = Ui.Text("", "t-small", "t-soft");
+            c.Text(info, () => skill + ", other skills " + Balance.Agency.TempOtherSkill + ". " + Ui.Money(c.Sim.TempPrice(role)) + " for " + Balance.Agency.TempHours + " hours.");
+            who.Add(info);
+            who.style.flexShrink = 1;
+            row.Add(who);
+            row.Add(Ui.Spacer());
+            Label booked = Ui.Text("", "t-good");
+            booked.style.marginRight = 8;
+            c.Text(booked, () => c.Sim.TempsBooked(role) > 0 ? c.Sim.TempsBooked(role) + " booked" : "");
+            row.Add(booked);
+            row.Add(ReasonBtn(c, "Book", () => c.Sim.BookTemp(role), () => c.Sim.TempBlockReason(role), "warm", "Book a " + name.ToLowerInvariant() + " for tomorrow."));
+            Button cancel = Ui.Btn("Cancel", () => c.Sim.CancelTemp(role), "");
+            c.Visible(cancel, () => c.Sim.TempsBooked(role) > 0);
+            Tooltip.Add(cancel, "Free before midnight.");
+            row.Add(cancel);
+            return row;
+        }
+
         private static void BuildPersonCard(UiCtx c, VisualElement root, Employee e)
         {
             string id = e.Id;
@@ -327,6 +389,13 @@ namespace Cafe.Unity
                 c.Text(xr, () => "Cook " + e.Cook + " (" + XpText(e, 0) + "), Service " + e.Service + " (" + XpText(e, 1) + "), Charm " + e.Charm + " (" + XpText(e, 2) + ")");
                 card.Add(xr);
                 if (TwoPlaces(c.Sim)) card.Add(Small("Your relative comes with you."));
+                root.Add(card);
+                return;
+            }
+            if (e.IsTemp)   // step 5.2: no contract, training, rest days, raises or titles
+            {
+                card.Add(Ui.Text(TempTag + ". Cook " + e.Cook + ", Service " + e.Service + ", Charm " + e.Charm + ".", "t-wrap"));
+                card.Add(Ui.Text(Ui.Money(e.Wage) + " an hour on the schedule, paid at midnight. Change their hours in Staff, Hours.", "t-small", "t-soft", "t-wrap"));
                 root.Add(card);
                 return;
             }

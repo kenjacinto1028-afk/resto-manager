@@ -113,6 +113,7 @@ namespace Cafe.Core
                 if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
                 if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open the Truck window to buy one and book events.");   // step 4.2
                 if (st.ChaptersCompleted == Balance.StreetChange.ChaptersNeeded) sim.Events.RaiseNotice("New: Station square and Theatre row have restaurants to rent. See City.");   // step 4.6
+                if (st.ChaptersCompleted == Balance.Agency.UnlockChapters) sim.Events.RaiseNotice("New: the hiring agency and one-day temps. See Staff, Hire.");   // step 5.2
                 if (st.ChaptersCompleted == Balance.Sites.UnlockChapters) sim.Events.RaiseNotice("New: a second restaurant. Run yours for " + Balance.Sites.MinHistoryDays + " days, then see City.");   // step 5.1
                 if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See City.");
                 string title = ProgressCatalog.TitleFor(st.ChaptersCompleted);

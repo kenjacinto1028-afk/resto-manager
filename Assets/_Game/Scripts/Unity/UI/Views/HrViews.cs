@@ -30,18 +30,18 @@ namespace Cafe.Unity
                 sb.Append(',');
             }
             SigPeoplePlaces(sb);   // step 5.1
-            sb.Append(string.Join("|", sim.SiteToDoLines().ToArray())).Append(sim.PlannedText);
+            sb.Append(string.Join("|", sim.SiteToDoLines().ToArray())).Append(sim.PlannedText).Append(sim.TempSuggestion());
             return sb.ToString();
         }
 
         private static string ContractText(Employee e)
         {
-            return e.IsRelative ? "Family" : Contracts.Name(e.Contract);
+            return e.IsRelative ? "Family" : e.IsTemp ? "Temp" : Contracts.Name(e.Contract);
         }
 
         private static string DaysLeftText(Employee e)
         {
-            return e.IsRelative ? "" : Plural(e.ContractDays, "day", "days") + " left";
+            return e.IsRelative ? "" : e.IsTemp ? "today only" : Plural(e.ContractDays, "day", "days") + " left";
         }
 
         /// <summary>"Let go", or "Let go ($64 fee)" when leaving early costs something.</summary>
@@ -81,7 +81,7 @@ namespace Cafe.Unity
             for (int i = 0; i < p.Count; i++)
             {
                 Employee e = p[i];
-                if (e.IsRelative) continue;
+                if (e.IsRelative || e.IsTemp) continue;
                 string id = e.Id;
                 if (e.RaiseAsk > 0)
                 {
@@ -108,6 +108,12 @@ namespace Cafe.Unity
             }
             foreach (string line in c.Sim.PlannedLines()) rows.Add(HrTodoRow(c, () => line));   // step 5.1
             foreach (string line in c.Sim.SiteToDoLines()) rows.Add(HrTodoRow(c, () => line + "."));
+            if (c.Sim.TempSuggestion().Length > 0)   // step 5.2
+            {
+                VisualElement r = HrTodoRow(c, () => c.Sim.TempSuggestion());
+                r.Add(Ui.Btn("Book a temp", () => c.Root.Windows.Open(Staff, "hire"), "warm"));
+                rows.Add(r);
+            }
             if (rows.Count == 0) return;
             root.Add(Ui.SectionTitle("To do"));
             VisualElement card = Ui.Card("card-tip");
@@ -131,6 +137,7 @@ namespace Cafe.Unity
         {
             VisualElement col = Ui.Col();
             if (e.IsRelative) { col.Add(Ui.Text("Family", "t-faint", "t-small")); return col; }
+            if (e.IsTemp) { col.Add(Ui.Text(TempTag, "t-faint", "t-small")); return col; }   // step 5.2
             string id = e.Id;
 
             VisualElement types = Ui.Row();
@@ -204,12 +211,12 @@ namespace Cafe.Unity
             for (int i = 0; i < Contracts.All.Length; i++)
             {
                 string type = Contracts.All[i];
-                t.Filter(Contracts.Name(type), e => !e.IsRelative && e.Contract == type);
+                t.Filter(Contracts.Name(type), e => !e.IsRelative && !e.IsTemp && e.Contract == type);
             }
             t.Col(new Column<Employee>("Name") { BoldText = true, SortKey = e => e.Name, Text = e => e.Name });
             t.Col(new Column<Employee>("Contract", 92)
             {
-                SortKey = e => e.IsRelative ? 99 : e.ContractDays,
+                SortKey = e => e.IsRelative ? 99 : e.IsTemp ? 0 : e.ContractDays,
                 Text = e => ContractText(e),
                 Sub = e => DaysLeftText(e),
                 Tip = "Contract type and days left. Sorting puts the ones ending soonest first."
@@ -226,15 +233,15 @@ namespace Cafe.Unity
             t.Col(new Column<Employee>("Mood", 72)
             {
                 DescFirst = true,
-                SortKey = e => e.IsRelative ? 50 : e.Morale,
-                Text = e => e.IsRelative ? "" : GrowthRules.MoodName(GrowthRules.MoodOf(e)),
+                SortKey = e => e.IsRelative || e.IsTemp ? 50 : e.Morale,
+                Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.MoodName(GrowthRules.MoodOf(e)),
                 Tip = "Morale: Happy works faster, Unhappy slower and may call in sick."
             });
             t.Col(new Column<Employee>("Stress", 76)
             {
                 DescFirst = true,
                 SortKey = e => e.Stress,
-                Text = e => e.IsRelative ? "" : GrowthRules.BandName(GrowthRules.BandOf(e)),
+                Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.BandName(GrowthRules.BandOf(e)),
                 Tip = "Burned out people are slower and must rest."
             });
             t.Col(new Column<Employee>("C/S/Ch", 54)
@@ -254,7 +261,7 @@ namespace Cafe.Unity
             });
             t.Col(new Column<Employee>("Renew", 54)
             {
-                Cell = (cx, e) => e.IsRelative ? Ui.Text("", "t-small") : (VisualElement)RenewBtn(cx, e),
+                Cell = (cx, e) => e.IsRelative || e.IsTemp ? Ui.Text("", "t-small") : (VisualElement)RenewBtn(cx, e),
                 Tip = "On: the contract renews by itself. Off: they leave when it ends."
             });
             t.Col(new Column<Employee>("Actions", 210)
