@@ -1231,7 +1231,7 @@ namespace Cafe.Core
             public const string AppName = "Hungry Hop";
             public const int ChaptersNeeded = 3;                 // Chapter 3 done + a rented restaurant
             public const double FeeShare = 0.25;                 // the app keeps 25% of the bill
-            public const double AppPrice = 1.30;                 // step 4.9: dishes cost 30% more on the app (customers expect it), which softens the fee
+            public const double AppPrice = 1.30;                 // step 4.9: the whole bill is 30% higher on the app (customers expect it, no lost stars), which makes up for the fee
             public static readonly double[] OrdersPerHour =      // base orders per hour of the day, 0-23
             {
                 0, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5

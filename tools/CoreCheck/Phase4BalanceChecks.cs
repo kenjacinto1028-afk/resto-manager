@@ -35,6 +35,8 @@ namespace CoreCheck
             t.SetOnMenu(Catalog.HotDog, false);
             t.State.Prices.Set(Catalog.HotDog, 6.0);
             Check("4.9: the pull of American food ignores a hot dog that is off", american > 0 && t.SwitchedOff(Catalog.HotDog) && Near(t.CuisineWeight(Catalog.American), american, 1e-9), F(american));
+            t.State.Prices.Set(Catalog.Burger, 9.0);
+            Check("4.9: ...and follows the burger price instead", t.CuisineWeight(Catalog.American) < american - 1e-9, F(t.CuisineWeight(Catalog.American)) + " " + F(american));
         }
 
         private static void CheckRivals49()
