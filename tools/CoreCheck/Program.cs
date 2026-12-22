@@ -185,6 +185,10 @@ namespace CoreCheck
             CheckPack1();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 2: Filipino ===");
+            CheckPack2();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

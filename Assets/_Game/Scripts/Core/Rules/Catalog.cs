@@ -228,8 +228,11 @@ namespace Cafe.Core
         public const string Cafe = "cafe";
         public const string Italian = "italian";
         public const string Mexican = "mexican";
-        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican };
-        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican" };
+        public const string Filipino = "filipino";            // menu pack 2
+        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino };
+        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino" };
+        /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino };
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -253,6 +256,17 @@ namespace Cafe.Core
         public const string Elote = "elote";
         public const string Guacamole = "guacamole";
         public const string TresLeches = "tres_leches";
+        // menu pack 2 (Filipino)
+        public const string Adobo = "adobo";
+        public const string Pancit = "pancit";
+        public const string Lumpia = "lumpia";
+        public const string GarlicRice = "garlic_rice";
+        public const string LechonKawali = "lechon_kawali";
+        public const string Sisig = "sisig";
+        public const string Sinigang = "sinigang";
+        public const string Tapsilog = "tapsilog";
+        public const string HaloHalo = "halo_halo";
+        public const string Calamansi = "calamansi";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -270,9 +284,18 @@ namespace Cafe.Core
         public const string Masa = "masa";
         public const string Corn = "corn";
         public const string TresLechesCake = "tres_leches_cake";
+        public const string Chicken = "chicken";              // menu pack 2
+        public const string PorkBelly = "pork_belly";
+        public const string JasmineRice = "jasmine_rice";
+        public const string PancitNoodles = "pancit_noodles";
+        public const string LumpiaWrappers = "lumpia_wrappers";
+        public const string Tapa = "tapa";
+        public const string SinigangBase = "sinigang_base";
+        public const string HaloHaloMix = "halo_halo_mix";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
+        public const string SupSariSari = "sarisari";         // menu pack 2
 
         public const string UpCalzone = "calzone_recipe";
         public const string UpTiramisu = "tiramisu_recipe";
@@ -288,6 +311,12 @@ namespace Cafe.Core
         public const string UpElote = "elote_recipe";
         public const string UpGuacamole = "guacamole_recipe";
         public const string UpTresLeches = "tres_leches_recipe";
+        public const string UpLechonKawali = "lechon_kawali_recipe";   // menu pack 2
+        public const string UpSisig = "sisig_recipe";
+        public const string UpSinigang = "sinigang_recipe";
+        public const string UpTapsilog = "tapsilog_recipe";
+        public const string UpHaloHalo = "halo_halo_recipe";
+        public const string UpCalamansi = "calamansi_recipe";
 
         /// <summary>Step 1.2 seasonal menu items, their recipes and the new supplier.</summary>
         public const string HerbFries = "herb_fries";
@@ -350,7 +379,18 @@ namespace Cafe.Core
             new MenuItemDef { Id = Tamales,    Name = "Tamales",            DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTamales,    RushLabel = "tamales",        Cuisine = Mexican, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Masa, TacoMeat } },
             new MenuItemDef { Id = Elote,      Name = "Elote",              DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpElote,      RushLabel = "elote",          Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Corn } },
             new MenuItemDef { Id = Guacamole,  Name = "Guacamole",          DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpGuacamole,  RushLabel = "guacamole",      Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Uses = new[] { Avocados, Tortillas } },
-            new MenuItemDef { Id = TresLeches, Name = "Tres leches cake",   DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTresLeches, RushLabel = "tres leches",    Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Uses = new[] { TresLechesCake } }
+            new MenuItemDef { Id = TresLeches, Name = "Tres leches cake",   DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTresLeches, RushLabel = "tres leches",    Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Uses = new[] { TresLechesCake } },
+            // menu pack 2: Filipino (docs/specs/pack-2-filipino.md). The first four come with the wok burner; the rest are recipes.
+            new MenuItemDef { Id = Adobo,        Name = "Chicken adobo",   DefaultPrice = 9.0,  MinPrice = 3.0, MaxPrice = 22.0, IsDrink = false, RequiresUpgrade = null,           RushLabel = "chicken adobo",  Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { Chicken, JasmineRice } },
+            new MenuItemDef { Id = Pancit,       Name = "Pancit",          DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = null,           RushLabel = "pancit",         Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PancitNoodles, Chicken } },
+            new MenuItemDef { Id = Lumpia,       Name = "Lumpia",          DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,           RushLabel = "lumpia",         Cuisine = Filipino, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { LumpiaWrappers, PorkBelly } },
+            new MenuItemDef { Id = GarlicRice,   Name = "Garlic rice",     DefaultPrice = 3.0,  MinPrice = 1.0, MaxPrice = 8.0,  IsDrink = false, RequiresUpgrade = null,           RushLabel = "garlic rice",    Cuisine = Filipino, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { JasmineRice } },
+            new MenuItemDef { Id = LechonKawali, Name = "Lechon kawali",   DefaultPrice = 12.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = UpLechonKawali, RushLabel = "lechon kawali",  Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly, JasmineRice } },
+            new MenuItemDef { Id = Sisig,        Name = "Sisig",           DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 24.0, IsDrink = false, RequiresUpgrade = UpSisig,        RushLabel = "sisig",          Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly } },
+            new MenuItemDef { Id = Sinigang,     Name = "Sinigang",        DefaultPrice = 9.0,  MinPrice = 3.0, MaxPrice = 22.0, IsDrink = false, RequiresUpgrade = UpSinigang,     RushLabel = "sinigang",       Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly, SinigangBase } },
+            new MenuItemDef { Id = Tapsilog,     Name = "Tapsilog",        DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTapsilog,     RushLabel = "tapsilog",       Cuisine = Filipino, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { Tapa, JasmineRice } },
+            new MenuItemDef { Id = HaloHalo,     Name = "Halo-halo",       DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpHaloHalo,     RushLabel = "halo-halo",      Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Uses = new[] { HaloHaloMix } },
+            new MenuItemDef { Id = Calamansi,    Name = "Calamansi juice", DefaultPrice = 3.0,  MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpCalamansi,    RushLabel = "calamansi",      Cuisine = Filipino, Kind = "drink",   RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -366,7 +406,8 @@ namespace Cafe.Core
             new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." },
             new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true },   // step 3.6
             new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
-            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true }
+            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true },
+            new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true }   // menu pack 2
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -395,7 +436,16 @@ namespace Cafe.Core
             new IngredientDef { Id = Cream, Name = "Cream", PluralName = "cream", Group = "E" },
             new IngredientDef { Id = Masa, Name = "Masa (corn dough)", PluralName = "masa", Group = "H" },
             new IngredientDef { Id = Corn, Name = "Corn cobs", PluralName = "corn cobs", Group = "F" },
-            new IngredientDef { Id = TresLechesCake, Name = "Tres leches cake", PluralName = "tres leches cake", Group = "E" }
+            new IngredientDef { Id = TresLechesCake, Name = "Tres leches cake", PluralName = "tres leches cake", Group = "E" },
+            // menu pack 2
+            new IngredientDef { Id = Chicken, Name = "Chicken thighs", PluralName = "chicken thighs", Group = "D" },
+            new IngredientDef { Id = PorkBelly, Name = "Pork belly", PluralName = "pork belly", Group = "D" },
+            new IngredientDef { Id = JasmineRice, Name = "Jasmine rice", PluralName = "jasmine rice", Group = "H" },
+            new IngredientDef { Id = PancitNoodles, Name = "Pancit noodles", PluralName = "pancit noodles", Group = "H" },
+            new IngredientDef { Id = LumpiaWrappers, Name = "Lumpia wrappers", PluralName = "lumpia wrappers", Group = "G" },
+            new IngredientDef { Id = Tapa, Name = "Beef tapa", PluralName = "beef tapa", Group = "D" },
+            new IngredientDef { Id = SinigangBase, Name = "Tamarind soup base", PluralName = "tamarind soup base", Group = "G" },
+            new IngredientDef { Id = HaloHaloMix, Name = "Halo-halo mix", PluralName = "halo-halo mix", Group = "E" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -446,7 +496,18 @@ namespace Cafe.Core
             new ProductDef { Id = "dairy_cream", Short = "cream", ItemId = Cream, Name = "Farm cream", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 15, PackPrice = 12, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "mercado_masa", Short = "masa", ItemId = Masa, Name = "Masa harina", Supplier = "Mercado", SupplierId = "mercado", Portions = 30, PackPrice = 9, Quality = 4 },
             new ProductDef { Id = "mercado_corn", Short = "corn cobs", ItemId = Corn, Name = "Corn cobs", Supplier = "Mercado", SupplierId = "mercado", Portions = 20, PackPrice = 10, Quality = 4 },
-            new ProductDef { Id = "mercado_tres_leches", Short = "tres leches cake", ItemId = TresLechesCake, Name = "Tres leches cake (12 slices)", Supplier = "Mercado", SupplierId = "mercado", Portions = 12, PackPrice = 15, Quality = 4 }
+            new ProductDef { Id = "mercado_tres_leches", Short = "tres leches cake", ItemId = TresLechesCake, Name = "Tres leches cake (12 slices)", Supplier = "Mercado", SupplierId = "mercado", Portions = 12, PackPrice = 15, Quality = 4 },
+            // menu pack 2: the Sari-sari grocer
+            new ProductDef { Id = "sarisari_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "butcher_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Free-range chicken", Supplier = "Local butcher", SupplierId = "butcher", Portions = 15, PackPrice = 18, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "sarisari_pork_belly", Short = "pork belly", ItemId = PorkBelly, Name = "Pork belly", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 22, Quality = 4 },
+            new ProductDef { Id = "sarisari_rice", Short = "jasmine rice", ItemId = JasmineRice, Name = "Jasmine rice sack", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 30, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "sarisari_noodles", Short = "pancit noodles", ItemId = PancitNoodles, Name = "Pancit canton noodles", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "sarisari_wrappers", Short = "lumpia wrappers", ItemId = LumpiaWrappers, Name = "Lumpia wrappers", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "sarisari_tapa", Short = "beef tapa", ItemId = Tapa, Name = "Marinated beef tapa", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 20, Quality = 4 },
+            new ProductDef { Id = "sarisari_sinigang", Short = "tamarind soup base", ItemId = SinigangBase, Name = "Tamarind soup base", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 30, PackPrice = 9, Quality = 4 },
+            new ProductDef { Id = "sarisari_halo_halo", Short = "halo-halo mix", ItemId = HaloHaloMix, Name = "Halo-halo mix (ube, beans, milk)", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 12, PackPrice = 14, Quality = 4 },
+            new ProductDef { Id = "sarisari_calamansi", Short = "calamansi", ItemId = Calamansi, Name = "Calamansi + syrup", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 24, PackPrice = 9, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -494,7 +555,14 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpTamales,    Name = "Tamales recipe",     Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Corn dough and meat from the steamer, $8.", NeedsSupplier = SupMercado },
             new UpgradeDef { Id = UpElote,      Name = "Elote recipe",       Where = "Recipes", Price = 80,  IsRecipe = true, Description = "Mexican side. Street corn from the plancha, $4.", NeedsSupplier = SupMercado },
             new UpgradeDef { Id = UpGuacamole,  Name = "Guacamole recipe",   Where = "Recipes", Price = 60,  IsRecipe = true, Description = "Mexican side, guacamole and chips, $5. No machine needed.", NeedsSupplier = SupMercado },
-            new UpgradeDef { Id = UpTresLeches, Name = "Tres leches recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican dessert, $5. No machine needed.", NeedsSupplier = SupMercado }
+            new UpgradeDef { Id = UpTresLeches, Name = "Tres leches recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican dessert, $5. No machine needed.", NeedsSupplier = SupMercado },
+            // menu pack 2: Filipino signatures (chicken adobo, pancit, lumpia and garlic rice come with the wok burner)
+            new UpgradeDef { Id = UpLechonKawali, Name = "Lechon kawali recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Filipino. The sari-sari grocer's family recipe: crispy fried pork belly with rice from the wok burner, $12.", NeedsSupplier = SupSariSari, NeedsSupplierLevel = 1 },
+            new UpgradeDef { Id = UpSisig,        Name = "Sisig recipe",         Where = "Recipes", Price = 150, IsRecipe = true, Description = "Filipino. Sizzling chopped pork from the wok burner, a late-night favourite, $10.", NeedsSupplier = SupSariSari },
+            new UpgradeDef { Id = UpSinigang,     Name = "Sinigang recipe",      Where = "Recipes", Price = 150, IsRecipe = true, Description = "Filipino. Sour tamarind soup with pork, from the wok burner, $9.", NeedsSupplier = SupSariSari },
+            new UpgradeDef { Id = UpTapsilog,     Name = "Tapsilog recipe",      Where = "Recipes", Price = 120, IsRecipe = true, Description = "Filipino. Beef tapa with garlic rice and egg, from the wok burner, $8.", NeedsSupplier = SupSariSari },
+            new UpgradeDef { Id = UpHaloHalo,     Name = "Halo-halo recipe",     Where = "Recipes", Price = 150, IsRecipe = true, Description = "Filipino dessert: shaved ice, ube, beans and milk, $5. No machine needed.", NeedsSupplier = SupSariSari },
+            new UpgradeDef { Id = UpCalamansi,    Name = "Calamansi juice recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Filipino drink, $3. No machine needed.", NeedsSupplier = SupSariSari }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -565,7 +633,7 @@ namespace Cafe.Core
         {
             CornerStreet,
             new PlaceDef { Id = "office", Fans = new[] { American, Cafe }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
-            new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
+            new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican, Filipino }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
             new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
             new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 }
         };
@@ -614,7 +682,8 @@ namespace Cafe.Core
             { Lemonade, "F" }, { IcedCoffee, "F" }, { PumpkinLemonade, "F" },
             { Coffee, "G" },
             { Soda, "H" },
-            { Horchata, "H" }   // step 3.7 (ingredients name their group in the Ingredients table)
+            { Horchata, "H" },  // step 3.7 (ingredients name their group in the Ingredients table)
+            { Calamansi, "F" }  // menu pack 2
         };
 
         public static SpoilGroup GroupById(string id)
@@ -817,6 +886,7 @@ namespace Cafe.Core
         public const string FurnPasta = "m_pasta";
         public const string FurnPlancha = "m_plancha";
         public const string FurnSteamer = "m_steamer";
+        public const string FurnWok = "m_wok";               // menu pack 2
 
         /// <summary>Step 3.7: the big machines for Italian and Mexican food: bought in the Shop's Kitchen tab, one of each, restaurant only.</summary>
         public static readonly FurnitureDef[] BigMachines =
@@ -824,7 +894,8 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnOven,    Name = "Pizza oven",   Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineOven,    Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.OvenPrice,    W = 3, D = 2, Big = true, Venues = RestaurantOnly },
             new FurnitureDef { Id = FurnPasta,   Name = "Pasta cooker", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachinePasta,   Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.PastaPrice,   W = 2, D = 2, Big = true, Venues = RestaurantOnly },
             new FurnitureDef { Id = FurnPlancha, Name = "Plancha",      Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachinePlancha, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.PlanchaPrice, W = 3, D = 2, Big = true, Venues = RestaurantOnly },
-            new FurnitureDef { Id = FurnSteamer, Name = "Steamer",      Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineSteamer, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.SteamerPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly }
+            new FurnitureDef { Id = FurnSteamer, Name = "Steamer",      Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineSteamer, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.SteamerPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnWok,     Name = "Wok burner",   Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWok,     Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.WokPrice,     W = 2, D = 2, Big = true, Venues = RestaurantOnly }   // menu pack 2
         };
 
         /// <summary>The supplier that must be open before this big machine can be bought, or null.</summary>
@@ -832,6 +903,7 @@ namespace Cafe.Core
         {
             if (role == FurnitureDef.MachineOven || role == FurnitureDef.MachinePasta) return SupDeli;
             if (role == FurnitureDef.MachinePlancha || role == FurnitureDef.MachineSteamer) return SupMercado;
+            if (role == FurnitureDef.MachineWok) return SupSariSari;   // menu pack 2
             return null;
         }
 

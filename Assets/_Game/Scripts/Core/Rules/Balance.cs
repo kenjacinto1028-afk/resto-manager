@@ -994,6 +994,16 @@ namespace Cafe.Core
             // menu pack 1 (docs/specs/pack-1-italian-mexican-extras.md)
             public const double CarbonaraFactor = 1.6, MinestroneFactor = 1.2, BruschettaFactor = 0.7;
             public const double EnchiladasFactor = 1.3, TamalesFactor = 1.4, EloteFactor = 0.6;
+            // menu pack 2: Filipino (docs/specs/pack-2-filipino.md)
+            public const double WokPrice = 700.0;
+            public const double AppealFilipino = 0.85;
+            public static readonly double[] CraveFilipino = { 0.5, 1.1, 0.8, 1.2, 0.9 };   // Breakfast, Lunch, Afternoon, Dinner, Late (silog is sold all day for now)
+            public const double FilipinoGroupWeight = 1.25;      // a guest with company: big shared plates
+            public const double FilipinoWinterWeight = 1.15;     // Christmas season
+            public const double CalamansiChance = 0.35;          // a Filipino order
+            public const double CalamansiAnyChance = 0.08;       // any other order
+            public const double AdoboFactor = 1.4, PancitFactor = 1.2, LumpiaFactor = 0.8, GarlicRiceFactor = 0.5;
+            public const double LechonKawaliFactor = 1.8, SisigFactor = 1.1, SinigangFactor = 1.5, TapsilogFactor = 1.0;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

@@ -36,7 +36,7 @@ namespace CoreCheck
             }
             Check("Menu pack 1: 9 dishes, each with a recipe from the deli or the Mercado, a kind, ingredients, prices and a cook factor", bad == "", bad);
             int family = 0;
-            foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplierLevel > 0) family++;
+            foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplierLevel > 0 && (u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado)) family++;
             Check("Two family recipes (carbonara, enchiladas) need the supplier at Regular", family == 2 && Catalog.Upgrade("carbonara_recipe").NeedsSupplierLevel == 1 && Catalog.Upgrade("enchiladas_recipe").NeedsSupplierLevel == 1, family.ToString());
         }
 
