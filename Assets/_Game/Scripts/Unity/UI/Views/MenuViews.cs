@@ -18,6 +18,7 @@ namespace Cafe.Unity
         /// <summary>Step 1.2: " · in season (spring)" or " · back in Winter" for seasonal items.</summary>
         private static string SeasonNote(Simulation sim, MenuItemDef d)
         {
+            if (sim.PowerCutText(d.Id) != null) return " · " + sim.PowerCutText(d.Id).ToLowerInvariant() + " (not sold now)";   // step 4.5
             if (d.OnlyIn == null) return "";
             string out_ = sim.OutOfSeasonText(d.Id);
             return out_ != null ? " · " + out_.ToLowerInvariant() + " (not sold now)" : " · in season, " + Calendar.Name(d.OnlyIn.Value).ToLowerInvariant() + " only";

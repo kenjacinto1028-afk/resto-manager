@@ -127,6 +127,7 @@ namespace Cafe.Core
             else if (!on && w.On)
             {
                 w.On = false;
+                _umbrellasOut = false;   // step 4.5: the shower is over
                 if (!State.Clock.Closed) Events.RaiseNotice("The rain stops. The street fills up again.");
                 for (int i = 0; i < GuestList.Count; i++)
                 {
@@ -222,11 +223,11 @@ namespace Cafe.Core
             }
             g.State = GuestState.Lingering;
             g.Path.Clear();
-            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : snowing ? Balance.Seasons.SnowLingerFactor : 1.0);
+            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : snowing ? Balance.Seasons.SnowLingerFactor : 1.0) * StayFactor;   // step 4.5: music
             g.RainLinger = raining;
             if (paper)
             {
-                g.LingerTimer = Rng.Range(Balance.Cozy.PaperMin, Balance.Cozy.PaperMax);
+                g.LingerTimer = Rng.Range(Balance.Cozy.PaperMin, Balance.Cozy.PaperMax) * StayFactor;
                 g.ReadingPaper = true;
                 g.LingerText = "Reading the morning paper";
                 Say(g, "\"" + TodayEvent.Headline + "\"... well I never!", 3.2);

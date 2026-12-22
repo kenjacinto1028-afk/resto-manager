@@ -244,6 +244,8 @@ namespace Cafe.Core
         public bool Rained;               // it rained at some point today
         public bool ShowerTomorrow;       // the weather desk expects a passing shower tomorrow
         public double OtherSpending;
+        /// <summary>Step 4.5: money a manager moment brought in.</summary>
+        public double ExtraIncome;
         public double Rewards;
         public List<string> GoalsReached = new List<string>();
         public List<string> ChaptersDone = new List<string>();

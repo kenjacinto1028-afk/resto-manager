@@ -360,7 +360,7 @@ namespace Cafe.Core
             Current = f;
             Phase = ServicePhase.Order;
             TimeLeft = PhaseSeconds(ServicePhase.Order, od, crew);
-            _sim.Say(f, f.Free ? "Free with my card!" : (combo != null ? "Combo, please!" : (reg != null && reg.Met ? "The usual, please!" : od.Text + ", please")), 2.2);
+            _sim.Say(f, f.Free ? "Free with my card!" : (combo != null ? "Combo, please!" : (reg != null && reg.Met && !f.OffList ? "The usual, please!" : od.Text + ", please")), 2.2);
         }
 
         /// <summary>
@@ -369,12 +369,22 @@ namespace Cafe.Core
         /// </summary>
         internal bool RollOrder(Guest f, Employee server, Employee lead)
         {
-            int Av(string id) { return _sim.SwitchedOff(id) ? 0 : _sim.Avail(id); }   // step 4.2: off the menu = none to sell
+            int Av(string id) { return _sim.SwitchedOff(id) || _sim.PowerOff(id) ? 0 : _sim.Avail(id); }   // step 4.2: off the menu = none to sell
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
             Inventory stock = _sim.State.Stock;
+            // step 4.5b: a street regular orders from their own list; when nothing on it fits they order like a stranger below
+            Regular reg = f.Regular;
+            f.OffList = false;
+            if (reg != null && reg.Def.Street != null)
+            {
+                Order want = _sim.StreetUsual(reg.Def);
+                if (want != null) { RollStreetUsual(f, want, server, lead); return true; }
+                f.OffList = true;
+                reg = null;
+            }
             // step 3.7: with an Italian or Mexican main to sell, the guest first picks a cuisine (no new dice without one)
-            if (f.Regular == null && !f.IsCritic && _sim.NewMainLeft())
+            if (reg == null && !f.IsCritic && _sim.NewMainLeft())
             {
                 string cuisine = PickCuisine(f);
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
@@ -382,7 +392,7 @@ namespace Cafe.Core
             else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
             // step 4.2: at a restaurant the hot dog, burger and fries can be off the menu; an item that is off is treated as not owned and never served
             bool dogOn = !_sim.SwitchedOff(Catalog.HotDog);
-            bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
+            bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries) && !_sim.PowerOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
             double dogP = pr.Get(Catalog.HotDog);
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
 
@@ -405,7 +415,6 @@ namespace Cafe.Core
             }
 
             // regulars order their usual (RULES §12) instead of the random order above
-            Regular reg = f.Regular;
             if (reg != null)
             {
                 Order usual = RegularRules.Usual(reg.Def, fo);
@@ -450,6 +459,7 @@ namespace Cafe.Core
             {
                 if (Av(Catalog.HotDog) > 0) dog = true;
                 else if (bo && Av(Catalog.Burger) > 0) bur = true;
+                else if (_sim.PowerOff(Catalog.Fries)) return false;   // step 4.5: no fries without power
                 else fr = true;
             }
 
@@ -497,8 +507,36 @@ namespace Cafe.Core
             // drink (regulars: their usual soda, always; no dice)
             combo = PourDrink(f, od, reg, combo, null);
             if (reg != null && sub == null && !dogSwap && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
-            FinishOrder(f, od, reg, combo, sub, quality, server, lead);
+            FinishOrder(f, od, f.Regular, combo, sub, quality, server, lead);
             return true;
+        }
+
+        /// <summary>Step 4.5b: take the stock for a street regular's usual (no dice, no specials, no swaps).</summary>
+        private void RollStreetUsual(Guest f, Order od, Employee server, Employee lead)
+        {
+            double qSum = 0;
+            bool stale = false;
+            if (od.Dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
+            if (od.Burger) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
+            if (od.Fries) qSum += TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
+            if (od.Dish != null) qSum += TakeDish(Catalog.Item(od.Dish), od.DishCount);
+            if (od.Side != null) qSum += TakeDish(Catalog.Item(od.Side), 1);
+            if (od.Dessert != null) qSum += TakeDish(Catalog.Item(od.Dessert), 1);
+            f.Stale = stale;
+            if (stale) _sim.Stats.StaleServed++;
+
+            // "usual ready": only food that can wait in the warmer (hot dog, burger, fries), out of it and not stale
+            if (!stale && od.Dish == null && od.Side == null && od.Dessert == null
+                && (!od.Dog || od.DogPre) && (!od.Burger || od.BurgerPre) && (!od.Fries || od.FriesPre))
+            {
+                f.UsualReady = true;
+                _sim.Stats.UsualReady++;
+                _sim.State.Regulars.UsualReadyTotal++;
+            }
+
+            if (od.Drink != null) _sim.State.Ledger.StockUsedCost += _sim.State.Stock.TakeOneCost(od.Drink);
+            Combo combo = od.Dish == null && od.Side == null && od.Dessert == null ? _sim.RegularCombo(od) : null;
+            FinishOrder(f, od, f.Regular, combo, null, qSum / od.FoodCount, server, lead);
         }
 
         /// <summary>The drink of an order (one rule for the classic and the new dishes). Returns the combo (null when its drink could not be poured).</summary>
@@ -637,7 +675,7 @@ namespace Cafe.Core
             double quality = qSum / od.FoodCount;
             f.Stale = false;
             PourDrink(f, od, null, null, cuisine);
-            FinishOrder(f, od, null, null, null, quality, server, lead);
+            FinishOrder(f, od, f.Regular, null, null, quality, server, lead);   // step 4.5b: a regular off their list keeps their stamp card
             return true;
         }
 

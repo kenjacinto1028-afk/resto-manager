@@ -28,10 +28,23 @@ namespace CoreCheck
 
         private static string F(double v) { return v.ToString("0.00", CultureInfo.InvariantCulture); }
 
-        private static int Main()
+        /// <summary>No argument runs everything. "dotnet run -- CheckStreetRegulars" runs only the check groups named (full method names).</summary>
+        private static int Main(string[] args)
         {
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+            if (args.Length > 0)
+            {
+                foreach (string name in args)
+                {
+                    System.Reflection.MethodInfo m = typeof(Program).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, Type.EmptyTypes, null);
+                    if (m == null) { Console.WriteLine("No check group called " + name); return 2; }
+                    m.Invoke(null, null);
+                }
+                Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed (only: " + string.Join(", ", args) + ").");
+                return _fail == 0 && _pass > 0 ? 0 : 1;
+            }
 
             Console.WriteLine("=== Number checks ===");
             CheckLoans();
@@ -195,6 +208,14 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Menu pack 3: Chinese ===");
             CheckPack3();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Moments, events and upgrades (step 4.5) ===");
+            CheckStep45();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Street regulars (step 4.5b) ===");
+            CheckStreetRegulars();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

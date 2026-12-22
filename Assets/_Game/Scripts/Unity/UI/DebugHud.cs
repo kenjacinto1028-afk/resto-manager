@@ -242,7 +242,7 @@ namespace Cafe.Unity
 
             // second line: event + what the window is doing
             EventDef ev = sim.TodayEvent;
-            string line2 = "Today: " + ev.Headline;
+            string line2 = "Today: " + ev.TodayTitle;
             if (sim.Phase == DayPhase.Open)
             {
                 ServiceLine sl = sim.ServiceLine;
@@ -650,7 +650,7 @@ namespace Cafe.Unity
             }
         }
 
-        // ---- regulars (RULES §12): sortable list of the five locals + the day's guest comments
+        // ---- regulars (RULES §12): sortable list (the corner five and the street regulars you have met) + the day's guest comments
 
         private static readonly string[] RegSortNames = { "Time", "Name", "Hearts", "Visits" };
 
@@ -674,7 +674,7 @@ namespace Cafe.Unity
                 }
             }
             y += 34;
-            List<Regular> list = new List<Regular>(book.All);
+            List<Regular> list = book.All.FindAll(r => r.Def.Street == null || r.Met);   // step 4.5b: unmet street people would not fit this old panel
             int sortKey = _regSort;
             bool down = _regSortDown;
             list.Sort(delegate (Regular a, Regular b)
@@ -697,7 +697,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer && !sim.SwitchedOff(Catalog.Fries)) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
+                    Small(x, y + 22, w, "Usual: " + sim.UsualText(r.Def) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {
@@ -1181,6 +1181,7 @@ namespace Cafe.Unity
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);
+            if (r.ExtraIncome > 0) ly = Row(lx, ly, colW, "Tips and fees (moments)", "+" + M(r.ExtraIncome), false);
             if (r.Rewards > 0) ly = Row(lx, ly, colW, "Rewards (chapters, tutorial)", "+" + M(r.Rewards), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);

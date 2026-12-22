@@ -50,6 +50,10 @@ namespace Cafe.Core
         public bool Fixed;
         /// <summary>Step 3.7: a big machine (bought, one of each; not one of the kitchen's free ones or a second copy).</summary>
         public bool Big;
+        /// <summary>Step 4.5: chapters you must have completed before the Shop sells it (0 = always).</summary>
+        public int UnlockChapters;
+        /// <summary>Step 4.5: what the item does, for the Shop card ("" = only looks and cozy points).</summary>
+        public string Effect = "";
 
         public int Seats { get { return SeatSpots.Length; } }
         public bool IsMachine { get { return Kind == KindMachine; } }

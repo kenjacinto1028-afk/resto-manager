@@ -245,6 +245,17 @@ namespace Cafe.Unity
             Label st = Ui.Text(Cap(def.Style), "t-small", "t-soft");
             st.pickingMode = PickingMode.Ignore;
             card.Add(st);
+            if (def.Effect.Length > 0)   // step 4.5: what an upgrade does, and when the Shop starts selling it
+            {
+                card.AddToClassList("build-card-wide");
+                Label what = Ui.Text(def.Effect, "t-small", "t-soft", "t-wrap");
+                what.pickingMode = PickingMode.Ignore;
+                card.Add(what);
+                Label lockedText = Ui.BoldText("", "t-small");
+                lockedText.pickingMode = PickingMode.Ignore;
+                card.Add(lockedText);
+                _ctx.Text(lockedText, () => Sim == null ? "" : Sim.FurnitureLockedReason(def) ?? "");
+            }
             if (def.Colors > 1)
             {
                 VisualElement dots = Ui.Row("build-dots");
@@ -259,10 +270,16 @@ namespace Cafe.Unity
                 card.Add(dots);
             }
             FurnitureDef d = def;
-            card.clicked += () => { Ui.Click(); if (BM != null) BM.BeginPlace(d, 0); UiRoot.MarkDirty(); };
+            card.clicked += () =>
+            {
+                Ui.Click();
+                string locked = Sim != null ? Sim.FurnitureLockedReason(d) : null;   // step 4.5
+                if (locked != null) _ui.Runner.AddToast(locked + "."); else if (BM != null) BM.BeginPlace(d, 0);
+                UiRoot.MarkDirty();
+            };
             _ctx.Class(card, "on", () => BM != null && BM.Holding && !BM.Moving && BM.HoldDef == d);
-            _ctx.Class(card, "poor", () => Sim != null && Sim.Cash < d.Price);
-            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (Sim != null && Sim.Cash < d.Price ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
+            _ctx.Class(card, "poor", () => Sim != null && (Sim.Cash < d.Price || Sim.FurnitureLockedReason(d) != null));
+            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (d.Effect.Length > 0 ? d.Effect + " " : "") + (Sim != null && Sim.FurnitureLockedReason(d) != null ? Sim.FurnitureLockedReason(d) + "." : Sim != null && Sim.Cash < d.Price ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
             return card;
         }
 

@@ -86,7 +86,7 @@ namespace Cafe.Unity
             bank.Tab("loans", "Loans", BuildBank, SigBank);
             wm.Register(bank);
 
-            WindowDef regs = new WindowDef { Id = Regulars, Title = "Regulars", Icon = "people", Help = "Regulars: the five locals who come by most days. Keep them happy and greet them to make friends." };
+            WindowDef regs = new WindowDef { Id = Regulars, Title = "Regulars", Icon = "people", Wide = true, Help = "Regulars: five locals who come by wherever you are, and five more on each street you rent in. Keep them happy and greet them to make friends." };
             regs.Subtitle = () => Sim.State.Regulars.MetCount + " of " + Sim.State.Regulars.All.Count + " met";
             regs.Tab("people", "Regulars", (c, r) => BuildRegulars(c, r, false), SigRegulars);
             wm.Register(regs);

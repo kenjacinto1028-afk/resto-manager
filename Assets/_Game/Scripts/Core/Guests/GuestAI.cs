@@ -156,7 +156,7 @@ namespace Cafe.Core
                 // regulars always stop (RULES §6); strangers roll the dice
                 bool tableRolled = false;   // step 3.4
                 double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
-                if (reg == null && !g.IsCritic && !Rng.Chance(chance)) return;
+                if (reg == null && !g.IsCritic && !Rng.Chance(chance) && !_sim.TourWaiting) return;   // step 4.5: a tour group always stops
 
                 if (g.Noticed && reg == null && !g.IsCritic) _sim.Say(g, "Ooh, hot dogs!", 2.2);
                 if (WantsRival(g))
@@ -174,7 +174,7 @@ namespace Cafe.Core
                 {
                     // step 3.4: table service: the walker sits and comes with friends; they wait by the door for a table
                     if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.Say(g, "Too busy", 2.4); }
-                    else { _sim.MaybeDuckIn(g); _sim.StartGroup(g); }
+                    else { _sim.TourStopped(); _sim.MaybeDuckIn(g); _sim.StartGroup(g); }   // step 4.5: a tour guest counts once seated
                 }
                 else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
@@ -185,6 +185,7 @@ namespace Cafe.Core
                 }
                 else
                 {
+                    if (reg == null && !g.IsCritic) _sim.TourStopped();   // step 4.5: a tour guest counts once in line
                     if (reg != null) RegularArrives(g, reg);
                     if (g.IsCritic) _sim.Events.RaiseNotice((_sim.Critic.Def == null ? "A food critic from The Daily Bite" : _sim.Critic.Def.Name + " from " + _sim.Critic.Def.Outlet)
                         + " is in line. Their review runs in tonight's paper. Serve them fast and well!");
@@ -267,8 +268,8 @@ namespace Cafe.Core
         /// <summary>A regular joins the line: say hello, or comment on what changed since last time (RULES §12).</summary>
         private void RegularArrives(Guest g, Regular reg)
         {
-            RegularSeenSave now = RegularRules.Snapshot(_sim);
-            string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares);
+            RegularSeenSave now = RegularRules.Snapshot(_sim, reg.Def);
+            string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares, reg.Def.Street != null);
             if (reg.Seen != null && reg.Seen.Buns) now.Buns = true;   // the bun comment is only for the first arrival
             reg.Seen = now;
             if (notice != null)
@@ -349,7 +350,7 @@ namespace Cafe.Core
         internal void StartEating(Guest g)
         {
             g.State = GuestState.EatingAtSeat;
-            g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax);
+            g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax) * _sim.StayFactor;   // step 4.5: music
             if (g.SeatIndex >= 0) g.Heading = _sim.SeatFacing(g.SeatIndex);
             _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
         }
@@ -360,7 +361,7 @@ namespace Cafe.Core
         internal void AfterOrder(Guest g)
         {
             Regular reg = g.Regular;
-            if (reg != null && reg.Def.FavSeat < 0)
+            if (reg != null && reg.Def.FavSeat == RegularDef.ToGo)
             {
                 // Dev takes it to go (RULES §12)
                 g.ToGo = true;
@@ -382,7 +383,8 @@ namespace Cafe.Core
             }
             int free = _sim.PickFreeSeat();
             double seatChance = _sim.Raining ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
-            if (free >= 0 && !g.TakeAway && Rng.Chance(seatChance))
+            bool sits = reg != null && reg.Def.FavSeat == RegularDef.AnySeat;   // step 4.5b: a street regular who sits takes any free table
+            if (free >= 0 && !g.TakeAway && (sits || Rng.Chance(seatChance)))
             {
                 _sim.TakeSeat(free);
                 g.SeatIndex = free;
@@ -453,6 +455,7 @@ namespace Cafe.Core
             if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
             if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
             extra += _sim.LabelRatingBonus;   // step 3.7: what you are known as
+            extra += _sim.Moments2RatingBonus(g);   // step 4.5
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;

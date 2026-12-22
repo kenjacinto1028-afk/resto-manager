@@ -104,6 +104,9 @@ namespace Cafe.Core
         [JsonProperty("trainSkill")] public string TrainSkill = "";
         /// <summary>Levels gained at a training day's midnight, still to be turned into a raise request.</summary>
         [JsonProperty("levelsPending")] public int LevelsPending;
+        // step 4.5: left out while zero
+        [JsonProperty("daysWorked", DefaultValueHandling = DefaultValueHandling.Ignore)] public int DaysWorked;
+        [JsonProperty("lastRaiseAskDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastRaiseAskDay;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
@@ -471,6 +474,23 @@ namespace Cafe.Core
         [JsonProperty("lastWhere")] public string LastWhere = "";
     }
 
+    /// <summary>Step 4.5: a multi-day event (road works, school holidays) and the days it runs, both included.</summary>
+    public sealed class SpellSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("fromDay")] public int FromDay;
+        [JsonProperty("untilDay")] public int UntilDay;
+    }
+
+    /// <summary>Step 4.5: what manager moments leave behind.</summary>
+    public sealed class Moments2Save
+    {
+        [JsonProperty("boostDay")] public int BoostDay;
+        [JsonProperty("boostStop")] public double BoostStop;
+        [JsonProperty("catFed")] public int CatFed;
+        [JsonProperty("roadSign")] public bool RoadSign;
+    }
+
     /// <summary>Step 4.4: one critic's review.</summary>
     public sealed class ReviewSave
     {
@@ -584,6 +604,10 @@ namespace Cafe.Core
         [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public TruckSave Truck;
         /// <summary>Step 4.3: the delivery app. Null when it was never switched on.</summary>
         [JsonProperty("delivery", NullValueHandling = NullValueHandling.Ignore)] public DeliverySave Delivery;
+        /// <summary>Step 4.5: the multi-day event that is running. Null when nothing runs.</summary>
+        [JsonProperty("spell", NullValueHandling = NullValueHandling.Ignore)] public SpellSave Spell;
+        /// <summary>Step 4.5: tomorrow's passerby boost, the cat and the road works sign. Null while all are zero.</summary>
+        [JsonProperty("moments2", NullValueHandling = NullValueHandling.Ignore)] public Moments2Save Moments2;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

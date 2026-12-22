@@ -177,7 +177,7 @@ namespace Cafe.Core
             if (b.Stories != null)
                 foreach (KeyValuePair<string, int> kv in b.Stories)
                 {
-                    if (StoryCatalog.ForRegular(kv.Key) == null) continue;   // unknown regular: dropped
+                    if (RegularCatalog.ById(kv.Key) == null) continue;   // unknown regular: dropped
                     StoryLevel[kv.Key] = Math.Max(0, Math.Min(Balance.Scrapbook.StoryParts, kv.Value));
                 }
             if (b.Clips != null)
@@ -197,7 +197,7 @@ namespace Cafe.Core
                     {
                         File = p.File, Day = Math.Max(1, p.Day), Minute = Math.Max(0, Math.Min(24 * 60 - 1, p.Minute)),
                         Filter = IsFilter(p.Filter) ? p.Filter : "none",
-                        PinnedTo = !string.IsNullOrEmpty(p.PinnedTo) && StoryCatalog.ForRegular(p.PinnedTo) != null ? p.PinnedTo : null
+                        PinnedTo = !string.IsNullOrEmpty(p.PinnedTo) && RegularCatalog.ById(p.PinnedTo) != null ? p.PinnedTo : null
                     });
                 }
             TrimPhotos(Photos, null);

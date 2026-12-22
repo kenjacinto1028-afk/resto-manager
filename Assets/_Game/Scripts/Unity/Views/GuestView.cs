@@ -83,6 +83,11 @@ namespace Cafe.Unity
                 string id = g.Regular.Def.Id;
                 CharacterLook own = CharacterLook.ForRegular(id);
                 if (own != null) return own;
+                if (g.Regular.Def.Street != null)   // step 4.5b: no new art: the ordinary character maker, seeded by their own Look
+                {
+                    int mine = Mathf.RoundToInt((float)g.Look * 1000f);
+                    return CharacterLook.ForGuest(mine, Outfits[Mathf.RoundToInt((float)g.Look * 100f) % Outfits.Length]);
+                }
                 int sum = 0;
                 for (int i = 0; i < id.Length; i++) sum += id[i];
                 return CharacterLook.ForGuest(sum, RegularOutfits[sum % RegularOutfits.Length]);

@@ -15,6 +15,7 @@ namespace Cafe.Core
         public double Equipment;       // "Ads and equipment": upgrades, recipes
         public double Rewards;         // chapter rewards (cash that is not profit)
         public double Other;           // small extras, e.g. buying a hot dog from the rival
+        public double Extra;           // step 4.5: money a manager moment brought in (a tip, the film crew's fee)
         public double Borrowed;        // loan money received
         public double LoanPayment;     // nightly loan payment (principal + interest)
         public double LoanPrincipalPaid; // the principal part of loan payments and early payoffs
@@ -39,6 +40,7 @@ namespace Cafe.Core
             LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0; Rent = 0; StandIncome = 0;
             TruckSales = 0; TruckCosts = 0; TruckWages = 0; TruckFoodCost = 0; TruckSold = 0;
             AppFees = 0;
+            Extra = 0;
         }
 
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), and the food truck's trip (step 4.1).</summary>

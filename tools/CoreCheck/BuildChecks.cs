@@ -64,7 +64,7 @@ namespace CoreCheck
                     if (Math.Abs(d.SeatSpots[k].Dx) > d.W * Balance.Build.CellSize / 2.0 + 1e-9 || Math.Abs(d.SeatSpots[k].Dz) > d.D * Balance.Build.CellSize / 2.0 + 1e-9) good = false;
                 if (!good) { ok = false; bad += d.Id + " "; }
             }
-            Check("Catalogue: every item has a kind, style, positive price, footprint and seats that match its seat spots", ok && Catalog.Furniture.Length == 14, bad);   // step 3.2: four restaurant items were added to the ten of 3.1
+            Check("Catalogue: every item has a kind, style, positive price, footprint and seats that match its seat spots", ok && Catalog.Furniture.Length == 18, bad);   // step 3.2: four restaurant items were added to the ten of 3.1; step 4.5: four upgrades
 
             object[][] spec =
             {

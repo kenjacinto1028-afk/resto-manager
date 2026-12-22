@@ -66,7 +66,7 @@ namespace CoreCheck
             FurnitureDef t = Catalog.FurnitureItem("m_till2");
             Check("Second till: id m_till2, $350, one cell, fixed, a machine with the role till, restaurant only",
                 t != null && t == Catalog.Till2 && t.Kind == "machine" && t.Machine == "till" && t.Price == 350 && t.W == 1 && t.D == 1 && t.Fixed && t.SoldAt("restaurant") && !t.SoldAt("stand") && Catalog.MachineFor("till") == t, "");
-            Check("Second till: the kitchen's own three machines and the 14 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 14, "");
+            Check("Second till: the kitchen's own three machines and the 18 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 18, "");
             Check("Second grill $500 and second fryer $400, at most 2 grills and 2 fryers, one drinks station and one till",
                 Catalog.CopyPrice("grill") == 500 && Catalog.CopyPrice("fryer") == 400 && Catalog.CopyPrice("till") == 350 && Catalog.MaxCopies("grill") == 2 && Catalog.MaxCopies("fryer") == 2 && Catalog.MaxCopies("drinks") == 1 && Catalog.MaxCopies("till") == 1, "");
             Check("Second till: it stands at x -2.0 to -1.5 on the counter strip (z 2.0 to 2.5), window 2's pass is the aisle cell behind it",
@@ -295,8 +295,8 @@ namespace CoreCheck
             // step 4.4: the last day(s) were re-recorded: Marco no longer follows you to a restaurant (and a street critic may visit from the 3rd night)
             string[] expect =
             {
-                "38/6188.00/242 34/6368.00/141 44/6588.00/294",
-                "37/6214.00/299 36/6402.00/233 38/6600.00/155",
+                "35/6178.00/164 36/6352.00/167 34/6516.00/165",   // step 4.5: re-recorded: a restaurant game is at Chapter 4, so the new events and manager moments now happen in it (with them locked the old numbers come out unchanged)
+                "38/6222.00/303 40/6430.00/250 37/6628.00/205",
                 "40/6202.00/243 39/6404.00/237 38/6612.00/299"
             };
             uint[] seeds = { 7, 42, 20261208 };
@@ -305,6 +305,7 @@ namespace CoreCheck
             for (int si = 0; si < seeds.Length; si++)
             {
                 Simulation s = KResto(seeds[si]);
+                CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
                 string line = "";
                 for (int d = 0; d < 3; d++)
                 {
@@ -496,6 +497,7 @@ namespace CoreCheck
             // last call (step 3.4 tuning): a waiter works only the first hour. No new group is seated in the last 15 minutes of the last
             // waiter's shift, the waiter stays until the groups inside are served, so nobody is stranded.
             Simulation s = KResto(9480);
+            CornerRegularsOnly(s);   // step 4.5b: same guests as before the street regulars
             WStaff(s, "w1", Stations.Waiter1, 9, 10);
             s.State.Wallet.Cash = 5000;
             Restock(s);

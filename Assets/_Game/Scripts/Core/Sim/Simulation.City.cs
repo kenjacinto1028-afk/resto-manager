@@ -267,7 +267,7 @@ namespace Cafe.Core
                 {
                     double share = staff.Count >= 2 ? Balance.City.StandTwoPeople : Balance.City.StandOnePerson;
                     bool bad = State.TodayEvent.Rain || State.TodayEvent.Snow || State.Weather.AnyRainToday;
-                    double sales = Math.Max(0.0, Math.Round(c.Baseline * share * (bad ? Balance.City.StandBadWeather : 1.0) * State.TodayEvent.GuestMultiplier, 2));
+                    double sales = Math.Max(0.0, Math.Round(c.Baseline * share * (bad ? Balance.City.StandBadWeather : 1.0) * (State.TodayEventId == Catalog.EventRoadWorks ? 1.0 : State.TodayEvent.GuestMultiplier), 2));   // step 4.5: road works only dig up your own street
                     State.Wallet.Add(sales);
                     l.StandIncome += sales;
                     Stats.StandSales = sales;
