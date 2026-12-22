@@ -176,6 +176,7 @@ namespace Cafe.Core
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
+            if (s.City != null && City.LotPaid > 0) s.City.Lot = LotSave.Of(City.LotPaid, Furniture.Plan);   // step 5.4
             Sites.Save(s);   // step 5.1
             Truck.Save(s);
             Delivery.Save(s);
@@ -245,7 +246,8 @@ namespace Cafe.Core
             g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)
             g.Delivery.Restore(s);   // step 4.3
             g.Style.Load(s);   // step 4.7b
-            g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
+            FloorPlan plan = g.City.LotPaid > 0 && g.City.AtRestaurant ? FloorPlan.FromRows(s.City.Lot.Kitchen, s.City.Lot.Dining) : null;   // step 5.4
+            g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant, plan);   // step 3.1
             if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
             g.SyncExtraTable();

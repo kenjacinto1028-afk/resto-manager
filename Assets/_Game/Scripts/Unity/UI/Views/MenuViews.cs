@@ -203,7 +203,7 @@ namespace Cafe.Unity
             BuildSpecial(c, root);   // step 5.3
             root.Add(Ui.SectionTitle("Your prices"));
             Label slots = Ui.BoldText("", "t-small");   // step 3.7
-            c.Text(slots, () => "Menu " + c.Sim.MenuCount + " / " + c.Sim.MenuSlots);
+            c.Text(slots, () => "Menu " + c.Sim.MenuCount + (c.Sim.OwnsHere ? "" : " / " + c.Sim.MenuSlots));
             c.Visible(slots, () => c.Sim.AtRestaurant);
             Tooltip.Add(slots, "A restaurant kitchen can offer " + Balance.Cuisine.RestaurantSlots + " items. Switch items off to make room for new ones.");
             root.Add(slots);

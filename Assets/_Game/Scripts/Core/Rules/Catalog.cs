@@ -1596,9 +1596,9 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 3.4: how many of this machine a kitchen can hold (the drinks station and the till: 1, grill and fryer: 2).</summary>
-        public static int MaxCopies(string role)
+        public static int MaxCopies(string role, bool ownBuilding = false)
         {
-            return role == FurnitureDef.MachineGrill || role == FurnitureDef.MachineFryer ? Balance.Kitchen.MaxPerMachine : 1;
+            return role == FurnitureDef.MachineGrill || role == FurnitureDef.MachineFryer ? (ownBuilding ? Balance.Lot.MaxCopies : Balance.Kitchen.MaxPerMachine) : 1;   // step 5.4: three in your own
         }
 
         /// <summary>The machine with this role ("grill", "fryer", "drinks"), or null.</summary>

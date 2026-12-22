@@ -91,6 +91,7 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.Load(save);
+            s.NoteLotDropped();   // step 5.4
             s.FitOldPot();   // menu pack 7
             s.BeginMorning();
             s.SyncStand();   // step 3.2: a stand whose people are not in the team is closed
@@ -365,6 +366,7 @@ namespace Cafe.Core
         /// <summary>One simulation step of dt (at most 0.1) sim-seconds.</summary>
         public void Tick(double dt)
         {
+            if (_loadNotice != null) { Events.RaiseNotice(_loadNotice); _loadNotice = null; }   // step 5.4
             if (Phase != DayPhase.Open) return;
             GameClock clock = State.Clock;
 
@@ -656,6 +658,7 @@ namespace Cafe.Core
             r.Borrowed = l.Borrowed;
             r.LoanPayment = l.LoanPayment;
             r.Rent = l.Rent;                    // step 3.2
+            r.Upkeep = l.Upkeep; r.Property = l.Property;   // step 5.4
             r.TruckSales = l.TruckSales; r.TruckCosts = l.TruckCosts; r.TruckWages = l.TruckWages; r.TruckSold = l.TruckSold;   // step 4.1
             r.StandSales = Stats.StandSales;
             r.StandLine = Stats.StandLine ?? "";

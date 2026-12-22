@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Cafe.Core
 {
-    /// <summary>One cell of the kitchen's walk grid (ix 0-14 from the west, iz 0-15 from the back wall).</summary>
+    /// <summary>One cell of the kitchen's walk grid (from the west and the back of the largest lot, step 5.4).</summary>
     public struct KitchenCell
     {
         public int X, Z;
@@ -76,9 +76,18 @@ namespace Cafe.Core
                 if (a < b) best = i;
             }
             if (lane == 1) return c1[best];
-            int pick = best;
-            if (c1.Count > 1 && role != FurnitureDef.MachineDrinks) pick = best == 0 ? 1 : 0;   // lane 2 takes the other copy
-            return Of(c1[pick].Uid, 2);
+            if (c1.Count == 1 || role == FurnitureDef.MachineDrinks) return Of(c1[best].Uid, 2);
+            // lane 2 takes another copy; with three (step 5.4) the one nearest its own pass
+            KitchenPath two = null;
+            int near = int.MaxValue;
+            for (int i = 0; i < c1.Count; i++)
+            {
+                if (i == best) continue;
+                KitchenPath p = Of(c1[i].Uid, 2);
+                int t = p != null && p.Reachable ? p.Tiles : int.MaxValue;
+                if (two == null || t < near) { two = p; near = t; }
+            }
+            return two;
         }
     }
 
@@ -88,16 +97,21 @@ namespace Cafe.Core
     /// </summary>
     public static class KitchenMap
     {
-        public static int PassX { get { return (int)Math.Round((Balance.Kitchen.PassX0 - Balance.Kitchen.X0) / Balance.Build.CellSize); } }
-        public static int PassZ { get { return (int)Math.Round((Balance.Kitchen.PassZ0 - Balance.Kitchen.Z0) / Balance.Build.CellSize); } }
+        // step 5.4: the grid is always the size of the largest lot; cells without floor are blocked
+        public const double X0 = Balance.Lot.KitchenX0, Z0 = Balance.Lot.KitchenZ0;
+        public const int CellsX = Balance.Lot.KitchenCellsX, CellsZ = Balance.Lot.KitchenCellsZ;
+        private static readonly FloorPlan Shell = FloorPlan.Starter();   // a rented restaurant (never changed)
+
+        public static int PassX { get { return (int)Math.Round((Balance.Kitchen.PassX0 - X0) / Balance.Build.CellSize); } }
+        public static int PassZ { get { return (int)Math.Round((Balance.Kitchen.PassZ0 - Z0) / Balance.Build.CellSize); } }
         /// <summary>Step 3.4: window 2's pass (the aisle cell behind the second till).</summary>
-        public static int Pass2X { get { return (int)Math.Round((Balance.Kitchen.Pass2X0 - Balance.Kitchen.X0) / Balance.Build.CellSize); } }
-        public static int Pass2Z { get { return (int)Math.Round((Balance.Kitchen.Pass2Z0 - Balance.Kitchen.Z0) / Balance.Build.CellSize); } }
+        public static int Pass2X { get { return (int)Math.Round((Balance.Kitchen.Pass2X0 - X0) / Balance.Build.CellSize); } }
+        public static int Pass2Z { get { return (int)Math.Round((Balance.Kitchen.Pass2Z0 - Z0) / Balance.Build.CellSize); } }
 
         /// <summary>The middle of a cell in metres.</summary>
         public static Vec2 Middle(int ix, int iz)
         {
-            return new Vec2(Balance.Kitchen.X0 + (ix + 0.5) * Balance.Build.CellSize, Balance.Kitchen.Z0 + (iz + 0.5) * Balance.Build.CellSize);
+            return new Vec2(X0 + (ix + 0.5) * Balance.Build.CellSize, Z0 + (iz + 0.5) * Balance.Build.CellSize);
         }
 
         public static Vec2 Middle(KitchenCell c) { return Middle(c.X, c.Z); }
@@ -117,7 +131,7 @@ namespace Cafe.Core
             for (int r = 0; r < (rot & 3); r++) { int t = fx; fx = -fz; fz = t; }
         }
 
-        private static bool Inside(int ix, int iz) { return ix >= 0 && iz >= 0 && ix < Balance.Kitchen.CellsX && iz < Balance.Kitchen.CellsZ; }
+        private static bool Inside(int ix, int iz) { return ix >= 0 && iz >= 0 && ix < CellsX && iz < CellsZ; }
 
         /// <summary>The cells a machine covers (as indexes on the walk grid; cells outside the grid are left out).</summary>
         public static void Footprint(PlacedItem p, out int x0, out int z0, out int x1, out int z1)
@@ -125,18 +139,20 @@ namespace Cafe.Core
             double a0, b0, a1, b1;
             p.Rect(out a0, out b0, out a1, out b1);
             double c = Balance.Build.CellSize;
-            x0 = (int)Math.Round((a0 - Balance.Kitchen.X0) / c);
-            z0 = (int)Math.Round((b0 - Balance.Kitchen.Z0) / c);
-            x1 = (int)Math.Round((a1 - Balance.Kitchen.X0) / c) - 1;
-            z1 = (int)Math.Round((b1 - Balance.Kitchen.Z0) / c) - 1;
+            x0 = (int)Math.Round((a0 - X0) / c);
+            z0 = (int)Math.Round((b0 - Z0) / c);
+            x1 = (int)Math.Round((a1 - X0) / c) - 1;
+            z1 = (int)Math.Round((b1 - Z0) / c) - 1;
         }
 
         /// <summary>The routes of all machines in this list of items (anything that is not a machine is ignored; the second till only opens window 2's pass).</summary>
-        public static KitchenLayout Compute(IEnumerable<PlacedItem> items)
+        public static KitchenLayout Compute(IEnumerable<PlacedItem> items, FloorPlan plan = null)
         {
             KitchenLayout lay = new KitchenLayout();
             List<PlacedItem> machines = new List<PlacedItem>();
-            bool[,] blocked = new bool[Balance.Kitchen.CellsX, Balance.Kitchen.CellsZ];
+            bool[,] blocked = new bool[CellsX, CellsZ];
+            FloorPlan floor = plan ?? Shell;
+            for (int z = 0; z < CellsZ; z++) for (int x = 0; x < CellsX; x++) blocked[x, z] = !floor.Kitchen[x, z];
             bool till2 = false;
             foreach (PlacedItem p in items)
             {

@@ -166,6 +166,8 @@ namespace Cafe.Core
         public double LoanPayment;
         /// <summary>Step 3.2: the restaurant's rent taken tonight, what the stand earned by itself, and the report line ("Stand closed", "" at the stand).</summary>
         public double Rent;
+        /// <summary>Step 5.4: the upkeep of your own buildings tonight, and lots and floors bought minus refunds and sales (the "Building" line of the cash summary).</summary>
+        public double Upkeep, Property;
         /// <summary>Step 4.1: the food truck's money today, its report line ("" without a trip) and the numbers behind it (null without a trip).</summary>
         public double TruckSales, TruckCosts, TruckWages, TruckSold;
         public string TruckLine = "";

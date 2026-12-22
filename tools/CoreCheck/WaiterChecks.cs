@@ -70,7 +70,7 @@ namespace CoreCheck
             Check("Second grill $500 and second fryer $400, at most 2 grills and 2 fryers, one drinks station and one till",
                 Catalog.CopyPrice("grill") == 500 && Catalog.CopyPrice("fryer") == 400 && Catalog.CopyPrice("till") == 350 && Catalog.MaxCopies("grill") == 2 && Catalog.MaxCopies("fryer") == 2 && Catalog.MaxCopies("drinks") == 1 && Catalog.MaxCopies("till") == 1, "");
             Check("Second till: it stands at x -2.0 to -1.5 on the counter strip (z 2.0 to 2.5), window 2's pass is the aisle cell behind it",
-                Near(Balance.Kitchen.Till2X, -1.75, 1e-9) && Near(Balance.Kitchen.Till2Z, 2.25, 1e-9) && KitchenMap.Pass2X == 5 && KitchenMap.Pass2Z == 15 && Near(Balance.Kitchen.Window2X, -1.75, 1e-9), "");
+                Near(Balance.Kitchen.Till2X, -1.75, 1e-9) && Near(Balance.Kitchen.Till2Z, 2.25, 1e-9) && KitchenMap.Pass2X == 13 && KitchenMap.Pass2Z == 23 && Near(Balance.Kitchen.Window2X, -1.75, 1e-9), "");
 
             Simulation stand = CSim(9401);
             Check("Buying at the stand: refused (restaurant only)", stand.CopyBlockReason("till") == "Only at a restaurant." && stand.BuyTill2() == 0 && stand.PlaceBlockReason("m_till2", -1.75, 2.25, 0) != null, stand.CopyBlockReason("till"));
@@ -526,8 +526,8 @@ namespace CoreCheck
             // hand-made layouts
             PlacedItem table = KM("table_classic", 6.0, -1.5, 0, 1);
             DiningLayout lay = DiningMap.Compute(new[] { table });
-            Check("Dining grid: 17 x 17 cells plus the door cell (x 4.0 to 4.5, z 2.5 to 3.0 = the shell's door), every seat of a lone table is reachable",
-                DiningMap.CellsX == 17 && DiningMap.CellsZ == 18 && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).X, Balance.Restaurant.DoorX, 1e-9) && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).Z, Balance.Restaurant.DoorZ, 1e-9)
+            Check("Dining grid: 25 x 26 cells (step 5.4: the largest lot) with the door cell (x 4.0 to 4.5, z 2.5 to 3.0 = the shell's door), every seat of a lone table is reachable",
+                DiningMap.CellsX == 25 && DiningMap.CellsZ == 26 && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).X, Balance.Restaurant.DoorX, 1e-9) && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).Z, Balance.Restaurant.DoorZ, 1e-9)
                 && lay.Bad == 0 && lay.GatewayOk && lay.Reaches(0) && lay.Reaches(1), lay.Bad + "");
             List<KitchenCell> path = lay.DoorToSeat(0);
             Check("Dining grid: the path starts in the door cell, goes round the table (each step one cell, no diagonals) and ends next to the seat",

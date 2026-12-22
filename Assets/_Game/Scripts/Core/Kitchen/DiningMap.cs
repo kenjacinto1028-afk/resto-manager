@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Cafe.Core
 {
     /// <summary>
-    /// The dining room's walk grid at a restaurant (step 3.4): the dining room in 0.5 m cells (x 3.5 to 12.0, z -6.0 to 2.5) plus the door cell below its
+    /// The dining room's walk grid at a restaurant (step 3.4): the dining floor in 0.5 m cells (a rented one: x 3.5 to 12.0, z -6.0 to 2.5) plus the door cell below its
     /// south wall. Four neighbours, no diagonals. A cell is blocked by the footprint of a table, booth, bench or decoration, except the cell next to a
     /// seat on its open side (the seat's approach cell). Everything a guest or waiter walks is a path on this grid (cell middles).
     /// </summary>
@@ -39,13 +39,16 @@ namespace Cafe.Core
     /// <summary>Geometry of the dining room's walk grid (see <see cref="DiningLayout"/>). Plain functions, no state.</summary>
     public static class DiningMap
     {
-        public const int CellsX = 17, CellsZ = 18;   // the 17 x 17 dining room plus the door row
-        public const int DoorIx = 1, DoorIz = 17;    // the door cell: x 4.0 to 4.5, z 2.5 to 3.0 (its middle is Balance.Restaurant.DoorX / DoorZ)
-        public const int GateIx = 0, GateIz = 15;    // the dining cell by the kitchen opening: x 3.5 to 4.0, z 1.5 to 2.0 (the aisle row)
+        // step 5.4: the grid is always the size of the largest lot; cells without floor are blocked
+        public const double X0 = Balance.Lot.DiningX0, Z0 = Balance.Lot.DiningZ0;
+        public const int CellsX = Balance.Lot.DiningCellsX, CellsZ = Balance.Lot.DiningCellsZ;   // the floor plus the door row
+        public const int DoorIx = 1, DoorIz = CellsZ - 1;   // the door cell: x 4.0 to 4.5, z 2.5 to 3.0 (its middle is Balance.Restaurant.DoorX / DoorZ)
+        public const int GateIx = 0, GateIz = (int)((Balance.Kitchen.PassZ0 - Z0) / Balance.Build.CellSize);   // the dining cell by the kitchen opening: x 3.5 to 4.0, z 1.5 to 2.0 (the aisle row)
+        private static readonly FloorPlan Shell = FloorPlan.Starter();   // a rented restaurant (never changed)
 
         public static Vec2 Middle(int ix, int iz)
         {
-            return new Vec2(Balance.City.RoomX0 + (ix + 0.5) * Balance.Build.CellSize, Balance.City.RoomZ0 + (iz + 0.5) * Balance.Build.CellSize);
+            return new Vec2(X0 + (ix + 0.5) * Balance.Build.CellSize, Z0 + (iz + 0.5) * Balance.Build.CellSize);
         }
 
         public static Vec2 Middle(KitchenCell c) { return Middle(c.X, c.Z); }
@@ -53,7 +56,7 @@ namespace Cafe.Core
         /// <summary>The cell a point is in (may be outside the grid).</summary>
         public static KitchenCell CellAt(double x, double z)
         {
-            return new KitchenCell((int)Math.Floor((x - Balance.City.RoomX0) / Balance.Build.CellSize), (int)Math.Floor((z - Balance.City.RoomZ0) / Balance.Build.CellSize));
+            return new KitchenCell((int)Math.Floor((x - X0) / Balance.Build.CellSize), (int)Math.Floor((z - Z0) / Balance.Build.CellSize));
         }
 
         public static bool Inside(int ix, int iz) { return ix >= 0 && iz >= 0 && ix < CellsX && iz < CellsZ; }
@@ -69,26 +72,29 @@ namespace Cafe.Core
         public static void AisleToGate(double fromX, List<Vec2> into)
         {
             double z = Balance.Kitchen.PassZ0 + Balance.Build.CellSize / 2.0;   // the aisle row
-            int ix = (int)Math.Floor((fromX - Balance.Kitchen.X0) / Balance.Build.CellSize);
-            for (int x = Math.Max(0, ix); x < Balance.Kitchen.CellsX; x++)
-                into.Add(new Vec2(Balance.Kitchen.X0 + (x + 0.5) * Balance.Build.CellSize, z));
+            int ix = (int)Math.Floor((fromX - KitchenMap.X0) / Balance.Build.CellSize);
+            int west = (int)Math.Round((Balance.Kitchen.X0 - KitchenMap.X0) / Balance.Build.CellSize);   // step 5.4: never west of the starter's aisle
+            for (int x = Math.Max(west, ix); x < KitchenMap.CellsX; x++)
+                into.Add(new Vec2(KitchenMap.X0 + (x + 0.5) * Balance.Build.CellSize, z));
             into.Add(new Vec2(Balance.Kitchen.X1 + Balance.Build.CellSize / 2.0, z));   // the gap between the kitchen and the dining room
         }
 
         /// <summary>Compute the grid for the placed items. Seats are numbered in item order like the Simulation's seats.</summary>
-        public static DiningLayout Compute(IList<PlacedItem> items)
+        public static DiningLayout Compute(IList<PlacedItem> items, FloorPlan plan = null)
         {
             DiningLayout lay = new DiningLayout();
             bool[,] blocked = new bool[CellsX, CellsZ];
             double c = Balance.Build.CellSize;
+            FloorPlan floor = plan ?? Shell;
+            for (int z = 0; z < FloorPlan.DiningD; z++) for (int x = 0; x < CellsX; x++) blocked[x, z] = !floor.Dining[x, z];
             for (int i = 0; i < items.Count; i++)
             {
                 PlacedItem p = items[i];
                 if (p.Def == null || p.Def.IsMachine) continue;
                 double a0, b0, a1, b1;
                 p.Rect(out a0, out b0, out a1, out b1);
-                int x0 = (int)Math.Round((a0 - Balance.City.RoomX0) / c), z0 = (int)Math.Round((b0 - Balance.City.RoomZ0) / c);
-                int x1 = (int)Math.Round((a1 - Balance.City.RoomX0) / c) - 1, z1 = (int)Math.Round((b1 - Balance.City.RoomZ0) / c) - 1;
+                int x0 = (int)Math.Round((a0 - X0) / c), z0 = (int)Math.Round((b0 - Z0) / c);
+                int x1 = (int)Math.Round((a1 - X0) / c) - 1, z1 = (int)Math.Round((b1 - Z0) / c) - 1;
                 for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) if (Inside(x, z)) blocked[x, z] = true;
             }
             for (int x = 0; x < CellsX; x++) if (x != DoorIx) blocked[x, DoorIz] = true;   // the south wall: only the door cell is open

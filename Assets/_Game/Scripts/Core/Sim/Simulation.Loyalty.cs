@@ -60,9 +60,12 @@ namespace Cafe.Core
             if (p == null || tier <= 0) return null;
             if (tier >= Balance.Loyalty.TierPrice.Length) return "Unknown tier.";
             if (p.SupplierId == Balance.CashCarry.Supplier) return "Standard only";   // step 3.6
-            if (!LoyaltyOn) return "Loyalty levels unlock with Chapter 2";
-            int need = tier == 1 ? Balance.Loyalty.SelectLevel : Balance.Loyalty.ReserveLevel;
-            if (SupplierLevel(p.SupplierId) < need) return tier == 1 ? "Valued customers only" : "Partners only";
+            if (!OwnsBuilding)   // step 5.4: with a building of your own every tier is open at any level
+            {
+                if (!LoyaltyOn) return "Loyalty levels unlock with Chapter 2";
+                int need = tier == 1 ? Balance.Loyalty.SelectLevel : Balance.Loyalty.ReserveLevel;
+                if (SupplierLevel(p.SupplierId) < need) return tier == 1 ? "Valued customers only" : "Partners only";
+            }
             if (p.Quality >= 5) return "Already 5 stars";
             return null;
         }

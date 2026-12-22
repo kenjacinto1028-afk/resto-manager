@@ -227,6 +227,9 @@ namespace Cafe.Core
         [JsonProperty("secondNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int SecondNights;
         [JsonProperty("managerRan", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool ManagerRan;
         [JsonProperty("bothProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool BothProfit;
+        // step 5.4, Chapter 7: left out while zero
+        [JsonProperty("ownNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int OwnNights;
+        [JsonProperty("bestTotalProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public double BestTotalProfit;
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>
@@ -399,6 +402,28 @@ namespace Cafe.Core
         [JsonProperty("standMode")] public string StandMode = Balance.City.ModeYou;
         [JsonProperty("standStaff")] public List<string> StandStaff = new List<string>();
         [JsonProperty("standHistory")] public List<double> StandHistory = new List<double>();
+        [JsonProperty("lot", NullValueHandling = NullValueHandling.Ignore)] public LotSave Lot;   // step 5.4: left out when rented
+    }
+
+    /// <summary>Step 5.4: an own building: what the lot cost and the floor, one string of 0 and 1 per row (no rows before you moved in).</summary>
+    public sealed class LotSave
+    {
+        [JsonProperty("paid")] public double Paid;
+        [JsonProperty("kitchen", NullValueHandling = NullValueHandling.Ignore)] public List<string> Kitchen;
+        [JsonProperty("dining", NullValueHandling = NullValueHandling.Ignore)] public List<string> Dining;
+
+        /// <summary>The block for this lot (null when rented).</summary>
+        internal static LotSave Of(double paid, FloorPlan plan)
+        {
+            if (paid <= 0) return null;
+            return new LotSave { Paid = paid, Kitchen = plan == null ? null : plan.KitchenRows(), Dining = plan == null ? null : plan.DiningRows() };
+        }
+
+        /// <summary>What was paid, kept between 0 (rented) and the street's price.</summary>
+        internal static double PaidOf(LotSave l, string place)
+        {
+            return l == null || double.IsNaN(l.Paid) || double.IsInfinity(l.Paid) ? 0.0 : Math.Max(0.0, Math.Min(Balance.Lot.Price(place), l.Paid));
+        }
     }
 
     /// <summary>Step 3.1: everything placed at the stand, in placement order.</summary>

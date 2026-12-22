@@ -42,7 +42,7 @@ namespace Cafe.Unity
         private void Build()
         {
             _root = PlaceholderFactory.Group("Heat map", transform, Vector3.zero);
-            int nx = Balance.Kitchen.CellsX, nz = Balance.Kitchen.CellsZ;
+            int nx = KitchenMap.CellsX, nz = KitchenMap.CellsZ;
             _mats = new Material[Levels + 1];
             for (int i = 1; i <= Levels; i++) _mats[i] = PlaceholderFactory.MakeMaterial(Ramp(i / (float)Levels));
             _cells = new Renderer[nx * nz];
@@ -95,7 +95,7 @@ namespace Cafe.Unity
 
             KitchenStats k = sim.KitchenToday;
             int max = k.MaxHeat;
-            int nx = Balance.Kitchen.CellsX, nz = Balance.Kitchen.CellsZ;
+            int nx = KitchenMap.CellsX, nz = KitchenMap.CellsZ;
             for (int z = 0; z < nz; z++)
                 for (int x = 0; x < nx; x++)
                 {

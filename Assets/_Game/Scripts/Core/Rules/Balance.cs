@@ -866,7 +866,6 @@ namespace Cafe.Core
             public const double X0 = -4.5, X1 = 3.0;             // kitchen floor x -4.5 to 3.0 (15 cells)
             public const double Z0 = -6.0, Z1 = 1.5;             // machines go at z -6.0 to 1.5 (15 cells)
             public const double AisleZ1 = 2.0;                   // the aisle z 1.5 to 2.0 is walkable but nothing is placed there (the counter is at z 2.0 to 2.6)
-            public const int CellsX = 15, CellsZ = 16;           // the walk grid: the kitchen plus the aisle, 0.5 m cells
             public const double PassX0 = 0.0, PassZ0 = 1.5;      // the pass: the cell x 0.0 to 0.5, z 1.5 to 2.0, where food is handed over (the old stand window)
             public const double SecondsPerTile = 0.3;            // UNITY-PLAN C3: each tile of walking past the free ones adds 0.3 s per trip
             public const int FreeTiles = 2;                      // the first two tiles cost nothing
@@ -883,6 +882,51 @@ namespace Cafe.Core
             public const double Till2X = -1.75, Till2Z = 2.25;   // the till: one cell at x -2.0 to -1.5, z 2.0 to 2.5 (fixed: no move, no turn)
             public const double Pass2X0 = -2.0, Pass2Z0 = 1.5;   // window 2's pass: the aisle cell behind the till
             public const double Window2X = -1.75;                // guests are served at window 2 here (street side, same z as window 1)
+        }
+
+        /// <summary>Step 5.4a your own building (spec docs/specs/5.4-own-building.md). Playtest starting points.</summary>
+        public static class Lot
+        {
+            public const int UnlockChapters = 5;                  // Chapter 5 done: lots are for sale
+            public const double Upkeep = 15.0;                    // a night, no rent (a guess, so owning is not entirely free)
+            public const double SellShare = 0.80;                 // selling gives back 80% of the lot price...
+            public const double FloorBack = 0.5;                  // ...and removing or selling floor gives back half
+            public const double KitchenCellPrice = 20.0, DiningCellPrice = 15.0;
+            public const int SeatCap = 120;                       // safety limit only
+            public const int MaxWaiters = 5;
+            public const int MaxCopies = 3;                       // grills and fryers in an own kitchen
+            public const int MenuSlots = int.MaxValue;            // no limit
+            public const int MorningMinutes = 30;                 // you can still build this long after opening, while nobody is there
+            // both walk grids are always the size of the largest lot (D1): the kitchen x -8.5 to 3.0, z -10 to 2.0 (with the aisle);
+            // the dining room x 3.5 to 16.0, z -10 to 2.5, plus the door row
+            public const double KitchenX0 = -8.5, KitchenZ0 = -10.0;
+            public const int KitchenCellsX = 23, KitchenCellsZ = 24;
+            public const double DiningX0 = 3.5, DiningZ0 = -10.0;
+            public const int DiningCellsX = 25, DiningCellsZ = 26;   // 25 deep + the door row
+            public const int DoorCellsX = 4;                      // the cells inside the door that stay (4 x 2)
+            public const double WalkInWidth = 2.0, WalkInDepth = 1.5;
+            public const double DoorGapX0 = 3.0, DoorGapX1 = 4.6; // the gap in the front wall
+            public const double HideZ0 = -11.8;                   // street things are hidden from here (the walk-in) to the front, over the whole lot
+            // Chapter 7 "Builder"
+            public const double ChapterCash = 5000.0;
+            public const int GoalNights = 14, GoalSeats = 50;
+            public const int GoalServed = 140;                    // the spec's 180 was not reachable: 90% of the best day found (161), rounded down
+            public const double GoalProfit = 1000.0;
+
+            /// <summary>The price of the lot on a street (fixed, not moved by step 4.6); 0 = no lot there.</summary>
+            public static double Price(string place)
+            {
+                switch (place)
+                {
+                    case "office": return 24000.0;
+                    case "lowrent": return 18000.0;
+                    case "nightlife": return 30000.0;
+                    case "park": return 21000.0;
+                    case "station": return 23000.0;
+                    case "theatre": return 27000.0;
+                    default: return 0.0;
+                }
+            }
         }
 
         /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
