@@ -1267,6 +1267,14 @@ namespace Cafe.Core
             public const double VietCoffeeChance = 0.40;        // a Vietnamese order's drink
             public const double VietCoffeeAnyChance = 0.05;     // any other order
             public const double PhoFactor = 0.9, BanhMiFactor = 0.5, BunChaFactor = 1.3, BanhXeoFactor = 1.2;   // banh mi: the fast lunch
+
+            // menu pack 8: Middle Eastern (docs/specs/pack-8-middle-eastern.md)
+            public const double RotisseriePrice = 750.0;
+            public const double AppealMideast = 0.9;
+            public static readonly double[] CraveMideast = { 0.3, 0.9, 0.6, 1.0, 2.4 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double MintTeaChance = 0.40;           // a Middle Eastern order's drink
+            public const double MintTeaAnyChance = 0.05;        // any other order
+            public const double ShawarmaFactor = 0.4, FalafelWrapFactor = 0.8, ManakishFactor = 0.9, MixedGrillFactor = 1.7, KnafehFactor = 0.8;   // shawarma is carved, not cooked to order
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

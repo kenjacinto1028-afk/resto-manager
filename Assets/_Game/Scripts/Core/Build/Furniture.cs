@@ -37,6 +37,7 @@ namespace Cafe.Core
         public const string MachineNoodle = "noodle";     // step 4.7: the noodle boiler (ramen, gyoza, green tea)
         public const string MachineBar = "bar";           // step 4.8: the bar counter (pub food)
         public const string MachineRange = "range";       // step 5.3: range + oven
+        public const string MachineRotisserie = "rotisserie";   // menu pack 8: the vertical rotisserie (shawarma)
         public const string MachineWineFridge = "winefridge";
         public const string MachineTaps = "taps";         // step 4.8: the beer taps
         public const string StyleModern = "modern";

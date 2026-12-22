@@ -26,7 +26,7 @@ namespace BalanceSim
 
         private sealed class Cell
         {
-            public double Capex, Profit, Sales, Served, Wages, Cogs, Rent;
+            public double Capex, Profit, Sales, LateSales, Served, Wages, Cogs, Rent;
             public int N, Bankrupt;
             // step 4.3: delivery
             public double WalkIn, Orders, DSales, DFees, DFood, Late, Missed, Cancelled, Rating;
@@ -197,7 +197,7 @@ namespace BalanceSim
                 {
                     Cell x = c[w];
                     Console.WriteLine(p.PadRight(10) + (w == best ? " best " : " worst") + " " + (Windows[w][0] + "-" + Windows[w][1]).PadRight(6)
-                        + " profit/day " + x.PerDay(x.Profit).ToString("0.0").PadLeft(7) + "  sales/day " + x.PerDay(x.Sales).ToString("0.0").PadLeft(6) + "  served/day " + x.PerDay(x.Served).ToString("0.0").PadLeft(6)
+                        + " profit/day " + x.PerDay(x.Profit).ToString("0.0").PadLeft(7) + "  sales/day " + x.PerDay(x.Sales).ToString("0.0").PadLeft(6) + "  after 22:00 " + x.PerDay(x.LateSales).ToString("0.0").PadLeft(6) + "  served/day " + x.PerDay(x.Served).ToString("0.0").PadLeft(6)
                         + "  excl. one-time purchase " + x.PerDay(x.Profit + x.Capex / Math.Max(1, x.N) * x.N).ToString("0.0").PadLeft(7) + "  wages/day " + x.PerDay(x.Wages).ToString("0.0").PadLeft(6) + "  cogs/day " + x.PerDay(x.Cogs).ToString("0.0").PadLeft(6) + "  rent after wk1/day " + x.PerDay(x.Rent).ToString("0.0").PadLeft(5) + "  bankrupt " + x.Bankrupt + "/" + x.N);
                 }
             }
@@ -292,7 +292,7 @@ namespace BalanceSim
                 if (Environment.GetEnvironmentVariable("SCHEDTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24) && d == PreDays + 4) Console.WriteLine(string.Join("\n", Stations.Every.Select(st => st.PadRight(10) + string.Join("", Enumerable.Range(0, Schedule.Hours).Select(h => sim.State.Staff.Schedule.At(st, h) == "" ? "." : "#")))) + " wages " + r.Wages + " team " + sim.TeamCount);
                 if (d > PreDays + 1)
                 {
-                    cell.Served += r.Served; cell.Sales += r.Sales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;
+                    cell.Served += r.Served; cell.Sales += r.Sales; cell.LateSales += LateSales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;
                     cell.WalkIn += r.Served - r.DeliveryOrders; cell.Orders += r.DeliveryOrders; cell.DSales += r.DeliverySales; cell.DFees += r.AppFees;
                     cell.DFood += r.Sales > 0 ? r.DeliverySales * r.StockUsedAtCost / r.Sales : 0;
                     cell.Crossed += r.WentToRival;

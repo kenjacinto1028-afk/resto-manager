@@ -240,7 +240,7 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5, step 4.8
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport || u.NeedsSupplier == Catalog.SupMedit) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5 and 8, step 4.8
             if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
                 if (!AtRestaurant) return "Only at a restaurant.";
@@ -371,7 +371,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai || p.ItemId == Catalog.GreenTea || p.ItemId == Catalog.ThaiIcedTea || p.ItemId == Catalog.VietCoffee) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai || p.ItemId == Catalog.GreenTea || p.ItemId == Catalog.ThaiIcedTea || p.ItemId == Catalog.VietCoffee || p.ItemId == Catalog.MintTea) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
             }
         }
 
