@@ -36,6 +36,10 @@ namespace Cafe.Core
         // step 5.1: the restaurants you are not in (all part of the day's profit)
         public double SiteSales, SiteFood, SiteWages, SiteRent;
 
+        // step 5.4: your own building
+        public double Upkeep;          // the nightly upkeep (part of the day's profit)
+        public double Property;        // lots and floors, minus refunds and sales: money moved into or out of property, not profit
+
         public void Reset(double openCash)
         {
             OpenCash = openCash;
@@ -45,12 +49,13 @@ namespace Cafe.Core
             AppFees = 0;
             SiteSales = 0; SiteFood = 0; SiteWages = 0; SiteRent = 0;
             Extra = 0;
+            Upkeep = 0; Property = 0;
         }
 
-        /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), and the food truck's trip (step 4.1).</summary>
+        /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), the food truck's trip (step 4.1) and money put into property (step 5.4).</summary>
         public double ProfitToday(double cashNow)
         {
-            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards - TruckSold - (TruckSales - TruckCosts - TruckWages);   // review fix: selling the truck is not profit
+            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid + Property - Rewards - TruckSold - (TruckSales - TruckCosts - TruckWages);   // review fix: selling the truck is not profit
         }
     }
 }

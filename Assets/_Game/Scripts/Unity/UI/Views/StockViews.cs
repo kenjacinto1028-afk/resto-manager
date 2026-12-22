@@ -266,6 +266,7 @@ namespace Cafe.Unity
             BuildSupplierCards(c, root);   // step 2.3: loyalty levels
             root.Add(Ui.SectionTitle("Order for tomorrow"));
             BuildStandingResult(c, root);   // step 3.6
+            if (sim.ReserveOpenText.Length > 0) root.Add(Ui.Text(sim.ReserveOpenText, "t-small", "t-good", "t-wrap"));   // step 5.4
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet." };
             t.Filter("All", p => true);

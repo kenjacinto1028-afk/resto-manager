@@ -42,38 +42,25 @@ namespace Cafe.Unity
         private void Build()
         {
             _root = PlaceholderFactory.Group("Heat map", transform, Vector3.zero);
-            int nx = Balance.Kitchen.CellsX, nz = Balance.Kitchen.CellsZ;
+            int nx = KitchenMap.CellsX, nz = KitchenMap.CellsZ;
             _mats = new Material[Levels + 1];
             for (int i = 1; i <= Levels; i++) _mats[i] = PlaceholderFactory.MakeMaterial(Ramp(i / (float)Levels));
             _cells = new Renderer[nx * nz];
             _level = new int[nx * nz];
-            float cell = (float)Balance.Build.CellSize;
-            for (int z = 0; z < nz; z++)
-                for (int x = 0; x < nx; x++)
-                {
-                    Vec2 m = KitchenMap.Middle(x, z);
-                    GameObject g = PlaceholderFactory.Box("Heat " + x + "," + z, _root, new Vector3((float)m.X, 0.125f, (float)m.Z), new Vector3(cell * 0.92f, 0.012f, cell * 0.92f), Color.white);
-                    Renderer r = g.GetComponent<Renderer>();
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                    g.SetActive(false);
-                    _cells[z * nx + x] = r;
-                }
             // step 3.4: the dining room's cells (where waiters walked)
-            int dx = DiningMap.CellsX, dz = DiningMap.CellsZ;
-            _dcells = new Renderer[dx * dz];
-            _dlevel = new int[dx * dz];
-            for (int z = 0; z < dz; z++)
-                for (int x = 0; x < dx; x++)
-                {
-                    Vec2 m = DiningMap.Middle(x, z);
-                    GameObject g = PlaceholderFactory.Box("Dining heat " + x + "," + z, _root, new Vector3((float)m.X, 0.125f, (float)m.Z), new Vector3(cell * 0.92f, 0.012f, cell * 0.92f), Color.white);
-                    Renderer r = g.GetComponent<Renderer>();
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                    g.SetActive(false);
-                    _dcells[z * dx + x] = r;
-                }
+            _dcells = new Renderer[DiningMap.CellsX * DiningMap.CellsZ];
+            _dlevel = new int[_dcells.Length];
+        }
+
+        /// <summary>A cell's square is made the first time someone walks there (step 5.4: the grids are as big as the largest lot).</summary>
+        private Renderer MakeCell(string name, Vec2 m)
+        {
+            float cell = (float)Balance.Build.CellSize;
+            GameObject g = PlaceholderFactory.Box(name, _root, new Vector3((float)m.X, 0.125f, (float)m.Z), new Vector3(cell * 0.92f, 0.012f, cell * 0.92f), Color.white);
+            Renderer r = g.GetComponent<Renderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return r;
         }
 
         private Renderer[] _dcells;
@@ -95,7 +82,7 @@ namespace Cafe.Unity
 
             KitchenStats k = sim.KitchenToday;
             int max = k.MaxHeat;
-            int nx = Balance.Kitchen.CellsX, nz = Balance.Kitchen.CellsZ;
+            int nx = KitchenMap.CellsX, nz = KitchenMap.CellsZ;
             for (int z = 0; z < nz; z++)
                 for (int x = 0; x < nx; x++)
                 {
@@ -105,6 +92,7 @@ namespace Cafe.Unity
                     if (lvl == _level[i]) continue;
                     _level[i] = lvl;
                     if (lvl == 0) { _cells[i].gameObject.SetActive(false); continue; }
+                    if (_cells[i] == null) _cells[i] = MakeCell("Heat " + x + "," + z, KitchenMap.Middle(x, z));
                     if (!_cells[i].gameObject.activeSelf) _cells[i].gameObject.SetActive(true);
                     _cells[i].sharedMaterial = _mats[lvl];
                 }
@@ -118,6 +106,7 @@ namespace Cafe.Unity
                     if (lvl == _dlevel[i]) continue;
                     _dlevel[i] = lvl;
                     if (lvl == 0) { _dcells[i].gameObject.SetActive(false); continue; }
+                    if (_dcells[i] == null) _dcells[i] = MakeCell("Dining heat " + x + "," + z, DiningMap.Middle(x, z));
                     if (!_dcells[i].gameObject.activeSelf) _dcells[i].gameObject.SetActive(true);
                     _dcells[i].sharedMaterial = _mats[lvl];
                 }

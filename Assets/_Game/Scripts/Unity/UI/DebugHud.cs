@@ -1181,6 +1181,7 @@ namespace Cafe.Unity
             ly = Row(lx, ly, colW, "Sales", "+" + M(r.Sales), false);
             if (r.StandSales > 0) ly = Row(lx, ly, colW, "Stand sales", "+" + M(r.StandSales), false);
             if (r.Rent > 0) ly = Row(lx, ly, colW, "Rent", "-" + M(r.Rent), false);
+            if (r.Upkeep > 0) ly = Row(lx, ly, colW, "Building upkeep", "-" + M(r.Upkeep), false);
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);
@@ -1189,6 +1190,7 @@ namespace Cafe.Unity
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);
             if (r.LoanPayment > 0) ly = Row(lx, ly, colW, "Loan payment", "-" + M(r.LoanPayment), false);
+            if (r.Property != 0) ly = Row(lx, ly, colW, "Building", (r.Property > 0 ? "-" : "+") + M(System.Math.Abs(r.Property)), false);
             ly = Row(lx, ly, colW, "Closing cash", M(r.CloseCash), r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) ly = RowSmall(lx, ly, colW, "(stock bought last night: " + M(r.RestockPaidLastNight) + ", already paid)");
             ly = RowSmall(lx, ly, colW, "Stock used, at cost: " + M(r.StockUsedAtCost));

@@ -120,6 +120,18 @@ namespace Cafe.Core
                     new GoalDef { Id = "bothprofit", Text = "Make a profit in two restaurants on the same day", Target = 1, Value = s => s.State.Progress.BothProfit ? 1 : 0 },
                     new GoalDef { Id = "cash15000", Text = "Have $15,000 cash (not counting loans)", Target = Balance.Sites.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
                 }
+            },
+            // step 5.4 (docs/specs/5.4-own-building.md): your own building
+            new ChapterDef
+            {
+                Name = "Builder", RewardText = "+$5,000", Cash = Balance.Lot.ChapterCash,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "own14", Text = "Keep your own building open for 14 nights", Target = Balance.Lot.GoalNights, Value = s => s.State.Progress.OwnNights },
+                    new GoalDef { Id = "seats50", Text = "Have 50 seats in your own building", Target = Balance.Lot.GoalSeats, Value = s => s.OwnSeats },
+                    new GoalDef { Id = "day180", Text = "Serve " + Balance.Lot.GoalServed + " guests in one day", Target = Balance.Lot.GoalServed, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
+                    new GoalDef { Id = "profit1000", Text = "Make $1,000 profit in one day, all places together", Target = Balance.Lot.GoalProfit, Money = true, Value = s => Math.Max(s.State.Progress.BestTotalProfit, s.TotalProfitToday) }
+                }
             }
         };
 

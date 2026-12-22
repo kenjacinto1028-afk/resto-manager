@@ -23,7 +23,7 @@ namespace Cafe.Core
         public KitchenStats KitchenToday { get { return _kitchenToday; } }
 
         /// <summary>The routes are worked out again whenever the furniture changes.</summary>
-        private void RefreshKitchen() { _kitchen = KitchenMap.Compute(State.Furniture.Items); }
+        private void RefreshKitchen() { _kitchen = KitchenMap.Compute(State.Furniture.Items, State.Furniture.Plan); }
 
         /// <summary>The fryer was bought or sold back: keep the kitchen's machines in step (a bought fryer appears at its default spot).</summary>
         internal void SyncMachines()
@@ -128,7 +128,7 @@ namespace Cafe.Core
             List<PlacedItem> l = new List<PlacedItem>();
             for (int i = 0; i < State.Furniture.Items.Count; i++) if (State.Furniture.Items[i].Uid != candUid) l.Add(State.Furniture.Items[i]);
             l.Add(cand);
-            KitchenLayout lay = KitchenMap.Compute(l);
+            KitchenLayout lay = KitchenMap.Compute(l, State.Furniture.Plan);
             if (lay.Unreachable != null) return -1;
             if (lane == 0)
             {

@@ -170,7 +170,7 @@ namespace Cafe.Unity
         private static string SigRestock()
         {
             System.Text.StringBuilder sb = new System.Text.StringBuilder(SigOwnedItems());
-            sb.Append(Sim.AtRestaurant).Append(Sim.HasWalkIn);
+            sb.Append(Sim.AtRestaurant).Append(Sim.HasWalkIn).Append(Sim.OwnsBuilding);
             for (int i = 0; i < Sim.State.Standing.Lines.Count; i++) sb.Append(Sim.State.Standing.Lines[i].Product).Append(',');
             return sb.ToString();
         }

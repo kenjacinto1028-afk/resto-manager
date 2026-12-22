@@ -10,7 +10,7 @@ namespace Cafe.Core
     /// </summary>
     public sealed class KitchenStats
     {
-        public readonly int[,] Heat = new int[Balance.Kitchen.CellsX, Balance.Kitchen.CellsZ];
+        public readonly int[,] Heat = new int[KitchenMap.CellsX, KitchenMap.CellsZ];
         public readonly Dictionary<string, int> Trips = new Dictionary<string, int>();
         public readonly Dictionary<string, int> Tiles = new Dictionary<string, int>();
         public readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();   // extra seconds those trips added
@@ -36,7 +36,7 @@ namespace Cafe.Core
             get
             {
                 int m = 0;
-                for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) m = Math.Max(m, Heat[x, z]);
+                for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) m = Math.Max(m, Heat[x, z]);
                 for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) m = Math.Max(m, DiningHeat[x, z]);   // step 3.4: waiters count too
                 return m;
             }
@@ -44,7 +44,7 @@ namespace Cafe.Core
 
         public void Clear()
         {
-            for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) Heat[x, z] = 0;
+            for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) Heat[x, z] = 0;
             Trips.Clear(); Tiles.Clear(); Seconds.Clear();
             TripsByUid.Clear(); TilesByUid.Clear(); SecondsByUid.Clear();
             for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) DiningHeat[x, z] = 0;

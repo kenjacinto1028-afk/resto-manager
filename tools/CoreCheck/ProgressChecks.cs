@@ -18,9 +18,9 @@ namespace CoreCheck
         {
             int goals = 0;
             for (int c = 0; c < ProgressCatalog.Chapters.Length; c++) goals += ProgressCatalog.Chapters[c].Goals.Length;
-            Check("6 chapters with 4 goals each (RULES §17 + steps 4.2 and 5.1) and rewards $100 / $250 / $500 / $1,000 / $1,500 / $3,000",
-                ProgressCatalog.Chapters.Length == 6 && goals == 24 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500
-                && ProgressCatalog.Chapters[3].Cash == 1000 && ProgressCatalog.Chapters[4].Cash == 1500 && ProgressCatalog.Chapters[5].Cash == 3000, "");
+            Check("7 chapters with 4 goals each (RULES §17 + steps 4.2, 5.1 and 5.4) and rewards $100 / $250 / $500 / $1,000 / $1,500 / $3,000 / $5,000",
+                ProgressCatalog.Chapters.Length == 7 && goals == 28 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500
+                && ProgressCatalog.Chapters[3].Cash == 1000 && ProgressCatalog.Chapters[4].Cash == 1500 && ProgressCatalog.Chapters[5].Cash == 3000 && ProgressCatalog.Chapters[6].Cash == 5000, "");
             int avail = 0;
             HashSet<string> ids = new HashSet<string>();
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) { ids.Add(ProgressCatalog.Achievements[i].Id); if (ProgressCatalog.Achievements[i].Available) avail++; }

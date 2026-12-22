@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Cafe.Core;
@@ -10,6 +11,7 @@ namespace Cafe.Unity
     /// (green when it fits, red with the reason when not); click to place, R turns, right-click or Esc lets go. Click a placed
     /// item for its bar: Move, Turn, Colour, Sell. Ctrl+Z / Ctrl+Y undo and redo. This script only asks the game
     /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
+    /// Step 5.4: in your own building it also opens at midnight, and the Build tab's floor tools drag a rectangle of floor.
     /// </summary>
     public sealed class ShopMode : MonoBehaviour
     {
@@ -41,6 +43,20 @@ namespace Cafe.Unity
         // the grid
         private Transform _gridRoot;
         private string _gridAreaId = "";
+        private FloorPlan _gridPlan;   // step 5.4: the floor the grid was drawn for
+
+        // step 5.4: the floor tools
+        private FloorTool? _tool;
+        private bool _dragging;
+        private Vec2 _dragFrom;
+        private string _previewKey = "";
+        private Transform _previewRoot, _lotRoot;
+        private readonly List<Renderer> _previewCells = new List<Renderer>();
+
+        /// <summary>The floor tool in hand, or null.</summary>
+        public FloorTool? Tool { get { return _tool; } }
+        /// <summary>What the drag (or the cell under the mouse) would do, or null while nothing is shown.</summary>
+        public FloorPreview Preview { get; private set; }
 
         // what the panel shows
         public string Hint { get; private set; }
@@ -92,15 +108,33 @@ namespace Cafe.Unity
             ui.CardGuestId = -1;
             _active = true;
             _holdDef = null; _movingUid = 0; _selectedUid = 0;
+            _tool = null; _dragging = false;
             BuildGrid();
             _gridRoot.gameObject.SetActive(true);
             ui.SetShopUi(true);
-            SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
+            SetHint(IdleHint(), false);
+        }
+
+        /// <summary>Step 5.4: "Change the building": the Shop, open on its Build tab.</summary>
+        public void EnterBuild()
+        {
+            if (!_active) Enter();
+            UiRoot ui = UiRoot.Instance;
+            if (_active && ui != null && ui.ShopUi != null) ui.ShopUi.ShowBuildTab();
+        }
+
+        private string IdleHint()
+        {
+            Simulation sim = _runner != null ? _runner.Sim : null;
+            return sim != null && sim.Phase == DayPhase.Midnight
+                ? "The day is over. Change your floor in the Build tab, or move and sell furniture. Done brings back the day report."
+                : "Pick something from the list. Esc or Done leaves the Shop.";
         }
 
         public void Exit()
         {
             if (!_active) return;
+            PickTool(null);
             CancelHold();
             Select(0);
             _active = false;
@@ -126,9 +160,13 @@ namespace Cafe.Unity
             }
             if (!_active) return;
             Simulation sim = _runner.Sim;
-            if (!sim.InShop || sim.Phase != DayPhase.Open) { Exit(); return; }   // for example game over
+            bool night = sim.Phase == DayPhase.Midnight && sim.OwnsHere;   // step 5.4: you can build at midnight
+            if (!sim.InShop || (sim.Phase != DayPhase.Open && !night)) { Exit(); return; }   // for example game over
             if (_selectedUid != 0 && sim.State.Furniture.ByUid(_selectedUid) == null) Select(0);
+            BuildGrid();   // step 5.4: a changed floor is drawn again
+            _gridRoot.gameObject.SetActive(true);
             UpdateGhost(sim);
+            UpdatePreview(sim);
         }
 
         // ------------------------------------------------------------------ holding things
@@ -137,6 +175,7 @@ namespace Cafe.Unity
         public void BeginPlace(FurnitureDef def, int colour)
         {
             if (!_active || def == null) return;
+            PickTool(null);
             Select(0);
             CancelHold();
             _holdDef = def;
@@ -152,6 +191,7 @@ namespace Cafe.Unity
             Simulation sim = _runner.Sim;
             PlacedItem p = sim.State.Furniture.ByUid(uid);
             if (!_active || p == null || p.Def.Fixed || sim.MoveBlockReason(uid, p.X, p.Z) == "Someone is sitting there." || sim.MoveBlockReason(uid, p.X, p.Z) == "Wipe the table first.") return;
+            PickTool(null);
             CancelHold();
             _holdDef = p.Def;
             _holdColour = p.Color;
@@ -168,7 +208,7 @@ namespace Cafe.Unity
             _movingUid = 0;
             if (_furniture != null) _furniture.HiddenUid = 0;
             DestroyGhost();
-            if (_active) SetHint("Pick something from the list. Esc or Done leaves the Shop.", false);
+            if (_active) SetHint(IdleHint(), false);
         }
 
         public void Select(int uid)
@@ -178,6 +218,108 @@ namespace Cafe.Unity
         }
 
         private void SetHint(string text, bool bad) { Hint = text; HintBad = bad; }
+
+        // ------------------------------------------------------------------ step 5.4: the floor tools
+
+        private const string ToolHint = "Drag a rectangle over the ground and let go to build. Right-click or Esc to let go of the tool.";
+
+        /// <summary>Take a floor tool in hand, or put it down (null).</summary>
+        public void PickTool(FloorTool? tool)
+        {
+            if (tool != null) { CancelHold(); Select(0); }
+            bool had = _tool != null;
+            _tool = tool;
+            _dragging = false;
+            _previewKey = "";
+            HidePreview();
+            if (_lotRoot != null) _lotRoot.gameObject.SetActive(tool != null);
+            if (_active && (tool != null || had)) SetHint(tool != null ? ToolHint : IdleHint(), false);
+        }
+
+        private void HidePreview()
+        {
+            Preview = null;
+            _previewKey = "";
+            if (_previewRoot != null) _previewRoot.gameObject.SetActive(false);
+        }
+
+        private static string CellKey(Vec2 v)
+        {
+            double c = Balance.Build.CellSize;
+            return Mathf.FloorToInt((float)((v.X - Balance.Lot.KitchenX0) / c)) + "," + Mathf.FloorToInt((float)((v.Z - Balance.Lot.KitchenZ0) / c));
+        }
+
+        private void UpdatePreview(Simulation sim)
+        {
+            if (_tool == null) return;
+            if (_lotRoot == null) BuildLotGrid();
+            _lotRoot.gameObject.SetActive(true);
+            if (!CursorOnGround) { if (Preview != null) HidePreview(); return; }
+            Vec2 from = _dragging ? _dragFrom : CursorWorld;
+            string key = _tool.Value + "|" + CellKey(from) + "|" + CellKey(CursorWorld);
+            if (key == _previewKey) return;   // the path checks behind it are not free: only when the rectangle changes
+            _previewKey = key;
+            Preview = sim.PreviewFloor(_tool.Value, from.X, from.Z, CursorWorld.X, CursorWorld.Z);
+            DrawPreview(Preview);
+            SetHint(Preview.Reason ?? ToolHint, Preview.Reason != null);
+        }
+
+        private void DrawPreview(FloorPreview p)
+        {
+            if (_previewRoot == null) _previewRoot = PlaceholderFactory.Group("Floor preview", transform, Vector3.zero);
+            _previewRoot.gameObject.SetActive(true);
+            Material ok = PlaceholderFactory.MakeMaterial(p.Tool == FloorTool.Remove ? new Color(0.96f, 0.76f, 0.32f) : new Color(0.41f, 0.73f, 0.47f));
+            Material bad = PlaceholderFactory.MakeMaterial(new Color(0.88f, 0.40f, 0.37f));
+            int n = 0;
+            for (int i = 0; i < p.Cells.Count; i++) PreviewCell(n++, p.Cells[i], p.Reason == null ? ok : bad);
+            for (int i = 0; i < p.Refused.Count; i++) PreviewCell(n++, p.Refused[i], bad);
+            for (int i = n; i < _previewCells.Count; i++) _previewCells[i].gameObject.SetActive(false);
+        }
+
+        private void PreviewCell(int n, FloorCell cell, Material m)
+        {
+            if (n == _previewCells.Count)
+            {
+                float size = (float)Balance.Build.CellSize * 0.86f;
+                Renderer made = PlaceholderFactory.Box("Floor cell", _previewRoot, Vector3.zero, new Vector3(size, 0.012f, size), Color.white).GetComponent<Renderer>();
+                made.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _previewCells.Add(made);
+            }
+            Renderer r = _previewCells[n];
+            r.gameObject.SetActive(true);
+            r.sharedMaterial = m;
+            r.transform.localPosition = new Vector3((float)cell.X, 0.128f, (float)cell.Z);
+        }
+
+        /// <summary>The whole lot, faintly, while a floor tool is in hand: thin pale lines over both sides.</summary>
+        private void BuildLotGrid()
+        {
+            _lotRoot = PlaceholderFactory.Group("Lot grid", transform, Vector3.zero);
+            LotSide(Balance.Lot.KitchenX0, Balance.Lot.KitchenZ0, Balance.Lot.KitchenCellsX, Balance.Lot.KitchenCellsZ, new Color(0.62f, 0.76f, 0.82f));
+            LotSide(Balance.Lot.DiningX0, Balance.Lot.DiningZ0, Balance.Lot.DiningCellsX, Balance.Lot.DiningCellsZ - 1, new Color(0.84f, 0.76f, 0.56f));
+        }
+
+        private void LotSide(double x0, double z0, int cx, int cz, Color colour)
+        {
+            float cell = (float)Balance.Build.CellSize, w = cx * cell, d = cz * cell, x = (float)x0, z = (float)z0;
+            for (int i = 0; i <= cx; i++)
+                PlaceholderFactory.Box("Lot line x", _lotRoot, new Vector3(x + i * cell, 0.045f, z + d / 2f), new Vector3(i == 0 || i == cx ? 0.06f : 0.012f, 0.008f, d), colour);
+            for (int k = 0; k <= cz; k++)
+                PlaceholderFactory.Box("Lot line z", _lotRoot, new Vector3(x + w / 2f, 0.046f, z + k * cell), new Vector3(w, 0.008f, k == 0 || k == cz ? 0.06f : 0.012f), colour);
+        }
+
+        private void FinishDrag(Simulation sim, bool cancel)
+        {
+            if (!_dragging) return;
+            _dragging = false;
+            _previewKey = "";
+            if (cancel || _tool == null) return;
+            if (!CursorOnGround) { _runner.AddToast("Let go over the floor to build."); return; }
+            string reason = sim.PaintFloorReason(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z);
+            if (reason != null) { _runner.AddToast(reason); return; }
+            if (sim.PaintFloor(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+            UiRoot.MarkDirty();
+        }
 
         // ------------------------------------------------------------------ the ghost
 
@@ -239,7 +381,9 @@ namespace Cafe.Unity
                 switch (e.keyCode)
                 {
                     case KeyCode.Escape:
-                        if (_holdDef != null) CancelHold();
+                        if (_dragging) FinishDrag(sim, true);
+                        else if (_tool != null) PickTool(null);
+                        else if (_holdDef != null) CancelHold();
                         else if (_selectedUid != 0) Select(0);
                         else Exit();
                         e.Use();
@@ -266,16 +410,21 @@ namespace Cafe.Unity
                 _rightDown = false;
                 if (click && !overUi)
                 {
-                    if (_holdDef != null) CancelHold();
+                    if (_dragging) FinishDrag(sim, true);
+                    else if (_tool != null) PickTool(null);
+                    else if (_holdDef != null) CancelHold();
                     else Select(0);
                     return true;
                 }
                 return false;
             }
 
+            if (e.rawType == EventType.MouseUp && e.button == 0 && _dragging) { FinishDrag(sim, false); return true; }
+
             if (e.type == EventType.MouseDown && e.button == 0 && !overUi)
             {
                 if (!CursorOnGround) return true;
+                if (_tool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_holdDef != null) { ClickWithHold(sim); return true; }
                 PlacedItem hit = ItemAt(sim, CursorWorld);
                 Select(hit != null ? hit.Uid : 0);
@@ -308,8 +457,8 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ actions the panel calls
 
-        public void DoUndo() { if (_runner.Sim.Undo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.UndoBlockReason()); }
-        public void DoRedo() { if (_runner.Sim.Redo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.RedoBlockReason()); }
+        public void DoUndo() { _previewKey = ""; if (_runner.Sim.Undo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.UndoBlockReason()); }
+        public void DoRedo() { _previewKey = ""; if (_runner.Sim.Redo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.RedoBlockReason()); }
 
         public void DoTurn(int uid)
         {
@@ -345,7 +494,8 @@ namespace Cafe.Unity
             CursorOnGround = false;
             if (cam == null) return;
             Ray ray = cam.ScreenPointToRay(new Vector3(gui.x, Screen.height - gui.y, 0f));
-            Plane ground = new Plane(Vector3.up, Vector3.zero);
+            // step 5.4: a floor tool aims at the top of the floor, not the street under it
+            Plane ground = new Plane(Vector3.up, new Vector3(0f, _tool != null ? 0.1f : 0f, 0f));
             float t;
             if (!ground.Raycast(ray, out t)) return;
             Vector3 p = ray.GetPoint(t);
@@ -384,9 +534,11 @@ namespace Cafe.Unity
         private void BuildGrid()
         {
             BuildArea a = _runner.Sim.Area;
-            if (_gridRoot != null && _gridAreaId == a.Id) return;
-            if (_gridRoot != null) Destroy(_gridRoot.gameObject);   // another area (the dining room after the stand, or back): draw it again
+            FloorPlan plan = a.Plan;
+            if (_gridRoot != null && _gridAreaId == a.Id && _gridPlan == plan) return;
+            if (_gridRoot != null) Destroy(_gridRoot.gameObject);   // another area (the dining room after the stand, or back) or floor: draw it again
             _gridAreaId = a.Id;
+            _gridPlan = plan;
             _gridRoot = PlaceholderFactory.Group("Build grid", transform, Vector3.zero);
             Color slab = new Color(0.93f, 0.89f, 0.78f);
             Color kitchenSlab = new Color(0.80f, 0.88f, 0.90f);
@@ -394,13 +546,23 @@ namespace Cafe.Unity
             Color post = new Color(0.25f, 0.65f, 0.58f);
             float cell = (float)a.Cell;
             float y = a.IsRestaurant ? 0.065f : 0f;   // a restaurant's floor is a little higher than the street
-            if (a.Zones == null) GridRect(a.X0, a.Z0, a.X0 + a.Width, a.Z0 + a.Depth, cell, y, slab, line, post, "Patio");
+            if (plan != null)   // step 5.4: only the floor you have
+            {
+                foreach (FloorRect f in plan.FloorRects())
+                {
+                    if (f.Part != FloorPart.Kitchen && f.Part != FloorPart.Dining) continue;
+                    bool kitchen = f.Part == FloorPart.Kitchen;
+                    double z1 = kitchen ? Math.Min(f.Z1, a.Zones[0].Z1) : f.Z1;   // nothing is placed in the aisle
+                    if (z1 > f.Z0) GridRect(f.X0, f.Z0, f.X1, z1, cell, y, kitchen ? kitchenSlab : slab, line, post, kitchen ? "kitchen" : "dining room", false);
+                }
+            }
+            else if (a.Zones == null) GridRect(a.X0, a.Z0, a.X0 + a.Width, a.Z0 + a.Depth, cell, y, slab, line, post, "Patio");
             else for (int i = 0; i < a.Zones.Length; i++) GridRect(a.Zones[i].X0, a.Zones[i].Z0, a.Zones[i].X1, a.Zones[i].Z1, cell, y, a.Zones[i].Name == "kitchen" ? kitchenSlab : slab, line, post, a.Zones[i].Name);
             _gridRoot.gameObject.SetActive(false);
         }
 
         /// <summary>One lit rectangle of the grid (the whole patio, or one room of a restaurant: the aisle between the rooms stays dark).</summary>
-        private void GridRect(double rx0, double rz0, double rx1, double rz1, float cell, float y, Color slab, Color line, Color post, string label)
+        private void GridRect(double rx0, double rz0, double rx1, double rz1, float cell, float y, Color slab, Color line, Color post, string label, bool edges = true)
         {
             float x0 = (float)rx0, z0 = (float)rz0, w = (float)(rx1 - rx0), d = (float)(rz1 - rz0);
             int cx = Mathf.RoundToInt(w / cell), cz = Mathf.RoundToInt(d / cell);
@@ -409,6 +571,7 @@ namespace Cafe.Unity
                 PlaceholderFactory.Box("Line x" + i, _gridRoot, new Vector3(x0 + i * cell, 0.046f + y, z0 + d / 2f), new Vector3(0.025f, 0.01f, d), line);
             for (int k = 0; k <= cz; k++)
                 PlaceholderFactory.Box("Line z" + k, _gridRoot, new Vector3(x0 + w / 2f, 0.047f + y, z0 + k * cell), new Vector3(w, 0.01f, 0.025f), line);
+            if (!edges) return;   // step 5.4: the walls of your own building show its limits
             // the edge: a teal border so the limits are clear
             PlaceholderFactory.Box("Edge N", _gridRoot, new Vector3(x0 + w / 2f, 0.05f + y, z0), new Vector3(w + 0.06f, 0.012f, 0.06f), post);
             PlaceholderFactory.Box("Edge S", _gridRoot, new Vector3(x0 + w / 2f, 0.05f + y, z0 + d), new Vector3(w + 0.06f, 0.012f, 0.06f), post);

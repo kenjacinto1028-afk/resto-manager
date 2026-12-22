@@ -262,6 +262,9 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Chef's kitchen, Bistro and Fine dining (step 5.3) ===");
             CheckChef();
+            Console.WriteLine();
+            Console.WriteLine("=== Your own building (step 5.4a) ===");
+            CheckLot54();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

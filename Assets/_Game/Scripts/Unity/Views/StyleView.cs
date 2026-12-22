@@ -38,6 +38,7 @@ namespace Cafe.Unity
         private GameObject _root, _onRoof, _onWall;   // step 4.7c: the view switches hide the last two
         private bool _builtAtRestaurant;
         private bool _extrasDirty = true;
+        private FloorPlan _builtPlan;   // step 5.4: the front of your own building can be wider or narrower
         private readonly List<Material> _bulbs = new List<Material>();
         private readonly List<Color> _bulbColours = new List<Color>();
         private readonly List<Light> _lights = new List<Light>();
@@ -163,7 +164,8 @@ namespace Cafe.Unity
             if (changed) _version++;
             if (awning) PaintAwning();
 
-            if (_extrasDirty || _builtAtRestaurant != sim.AtRestaurant) BuildExtras(sim.AtRestaurant);
+            FloorPlan plan = sim.OwnsHere ? sim.Floor : null;
+            if (_extrasDirty || _builtAtRestaurant != sim.AtRestaurant || _builtPlan != plan) { _builtPlan = plan; BuildExtras(sim.AtRestaurant); }
             if (_root == null) return;
             if (_onRoof != null)
             {
@@ -262,6 +264,14 @@ namespace Cafe.Unity
             float edgeZ = atRestaurant ? 3.03f : dressed ? 3.03f : 2.93f;
             float left = atRestaurant ? -5f : -2.42f, right = atRestaurant ? 12.3f : 2.42f;
 
+            if (atRestaurant && _builtPlan != null)   // step 5.4: along the front wall you have
+            {
+                float min = float.MaxValue, max = float.MinValue;
+                foreach (WallRun run in _builtPlan.WallRuns())
+                    if (run.Street) { min = Mathf.Min(min, (float)run.X0); max = Mathf.Max(max, (float)run.X1); }
+                if (min < max) { left = min - 0.1f; right = max + 0.1f; }
+            }
+
             if (_extras[0].On)
             {
                 StylePick pick = new StylePick(StyleCatalog.Lights, _extras[0].Color);
@@ -285,7 +295,7 @@ namespace Cafe.Unity
                 Color glow = StyleLooks.Part(pick, 0);
                 if (mats.Length > 1) glow = new Color(1f, 0.85f, 0.7f);
                 Lamp(top, new Vector3(atRestaurant ? -1f : -1.3f, edgeY - 0.15f, edgeZ + 0.2f), glow);
-                Lamp(top, new Vector3(atRestaurant ? 7.5f : 1.3f, edgeY - 0.15f, edgeZ + 0.2f), glow);
+                Lamp(top, new Vector3(atRestaurant ? Mathf.Min(7.5f, right - 1f) : 1.3f, edgeY - 0.15f, edgeZ + 0.2f), glow);
             }
 
             if (_extras[1].On)
@@ -313,6 +323,7 @@ namespace Cafe.Unity
                 Transform under = atRestaurant ? _onWall.transform : _root.transform;   // step 4.7c: the stand's are on the counter
                 for (int i = 0; i < xs.Length; i++)
                 {
+                    if (atRestaurant && xs[i] > right - 0.45f) continue;   // step 5.4: no wall there
                     Box("Flower box", under, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
                     Box("Leaves", under, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
                     for (int k = 0; k < 6; k++, n++)
@@ -322,7 +333,7 @@ namespace Cafe.Unity
 
             if (_extras[3].On)
             {
-                Vector3 at = atRestaurant ? new Vector3(5.8f, 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
+                Vector3 at = atRestaurant ? new Vector3(Mathf.Min(5.8f, right - 0.6f), 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
                 Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _onWall.transform : top, at);
                 sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
                 Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));

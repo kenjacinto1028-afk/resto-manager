@@ -18,10 +18,10 @@ namespace Cafe.Core
         // ---------- which stations exist ----------
 
         /// <summary>Waiter places at a restaurant: 1 per 4 tables (benches and booths count as one each), at least 1, at most 3.</summary>
-        public static int WaiterPlacesFor(int tables)
+        public static int WaiterPlacesFor(int tables, int max = Balance.Waiters.MaxWaiters)
         {
             int n = (tables + Balance.Waiters.TablesPerWaiter - 1) / Balance.Waiters.TablesPerWaiter;
-            return Math.Max(1, Math.Min(Balance.Waiters.MaxWaiters, n));
+            return Math.Max(1, Math.Min(max, n));
         }
 
         /// <summary>Tables, booths and benches in the dining room (the things that give seats).</summary>
@@ -54,7 +54,7 @@ namespace Cafe.Core
                     extras.Add(Stations.Counter2);
                     if (HasFryer && f.MachineCount(FurnitureDef.MachineFryer) >= 2) extras.Add(Stations.Fryer2);
                 }
-                int places = WaiterPlacesFor(f.SeatingItems);
+                int places = WaiterPlacesFor(f.SeatingItems, f.Plan != null ? Balance.Lot.MaxWaiters : Balance.Waiters.MaxWaiters);   // step 5.4: up to 5 in your own building
                 for (int i = 0; i < places; i++) extras.Add(Stations.Waiters[i]);
             }
             State.Staff.SetExtraStations(extras);
@@ -89,7 +89,7 @@ namespace Cafe.Core
             }
             else if (role == FurnitureDef.MachineGrill || role == FurnitureDef.MachineFryer)
             {
-                if (f.MachineCount(role) >= Catalog.MaxCopies(role)) return "You already have two.";
+                if (f.MachineCount(role) >= Catalog.MaxCopies(role, f.Plan != null)) return f.Plan != null ? "You already have three." : "You already have two.";   // step 5.4
                 if (role == FurnitureDef.MachineFryer && !HasFryer) return "Needs the Fryer first.";
                 if (!f.HasTill2) return "Needs the second till.";
                 if (f.MachineCount(role) < Balance.Kitchen.FreeCopies) return "Machines come with the kitchen.";
@@ -110,7 +110,8 @@ namespace Cafe.Core
         /// <summary>Step 3.6: buy the walk-in cooler: it goes behind the kitchen by itself. Returns the item number, or 0 when refused.</summary>
         public int BuyWalkIn()
         {
-            return Place(Catalog.FurnWalkIn, Balance.Storage.WalkInX, Balance.Storage.WalkInZ, 0);
+            Vec2 at = FurnitureState.FixedSpot(Catalog.WalkIn, State.Furniture.Plan);   // step 5.4
+            return Place(Catalog.FurnWalkIn, at.X, at.Z, 0);
         }
 
         /// <summary>
@@ -125,16 +126,16 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             int bestTiles = int.MaxValue;
             bool found = false;
-            for (int iz = 0; iz < Balance.Kitchen.CellsZ; iz++)
-                for (int ix = 0; ix < Balance.Kitchen.CellsX; ix++)
+            for (int iz = 0; iz < KitchenMap.CellsZ; iz++)
+                for (int ix = 0; ix < KitchenMap.CellsX; ix++)
                 {
-                    double cx = Balance.Kitchen.X0 + (ix + d.W / 2.0) * Area.Cell, cz = Balance.Kitchen.Z0 + (iz + d.D / 2.0) * Area.Cell;
+                    double cx = KitchenMap.X0 + (ix + d.W / 2.0) * Area.Cell, cz = KitchenMap.Z0 + (iz + d.D / 2.0) * Area.Cell;
                     if (f.FitReason(Area, d, 0, cx, cz, -1) != null) continue;
                     PlacedItem cand = new PlacedItem { Uid = -1, Id = d.Id, X = cx, Z = cz, Rot = 0 };
                     if (ReachReason(cand) != null) continue;
                     List<PlacedItem> l = new List<PlacedItem>(f.Items);
                     l.Add(cand);
-                    KitchenLayout lay = KitchenMap.Compute(l);
+                    KitchenLayout lay = KitchenMap.Compute(l, f.Plan);
                     KitchenPath path = lay.Of(-1, f.HasTill2 ? 2 : 1);
                     if (path == null || !path.Reachable) continue;
                     if (path.Tiles < bestTiles) { bestTiles = path.Tiles; x = cx; z = cz; found = true; }
@@ -228,7 +229,7 @@ namespace Cafe.Core
             IList<PlacedItem> items = State.Furniture.Items;
             for (int i = 0; i < items.Count; i++) if (items[i].Uid != candidate.Uid) l.Add(items[i]);
             l.Add(candidate);
-            return DiningMap.Compute(l).Bad > _dining.Bad ? "Guests could not reach that table." : null;
+            return DiningMap.Compute(l, State.Furniture.Plan).Bad > _dining.Bad ? "Guests could not reach that table." : null;
         }
     }
 }

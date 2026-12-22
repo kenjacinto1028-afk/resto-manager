@@ -21,7 +21,7 @@ namespace Cafe.Core
         private uint _tasteSeed = 1;
 
         /// <summary>The ground the player may build on (the patio at the stand, the dining room at a restaurant).</summary>
-        public BuildArea Area { get { return BuildArea.ById(State.Furniture.AreaId) ?? BuildArea.StandPatio; } }   // step 3.2: the dining room at a restaurant
+        public BuildArea Area { get { return BuildArea.For(State.Furniture) ?? BuildArea.StandPatio; } }   // step 3.2: the dining room at a restaurant
         /// <summary>What is placed on the patio, in the order it was placed.</summary>
         public IReadOnlyList<PlacedItem> Furniture { get { return State.Furniture.Items; } }
         /// <summary>Which table or bench (item uid) seat <paramref name="i"/> belongs to, or 0.</summary>
@@ -71,7 +71,7 @@ namespace Cafe.Core
                 }
             }
             _seatPositions = pos;
-            _dining = AtRestaurant ? DiningMap.Compute(items) : null;   // step 3.4: where guests and waiters can walk
+            _dining = AtRestaurant ? DiningMap.Compute(items, State.Furniture.Plan) : null;   // step 3.4: where guests and waiters can walk
             _seatKeys = keys.ToArray();
             _seatGroup = groups.ToArray();
             _seatFace = faces.ToArray();
@@ -135,7 +135,7 @@ namespace Cafe.Core
         public string ShopBlockReason()
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
-            if (Phase != DayPhase.Open) return "You can only shop during the day.";
+            if (Phase != DayPhase.Open && !(Phase == DayPhase.Midnight && OwnsHere)) return "You can only shop during the day.";   // step 5.4: at midnight you can build
             if (PendingMoment != null) return "Answer the question first.";
             return null;
         }
@@ -204,7 +204,7 @@ namespace Cafe.Core
             if (locked != null) return locked;
             rot = ((rot % 4) + 4) % 4;
             if (d.Fixed) rot = 0;
-            Vec2 c = d.Fixed ? FurnitureState.FixedSpot(d) : Area.Snap(d, rot, x, z);
+            Vec2 c = d.Fixed ? FurnitureState.FixedSpot(d, State.Furniture.Plan) : Area.Snap(d, rot, x, z);
             return PlaceCheck(d, rot, c.X, c.Z, PriceOf(d), true);
         }
 
@@ -240,7 +240,7 @@ namespace Cafe.Core
             rot = ((rot % 4) + 4) % 4;
             Vec2 c = Area.Snap(d, rot, x, z);
             FurnitureState f = State.Furniture;
-            if (d.Fixed) { rot = 0; c = FurnitureState.FixedSpot(d); }
+            if (d.Fixed) { rot = 0; c = FurnitureState.FixedSpot(d, f.Plan); }
             double price = PriceOf(d);
             PlacedItem p = new PlacedItem
             {
@@ -395,7 +395,7 @@ namespace Cafe.Core
 
         // ---------- undo and redo ----------
 
-        private const int OpAdd = 0, OpRemove = 1, OpChange = 2;
+        private const int OpAdd = 0, OpRemove = 1, OpChange = 2, OpPlan = 3;   // step 5.4: the floor
 
         private sealed class BuildOp
         {
@@ -404,6 +404,7 @@ namespace Cafe.Core
             public int Index;                  // where in the placement order it was added or removed
             public double Cash;                // what the action did to the cash (negative = it cost money)
             public string Text;
+            public FloorPlan PlanBefore, PlanAfter;   // step 5.4
         }
 
         private readonly List<BuildOp> _undo = new List<BuildOp>();
@@ -454,6 +455,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             string r = PhaseReason();
             if (r != null) return r;
+            if (op.Kind == OpPlan) return ApplyPlanOp(op, forward, checkOnly);   // step 5.4
             bool adding = (op.Kind == OpAdd && forward) || (op.Kind == OpRemove && !forward);
             bool removing = (op.Kind == OpAdd && !forward) || (op.Kind == OpRemove && forward);
             double cash = forward ? op.Cash : -op.Cash;   // what this step does to the cash
@@ -481,6 +483,13 @@ namespace Cafe.Core
             {
                 if (f.ByUid(target.Uid) != null) return "Something is already there.";
                 if (cash < 0 && Phase != DayPhase.Open) return "You can only buy during the day.";
+            }
+            if (target != null && target.Def.Machine == FurnitureDef.MachineWalkIn && f.Plan != null)
+            {
+                // step 5.4: the floor may have moved the walk-in since
+                target = target.Copy();
+                Vec2 w = FurnitureState.FixedSpot(target.Def, f.Plan);
+                target.X = w.X; target.Z = w.Z;
             }
             if (target != null)
             {

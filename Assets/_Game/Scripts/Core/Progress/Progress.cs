@@ -45,6 +45,18 @@ namespace Cafe.Core
             if (parkedProfit && sim.ProfitToday - siteNet > 1e-9) BothProfit = true;   // your own place: the day's profit without the other places' money
         }
 
+        /// <summary>Step 5.4, Chapter 7: nights an own building was open, and the best day's profit of all places and the truck together.</summary>
+        public int OwnNights { get; internal set; }
+        public double BestTotalProfit { get; internal set; }
+
+        private void LotMidnight(Simulation sim)
+        {
+            bool own = sim.OwnsHere && sim.Stats.Served > 0;
+            for (int i = 0; i < sim.Stats.SiteRows.Count; i++) own |= sim.Stats.SiteRows[i].Owned && sim.Stats.SiteRows[i].Sales > 0;
+            if (own) OwnNights++;
+            if (sim.State.ChaptersCompleted >= Balance.Lot.UnlockChapters) BestTotalProfit = Math.Max(BestTotalProfit, sim.TotalProfitToday);
+        }
+
         /// <summary>Step 4.2: a truck day finished (called before the midnight check).</summary>
         internal void TruckDayDone(int served, double stars)
         {
@@ -144,13 +156,15 @@ namespace Cafe.Core
             ZeroWasteToday = st.Warmer.Get(Catalog.HotDog).PrepAhead && s.Served >= 20 && s.Tossed == 0;
             PremiumToday = sim.PriceLabel == PriceLabel.Premium && s.AverageRating >= 4.5 && s.Served >= 20;
             SitesMidnight(sim);   // step 5.1
+            LotMidnight(sim);   // step 5.4
             Check(sim);
         }
 
         public void Save(SaveState s)
         {
             ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours, TruckTrips = TruckTrips, TruckStar = TruckStar,
-                SecondNights = SecondNights, ManagerRan = ManagerRan, BothProfit = BothProfit };
+                SecondNights = SecondNights, ManagerRan = ManagerRan, BothProfit = BothProfit,
+                OwnNights = OwnNights, BestTotalProfit = BestTotalProfit };
             List<string> ids = new List<string>(_goalsDone);
             ids.Sort(StringComparer.Ordinal);
             p.Goals.AddRange(ids);
@@ -176,6 +190,8 @@ namespace Cafe.Core
             SecondNights = Math.Max(0, Math.Min(100000, s.Progress.SecondNights));   // step 5.1
             ManagerRan = s.Progress.ManagerRan;
             BothProfit = s.Progress.BothProfit;
+            OwnNights = Math.Max(0, Math.Min(100000, s.Progress.OwnNights));   // step 5.4
+            BestTotalProfit = Math.Max(0, s.Progress.BestTotalProfit);
             BestProfit = Math.Max(0, s.Progress.BestProfit);
             MidStreak = Math.Max(0, s.Progress.MidStreak);
             Star45 = s.Progress.Star45;

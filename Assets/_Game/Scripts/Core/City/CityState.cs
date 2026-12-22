@@ -20,6 +20,8 @@ namespace Cafe.Core
         public int NightsRented;
         /// <summary>The part of the $2,000 that comes back when the lease ends.</summary>
         public double Deposit;
+        /// <summary>Step 5.4: what you paid for the lot (0 = rented). Then there is no rent and no deposit.</summary>
+        public double LotPaid;
         /// <summary>"you", "closed" or "staff".</summary>
         public string StandMode = Balance.City.ModeYou;
         public readonly List<string> StandStaff = new List<string>();
@@ -58,7 +60,7 @@ namespace Cafe.Core
 
         public void ClearLease()
         {
-            Rented = ""; MovesInDay = 0; NightsRented = 0; Deposit = 0;
+            Rented = ""; MovesInDay = 0; NightsRented = 0; Deposit = 0; LotPaid = 0;
             StandMode = Balance.City.ModeYou;
             StandStaff.Clear();
         }
@@ -72,6 +74,7 @@ namespace Cafe.Core
             };
             c.StandStaff.AddRange(StandStaff);
             c.StandHistory.AddRange(StandHistory);
+            c.Lot = LotSave.Of(LotPaid, null);   // step 5.4: GameState.Save adds the floor
             s.City = c;
         }
 
@@ -82,7 +85,7 @@ namespace Cafe.Core
         /// </summary>
         internal void Load(SaveState s, int day)
         {
-            Here = Balance.City.CornerId; Rented = ""; MovesInDay = 0; NightsRented = 0; Deposit = 0; StandMode = Balance.City.ModeYou;
+            Here = Balance.City.CornerId; Rented = ""; MovesInDay = 0; NightsRented = 0; Deposit = 0; LotPaid = 0; StandMode = Balance.City.ModeYou;
             StandStaff.Clear(); StandHistory.Clear();
             CitySave c = s.City;
             if (c == null) return;
@@ -92,6 +95,8 @@ namespace Cafe.Core
                 Rented = rented.Id;
                 Deposit = double.IsNaN(c.Deposit) || double.IsInfinity(c.Deposit) ? 0 : Math.Max(0.0, Math.Min(Balance.City.SignCost, c.Deposit));
                 NightsRented = Math.Max(0, Math.Min(100000, c.NightsRented));
+                LotPaid = LotSave.PaidOf(c.Lot, Rented);   // step 5.4
+                if (LotPaid > 0) Deposit = 0;
                 PlaceDef here = Catalog.Place(c.Here);
                 if (here != null && here.Id == Rented) Here = Rented;
                 if (Here == Balance.City.CornerId) MovesInDay = Math.Max(day, c.MovesInDay);   // a lease you have not moved into yet: move in on the planned day (at the latest today)

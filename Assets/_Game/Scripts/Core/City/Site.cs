@@ -29,7 +29,8 @@ namespace Cafe.Core
         [JsonProperty("food")] public double Food;              // food paid in cash
         [JsonProperty("credit")] public double FromCredit;      // food taken from what you left there
         [JsonProperty("wages")] public double Wages;
-        [JsonProperty("rent")] public double Rent;
+        [JsonProperty("rent")] public double Rent;              // step 5.4: the upkeep when the building is yours
+        [JsonProperty("owned", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Owned;
         [JsonProperty("net")] public double Net;                // sales - food - wages - rent
         [JsonProperty("rating")] public double Rating;          // 0 = closed
         [JsonProperty("note")] public string Note = "";         // why it was closed
@@ -75,6 +76,7 @@ namespace Cafe.Core
         [JsonProperty("history")] public List<SiteDay> History = new List<SiteDay>();
         [JsonProperty("last", NullValueHandling = NullValueHandling.Ignore)] public SiteRow Last;
         [JsonProperty("room")] public SiteRoomSave Room = new SiteRoomSave();
+        [JsonProperty("lot", NullValueHandling = NullValueHandling.Ignore)] public LotSave Lot;   // step 5.4
     }
 
     /// <summary>Step 5.1: the "sites" block: parked restaurants and the history of the one you are in.</summary>
@@ -91,6 +93,9 @@ namespace Cafe.Core
         public string Place = "";
         public int NightsRented;
         public double Deposit;
+        /// <summary>Step 5.4: what you paid for the lot (0 = rented), and its floor.</summary>
+        public double LotPaid;
+        public FloorPlan Plan;
         /// <summary>"run" or "closed".</summary>
         public string Mode = Balance.Sites.ModeRun;
         /// <summary>The day its lease was signed (0 = your first restaurant); parked places are worked out in this order.</summary>
@@ -122,6 +127,7 @@ namespace Cafe.Core
         /// <summary>A second lease signed today that you move into at the end of tonight ("" = none).</summary>
         public string NewLease = "";
         internal int NewLeaseDay;
+        internal double NewLotPaid;   // step 5.4: the new place is a lot you bought, not a lease
         /// <summary>Who comes with you on tonight's move.</summary>
         public readonly List<string> Coming = new List<string>();
         /// <summary>You already moved at this midnight (one move a night).</summary>
@@ -135,7 +141,7 @@ namespace Cafe.Core
 
         public bool Moving { get { return SwitchTo.Length > 0 || NewLease.Length > 0; } }
 
-        internal void ClearPlan() { SwitchTo = ""; NewLease = ""; NewLeaseDay = 0; Coming.Clear(); }
+        internal void ClearPlan() { SwitchTo = ""; NewLease = ""; NewLeaseDay = 0; NewLotPaid = 0; Coming.Clear(); }
 
         internal void Add(Site s)
         {
@@ -161,7 +167,7 @@ namespace Cafe.Core
                 SiteSave x = new SiteSave
                 {
                     Place = p.Place, NightsRented = p.NightsRented, Deposit = p.Deposit, Mode = p.Mode, Signed = p.Signed, FoodCredit = p.FoodCredit,
-                    Last = p.Last, Room = p.Room.Copy()   // a copy: tonight changes the room (rating, cleanliness), the morning snapshot must not
+                    Last = p.Last, Lot = LotSave.Of(p.LotPaid, p.Plan), Room = p.Room.Copy()   // a copy: tonight changes the room (rating, cleanliness), the morning snapshot must not
                 };
                 x.History.AddRange(p.History);
                 o.Parked.Add(x);
@@ -197,6 +203,8 @@ namespace Cafe.Core
                     Last = x.Last != null && x.Last.Place == p.Id ? x.Last : null,
                     Room = Clean(x.Room)
                 };
+                site.LotPaid = LotSave.PaidOf(x.Lot, p.Id);   // step 5.4
+                if (site.LotPaid > 0) { site.Plan = FloorPlan.FromRows(x.Lot.Kitchen, x.Lot.Dining); site.Deposit = 0; }
                 CopyDays(x.History, site.History);
                 Add(site);
             }
@@ -296,7 +304,7 @@ namespace Cafe.Core
         internal void Unpark(Site site)
         {
             LoadRoom(site.Room);
-            Furniture.LoadRoom(site.Room.Copy().Furniture, Balance.City.AreaPrefix + site.Place, Owned);   // the same clean-up as a load
+            Furniture.LoadRoom(site.Room.Copy().Furniture, Balance.City.AreaPrefix + site.Place, Owned, site.Plan == null ? null : site.Plan.Copy());   // the same clean-up as a load
             if (Furniture.LoadRefund > 0) Wallet.Add(Furniture.LoadRefund);
         }
     }

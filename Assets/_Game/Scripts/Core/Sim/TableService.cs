@@ -531,7 +531,7 @@ namespace Cafe.Core
         {
             _kitchenToday.RecordWalk(dining);
             for (int i = 0; aisle != null && i < aisle.Count; i++)
-                if (aisle[i].X >= 0 && aisle[i].X < Balance.Kitchen.CellsX && aisle[i].Z >= 0 && aisle[i].Z < Balance.Kitchen.CellsZ) _kitchenToday.Heat[aisle[i].X, aisle[i].Z]++;
+                if (aisle[i].X >= 0 && aisle[i].X < KitchenMap.CellsX && aisle[i].Z >= 0 && aisle[i].Z < KitchenMap.CellsZ) _kitchenToday.Heat[aisle[i].X, aisle[i].Z]++;
         }
 
         private void StepWaiter(Waiter w, double dt)
@@ -724,11 +724,11 @@ namespace Cafe.Core
                 for (int i = 0; i < path.Count; i++) { route.Add(DiningMap.Middle(path[i])); din.Add(path[i]); }
                 fromX = Balance.Kitchen.X1 + Balance.Build.CellSize / 2.0;   // the gap, then the aisle
                 route.Add(new Vec2(fromX, Balance.Kitchen.PassZ0 + Balance.Build.CellSize / 2.0));
-                AisleWestTo(Balance.Kitchen.CellsX - 1, passIx, route, aisle, true);
+                AisleWestTo(KitchenMap.CellsX - 1, passIx, route, aisle, true);
             }
             else
             {
-                int ix = Math.Max(0, Math.Min(Balance.Kitchen.CellsX - 1, (int)Math.Floor((fromX - Balance.Kitchen.X0) / Balance.Build.CellSize)));
+                int ix = Math.Max(0, Math.Min(KitchenMap.CellsX - 1, (int)Math.Floor((fromX - KitchenMap.X0) / Balance.Build.CellSize)));
                 AisleWestTo(ix, passIx, route, aisle, false);
             }
             return true;
@@ -739,8 +739,8 @@ namespace Cafe.Core
         /// <summary>Aisle cells from the one the person stands in, eastwards to the gap.</summary>
         private static void AisleEastTo(double fromX, List<Vec2> route, List<KitchenCell> aisle)
         {
-            int ix = Math.Max(0, Math.Min(Balance.Kitchen.CellsX - 1, (int)Math.Floor((fromX - Balance.Kitchen.X0) / Balance.Build.CellSize)));
-            for (int x = ix; x < Balance.Kitchen.CellsX; x++) { route.Add(KitchenMap.Middle(x, KitchenMap.PassZ)); aisle.Add(new KitchenCell(x, KitchenMap.PassZ)); }
+            int ix = Math.Max(0, Math.Min(KitchenMap.CellsX - 1, (int)Math.Floor((fromX - KitchenMap.X0) / Balance.Build.CellSize)));
+            for (int x = ix; x < KitchenMap.CellsX; x++) { route.Add(KitchenMap.Middle(x, KitchenMap.PassZ)); aisle.Add(new KitchenCell(x, KitchenMap.PassZ)); }
             route.Add(new Vec2(Balance.Kitchen.X1 + Balance.Build.CellSize / 2.0, AisleZ));
         }
 

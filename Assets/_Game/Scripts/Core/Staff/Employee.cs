@@ -16,17 +16,19 @@ namespace Cafe.Core
         public const string Waiter1 = "waiter1";
         public const string Waiter2 = "waiter2";
         public const string Waiter3 = "waiter3";
+        public const string Waiter4 = "waiter4";   // step 5.4: only in an own building
+        public const string Waiter5 = "waiter5";
 
         /// <summary>The stand's three stations, in the order the schedule shows them and Auto-fill fills them.</summary>
         public static readonly string[] All = { Grill, Counter, Fryer };
 
         /// <summary>Every station that can ever exist, in the order they are listed (step 3.4). Which ones exist now is <see cref="Roster.ActiveStations"/>.</summary>
-        public static readonly string[] Every = { Grill, Counter, Fryer, Grill2, Counter2, Fryer2, Waiter1, Waiter2, Waiter3 };
+        public static readonly string[] Every = { Grill, Counter, Fryer, Grill2, Counter2, Fryer2, Waiter1, Waiter2, Waiter3, Waiter4, Waiter5 };
 
         /// <summary>The waiter stations, in order.</summary>
-        public static readonly string[] Waiters = { Waiter1, Waiter2, Waiter3 };
+        public static readonly string[] Waiters = { Waiter1, Waiter2, Waiter3, Waiter4, Waiter5 };
 
-        public static bool IsWaiter(string id) { return id == Waiter1 || id == Waiter2 || id == Waiter3; }
+        public static bool IsWaiter(string id) { return id == Waiter1 || id == Waiter2 || id == Waiter3 || id == Waiter4 || id == Waiter5; }
 
         /// <summary>Stations that train Service and Charm (the counters and the waiters); the others train Cook.</summary>
         public static bool IsServiceStation(string id) { return id == Counter || id == Counter2 || IsWaiter(id); }
@@ -44,6 +46,8 @@ namespace Cafe.Core
                 case Waiter1: return "Waiter 1";
                 case Waiter2: return "Waiter 2";
                 case Waiter3: return "Waiter 3";
+                case Waiter4: return "Waiter 4";
+                case Waiter5: return "Waiter 5";
                 default: return id;
             }
         }

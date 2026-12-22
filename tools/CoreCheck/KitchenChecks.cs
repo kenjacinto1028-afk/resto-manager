@@ -65,8 +65,8 @@ namespace CoreCheck
             bool apart = true;
             for (int i = 0; i < Catalog.Furniture.Length; i++) if (Catalog.Furniture[i].IsMachine) apart = false;
             Check("Machines: the Shop's furniture list (20 items) does not hold them, the catalogue lookup finds them", apart && Catalog.Furniture.Length == 20 && Catalog.MachineFor("fryer") == f && Catalog.MachineFor("nope") == null, "");
-            Check("Kitchen numbers: 0.3 s per tile past the first 2, one free copy of each machine (step 3.4: at most 2 grills and fryers), walk grid 15 x 16",
-                Near(Balance.Kitchen.SecondsPerTile, 0.3, 1e-9) && Balance.Kitchen.FreeTiles == 2 && Balance.Kitchen.FreeCopies == 1 && Balance.Kitchen.MaxPerMachine == 2 && Balance.Kitchen.CellsX == 15 && Balance.Kitchen.CellsZ == 16, "");
+            Check("Kitchen numbers: 0.3 s per tile past the first 2, one free copy of each machine (step 3.4: at most 2 grills and fryers), walk grid 23 x 24 (step 5.4: the largest lot)",
+                Near(Balance.Kitchen.SecondsPerTile, 0.3, 1e-9) && Balance.Kitchen.FreeTiles == 2 && Balance.Kitchen.FreeCopies == 1 && Balance.Kitchen.MaxPerMachine == 2 && KitchenMap.CellsX == 23 && KitchenMap.CellsZ == 24, "");
         }
 
         // ------------------------------------------------------------------ zones
@@ -104,11 +104,11 @@ namespace CoreCheck
 
         private static void CheckKitchenWalkGrid()
         {
-            Check("Walk grid: the pass is the cell at x 0.0 to 0.5, z 1.5 to 2.0 (cell 9, 15)", KitchenMap.PassX == 9 && KitchenMap.PassZ == 15 && Near(KitchenMap.Middle(9, 15).X, 0.25, 1e-9) && Near(KitchenMap.Middle(9, 15).Z, 1.75, 1e-9), "");
+            Check("Walk grid: the pass is the cell at x 0.0 to 0.5, z 1.5 to 2.0 (cell 17, 23)", KitchenMap.PassX == 17 && KitchenMap.PassZ == 23 && Near(KitchenMap.Middle(17, 23).X, 0.25, 1e-9) && Near(KitchenMap.Middle(17, 23).Z, 1.75, 1e-9), "");
 
             // grill at x -1.5 to 0.0, z 0.5 to 1.5: worked from the aisle, nearest cell is next to the pass
             KitchenLayout tidy = KitchenMap.Compute(new[] { KM("m_grill", -0.75, 1.0, 0, 1) });
-            Check("BFS: a grill right at the pass is 1 tile away (path: the pass, then the cell beside it)", tidy.Get("grill").Tiles == 1 && tidy.Get("grill").Cells.Count == 2 && tidy.Get("grill").Cells[0].X == 9 && tidy.Get("grill").Cells[0].Z == 15 && tidy.Get("grill").Cells[1].X == 8 && tidy.Get("grill").Cells[1].Z == 15 && tidy.Unreachable == null, tidy.Get("grill").Tiles.ToString());
+            Check("BFS: a grill right at the pass is 1 tile away (path: the pass, then the cell beside it)", tidy.Get("grill").Tiles == 1 && tidy.Get("grill").Cells.Count == 2 && tidy.Get("grill").Cells[0].X == 17 && tidy.Get("grill").Cells[0].Z == 23 && tidy.Get("grill").Cells[1].X == 16 && tidy.Get("grill").Cells[1].Z == 23 && tidy.Unreachable == null, tidy.Get("grill").Tiles.ToString());
 
             KitchenLayout above = KitchenMap.Compute(new[] { KM("m_drinks", 0.5, 1.25, 0, 1) });
             Check("BFS: a station worked from the pass itself is 0 tiles and costs nothing", above.Get("drinks").Tiles == 0 && Near(above.Get("drinks").ExtraSeconds, 0, 1e-9), above.Get("drinks").Tiles.ToString());
@@ -332,7 +332,7 @@ namespace CoreCheck
             s.KitchenTrip("grill"); s.KitchenTrip("grill"); s.KitchenTrip("grill");
             s.KitchenTrip("drinks");
             int sum = 0;
-            for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) sum += k.Heat[x, z];
+            for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) sum += k.Heat[x, z];
             Check("Heat: each trip counts the path twice: 3 grill trips of 3 tiles and 1 drinks trip of 4 = 26 tiles, and the cells add up to it", k.TotalTiles == 26 && sum == 26 && k.TripsOf("grill") == 3 && k.TripsOf("drinks") == 1 && k.TilesOf("grill") == 18 && k.TilesOf("drinks") == 8, k.TotalTiles + " " + sum);
             KitchenPath gp = KitchenMap.Compute(s.State.Furniture.Items).Get("grill");
             KitchenCell pass = gp.Cells[0], spot = gp.Cells[gp.Cells.Count - 1], mid = gp.Cells[2];
@@ -356,7 +356,7 @@ namespace CoreCheck
             RunDay(d, null);
             KitchenStats dk = d.KitchenToday;
             int dsum = 0;
-            for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) dsum += dk.Heat[x, z];
+            for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) dsum += dk.Heat[x, z];
             int tilesAtMidnight = dk.TotalTiles;
             Check("A day at the restaurant: staff walked (tiles > 0), the heat adds up to the tiles, every trip is 2 x its path", tilesAtMidnight > 0 && dsum == tilesAtMidnight && dk.TripsOf("grill") > 0 && dk.TilesOf("grill") == dk.TripsOf("grill") * 6, tilesAtMidnight + " " + dsum);
             DayReport rep = d.LastReport;

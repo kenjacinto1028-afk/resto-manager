@@ -15,6 +15,8 @@ namespace Cafe.Core
         public double Crew;
         public int CrewNeed;
         public bool HasManager;
+        /// <summary>Step 5.4: the building is yours, so <see cref="Rent"/> is the upkeep.</summary>
+        public bool Owned;
         public string ManagerName = "";
         public double Rating;
     }
@@ -170,7 +172,8 @@ namespace Cafe.Core
                 r.Wages += crew[i].Wage * Math.Min(Balance.Sites.Hours, Contracts.MaxHours(crew[i]));
             }
             PlaceDef p = PlaceNow(id);
-            r.Rent = p == null ? 0 : p.RentPerNight;
+            r.Owned = OwnsPlace(id);   // step 5.4
+            r.Rent = r.Owned ? Balance.Lot.Upkeep : p == null ? 0 : p.RentPerNight;
             if (!r.Known || crew.Count == 0) r.Wages = 0;
             else
             {
@@ -303,14 +306,15 @@ namespace Cafe.Core
         }
 
         /// <summary>Paid already: move tonight (planned), or at once when it is midnight.</summary>
-        private void SignSecondLease(PlaceDef p, IList<string> coming)
+        private void SignSecondLease(PlaceDef p, IList<string> coming, double lotPaid = 0)
         {
             SiteBook b = State.Sites;
+            b.NewLotPaid = lotPaid;   // step 5.4
             b.NewLease = p.Id;
             b.NewLeaseDay = State.Day;
             SetComing(coming);
             if (Phase == DayPhase.Midnight) { ApplyPlannedMove(); RefillOrder(); }
-            else Events.RaiseNotice("You rented a second restaurant in " + p.TheName + ". You move there tonight.");
+            else Events.RaiseNotice((lotPaid > 0 ? "You bought a building in " : "You rented a second restaurant in ") + p.TheName + ". You move there tonight.");
         }
 
         private void SetComing(IList<string> coming)
@@ -364,13 +368,14 @@ namespace Cafe.Core
             if (!b.Moving) return;
             string to = b.SwitchTo, lease = b.NewLease;
             int signed = b.NewLeaseDay;
+            double lotPaid = b.NewLotPaid;   // step 5.4
             List<string> coming = new List<string>(b.Coming);
             b.ClearPlan();
             Site target = to.Length > 0 ? b.Find(to) : null;
             if (lease.Length > 0)
             {
                 ParkHere(coming);
-                EnterNewRestaurant(Catalog.Place(lease), signed);
+                EnterNewRestaurant(Catalog.Place(lease), signed, lotPaid);
             }
             else if (target != null)
             {
@@ -409,7 +414,7 @@ namespace Cafe.Core
         private void ParkHere(IList<string> coming)
         {
             SiteBook b = State.Sites;
-            Site s = new Site { Place = City.Rented, NightsRented = City.NightsRented, Deposit = City.Deposit, Signed = b.ActiveSigned, FoodCredit = FreshFoodValue() };
+            Site s = new Site { Place = City.Rented, NightsRented = City.NightsRented, Deposit = City.Deposit, LotPaid = City.LotPaid, Plan = State.Furniture.Plan, Signed = b.ActiveSigned, FoodCredit = FreshFoodValue() };
             foreach (string id in State.Stock.SortedIds()) if (IsFresh(id)) State.Stock.Get(id).Qty = 0;
             State.Broth.Empty();   // the pot is poured away
             s.History.AddRange(b.Active);
@@ -421,8 +426,9 @@ namespace Cafe.Core
             b.Add(s);
         }
 
-        private void SetActiveLease(string place, int nights, double deposit)
+        private void SetActiveLease(string place, int nights, double deposit, double lotPaid)
         {
+            City.LotPaid = lotPaid;
             City.Rented = place;
             City.Here = place;
             City.MovesInDay = 0;
@@ -430,9 +436,10 @@ namespace Cafe.Core
             City.Deposit = deposit;
         }
 
-        private void EnterNewRestaurant(PlaceDef p, int signed)
+        private void EnterNewRestaurant(PlaceDef p, int signed, double lotPaid)
         {
-            SetActiveLease(p.Id, 0, p.DepositAmount);
+            bool leftOwn = State.Furniture.Plan != null;   // step 5.4
+            SetActiveLease(p.Id, 0, lotPaid > 0 ? 0.0 : p.DepositAmount, lotPaid);
             State.Sites.ActiveSigned = signed;
             State.Sites.Active.Clear();
             SaveState t = new SaveState();
@@ -442,7 +449,8 @@ namespace Cafe.Core
             if (t.Specials != null) { fresh.Specials.On = t.Specials.On; fresh.Specials.DogPrice = t.Specials.DogPrice; fresh.Specials.FriesPrice = t.Specials.FriesPrice; }
             for (int i = 0; i < Catalog.Bands.Length; i++) fresh.Known[Catalog.Bands[i].Id] = Balance.Known.Start;
             State.LoadRoom(fresh);
-            State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned);
+            State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned, lotPaid > 0 ? FloorPlan.Starter() : null);
+            if (leftOwn && lotPaid <= 0) FitNewItems(new HashSet<string>());   // step 5.4: the menu copied from your own building must fit
             _undo.Clear(); _redo.Clear();
             State.Staff.Schedule.ClearAll();
             FurnitureChanged();
@@ -455,13 +463,14 @@ namespace Cafe.Core
         private void EnterParked(Site s)
         {
             State.Sites.Parked.Remove(s);
-            SetActiveLease(s.Place, s.NightsRented, s.Deposit);
+            SetActiveLease(s.Place, s.NightsRented, s.Deposit, s.LotPaid);
             State.Sites.ActiveSigned = s.Signed;
             State.Sites.Active.Clear();
             State.Sites.Active.AddRange(s.History);
             for (int i = 0; i < State.Staff.People.Count; i++) if (State.Staff.People[i].SiteId == s.Place) State.Staff.People[i].SiteId = "";
             State.Staff.Schedule.ClearAll();   // the old place's rows are stored with it
             State.Unpark(s);
+            NoteLotDropped(); if (_loadNotice != null) { Events.RaiseNotice(_loadNotice); _loadNotice = null; }   // step 5.4
             _undo.Clear(); _redo.Clear();
             FurnitureChanged();   // stations first, then the schedule of the people who are here
             FitOldPot();   // menu pack 7
@@ -500,8 +509,8 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The game is over.";
             Site s = State.Sites.Find(place);
             if (s == null) return NoSiteText;
-            if (Phase != DayPhase.Midnight) return "You can only end the lease at midnight.";
-            if (s.NightsRented < Balance.City.MinNightsToLeave) return "The first week is already paid: you can leave after night " + Balance.City.MinNightsToLeave + ".";
+            if (Phase != DayPhase.Midnight) return s.LotPaid > 0 ? SellAtMidnightText : "You can only end the lease at midnight.";   // step 5.4
+            if (s.LotPaid <= 0 && s.NightsRented < Balance.City.MinNightsToLeave) return "The first week is already paid: you can leave after night " + Balance.City.MinNightsToLeave + ".";
             return null;
         }
 
@@ -510,7 +519,7 @@ namespace Cafe.Core
         {
             Site s = State.Sites.Find(place);
             if (s == null) return 0;
-            double sum = s.Deposit + s.FoodCredit;
+            double sum = s.Deposit + s.FoodCredit + LotMoneyBack(s.LotPaid, s.Plan);   // step 5.4
             for (int i = 0; i < s.Room.Furniture.Count; i++)
             {
                 double paid = s.Room.Furniture[i].Paid;
@@ -526,6 +535,7 @@ namespace Cafe.Core
             Site s = State.Sites.Find(place);
             double money = EndSiteLeaseMoney(place) - s.FoodCredit;
             State.Wallet.Add(money);
+            State.Ledger.Property -= LotMoneyBack(s.LotPaid, s.Plan);   // step 5.4: not profit
             PayBackCredit(s);
             SaveState t = new SaveState { Stock = s.Room.Copy().Stock };
             Inventory there = new Inventory();
@@ -534,7 +544,7 @@ namespace Cafe.Core
             State.Sites.Parked.Remove(s);
             for (int i = 0; i < State.Staff.People.Count; i++) if (State.Staff.People[i].SiteId == place) State.Staff.People[i].SiteId = "";
             SyncStand();
-            Events.RaiseNotice("The lease in " + PlaceNow(place).TheName + " is over. You get " + Dollars(money) + " back.");
+            Events.RaiseNotice((s.LotPaid > 0 ? "You sold your building in " + PlaceNow(place).TheName : "The lease in " + PlaceNow(place).TheName + " is over") + ". You get " + Dollars(money) + " back.");
             NoticeNoHours();
             return true;
         }
@@ -548,6 +558,8 @@ namespace Cafe.Core
         private bool EndActiveLease()
         {
             double deposit = City.Deposit, furniture = 0;
+            double lot = LotMoneyBack(City.LotPaid, State.Furniture.Plan);   // step 5.4
+            bool owned = City.LotPaid > 0;
             for (int i = 0; i < State.Furniture.Items.Count; i++) furniture += State.Furniture.Items[i].Paid * Balance.Build.SellBackFactor;
             Inventory dry = new Inventory();
             MoveDryGoods(State.Stock, dry);
@@ -555,10 +567,11 @@ namespace Cafe.Core
             State.Sites.ClearPlan();
             EnterParked(State.Sites.Parked[0]);
             MoveDryGoods(dry, State.Stock);
-            State.Wallet.Add(deposit + furniture);
+            State.Wallet.Add(deposit + furniture + lot);
+            State.Ledger.Property -= lot;
             State.Sites.MovedTonight = true;
             RefillOrder();
-            Events.RaiseNotice("The lease in " + old + " is over. You get " + Dollars(deposit) + " back" + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ".");
+            Events.RaiseNotice((owned ? "You sold your building in " + old + ". You get " + Dollars(lot) + " back" : "The lease in " + old + " is over. You get " + Dollars(deposit) + " back") + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ".");
             return true;
         }
 
@@ -723,7 +736,14 @@ namespace Cafe.Core
                 }
             }
             s.NightsRented++;
-            if (s.NightsRented >= Balance.City.RentFromNight)
+            if (s.LotPaid > 0)   // step 5.4: upkeep instead of rent
+            {
+                row.Owned = true;
+                row.Rent = Balance.Lot.Upkeep;
+                State.Wallet.Spend(row.Rent);
+                l.Upkeep += row.Rent;
+            }
+            else if (s.NightsRented >= Balance.City.RentFromNight)
             {
                 row.Rent = PlaceNow(s.Place).RentPerNight;
                 State.Wallet.Spend(row.Rent);
@@ -746,9 +766,10 @@ namespace Cafe.Core
         {
             string who = r.Name + (r.Manager.Length > 0 ? " (" + r.Manager + ")" : "") + ": ";
             string net = (r.Net >= 0 ? "+" : "") + Dollars(r.Net);
-            if (!r.Open) return who + "closed" + (r.Note.Length > 0 ? " (" + r.Note + ")" : "") + (r.Rent > 0 ? ", " + Dollars(r.Rent) + " rent = " + net : "");
+            string rent = r.Owned ? " upkeep" : " rent";   // step 5.4
+            if (!r.Open) return who + "closed" + (r.Note.Length > 0 ? " (" + r.Note + ")" : "") + (r.Rent > 0 ? ", " + Dollars(r.Rent) + rent + " = " + net : "");
             return who + "+" + Dollars(r.Sales) + " sales, " + Dollars(r.Food) + " food" + (r.FromCredit > 0 ? " (and " + Dollars(r.FromCredit) + " of yours)" : "") + ", "
-                + Dollars(r.Wages) + " wages, " + Dollars(r.Rent) + " rent = " + net + ", " + r.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " stars";
+                + Dollars(r.Wages) + " wages, " + Dollars(r.Rent) + rent + " = " + net + ", " + r.Rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " stars";
         }
     }
 }

@@ -12,6 +12,7 @@ namespace Cafe.Unity
     {
         private static string _leaveFor = "";              // the place the leaving card is open for ("" = closed)
         private static bool _leaveNew;                     // ... for signing a new lease (on the map), not a swap
+        private static bool _leaveLot;                     // step 5.4: ... that buys the lot instead
         private static readonly List<string> _leaveComing = new List<string>();
         private static string _placeFilter = "";           // staff tables: "" = all places
 
@@ -21,18 +22,19 @@ namespace Cafe.Unity
         {
             _leaveFor = place;
             _leaveNew = newLease;
+            _leaveLot = false;
             _leaveComing.Clear();
         }
 
         private static void SigSites(StringBuilder sb)
         {
             Simulation sim = Sim;
-            sb.Append('|').Append(sim.SiteCount).Append(sim.MaxSites).Append(_leaveFor).Append(_leaveNew);
+            sb.Append('|').Append(sim.SiteCount).Append(sim.MaxSites).Append(_leaveFor).Append(_leaveNew).Append(_leaveLot);
             for (int i = 0; i < _leaveComing.Count; i++) sb.Append(_leaveComing[i]).Append(',');
             foreach (Site s in sim.ParkedSites)
             {
                 Employee m = sim.ManagerOf(s.Place);
-                sb.Append(s.Place).Append(s.Mode).Append(s.NightsRented).Append(m != null ? m.Id : "-").Append(sim.CrewCount(s.Place)).Append(',');
+                sb.Append(s.LotPaid).Append(s.Place).Append(s.Mode).Append(s.NightsRented).Append(m != null ? m.Id : "-").Append(sim.CrewCount(s.Place)).Append(',');
             }
             sb.Append(sim.PlannedText).Append(string.Join("|", sim.SiteToDoLines().ToArray()));
             SigPeoplePlaces(sb);
@@ -94,7 +96,7 @@ namespace Cafe.Unity
 
             if (city.HasLease && sim.State.ChaptersCompleted >= Balance.Sites.UnlockChapters && sim.SiteCount < sim.MaxSites)
             {
-                root.Add(Ui.Note("You can rent another restaurant. Pick a street on the map."));
+                root.Add(Ui.Note("You can rent another restaurant or buy a lot. Pick a street on the map."));
                 root.Add(Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), ""));
             }
         }
@@ -147,20 +149,33 @@ namespace Cafe.Unity
         {
             if (!known) { Ui.KeyValue(card, "Yesterday", "No numbers yet", "Fills in after a night there."); return; }
             Ui.KeyValue(card, "Yesterday's sales", Ui.Money(sales), "What guests paid there.");
-            Label p = Ui.KeyValue(card, "Yesterday's profit", Ui.Signed(profit), "Sales minus food, wages and rent.");
+            Label p = Ui.KeyValue(card, "Yesterday's profit", Ui.Signed(profit), "Sales minus food, wages and rent or upkeep.");
             p.AddToClassList(profit < 0 ? "t-bad" : "t-good");
             Ui.KeyValue(card, "Yesterday's stars", stars > 0 ? Ui.StarsText(stars) : "no ratings", "The rating guests gave.");
         }
 
         /// <summary>A day's profit of the restaurant you were in.</summary>
-        private static double OwnProfit(DayReport r) { return r.Sales - r.AppFees - r.StockUsedAtCost - r.Wages - r.Rent; }
+        private static double OwnProfit(DayReport r)
+        {
+            double upkeep = r.Upkeep;   // step 5.4: the report's upkeep covers every own building; take the others off
+            for (int i = 0; i < r.Sites.Count; i++) if (r.Sites[i].Owned) upkeep -= r.Sites[i].Rent;
+            return r.Sales - r.AppFees - r.StockUsedAtCost - r.Wages - r.Rent - upkeep;
+        }
 
         private static void LeaseRows(Simulation sim, VisualElement card, string place, double deposit, int nights)
         {
             PlaceDef p = sim.PlaceNow(place);
-            Ui.KeyValue(card, "Rent", Simulation.Dollars(p.RentPerNight) + " a night" + (nights + 1 < Balance.City.RentFromNight ? " (free first week)" : ""), "Taken at midnight from the 8th night.");
-            Ui.KeyValue(card, "Deposit", Simulation.Dollars(deposit) + " (comes back)", "Paid back when you end the lease.");
-            Ui.KeyValue(card, "Nights rented", nights.ToString(), "Nights since you signed this lease.");
+            if (sim.OwnsPlace(place))   // step 5.4
+            {
+                Ui.KeyValue(card, "Upkeep", Simulation.Dollars(Balance.Lot.Upkeep) + " a night", "Your own building: no rent, only upkeep at midnight.");
+                Ui.KeyValue(card, "Nights here", nights.ToString(), "Nights this restaurant has been open to you.");
+            }
+            else
+            {
+                Ui.KeyValue(card, "Rent", Simulation.Dollars(p.RentPerNight) + " a night" + (nights + 1 < Balance.City.RentFromNight ? " (free first week)" : ""), "Taken at midnight from the 8th night.");
+                Ui.KeyValue(card, "Deposit", Simulation.Dollars(deposit) + " (comes back)", "Paid back when you end the lease.");
+                Ui.KeyValue(card, "Nights rented", nights.ToString(), "Nights since you signed this lease.");
+            }
             double crew = sim.CrewCount(place);
             string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " of " + sim.CrewNeed(place) + " people" : crew.ToString("0.#") + " people";
             Ui.KeyValue(card, "Team", team + (sim.ManagerOf(place) != null ? " and a manager" : ""), "People who work there against how many it needs, not counting the manager. Part-timers count half.");
@@ -169,8 +184,9 @@ namespace Cafe.Unity
         private static string EarnText(SiteEstimate e)
         {
             if (!e.Known) return "Run it yourself for " + (Balance.Sites.MinHistoryDays - e.DaysKnown) + (Balance.Sites.MinHistoryDays - e.DaysKnown == 1 ? " more day" : " more days") + ", or it stays closed without you.";
-            if (e.Sales <= 0) return "Nobody would work there: it sells nothing and still pays " + Ui.Money(e.Rent) + " rent.";
-            return "about " + Ui.Signed(e.Net) + " a day (" + Ui.Money(e.Sales) + " sales, minus " + Ui.Money(e.Food) + " food, " + Ui.Money(e.Wages) + " wages and " + Ui.Money(e.Rent) + " rent).";
+            string rent = e.Owned ? " upkeep" : " rent";   // step 5.4
+            if (e.Sales <= 0) return "Nobody would work there: it sells nothing and still pays " + Ui.Money(e.Rent) + rent + ".";
+            return "about " + Ui.Signed(e.Net) + " a day (" + Ui.Money(e.Sales) + " sales, minus " + Ui.Money(e.Food) + " food, " + Ui.Money(e.Wages) + " wages and " + Ui.Money(e.Rent) + rent + ").";
         }
 
         private static Button TeamButton(UiCtx c, string place)
@@ -195,6 +211,8 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             card.style.marginTop = 8;
             card.Add(CardHead(p.Name, city.AtRestaurant ? Ui.Chip("You are here", "check", "good") : Ui.Chip("Moving in tomorrow", "clock", "warm")));
+            bool owned = sim.OwnsPlace(id);   // step 5.4
+            if (owned) OwnedChip(card);
 
             DayReport r = sim.LastReport;
             SiteRow away = r != null ? r.Sites.Find(x => x.Place == id) : null;   // you came here at this midnight
@@ -212,6 +230,16 @@ namespace Cafe.Unity
             VisualElement row = Ui.Row("wrap");
             row.style.marginTop = 6;
             row.Add(TeamButton(c, id));
+            if (owned)
+            {
+                row.Add(ReasonBtn(c, "Change the building", () => { if (ShopMode.Instance != null) ShopMode.Instance.EnterBuild(); }, () => c.Sim.BuildBlockReason(), "primary", "Opens the Shop's Build tab: add or remove floor."));
+                row.Add(SellButton(c, id, sim.ParkedSites.Count > 0
+                    ? "Sells the building at midnight. You and your people go to " + Catalog.PlaceName(sim.ParkedSites[0].Place) + " at once. Dry goods come along; fresh food is lost."
+                    : "Sells the building at midnight. You move back to the stand next morning."));
+                card.Add(row);
+                ReasonLine(c, card, () => { string why = c.Sim.SellLotReason(id); return why == null ? null : "Sell: " + why; });
+                return card;
+            }
             string other = sim.ParkedSites.Count > 0 ? Catalog.PlaceName(sim.ParkedSites[0].Place) : null;
             Button end = ConfirmBtn(c, "End the lease", "Sure? Sells the furniture", "danger", () => { c.Sim.EndLease(); }, null, other == null
                 ? "Ends the lease at midnight. The deposit comes back and the restaurant's furniture sells for half. You move back to the stand next morning."
@@ -221,6 +249,24 @@ namespace Cafe.Unity
             card.Add(row);
             ReasonLine(c, card, () => c.Sim.EndLeaseReason());
             return card;
+        }
+
+        /// <summary>Step 5.4: "Your building" under the card's name.</summary>
+        private static void OwnedChip(VisualElement card)
+        {
+            VisualElement chip = Ui.Chip("Your building", "check", "good");
+            chip.style.alignSelf = Align.FlexStart;
+            card.Add(chip);
+        }
+
+        /// <summary>Step 5.4: "Sell the building (+$19,200)", asked twice.</summary>
+        private static Button SellButton(UiCtx c, string id, string tip)
+        {
+            System.Func<string> money = () => Simulation.Dollars(c.Sim.SellLotMoney(id));
+            Button b = ConfirmBtn(c, "Sell the building (+" + money() + ")", "Sure? You get " + money() + " back", "danger", () => { c.Sim.SellLot(id); }, null, tip,
+                () => "Sell the building (+" + money() + ")");
+            c.Enabled(b, () => c.Sim.SellLotReason(id) == null);
+            return b;
         }
 
         private static VisualElement ParkedCard(UiCtx c, string id)
@@ -233,6 +279,8 @@ namespace Cafe.Unity
             Employee m = sim.ManagerOf(id);
             VisualElement chip = s.Closed ? Ui.Chip("Closed", "lock", "") : m != null ? Ui.Chip("Run by " + m.Name + " (manager)", "people", "cool") : Ui.Chip("Nobody manages it", "info", "bad");
             card.Add(CardHead(p.Name, chip));
+            bool owned = s.LotPaid > 0;   // step 5.4
+            if (owned) OwnedChip(card);
 
             DayReport r = sim.LastReport;
             if (s.Last != null) YesterdayRows(card, true, s.Last.Sales, s.Last.Net, s.Last.Rating);
@@ -246,7 +294,7 @@ namespace Cafe.Unity
             System.Func<string> modeReason = () => c.Sim.SiteModeReason(id, Balance.Sites.ModeRun);
             VisualElement mode = Ui.Segmented(c, new[] { "Open", "Closed" }, i => (i == 1) == s.Closed, i => c.Sim.SetSiteMode(id, i == 0 ? Balance.Sites.ModeRun : Balance.Sites.ModeClosed), true);
             c.Enabled(mode, () => modeReason() == null);
-            card.Add(LabeledRow("While you are away", mode, "Closed: it sells nothing and pays no wages. Rent is still taken."));
+            card.Add(LabeledRow("While you are away", mode, "Closed: it sells nothing and pays no wages. " + (owned ? "Upkeep" : "Rent") + " is still taken."));
             ReasonLine(c, card, modeReason);
 
             VisualElement row = Ui.Row("wrap");
@@ -255,13 +303,18 @@ namespace Cafe.Unity
             row.Add(go);
             row.Add(TeamButton(c, id));
             double money = sim.EndSiteLeaseMoney(id);
-            Button end = ConfirmBtn(c, "End the lease", "Sure? You get " + Simulation.Dollars(money) + " back", "danger", () => { c.Sim.EndSiteLease(id); }, null,
-                "At midnight, after night " + Balance.City.MinNightsToLeave + ". You get the deposit and half the furniture back. Its people and dry goods come to you.");
-            c.Enabled(end, () => c.Sim.EndSiteLeaseReason(id) == null);
+            Button end;
+            if (owned) end = SellButton(c, id, "Sells the building at midnight. Its people and dry goods come to you.");
+            else
+            {
+                end = ConfirmBtn(c, "End the lease", "Sure? You get " + Simulation.Dollars(money) + " back", "danger", () => { c.Sim.EndSiteLease(id); }, null,
+                    "At midnight, after night " + Balance.City.MinNightsToLeave + ". You get the deposit and half the furniture back. Its people and dry goods come to you.");
+                c.Enabled(end, () => c.Sim.EndSiteLeaseReason(id) == null);
+            }
             row.Add(end);
             card.Add(row);
             ReasonLine(c, card, () => c.Sim.SwitchReason(id));
-            ReasonLine(c, card, () => { string why = c.Sim.EndSiteLeaseReason(id); return why == null ? null : "End the lease: " + why; });
+            ReasonLine(c, card, () => { string why = c.Sim.EndSiteLeaseReason(id); return why == null ? null : (owned ? "Sell: " : "End the lease: ") + why; });
             if (!_leaveNew && _leaveFor == id) card.Add(BuildLeaveCard(c, id, false));
             return card;
         }
@@ -276,10 +329,15 @@ namespace Cafe.Unity
             string hereName = Catalog.PlaceName(here);
             bool now = sim.Phase == DayPhase.Midnight;
 
+            bool lot = newLease && _leaveLot;   // step 5.4: the second-lease road, buying instead
+            string price = Simulation.Dollars(lot ? Simulation.LotPrice(target) : Balance.City.SignCost);
+
             VisualElement card = Ui.Card("card-tip");
             card.style.marginTop = 8;
-            card.Add(Ui.BoldText(newLease ? "Sign the lease for " + p.TheName : "Go to " + p.Name, "t-big"));
-            if (newLease)
+            card.Add(Ui.BoldText(lot ? "Buy the building in " + p.TheName : newLease ? "Sign the lease for " + p.TheName : "Go to " + p.Name, "t-big"));
+            if (lot)
+                card.Add(Ui.Text("You pay " + price + " today and move there " + (now ? "right now" : "tonight") + ". No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. Your stand stays as it is.", "t-wrap"));
+            else if (newLease)
                 card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move there " + (now ? "right now" : "tonight") + ", not tomorrow morning. The first 7 nights have no rent. Then "
                     + Simulation.Dollars(p.RentPerNight) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave. Your stand stays as it is.", "t-wrap"));
             else card.Add(Ui.Text(now ? "You move there right now." : "You move there tonight, after closing.", "t-wrap"));
@@ -320,7 +378,7 @@ namespace Cafe.Unity
             Label forecast = Ui.Text("", "t-wrap");
             forecast.style.marginTop = 6;
             c.Text(forecast, () => "Without you, " + hereName + " should earn: " + EarnText(c.Sim.SiteForecast("", staying())));
-            Tooltip.Add(forecast, "A normal weekday. Rent is counted even in the free first week.");
+            Tooltip.Add(forecast, sim.OwnsPlace(here) ? "A normal weekday, with the building's upkeep." : "A normal weekday. Rent is counted even in the free first week.");
             card.Add(forecast);
 
             VisualElement warn = Ui.Card("card-warn");
@@ -336,14 +394,14 @@ namespace Cafe.Unity
             c.Visible(warn, () => warnings().Count > 0);
             card.Add(warn);
 
-            System.Func<string> reason = () => newLease ? c.Sim.CityRentReason(target, false, null, _leaveComing) : c.Sim.SwitchReason(target, _leaveComing);
-            string go = newLease ? "Sign for " + Simulation.Dollars(Balance.City.SignCost) + " and move " + (now ? "now" : "tonight") : now ? "Go there now" : "Go there tonight";
+            System.Func<string> reason = () => lot ? c.Sim.BuyLotReason(target, false, null, _leaveComing) : newLease ? c.Sim.CityRentReason(target, false, null, _leaveComing) : c.Sim.SwitchReason(target, _leaveComing);
+            string go = newLease ? (lot ? "Buy for " : "Sign for ") + price + " and move " + (now ? "now" : "tonight") : now ? "Go there now" : "Go there tonight";
             VisualElement row = Ui.Row("wrap");
             row.style.marginTop = 6;
             row.Add(ReasonBtn(c, go, () =>
             {
                 List<string> coming = new List<string>(_leaveComing);
-                bool ok = newLease ? c.Sim.RentRestaurant(target, false, null, coming) : c.Sim.SwitchTo(target, coming);
+                bool ok = lot ? c.Sim.BuyLot(target, false, null, coming) : newLease ? c.Sim.RentRestaurant(target, false, null, coming) : c.Sim.SwitchTo(target, coming);
                 if (ok) OpenLeaveCard("", false);
             }, reason, "primary"));
             row.Add(Ui.Btn("Cancel", () => OpenLeaveCard("", false), "", "close"));
