@@ -216,6 +216,7 @@
 .dock-btn.on { background-color: var(--teal); }
 .dock-btn.on .icon { -unity-background-image-tint-color: #FFFFFF; }
 .dock-btn.on .dock-label { color: #FFFFFF; }
+.dock-btn.off { opacity: 0.55; }   /* step 4.7c: roofs or walls switched off */
 .dock-sep { width: 2px; height: 40px; margin: 0 6px 10px 6px; background-color: var(--cream-3); }
 .dock-badge { position: absolute; right: 8px; top: 4px; min-width: 18px; height: 18px; border-radius: 9px; background-color: var(--berry); color: #FFFFFF; font-size: 11px; -unity-text-align: middle-center; padding: 0 4px; }
 

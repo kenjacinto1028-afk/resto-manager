@@ -9,6 +9,7 @@ namespace Cafe.Unity
     /// and the dining room, and a tiled kitchen floor) and the stand model is hidden. The grill, fryer and drinks station are machines in the Shop (step 3.3):
     /// <see cref="FurnitureView"/> draws them and <see cref="KitchenStaffView"/> the people who walk to them. At the stand nothing is drawn here. It only READS the game.
     /// Plain boxes only: the look of each street comes in Phase 4.
+    /// Step 4.7c: with walls off (<see cref="ViewToggles"/>) a low strip stands where each wall was; the sign and the awning go with roofs or walls off.
     /// </summary>
     public sealed class RestaurantView : MonoBehaviour
     {
@@ -32,6 +33,7 @@ namespace Cafe.Unity
         private GameRunner _runner;
         private SceneDressing _dressing;
         private GameObject _shell;
+        private GameObject _walls, _strips, _front;   // step 4.7c: the walls, their low strips, and the sign and awning
         private Renderer _signBoard;
         private TextMesh _signText;
         private string _builtFor = "";
@@ -67,11 +69,18 @@ namespace Cafe.Unity
                 _generation = _runner.Generation;
                 if (_shell != null) Destroy(_shell);
                 _shell = null; _builtFor = "";
+                _walls = _strips = _front = null;
             }
             bool at = sim.AtRestaurant;
             if (at && (_shell == null || _builtFor != sim.City.Here || !_builtRoom.Equals(StyleView.Room))) BuildShell(sim.HerePlace);
             if (at && !_builtAwning.Equals(StyleView.Awning)) PaintAwning();
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
+            if (_walls != null)   // step 4.7c
+            {
+                _walls.SetActive(ViewToggles.WallsOn);
+                _strips.SetActive(!ViewToggles.WallsOn);
+                _front.SetActive(ViewToggles.RoofOn && ViewToggles.WallsOn);
+            }
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
             if (_dressing != null) _dressing.SetHideRects(at ? (sim.HasWalkIn ? HideRectsWalkIn : HideRects) : null);
         }
@@ -83,6 +92,10 @@ namespace Cafe.Unity
             _shell = new GameObject("Restaurant shell");
             _shell.transform.SetParent(transform, false);
             Transform t = _shell.transform;
+            _walls = PlaceholderFactory.Group("Walls", t, Vector3.zero).gameObject;   // step 4.7c
+            _strips = PlaceholderFactory.Group("Wall strips", t, Vector3.zero).gameObject;
+            _front = PlaceholderFactory.Group("Front", t, Vector3.zero).gameObject;
+            Transform walls = _walls.transform, front = _front.transform;
             Color tone = Tone(place.Id);
             Color floor = Color.Lerp(tone, new Color(0.9f, 0.86f, 0.78f), 0.7f);
             Color wall = Color.Lerp(tone, Color.white, 0.35f);
@@ -99,26 +112,26 @@ namespace Cafe.Unity
             Box("Floor", t, new Vector3(cx, 0.04f, cz), new Vector3(w, 0.08f, d), floor);
             if (ownRoom) BuildFloorPattern(t, StyleLooks.RoomPattern(_builtRoom.Id), StyleLooks.Part(_builtRoom, 2));
             // low walls (1.1 m): back and the two sides
-            Box("Back wall", t, new Vector3(cx, 0.55f, WallZBack), new Vector3(w, 1.1f, 0.2f), wall);
-            Box("Left wall", t, new Vector3(WallX0, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
-            Box("Right wall", t, new Vector3(WallX1, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
+            Wall("Back wall", new Vector3(cx, 0.55f, WallZBack), new Vector3(w, 1.1f, 0.2f), wall);
+            Wall("Left wall", new Vector3(WallX0, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
+            Wall("Right wall", new Vector3(WallX1, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
             // front wall along the street: a sill, window posts, and a gap for the door
             float doorX0 = 3.0f, doorX1 = 4.6f;
-            Box("Front sill A", t, new Vector3((WallX0 + doorX0) * 0.5f, 0.4f, WallZFront), new Vector3(doorX0 - WallX0, 0.8f, 0.2f), wall);
-            Box("Front sill B", t, new Vector3((doorX1 + WallX1) * 0.5f, 0.4f, WallZFront), new Vector3(WallX1 - doorX1, 0.8f, 0.2f), wall);
+            Wall("Front sill A", new Vector3((WallX0 + doorX0) * 0.5f, 0.4f, WallZFront), new Vector3(doorX0 - WallX0, 0.8f, 0.2f), wall);
+            Wall("Front sill B", new Vector3((doorX1 + WallX1) * 0.5f, 0.4f, WallZFront), new Vector3(WallX1 - doorX1, 0.8f, 0.2f), wall);
             for (float x = WallX0 + 1.4f; x < WallX1; x += 2.4f)
             {
                 if (x > doorX0 - 0.3f && x < doorX1 + 0.3f) continue;
-                Box("Window post", t, new Vector3(x, 1.05f, WallZFront), new Vector3(0.14f, 2.1f, 0.14f), dark);
+                Box("Window post", walls, new Vector3(x, 1.05f, WallZFront), new Vector3(0.14f, 2.1f, 0.14f), dark);
             }
-            Box("Door post L", t, new Vector3(doorX0, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
-            Box("Door post R", t, new Vector3(doorX1, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
-            Box("Door lintel", t, new Vector3((doorX0 + doorX1) * 0.5f, 2.3f, WallZFront), new Vector3(doorX1 - doorX0 + 0.16f, 0.14f, 0.16f), dark);
+            Box("Door post L", walls, new Vector3(doorX0, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
+            Box("Door post R", walls, new Vector3(doorX1, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
+            Box("Door lintel", walls, new Vector3((doorX0 + doorX1) * 0.5f, 2.3f, WallZFront), new Vector3(doorX1 - doorX0 + 0.16f, 0.14f, 0.16f), dark);
             // the sign over the door
-            GameObject board = Box("Sign board", t, new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.05f), new Vector3(3.2f, 0.7f, 0.08f), tone * 0.8f);
+            GameObject board = Box("Sign board", front, new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.05f), new Vector3(3.2f, 0.7f, 0.08f), tone * 0.8f);
             _signBoard = board.GetComponent<Renderer>();
             GameObject txt = new GameObject("Sign text");
-            txt.transform.SetParent(t, false);
+            txt.transform.SetParent(front, false);
             txt.transform.position = new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.12f);
             txt.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side, where the camera is (it was mirrored)
             _signText = txt.AddComponent<TextMesh>();
@@ -142,7 +155,7 @@ namespace Cafe.Unity
             _awningB.Clear();
             for (int i = 0; i < 8; i++)
             {
-                GameObject stripe = Box("Awning stripe", t, new Vector3(doorX0 - 0.2f + 0.125f + i * 0.25f, 2.3f, WallZFront + 0.34f), new Vector3(0.25f, 0.06f, 0.62f), Color.white);
+                GameObject stripe = Box("Awning stripe", front, new Vector3(doorX0 - 0.2f + 0.125f + i * 0.25f, 2.3f, WallZFront + 0.34f), new Vector3(0.25f, 0.06f, 0.62f), Color.white);
                 stripe.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);   // sloping down to the street
                 (i % 2 == 0 ? _awningA : _awningB).Add(stripe.GetComponent<Renderer>());
             }
@@ -166,7 +179,14 @@ namespace Cafe.Unity
             Color grout = Color.Lerp(tiles, Color.black, 0.12f);
             for (float x = kx0 + 1f; x < kx1; x += 1f) Box("Kitchen tile line x", t, new Vector3(x, 0.097f, (kz0 + kz1) * 0.5f), new Vector3(0.02f, 0.01f, kz1 - kz0), grout);
             for (float z = kz0 + 1f; z < kz1; z += 1f) Box("Kitchen tile line z", t, new Vector3((kx0 + kx1) * 0.5f, 0.097f, z), new Vector3(kx1 - kx0, 0.01f, 0.02f), grout);
-            Box("Kitchen partition", t, new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
+            Wall("Kitchen partition", new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
+        }
+
+        /// <summary>Step 4.7c: a wall, and the 0.12 m strip (same spot and colour) that shows the room's edge while walls are off.</summary>
+        private void Wall(string name, Vector3 pos, Vector3 size, Color c)
+        {
+            Box(name, _walls.transform, pos, size, c);
+            Box(name + " strip", _strips.transform, new Vector3(pos.x, 0.06f, pos.z), new Vector3(size.x, 0.12f, size.z), c);
         }
 
         private void PaintAwning()
