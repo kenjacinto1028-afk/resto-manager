@@ -138,12 +138,11 @@ namespace Cafe.Core
 
         private double CuisinePriceFactor(double fair, double price)
         {
-            if (FineDining) price = fair * FeltRatio(price / fair);   // step 5.3
             double f = Math.Pow(fair / price, Balance.Cuisine.PriceExponent * HerePlace.PriceSense);
             return Math.Max(Balance.Cuisine.PriceFactorMin, Math.Min(Balance.Cuisine.PriceFactorMax, f));
         }
 
-        internal double DishPriceFactor(MenuItemDef d) { return CuisinePriceFactor(Pricing.Fair(d.Id), State.Prices.Get(d.Id)); }
+        internal double DishPriceFactor(MenuItemDef d) { return CuisinePriceFactor(Pricing.Fair(d.Id), GuestPrice(d.Id)); }   // step 5.3: as guests feel it
 
         public bool IsFanCuisine(string cuisine) { return Array.IndexOf(HerePlace.Fans, cuisine) >= 0; }
 
@@ -153,7 +152,7 @@ namespace Cafe.Core
         /// <summary>Step 4.9: the hot dog price guests judge the classic food by. With the hot dog off the menu it is the burger's price level (or the fries'), written as a hot dog price.</summary>
         private double ClassicPrice()
         {
-            if (!SwitchedOff(Catalog.HotDog)) return State.Prices.Get(Catalog.HotDog);
+            if (!SwitchedOff(Catalog.HotDog)) return GuestPrice(Catalog.HotDog);   // step 5.3
             string stand = OnSale(Catalog.Burger) ? Catalog.Burger : OnSale(Catalog.Fries) ? Catalog.Fries : null;
             return stand == null ? Pricing.Fair(Catalog.HotDog) : Pricing.Fair(Catalog.HotDog) * PriceRatio(stand);
         }
@@ -172,7 +171,7 @@ namespace Cafe.Core
                 sum += PriceRatio(d.Id);
                 n++;
             }
-            return n == 0 ? Pricing.Fair(Catalog.HotDog) * FeltRatio(ClassicPrice() / Pricing.Fair(Catalog.HotDog)) : Pricing.Fair(Catalog.HotDog) * sum / n;
+            return n == 0 ? ClassicPrice() : Pricing.Fair(Catalog.HotDog) * sum / n;
         }
 
         /// <summary>How likely a guest is to want this cuisine now (0 when it has no main to sell).</summary>
@@ -190,7 +189,7 @@ namespace Cafe.Core
                 List<MenuItemDef> mains = AvailableMains(cuisine);
                 if (mains.Count == 0) return 0.0;
                 double fair = 0, price = 0;
-                for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += State.Prices.Get(mains[i].Id); }
+                for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += GuestPrice(mains[i].Id); }
                 w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts

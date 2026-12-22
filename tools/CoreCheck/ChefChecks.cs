@@ -501,6 +501,11 @@ namespace CoreCheck
             double atHigh = ChStop(s, MenuMixState.FineDining);
             Check("...passersby too", Near(atFair, atHigh, 1e-9), F(atFair) + " " + F(atHigh));
 
+            // the price is felt once, not twice (2x fair is 1.25x, never fair again)
+            Func<string, double, double> want = (label, ratio) => { s.State.MenuMix.Label = label; s.State.Prices.Set(Catalog.HotDog, Pricing.Fair(Catalog.HotDog) * ratio); return s.CuisineWeight(Catalog.American); };
+            double fineTwice = want(MenuMixState.FineDining, 2.0), plainQuarter = want("", 1.25), atFairWeight = want("", 1.0);
+            Check("...and the classic food: 2x fair weighs like 1.25x", Near(fineTwice, plainQuarter, 1e-9) && fineTwice < atFairWeight, F(fineTwice) + " " + F(plainQuarter) + " " + F(atFairWeight));
+
             // the critic
             Simulation c = ChFine(7361);
             CriticDef cd = Catalog.StreetCritic("office");

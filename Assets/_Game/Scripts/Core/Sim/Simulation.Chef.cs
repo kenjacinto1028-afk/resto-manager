@@ -291,7 +291,7 @@ namespace Cafe.Core
         private void EarnedMidnight(ref string label, ref string name)
         {
             ChefState c = State.MenuMix.Chef;
-            if (!AtRestaurant || State.ChaptersCompleted < Balance.Chef.UnlockChapters) { c.Missed = 0; return; }
+            if (!AtRestaurant || State.ChaptersCompleted < Balance.Chef.UnlockChapters) { c.Missed = 0; c.Days.Clear(); return; }   // no lease any more: a new restaurant starts its own history
             // nothing is kept until a waiter has been on shift: without one neither label can be earned
             if (c.Days.Count > 0 || Stats.WaiterOnShift) c.Days.Add(new ChefDaySave { Quality = Stats.QualitySum, Orders = Stats.QualityCount, Waiter = Stats.WaiterOnShift });
             while (c.Days.Count > Balance.Chef.LabelDays) c.Days.RemoveAt(0);

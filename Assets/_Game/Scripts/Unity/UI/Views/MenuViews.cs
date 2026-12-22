@@ -165,7 +165,7 @@ namespace Cafe.Unity
         private static void BuildKnownAsTab(UiCtx c, VisualElement root)
         {
             BuildKnownAs(c, root);
-            if (c.Sim.State.ChaptersCompleted < Balance.Chef.UnlockChapters) { root.Add(Ui.Note("Opens when Chapter " + Balance.Chef.UnlockChapters + " is done.")); return; }
+            if (c.Sim.State.ChaptersCompleted < Balance.Chef.UnlockChapters) { root.Add(Ui.Note("Two special names, Bistro and Fine dining, open when Chapter " + Balance.Chef.UnlockChapters + " is done.")); return; }
             if (!c.Sim.AtRestaurant) { root.Add(Ui.Note("Bistro and Fine dining are for a restaurant.")); return; }
             BuildChecklist(c, root, "Bistro", MenuMixState.Bistro);
             BuildChecklist(c, root, "Fine dining", MenuMixState.FineDining);
