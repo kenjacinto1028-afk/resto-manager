@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -18,6 +18,7 @@ namespace BalanceSim
         private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
         private static bool Italian { get { return Menu == "italian" || Menu == "both"; } }
         private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
+        private static bool Filipino { get { return Menu == "filipino"; } }
 
         /// <summary>Ingredient (or own-stock item) → the product the bot orders it from (the cheapest pack per portion).</summary>
         private static readonly Dictionary<string, string> IngredientProduct = new Dictionary<string, string>
@@ -26,7 +27,9 @@ namespace BalanceSim
             { Catalog.Pasta, "deli_pasta" }, { Catalog.Mascarpone, "deli_mascarpone" }, { Catalog.Tortillas, "mercado_tortillas" }, { Catalog.TacoMeat, "mercado_pork" },
             { Catalog.Avocados, "mercado_avocados" }, { Catalog.RiceBeans, "mercado_rice_beans" }, { Catalog.ChurroMix, "mercado_churro" }, { Catalog.Horchata, "mercado_horchata" },
             { Catalog.Cheese, "dairy_cheese" },
-            { Catalog.Pancetta, "deli_pancetta" }, { Catalog.Cream, "deli_cream" }, { Catalog.Masa, "mercado_masa" }, { Catalog.Corn, "mercado_corn" }, { Catalog.TresLechesCake, "mercado_tres_leches" }
+            { Catalog.Pancetta, "deli_pancetta" }, { Catalog.Cream, "deli_cream" }, { Catalog.Masa, "mercado_masa" }, { Catalog.Corn, "mercado_corn" }, { Catalog.TresLechesCake, "mercado_tres_leches" },
+            { Catalog.Chicken, "sarisari_chicken" }, { Catalog.PorkBelly, "sarisari_pork_belly" }, { Catalog.JasmineRice, "sarisari_rice" }, { Catalog.PancitNoodles, "sarisari_noodles" },
+            { Catalog.LumpiaWrappers, "sarisari_wrappers" }, { Catalog.Tapa, "sarisari_tapa" }, { Catalog.SinigangBase, "sarisari_sinigang" }, { Catalog.HaloHaloMix, "sarisari_halo_halo" }, { Catalog.Calamansi, "sarisari_calamansi" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -41,6 +44,7 @@ namespace BalanceSim
             if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
             if (Pack1 && Italian) recipes.AddRange(new[] { Catalog.UpCarbonara, Catalog.UpMinestrone, Catalog.UpBruschetta, Catalog.UpPannaCotta });
             if (Pack1 && Mexican) recipes.AddRange(new[] { Catalog.UpEnchiladas, Catalog.UpTamales, Catalog.UpElote, Catalog.UpGuacamole, Catalog.UpTresLeches });
+            if (Filipino) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpLechonKawali, Catalog.UpSisig, Catalog.UpSinigang, Catalog.UpTapsilog, Catalog.UpHaloHalo, Catalog.UpCalamansi }); }   // menu pack 2
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
@@ -64,7 +68,7 @@ namespace BalanceSim
             Dictionary<string, int> use = new Dictionary<string, int>();
             foreach (MenuItemDef m in Catalog.Items)
             {
-                if (!sim.OwnsItem(m.Id) || (m.Cuisine != Catalog.Italian && m.Cuisine != Catalog.Mexican)) continue;
+                if (!sim.OwnsItem(m.Id) || Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;
                 int n; r.SoldByItem.TryGetValue(m.Id, out n);
                 double t; SoldTotal.TryGetValue(m.Id, out t); SoldTotal[m.Id] = t + n;
                 string[] parts = m.Uses ?? new[] { m.Id };

@@ -148,6 +148,14 @@ namespace Cafe.Core
                 case Catalog.Enchiladas: return Balance.Cuisine.EnchiladasFactor;
                 case Catalog.Tamales: return Balance.Cuisine.TamalesFactor;
                 case Catalog.Elote: return Balance.Cuisine.EloteFactor;
+                case Catalog.Adobo: return Balance.Cuisine.AdoboFactor;           // menu pack 2
+                case Catalog.Pancit: return Balance.Cuisine.PancitFactor;
+                case Catalog.Lumpia: return Balance.Cuisine.LumpiaFactor;
+                case Catalog.GarlicRice: return Balance.Cuisine.GarlicRiceFactor;
+                case Catalog.LechonKawali: return Balance.Cuisine.LechonKawaliFactor;
+                case Catalog.Sisig: return Balance.Cuisine.SisigFactor;
+                case Catalog.Sinigang: return Balance.Cuisine.SinigangFactor;
+                case Catalog.Tapsilog: return Balance.Cuisine.TapsilogFactor;
                 default: return 0.0;
             }
         }
@@ -360,7 +368,7 @@ namespace Cafe.Core
             // step 3.7: with an Italian or Mexican main to sell, the guest first picks a cuisine (no new dice without one)
             if (f.Regular == null && !f.IsCritic && _sim.NewMainLeft())
             {
-                string cuisine = PickCuisine();
+                string cuisine = PickCuisine(f);
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
             }
             else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
@@ -479,14 +487,14 @@ namespace Cafe.Core
             }
 
             // drink (regulars: their usual soda, always; no dice)
-            combo = PourDrink(f, od, reg, combo, false);
+            combo = PourDrink(f, od, reg, combo, null);
             if (reg != null && sub == null && !dogSwap && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
             FinishOrder(f, od, reg, combo, sub, quality, server, lead);
             return true;
         }
 
         /// <summary>The drink of an order (one rule for the classic and the new dishes). Returns the combo (null when its drink could not be poured).</summary>
-        private Combo PourDrink(Guest f, Order od, Regular reg, Combo combo, bool mexican)
+        private Combo PourDrink(Guest f, Order od, Regular reg, Combo combo, string cuisine)
         {
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
@@ -500,7 +508,8 @@ namespace Cafe.Core
             {
                 string pref = Catalog.Soda;
                 string fancy = null;
-                if (mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;   // step 3.7
+                if (cuisine == Catalog.Mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;
+                else if (cuisine == Catalog.Filipino && _sim.Sellable(Catalog.Calamansi) && stock.Qty(Catalog.Calamansi) > 0 && rng.Chance(Balance.Cuisine.CalamansiChance)) fancy = Catalog.Calamansi;   // menu pack 2   // step 3.7
                 else if (reg == null && !comboSoda) fancy = PickNewDrink();   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
@@ -572,16 +581,17 @@ namespace Cafe.Core
         // ---------- Italian and Mexican orders (step 3.7) ----------
 
         /// <summary>One die over the cuisines that have a main to sell: appeal x craving x fans x price.</summary>
-        private string PickCuisine()
+        private string PickCuisine(Guest f)
         {
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican };
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino };   // menu pack 2: Filipino last, so without it the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 double x = _sim.CuisineWeight(all[i]);
                 if (x <= 0) continue;
+                if (all[i] == Catalog.Filipino && f.GroupSize >= 2) x *= Balance.Cuisine.FilipinoGroupWeight;   // menu pack 2: shared plates for company
                 ids.Add(all[i]); w.Add(x); total += x;
             }
             return ids[WeightedIndex(w, total)];
@@ -617,7 +627,7 @@ namespace Cafe.Core
 
             double quality = qSum / od.FoodCount;
             f.Stale = false;
-            PourDrink(f, od, null, null, cuisine == Catalog.Mexican);
+            PourDrink(f, od, null, null, cuisine);
             FinishOrder(f, od, null, null, null, quality, server, lead);
             return true;
         }
@@ -663,6 +673,7 @@ namespace Cafe.Core
                 if (rng.Chance(_sim.SeasonalDrinkChance(sid))) return sid;
             }
             if (_sim.Sellable(Catalog.Horchata) && rng.Chance(Balance.Cuisine.HorchataAnyChance)) return Catalog.Horchata;   // step 3.7
+            if (_sim.Sellable(Catalog.Calamansi) && rng.Chance(Balance.Cuisine.CalamansiAnyChance)) return Catalog.Calamansi;   // menu pack 2
             string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {

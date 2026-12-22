@@ -29,6 +29,7 @@ namespace Cafe.Core
         public const string MachinePasta = "pasta";
         public const string MachinePlancha = "plancha";
         public const string MachineSteamer = "steamer";
+        public const string MachineWok = "wok";           // menu pack 2: the wok burner (Filipino food)
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";

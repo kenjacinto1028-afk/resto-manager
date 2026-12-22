@@ -87,7 +87,7 @@ namespace CoreCheck
             {
                 if (!d.RestaurantOnly) continue;
                 added++;
-                if (d.Cuisine != Catalog.Italian && d.Cuisine != Catalog.Mexican) bad += d.Id + " cuisine ";
+                if (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) < 0) bad += d.Id + " cuisine ";
                 if (d.Machine != null && Catalog.MachineFor(d.Machine) == null) bad += d.Id + " machine ";
                 foreach (string u in d.Uses ?? new[] { d.Id })
                 {
@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu pack 1 dishes (21): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 21 && bad == "" && Catalog.Ingredients.Length == 16, added + " " + bad);
+            Check("3.7 and menu packs 1-2 dishes (31): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 31 && bad == "" && Catalog.Ingredients.Length == 24, added + " " + bad);
         }
 
         // ------------------------------------------------------------------ plays as before
@@ -425,7 +425,7 @@ namespace CoreCheck
             Check("3.8: spaghetti is $10, not above the Margherita", Catalog.Item(Catalog.Spaghetti).DefaultPrice == 10.0 && Catalog.Item(Catalog.Spaghetti).DefaultPrice <= Catalog.Item(Catalog.Margherita).DefaultPrice, Catalog.Item(Catalog.Spaghetti).DefaultPrice.ToString());
             foreach (MenuItemDef m in Catalog.Items)
             {
-                if (m.Cuisine != Catalog.Italian && m.Cuisine != Catalog.Mexican) continue;
+                if (Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;   // menu pack 2: Filipino too
                 double cost = 0;
                 foreach (string ing in m.Uses ?? new[] { m.Id })
                 {

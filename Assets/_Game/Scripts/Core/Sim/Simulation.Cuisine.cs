@@ -15,7 +15,7 @@ namespace Cafe.Core
         public static bool CanSwitchOff(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && (d.Cuisine == Catalog.Italian || d.Cuisine == Catalog.Mexican || IsClassic(itemId));
+            return d != null && (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 || IsClassic(itemId));   // menu pack 2: Filipino too
         }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
@@ -147,12 +147,24 @@ namespace Cafe.Core
                 if (mains.Count == 0) return 0.0;
                 double fair = 0, price = 0;
                 for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += State.Prices.Get(mains[i].Id); }
-                bool italian = cuisine == Catalog.Italian;
-                w = (italian ? Balance.Cuisine.AppealItalian : Balance.Cuisine.AppealMexican)
-                    * (italian ? Balance.Cuisine.CraveItalian : Balance.Cuisine.CraveMexican)[band]
-                    * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+                w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+                if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
             }
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
+        }
+
+        private static double Appeal(string cuisine)
+        {
+            if (cuisine == Catalog.Italian) return Balance.Cuisine.AppealItalian;
+            if (cuisine == Catalog.Mexican) return Balance.Cuisine.AppealMexican;
+            return Balance.Cuisine.AppealFilipino;
+        }
+
+        private static double[] Crave(string cuisine)
+        {
+            if (cuisine == Catalog.Italian) return Balance.Cuisine.CraveItalian;
+            if (cuisine == Catalog.Mexican) return Balance.Cuisine.CraveMexican;
+            return Balance.Cuisine.CraveFilipino;
         }
 
         // ---------- known as ----------
@@ -192,6 +204,7 @@ namespace Cafe.Core
             if (is2(Catalog.American, Catalog.Cafe)) { name = "Diner"; return MenuMixState.Diner; }
             if (is2(Catalog.American, Catalog.Mexican)) { name = "Tex-Mex Grill"; return MenuMixState.TexMex; }
             if (is2(Catalog.Cafe, Catalog.Italian)) { name = "Italian Caf\u00e9"; return MenuMixState.ItalianCafe; }
+            if (is2(Catalog.American, Catalog.Filipino)) { name = "Pinoy Diner"; return MenuMixState.PinoyDiner; }   // menu pack 2
             name = "";
             return null;
         }
@@ -236,7 +249,7 @@ namespace Cafe.Core
         }
 
         private bool IsSpecialist { get { return State.MenuMix.Label.StartsWith(MenuMixState.SpecialistPrefix, StringComparison.Ordinal); } }
-        private bool IsGoodPair { get { string l = State.MenuMix.Label; return l == MenuMixState.Diner || l == MenuMixState.TexMex || l == MenuMixState.ItalianCafe; } }
+        private bool IsGoodPair { get { return MenuMixState.IsGoodPair(State.MenuMix.Label); } }
 
         internal double LabelStopMultiplier()
         {
@@ -329,7 +342,7 @@ namespace Cafe.Core
 
         private string CuisineSoldLine()
         {
-            string[] ids = { Catalog.Italian, Catalog.Mexican };
+            string[] ids = Catalog.DishCuisines;
             List<string> parts = new List<string>();
             for (int i = 0; i < ids.Length; i++)
             {

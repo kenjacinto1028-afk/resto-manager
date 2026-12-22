@@ -390,6 +390,7 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone and Bruschetta with their recipes.";
             if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara and Minestrone with their recipes.";
             if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas and Elote with their recipes.";
+            if (role == FurnitureDef.MachineWok) return "Chicken adobo, Pancit, Lumpia and Garlic rice. Lechon kawali, Sisig, Sinigang and Tapsilog with their recipes.";   // menu pack 2
             return "Burrito. Tamales with its recipe.";
         }
 
