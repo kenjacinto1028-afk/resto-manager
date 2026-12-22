@@ -5,7 +5,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Builds and updates the hot dog stand: counter, grill, roof (can be hidden with R), the cook,
+    /// Builds and updates the hot dog stand: counter, grill, roof and walls (can be hidden with R and V, see <see cref="ViewToggles"/>), the cook,
     /// and the extras you buy (street sign, fryer, lemonade pitcher). Tables and chairs are drawn by <see cref="FurnitureView"/> (step 3.1).
     /// With a loaded <see cref="SceneDressing"/> the stand itself comes from scene_dressing.json and this
     /// script only switches its flags and animates the cook, Marco and the warmer dots. Without it, the old
@@ -14,7 +14,8 @@ namespace Cafe.Unity
     public sealed class StandView : MonoBehaviour
     {
         private GameRunner _runner;
-        private Transform _roof;
+        // step 4.7c: the placeholder boxes the view switches hide
+        private readonly List<GameObject> _roofParts = new List<GameObject>(), _wallParts = new List<GameObject>();
         private Renderer _roofTop, _roofStripe;   // step 4.7b: the placeholder roof's two colours
         private Material _roofTopOwn, _roofStripeOwn;
         private int _styleVersion = -1;
@@ -35,7 +36,6 @@ namespace Cafe.Unity
 
         // ---- real art (set when a SceneDressing is loaded)
         private SceneDressing _dressing;
-        private bool _roofOn = true;
         private CharacterRig _cookRig;
         private CharacterRig _marcoRig;
         private float _cookYaw;
@@ -46,19 +46,10 @@ namespace Cafe.Unity
         private static readonly Vector3 GrillSpot = new Vector3(-1.2f, 0f, 1.2f);
         private const float CookSpeed = 2.0f;
 
-        /// <summary>Is the roof currently shown?</summary>
-        public bool RoofVisible { get { return _dressing != null ? _roofOn : (_roof == null || _roof.gameObject.activeSelf); } }
-
         public void Bind(GameRunner runner) { _runner = runner; }
 
         /// <summary>Use the real scene from scene_dressing.json (call before <see cref="Build"/>).</summary>
         public void UseDressing(SceneDressing dressing) { _dressing = dressing; }
-
-        public void ToggleRoof()
-        {
-            if (_dressing != null) _roofOn = !_roofOn;
-            else if (_roof != null) _roof.gameObject.SetActive(!_roof.gameObject.activeSelf);
-        }
 
         /// <summary>Step 4.7b: the awning colours on the placeholder roof (the dressed roof is painted through SceneDressing).</summary>
         public void SetAwning(bool classic, Color a, Color b)
@@ -126,7 +117,7 @@ namespace Cafe.Unity
         private void UpdateDressed(Simulation sim)
         {
             SceneDressing d = _dressing;
-            d.SetFlag("roof", _roofOn);
+            d.SetFlag("roof", ViewToggles.RoofOn);
             d.SetFlag("sign", sim.HasSign);
             d.SetFlag("fryer", sim.HasFryer);
             d.SetFlag("nofryer", !sim.HasFryer);
@@ -201,22 +192,23 @@ namespace Cafe.Unity
 
             // stand body
             PlaceholderFactory.Box("Stand floor", root, new Vector3(0f, 0.06f, 1.0f), new Vector3(4.2f, 0.12f, 3.2f), wood);
-            PlaceholderFactory.Box("Back wall", root, new Vector3(0f, 1.2f, -0.55f), new Vector3(4.2f, 2.4f, 0.12f), new Color(0.93f, 0.90f, 0.82f));
-            PlaceholderFactory.Box("Left wall", root, new Vector3(-2.05f, 0.6f, 0.9f), new Vector3(0.1f, 1.2f, 2.6f), new Color(0.93f, 0.90f, 0.82f));
-            PlaceholderFactory.Box("Right wall", root, new Vector3(2.05f, 0.6f, 0.9f), new Vector3(0.1f, 1.2f, 2.6f), new Color(0.93f, 0.90f, 0.82f));
+            _wallParts.Add(PlaceholderFactory.Box("Back wall", root, new Vector3(0f, 1.2f, -0.55f), new Vector3(4.2f, 2.4f, 0.12f), new Color(0.93f, 0.90f, 0.82f)));
+            _wallParts.Add(PlaceholderFactory.Box("Left wall", root, new Vector3(-2.05f, 0.6f, 0.9f), new Vector3(0.1f, 1.2f, 2.6f), new Color(0.93f, 0.90f, 0.82f)));
+            _wallParts.Add(PlaceholderFactory.Box("Right wall", root, new Vector3(2.05f, 0.6f, 0.9f), new Vector3(0.1f, 1.2f, 2.6f), new Color(0.93f, 0.90f, 0.82f)));
             PlaceholderFactory.Box("Counter", root, new Vector3(0f, 0.55f, 2.3f), new Vector3(3.8f, 1.1f, 0.6f), red);
             PlaceholderFactory.Box("Counter top", root, new Vector3(0f, 1.12f, 2.3f), new Vector3(3.9f, 0.06f, 0.7f), new Color(0.95f, 0.92f, 0.85f));
             PlaceholderFactory.Box("Grill", root, new Vector3(-1.1f, 0.55f, 1.0f), new Vector3(1.2f, 0.9f, 0.8f), new Color(0.25f, 0.26f, 0.28f));
             PlaceholderFactory.Box("Grill top", root, new Vector3(-1.1f, 1.02f, 1.0f), new Vector3(1.0f, 0.05f, 0.6f), new Color(0.5f, 0.2f, 0.12f));
 
             // roof (hide with R)
-            _roof = PlaceholderFactory.Group("Roof", root, Vector3.zero);
-            _roofTop = PlaceholderFactory.Box("Roof top", _roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red).GetComponent<Renderer>();
-            _roofStripe = PlaceholderFactory.Box("Roof stripe", _roof, new Vector3(0f, 2.63f, 2.7f), new Vector3(4.8f, 0.06f, 0.4f), new Color(0.97f, 0.95f, 0.9f)).GetComponent<Renderer>();
+            Transform roof = PlaceholderFactory.Group("Roof", root, Vector3.zero);
+            _roofParts.Add(roof.gameObject);
+            _roofTop = PlaceholderFactory.Box("Roof top", roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red).GetComponent<Renderer>();
+            _roofStripe = PlaceholderFactory.Box("Roof stripe", roof, new Vector3(0f, 2.63f, 2.7f), new Vector3(4.8f, 0.06f, 0.4f), new Color(0.97f, 0.95f, 0.9f)).GetComponent<Renderer>();
             _roofTopOwn = _roofTop.sharedMaterial;
             _roofStripeOwn = _roofStripe.sharedMaterial;
-            PlaceholderFactory.Cylinder("Post FL", _roof, new Vector3(-2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
-            PlaceholderFactory.Cylinder("Post FR", _roof, new Vector3(2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
+            PlaceholderFactory.Cylinder("Post FL", roof, new Vector3(-2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
+            PlaceholderFactory.Cylinder("Post FR", roof, new Vector3(2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
 
             // extras you buy
             _fryer = PlaceholderFactory.Box("Fryer", root, new Vector3(1.2f, 0.5f, 1.0f), new Vector3(0.8f, 0.9f, 0.8f), new Color(0.82f, 0.65f, 0.2f));
@@ -256,9 +248,9 @@ namespace Cafe.Unity
             Transform rival = PlaceholderFactory.Group("Rival stand", root, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
             Color rivalBlue = new Color(0.20f, 0.36f, 0.62f);
             PlaceholderFactory.Box("Rival floor", rival, new Vector3(0f, 0.06f, 0f), new Vector3(4.0f, 0.12f, 2.6f), new Color(0.5f, 0.4f, 0.3f));
-            PlaceholderFactory.Box("Rival back wall", rival, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), new Color(0.9f, 0.88f, 0.80f));
+            _wallParts.Add(PlaceholderFactory.Box("Rival back wall", rival, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), new Color(0.9f, 0.88f, 0.80f)));
             PlaceholderFactory.Box("Rival counter", rival, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), rivalBlue);
-            PlaceholderFactory.Box("Rival roof", rival, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), rivalBlue);
+            _roofParts.Add(PlaceholderFactory.Box("Rival roof", rival, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), rivalBlue));
             PlaceholderFactory.Box("Rival sign", rival, new Vector3(0f, 2.9f, -1.3f), new Vector3(2.4f, 0.5f, 0.1f), new Color(1.0f, 0.82f, 0.45f));
             PlaceholderFactory.Capsule("Marco", rival, new Vector3(0.6f, 0f, 0.2f), 1.7f, 0.6f, new Color(0.9f, 0.9f, 0.9f));
             _rival = rival.gameObject;
@@ -299,9 +291,9 @@ namespace Cafe.Unity
                         : d.Id == Catalog.RivalVelvet ? new Color(0.45f, 0.14f, 0.24f)
                         : new Color(0.93f, 0.87f, 0.73f);
                     PlaceholderFactory.Box("Shop floor", g, new Vector3(0f, 0.06f, 0f), new Vector3(4.0f, 0.12f, 2.6f), new Color(0.5f, 0.4f, 0.3f));
-                    PlaceholderFactory.Box("Shop back wall", g, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), main);
+                    _wallParts.Add(PlaceholderFactory.Box("Shop back wall", g, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), main));
                     PlaceholderFactory.Box("Shop counter", g, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), main);
-                    PlaceholderFactory.Box("Shop roof", g, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), main);
+                    _roofParts.Add(PlaceholderFactory.Box("Shop roof", g, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), main));
                 }
                 Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 3.1f, -1.0f));
                 TruckSceneView.Text("Rival name text", label, Vector3.zero, 0.11f, Color.white).text = d.Shop;
@@ -355,6 +347,9 @@ namespace Cafe.Unity
             Simulation sim = _runner.Sim;
             if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
             UpdateStreetRivals(sim);   // step 4.4
+            // step 4.7c: the placeholder roofs and walls (your stand, Marco, the street rivals)
+            for (int i = 0; i < _roofParts.Count; i++) _roofParts[i].SetActive(ViewToggles.RoofOn);
+            for (int i = 0; i < _wallParts.Count; i++) _wallParts[i].SetActive(ViewToggles.WallsOn);
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)

@@ -271,8 +271,10 @@ namespace Cafe.Unity
                     if (_panel == Panel.Game) RefreshSlots();
                 }
             }
-            string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + names.Length * 90, 78, 140, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            string roof = ViewToggles.RoofOn ? "Hide roof (R)" : "Show roof (R)";   // step 4.7c
+            if (Btn(10 + names.Length * 90, 78, 140, 34, roof, true)) ViewToggles.ToggleRoof();
+            string walls = ViewToggles.WallsOn ? "Hide walls (V)" : "Show walls (V)";
+            if (Btn(10 + names.Length * 90 + 146, 78, 140, 34, walls, true)) ViewToggles.ToggleWalls();
         }
 
         private void DrawPanel()
@@ -1505,7 +1507,7 @@ namespace Cafe.Unity
         private void DrawKeyHints()
         {
             float vw = Screen.width / _u;
-            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | R roof | M mute | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | Esc close panel", _labelSmall);
+            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | R roof | V walls | M mute | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | Esc close panel", _labelSmall);
         }
     }
 }
