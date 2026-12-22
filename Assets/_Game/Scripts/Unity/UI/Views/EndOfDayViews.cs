@@ -47,6 +47,7 @@ namespace Cafe.Unity
             if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments and the rival's hot dog.");
             if (r.Rewards > 0) Kv(money, "Rewards", "+" + Ui.Money(r.Rewards), "Chapter and tutorial rewards.");
             if (r.AdsAndEquipment > 0) Kv(money, "Ads and equipment", "-" + Ui.Money(r.AdsAndEquipment), "Job ads, upgrades and recipes you bought today.");
+            if (r.AppFees > 0) Kv(money, "App fee", "-" + Ui.Money(r.AppFees), "What the delivery app kept of its orders (their price is in Sales).");   // step 4.3
             if (r.Borrowed > 0) Kv(money, "Borrowed", "+" + Ui.Money(r.Borrowed), "Money you took from the bank today.");
             if (r.LoanPayment > 0) Kv(money, "Loan payment", "-" + Ui.Money(r.LoanPayment), "Tonight's loan payment, taken at midnight.");
             Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
@@ -112,6 +113,12 @@ namespace Cafe.Unity
                 Label kw = Ui.Text(r.KitchenLine, "t-wrap");
                 Tooltip.Add(kw, "Staff walk between the counter and the machines. Each tile past the first two adds 0.3 s to an order. Move the machines closer to the counter in the Shop (B), Kitchen tab.");
                 kit.Add(kw);
+            }
+            if (!string.IsNullOrEmpty(r.DeliveryLine))   // step 4.3
+            {
+                Label dv = Ui.Text(r.DeliveryLine, "t-wrap");
+                Tooltip.Add(dv, "Orders from the delivery app. See Menu, Delivery.");
+                kit.Add(dv);
             }
             if (!string.IsNullOrEmpty(r.Window2Line)) kit.Add(Ui.Text(r.Window2Line, "t-wrap"));   // step 3.4
             if (!string.IsNullOrEmpty(r.TableLine))

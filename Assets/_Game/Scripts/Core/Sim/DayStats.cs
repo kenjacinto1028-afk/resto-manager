@@ -17,6 +17,14 @@ namespace Cafe.Core
         public int GroupsNoTable;        // groups that left the door without a table ("No table for 3.")
         public int GuestsNoTable;
         public int GroupsGaveUp;         // seated groups that gave up waiting ("We gave up.")
+        // step 4.3: delivery orders
+        public int DeliveryOrders;       // picked up
+        public double DeliverySales;     // their bills
+        public double DeliveryFees;
+        public int DeliveryLate;         // picked up and packed late
+        public int DeliveryMissed;       // sold out, dropped
+        public int DeliveryCancelled;    // not picked up by midnight
+        public readonly List<DeliveryOrder> DeliveryList = new List<DeliveryOrder>();   // every order taken today
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -167,6 +175,10 @@ namespace Cafe.Core
         /// <summary>Step 3.4: "Table service: 38 guests in 17 groups; 2 groups left waiting for a table." and "Window 2 served 41 guests." ("" when it does not apply).</summary>
         public string TableLine = "";
         public string Window2Line = "";
+        /// <summary>Step 4.3: the delivery app's day and its report line ("" when no order came).</summary>
+        public int DeliveryOrders, DeliveryLate, DeliveryMissed, DeliveryCancelled;
+        public double DeliverySales, AppFees, AppRating;
+        public string DeliveryLine = "";
         public int TableGroups, TableGuests, GroupsNoTable, GroupsGaveUp, Window2Served;
         /// <summary>The neighbourhood you worked in today.</summary>
         public string PlaceName = "";

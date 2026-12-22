@@ -1011,6 +1011,31 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 4.1 food truck (docs/specs/4.1-food-truck.md).</summary>
+        /// <summary>Step 4.3 delivery apps (spec docs/specs/4.3-delivery-apps.md).</summary>
+        public static class Delivery
+        {
+            public const string AppName = "Hungry Hop";
+            public const int ChaptersNeeded = 3;                 // Chapter 3 done + a rented restaurant
+            public const double FeeShare = 0.25;                 // the app keeps 25% of the bill
+            public static readonly double[] OrdersPerHour =      // base orders per hour of the day, 0-23
+            {
+                0, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5
+            };
+            public const double WetMultiplier = 1.3;             // rain or snow
+            public const double RepStep = 0.1, RepMin = 0.8, RepMax = 1.2;   // x(1 + 0.1 x (reputation - 3)), clamped
+            public const double LowRating = 3.5, LowMultiplier = 0.5;
+            public const double TopRating = 4.5, TopMultiplier = 1.2;
+            public const double StartRating = 4.0;               // shown as "New" until the first review
+            public const int ReviewsKept = 30;
+            public const int MaxOpen = 6;
+            public const double LastOrderMinutes = 15.0;
+            public const double PackSeconds = 1.5;               // sim seconds, x the packer's serve factor
+            public const double LateMinutes = 25.0, VeryLateMinutes = 40.0;   // game minutes, order in -> bag packed (spec said 20; bot: 19-24% late at 20, 9-16% at 25)
+            public const double CourierMinMinutes = 8.0, CourierMaxMinutes = 16.0;
+            public const double GoodFood = 3.5, OkFood = 2.5;    // review: food quality under these gives 4 / 3 stars
+            public const double StalePenalty = 1.0, LatePenalty = 1.5, VeryLatePenalty = 3.0;
+        }
+
         public static class Truck
         {
             public const int ChaptersNeeded = 4;                 // step 4.2: Chapter 4 done (reaching Chapter 5 "Talk of the town", with the Seasonal market)

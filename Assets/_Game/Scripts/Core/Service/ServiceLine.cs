@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Cafe.Core
 {
     /// <summary>The four steps of serving one guest (RULES §7).</summary>
-    public enum ServicePhase { Idle, Order, Cook, Drink, HandOff }
+    public enum ServicePhase { Idle, Order, Cook, Drink, HandOff, Pack }   // Pack: step 4.3, a delivery bag
 
     /// <summary>
     /// The window of the stand. One guest at a time goes through: take the order, cook, pour the
@@ -120,6 +120,8 @@ namespace Cafe.Core
                     return dx + (help != null ? (help.Quirk == "multi" ? Balance.Service.SodaMultitasker : Balance.Service.SodaHelper) : Balance.Service.SodaAlone);   // soda and iced coffee
                 case ServicePhase.HandOff:
                     return Balance.Service.HandOffSeconds * sm;
+                case ServicePhase.Pack:
+                    return Balance.Delivery.PackSeconds * sm;   // step 4.3
                 default:
                     return 0.0;
             }
@@ -208,6 +210,7 @@ namespace Cafe.Core
                         TimeLeft = PhaseSeconds(ServicePhase.Drink, g.Order, crew, walk);
                         _sim.KitchenTrip(FurnitureDef.MachineDrinks, Lane);
                     }
+                    else if (g.Delivery) StartPack(g, crew);   // step 4.3
                     else if (g.OnTicket) FinishTicket(g);   // step 3.4: a table's food has no hand-off at the window: it waits at the pass
                     else
                     {
@@ -216,12 +219,17 @@ namespace Cafe.Core
                     }
                     break;
                 case ServicePhase.Drink:
+                    if (g.Delivery) { StartPack(g, crew); break; }   // step 4.3
                     if (g.OnTicket) { FinishTicket(g); break; }
                     Phase = ServicePhase.HandOff;
                     TimeLeft = PhaseSeconds(ServicePhase.HandOff, g.Order, crew);
                     break;
                 case ServicePhase.HandOff:
                     HandOff(g);
+                    break;
+                case ServicePhase.Pack:
+                    Drop(g);
+                    _sim.DeliveryPacked(g);   // step 4.3
                     break;
             }
         }
@@ -234,6 +242,12 @@ namespace Cafe.Core
             Phase = ServicePhase.Cook;
             TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk(Lane));
             _sim.KitchenCookTrips(g.Order, Lane);
+        }
+
+        private void StartPack(Guest g, Crew crew)
+        {
+            Phase = ServicePhase.Pack;
+            TimeLeft = PhaseSeconds(ServicePhase.Pack, g.Order, crew);
         }
 
         private void FinishTicket(Guest g)
@@ -532,7 +546,7 @@ namespace Cafe.Core
 
             // step 2.2: stamp card. A regular's 10th visit is free; a stranger has a card 40% of the time and a card holder eats free 10%. Dice only while the card is on.
             f.Free = false;
-            f.OnCard = _sim.StampActive;
+            f.OnCard = _sim.StampActive && !f.Delivery;   // step 4.3: no stamp card on an app order
             if (f.OnCard)
             {
                 if (reg != null) f.Free = _sim.StampsOf(reg.Def.Id) >= Balance.Deals.StampsNeeded - 1;

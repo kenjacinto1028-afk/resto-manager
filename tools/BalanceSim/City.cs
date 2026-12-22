@@ -28,6 +28,9 @@ namespace BalanceSim
         {
             public double Capex, Profit, Sales, Served, Wages, Cogs, Rent;
             public int N, Bankrupt;
+            // step 4.3: delivery
+            public double WalkIn, Orders, DSales, DFees, DFood, Late, Missed, Cancelled, Rating;
+            public int RatingN;
             public double PerDay(double v) { return N == 0 ? 0 : v / N / PlayDays; }
         }
 
@@ -109,6 +112,23 @@ namespace BalanceSim
             }
         }
 
+        private static readonly bool Delivery = Environment.GetEnvironmentVariable("DELIVERY") == "1";   // step 4.3: the app is on from the first restaurant morning
+
+        private static void PrintDelivery(Dictionary<string, Cell[]> cells, string[] places)
+        {
+            Console.WriteLine("Delivery " + (Delivery ? "on" : "off") + " (rented streets). Profit = sales - 25% fee - food at cost (the day's food cost share of sales).");
+            Console.WriteLine("street".PadRight(11) + "window  orders/day  sales/day  delivery profit/day  late %  missed/day  cancelled/day  end rating  walk-in served/day  total served/day  profit/day");
+            foreach (string p in places.Where(x => x != "corner"))
+                for (int w = 0; w < Windows.Length; w++)
+                {
+                    Cell c = cells[p][w];
+                    Console.WriteLine(p.PadRight(11) + (Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + c.PerDay(c.Orders).ToString("0.0").PadLeft(10) + c.PerDay(c.DSales).ToString("0.0").PadLeft(11)
+                        + c.PerDay(c.DSales - c.DFees - c.DFood).ToString("0.0").PadLeft(21) + (100.0 * c.Late / Math.Max(1, c.Orders)).ToString("0.0").PadLeft(8) + c.PerDay(c.Missed).ToString("0.0").PadLeft(12)
+                        + c.PerDay(c.Cancelled).ToString("0.0").PadLeft(15) + (c.Rating / Math.Max(1, c.RatingN)).ToString("0.00").PadLeft(12) + c.PerDay(c.WalkIn).ToString("0.0").PadLeft(20)
+                        + c.PerDay(c.Served).ToString("0.0").PadLeft(18) + c.PerDay(c.Profit).ToString("0.0").PadLeft(12));
+                }
+        }
+
         private static int CityMain(int seeds)
         {
             string[] places = { "corner", "office", "lowrent", "nightlife", "park" };
@@ -130,6 +150,7 @@ namespace BalanceSim
             Console.WriteLine("Profit/day excluding the one-time purchase (and guests/day):");
             for (int w = 0; w < Windows.Length; w++)
                 Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => (cells[p][w].PerDay(cells[p][w].Profit + cells[p][w].Capex).ToString("0.0") + "/" + cells[p][w].PerDay(cells[p][w].Served).ToString("0")).PadLeft(12))));
+            PrintDelivery(cells, places);
             PrintCuisine();
             foreach (KeyValuePair<string, int> kv in Labels.OrderByDescending(k => k.Value).Take(6)) Console.WriteLine("label at the end: " + kv.Key + " x" + kv.Value);
             Console.WriteLine();
@@ -226,6 +247,7 @@ namespace BalanceSim
                 Routine(sim, Full && rented);
                 if (Tidy && sim.AtRestaurant) { if (Full) { cell.Capex += BuyFull(sim); cashBefore += Gift; Gift = 0; } TidyKitchen(sim); }
                 if (sim.AtRestaurant && (Menu != "american" || WalkIn)) { Gift = 0; cell.Capex += BuyCuisine(sim); cashBefore += Gift; Gift = 0; }   // step 3.8: the cuisine's machines and recipes
+                if (Delivery && sim.AtRestaurant && !sim.DeliveryOn) sim.SetDeliveryOn(true);
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
@@ -234,6 +256,9 @@ namespace BalanceSim
                 if (d > PreDays + 1)
                 {
                     cell.Served += r.Served; cell.Sales += r.Sales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;
+                    cell.WalkIn += r.Served - r.DeliveryOrders; cell.Orders += r.DeliveryOrders; cell.DSales += r.DeliverySales; cell.DFees += r.AppFees;
+                    cell.DFood += r.Sales > 0 ? r.DeliverySales * r.StockUsedAtCost / r.Sales : 0;
+                    cell.Late += r.DeliveryLate; cell.Missed += r.DeliveryMissed; cell.Cancelled += r.DeliveryCancelled;
                 }
                 if (sim.IsGameOver) { cell.Bankrupt++; return; }
                 Evening(sim, Full && rented);
@@ -251,6 +276,7 @@ namespace BalanceSim
                 if (d == PreDays + 1 + PlayDays) break;
                 if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
             }
+            if (rented) { cell.Rating += sim.AppRating; cell.RatingN++; }
             cell.Profit += sim.Cash + (rented ? sim.City.Deposit : 0) - cashBefore;
             if (rented) { string k = (sim.KnownAsName ?? "none") + " " + sim.CuisineShareText(); int lc; Labels.TryGetValue(k, out lc); Labels[k] = lc + 1; }
         }
