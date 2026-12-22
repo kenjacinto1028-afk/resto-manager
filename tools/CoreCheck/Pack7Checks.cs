@@ -65,8 +65,9 @@ namespace CoreCheck
             }
             Check("The Vietnamese packs: supplier, portions, price, quality and keeping group; brisket and baguettes only to a restaurant",
                 bad == "" && Catalog.Product("butcher_brisket").RestaurantOnly && Catalog.Product("bakery_baguette").RestaurantOnly, bad);
-            Check("Vietnamese is the twelfth cuisine, last; Office block and Station square like it and the grocer says so; the broth is just \"Broth\"",
-                Catalog.Cuisines.Length == 12 && Catalog.Cuisines[11] == Catalog.Vietnamese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 1] == Catalog.Vietnamese && Catalog.CuisineName(Catalog.Vietnamese) == "Vietnamese"
+            Check("Vietnamese is the twelfth cuisine; Office block and Station square like it and the grocer says so; the broth is just \"Broth\"",
+                Catalog.Cuisines.Length == 13 && Catalog.Cuisines[11] == Catalog.Vietnamese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 2] == Catalog.Vietnamese &&   // step 5.3: Chef came after it
+                Catalog.CuisineName(Catalog.Vietnamese) == "Vietnamese"
                 && Array.IndexOf(Catalog.Place("office").Fans, Catalog.Vietnamese) >= 0 && Array.IndexOf(Catalog.Place("station").Fans, Catalog.Vietnamese) >= 0
                 && Catalog.Supplier(Catalog.SupAsian).Delivers.Contains("Vietnamese") && Catalog.Supplier(Catalog.SupAsian).Blurb.Contains("Vietnamese") && Catalog.Ingredient(Catalog.Broth).Name == "Broth", "");
         }

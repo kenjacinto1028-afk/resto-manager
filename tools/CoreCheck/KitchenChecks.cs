@@ -64,7 +64,7 @@ namespace CoreCheck
                 g.SoldAt("restaurant") && !g.SoldAt("stand") && !f.SoldAt("stand") && !d.SoldAt("stand") && !BuildArea.StandPatio.Allows(g) && BuildArea.Restaurant("park").Allows(g), "");
             bool apart = true;
             for (int i = 0; i < Catalog.Furniture.Length; i++) if (Catalog.Furniture[i].IsMachine) apart = false;
-            Check("Machines: the Shop's furniture list (19 items) does not hold them, the catalogue lookup finds them", apart && Catalog.Furniture.Length == 19 && Catalog.MachineFor("fryer") == f && Catalog.MachineFor("nope") == null, "");
+            Check("Machines: the Shop's furniture list (20 items) does not hold them, the catalogue lookup finds them", apart && Catalog.Furniture.Length == 20 && Catalog.MachineFor("fryer") == f && Catalog.MachineFor("nope") == null, "");
             Check("Kitchen numbers: 0.3 s per tile past the first 2, one free copy of each machine (step 3.4: at most 2 grills and fryers), walk grid 15 x 16",
                 Near(Balance.Kitchen.SecondsPerTile, 0.3, 1e-9) && Balance.Kitchen.FreeTiles == 2 && Balance.Kitchen.FreeCopies == 1 && Balance.Kitchen.MaxPerMachine == 2 && Balance.Kitchen.CellsX == 15 && Balance.Kitchen.CellsZ == 16, "");
         }

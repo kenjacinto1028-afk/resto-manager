@@ -603,7 +603,7 @@ namespace Cafe.Core
             grp.Taken = true;
             grp.OrderedAt = _now;
             Employee lead = CurrentCrew().Lead;
-            if (!FoodLeft())
+            if (!FoodLeft() && !ChefMainLeft())   // step 5.3
             {
                 grp.State = GroupState.Gone;
                 for (int i = 0; i < grp.Members.Count; i++)
@@ -620,7 +620,7 @@ namespace Cafe.Core
             for (int i = 0; i < order.Count; i++)
             {
                 Guest m = order[i];
-                if (!FoodLeft() || !Service.RollOrder(m, w.Person, lead))
+                if ((!FoodLeft() && !ChefMainLeft()) || !Service.RollOrder(m, w.Person, lead))
                 {
                     Stats.SoldOut++;
                     Say(m, "Sold out!", 2.6);

@@ -51,7 +51,8 @@ namespace Cafe.Unity
 
             WindowDef menu = new WindowDef { Id = Menu, Title = "Menu", Icon = "menu", Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale." };
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
-            menu.Tab("prices", "Prices", BuildPrices, SigOwnedItems);
+            menu.Tab("prices", "Prices", BuildPrices, SigPrices);
+            menu.Tab("knownas", "Known as", BuildKnownAsTab, SigKnownAs);   // step 5.3
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
             menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
             wm.Register(menu);
@@ -173,6 +174,11 @@ namespace Cafe.Unity
             for (int i = 0; i < Sim.State.Standing.Lines.Count; i++) sb.Append(Sim.State.Standing.Lines[i].Product).Append(',');
             return sb.ToString();
         }
+
+        /// <summary>Step 5.3: the prices table, and new choices for the chef's special.</summary>
+        private static string SigPrices() { return SigOwnedItems() + Sim.SpecialUnlocked + string.Join(",", Sim.SpecialOffers); }
+
+        private static string SigKnownAs() { return "" + Sim.AtRestaurant + (Sim.State.ChaptersCompleted >= Balance.Chef.UnlockChapters); }
 
         /// <summary>Changes when an item is bought (new rows in item lists).</summary>
         private static string SigOwnedItems()

@@ -10,12 +10,12 @@ namespace Cafe.Core
     public static class Rating
     {
         /// <summary>The unrounded score. <paramref name="rng"/> is used for the 22% bad-luck roll.</summary>
-        public static double Raw(double waitedSeconds, double quality, double priceRatio, Employee server, bool tookSecondChoice, bool drinkSwapped, Rng rng, double extra = 0.0)
+        public static double Raw(double waitedSeconds, double quality, double priceRatio, Employee server, bool tookSecondChoice, bool drinkSwapped, Rng rng, double extra = 0.0, double highRatio = Balance.Rating.PriceHighRatio)
         {
             double r = Balance.Rating.Start;
             r -= Math.Floor(waitedSeconds / Balance.Rating.SecondsPerStarLost);
             r += (quality - Balance.Rating.QualityBaseline) * Balance.Rating.QualityWeight;
-            if (priceRatio > Balance.Rating.PriceHighRatio) r -= Balance.Rating.PriceHighPenalty;
+            if (priceRatio > highRatio) r -= Balance.Rating.PriceHighPenalty;
             else if (priceRatio < Balance.Rating.PriceLowRatio) r += Balance.Rating.PriceLowBonus;
             if (rng.Chance(Balance.Rating.RandomPenaltyChance)) r -= 1.0;
             if (server != null)

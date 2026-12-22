@@ -117,8 +117,90 @@ namespace Cafe.Unity
             root.Add(card);
         }
 
+        /// <summary>Step 5.3: this week's three choices for the chef's special. Shown once you own the recipe.</summary>
+        private static void BuildSpecial(UiCtx c, VisualElement root)
+        {
+            if (!c.Sim.SpecialUnlocked || c.Sim.SpecialOffers.Count == 0) return;
+            VisualElement card = Ui.Card("card-sunken");
+            card.Add(Ui.BoldText("Chef's special", "t"));
+            Label when = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            c.Text(when, () => !c.Sim.CanChooseSpecial ? "Set for this week. New choices on Sunday night."
+                : "Pick one. You can change it until the end of " + WeekDayWord(c.Sim.State.MenuMix.Chef.Until) + ".");
+            card.Add(when);
+            foreach (string offer in c.Sim.SpecialOffers)
+            {
+                string id = offer;
+                MenuItemDef d = Catalog.Item(id);
+                VisualElement row = Ui.Row();
+                Button b = Ui.Btn("", () => c.Sim.SetSpecial(id), "");
+                b.style.width = 90;
+                c.BtnText(b, () => c.Sim.SpecialPick == id ? "Picked" : "Pick");
+                c.Enabled(b, () => c.Sim.SpecialBlockReason(id) == null);
+                c.Class(b, "on", () => c.Sim.SpecialPick == id);
+                Tooltip.Add(b, () => c.Sim.SpecialBlockReason(id) ?? "It keeps the price and the on/off switch of the special before.");
+                row.Add(b);
+                Label name = Ui.Text(SpecialText(d), "t-small", "t-wrap");
+                name.style.marginLeft = 8;
+                name.style.flexShrink = 1;
+                row.Add(name);
+                card.Add(row);
+            }
+            root.Add(card);
+        }
+
+        private static string SpecialText(MenuItemDef d)
+        {
+            string[] uses = new string[d.Uses.Length];
+            for (int i = 0; i < uses.Length; i++) uses[i] = Catalog.PluralName(d.Uses[i]);
+            return d.Name.Substring(d.Name.IndexOf(':') + 2) + " (" + string.Join(", ", uses) + ")" + (d.Vegetarian ? ", vegetarian" : "");
+        }
+
+        private static string WeekDayWord(int day)
+        {
+            string[] names = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+            return names[(day - 1) % names.Length];
+        }
+
+        /// <summary>Step 5.3: what you are known for, and what Bistro and Fine dining ask for.</summary>
+        private static void BuildKnownAsTab(UiCtx c, VisualElement root)
+        {
+            BuildKnownAs(c, root);
+            if (c.Sim.State.ChaptersCompleted < Balance.Chef.UnlockChapters) { root.Add(Ui.Note("Opens when Chapter " + Balance.Chef.UnlockChapters + " is done.")); return; }
+            if (!c.Sim.AtRestaurant) { root.Add(Ui.Note("Bistro and Fine dining are for a restaurant.")); return; }
+            BuildChecklist(c, root, "Bistro", MenuMixState.Bistro);
+            BuildChecklist(c, root, "Fine dining", MenuMixState.FineDining);
+            root.Add(Ui.Note("Checked at midnight. An earned label is lost after " + Balance.Chef.LoseAfterNights + " nights in a row of missing a rule. Fine dining comes first."));
+        }
+
+        private static void BuildChecklist(UiCtx c, VisualElement root, string title, string label)
+        {
+            VisualElement card = Ui.Card("card-sunken");
+            Label head = Ui.BoldText("", "t");
+            c.Text(head, () => title + (c.Sim.KnownAsLabel == label ? " (yours)" : ""));
+            card.Add(head);
+            card.Add(Ui.Text(c.Sim.EarnedEffectText(label), "t-small", "t-soft", "t-wrap"));
+            int count = c.Sim.LabelRules(label).Count;
+            for (int i = 0; i < count; i++)
+            {
+                int at = i;
+                VisualElement row = Ui.Row();
+                Label mark = Ui.Text("", "t-small");
+                mark.style.width = 56;
+                c.Text(mark, () => c.Sim.LabelRules(label)[at].Met ? "\u2713 Done" : "Not yet");
+                c.Class(mark, "t-bad", () => !c.Sim.LabelRules(label)[at].Met);
+                row.Add(mark);
+                Label text = Ui.Text("", "t-small", "t-wrap");
+                text.style.flexShrink = 1;
+                c.Text(text, () => { LabelRule r = c.Sim.LabelRules(label)[at]; return r.Met ? r.Text : r.Text + ". Now: " + r.Now; });
+                row.Add(text);
+                card.Add(row);
+            }
+            root.Add(card);
+        }
+
         private static void BuildPrices(UiCtx c, VisualElement root)
         {
+            BuildSpecial(c, root);   // step 5.3
             root.Add(Ui.SectionTitle("Your prices"));
             Label slots = Ui.BoldText("", "t-small");   // step 3.7
             c.Text(slots, () => "Menu " + c.Sim.MenuCount + " / " + c.Sim.MenuSlots);
@@ -191,7 +273,6 @@ namespace Cafe.Unity
             t.Col(new Column<MenuItemDef>("Stock", 64) { Right = true, DescFirst = true, SortKey = d => Portions(c.Sim, d), Text = d => Portions(c.Sim, d).ToString(), Tip = "Portions on hand (for a dish: how many the ingredients make)." });
             root.Add(t.Build(c, OwnedItems));
             BuildSpiceLevels(c, root);   // menu pack 6
-            BuildKnownAs(c, root);   // step 3.7
 
             VisualElement label = Ui.Card("card-sunken");
             Label lt = Ui.Text("", "t-wrap");

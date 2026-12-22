@@ -127,7 +127,7 @@ namespace Cafe.Core
                     return 0.0;
             }
             if (SeasonLaunch) f *= Balance.Seasons.LaunchBoost;
-            double p = Pricing.Fair(drinkId) / State.Prices.Get(drinkId);
+            double p = Pricing.Fair(drinkId) / GuestPrice(drinkId);
             p = Math.Max(Balance.Drinks.PriceFactorMin, Math.Min(Balance.Drinks.PriceFactorMax, p));
             return Math.Min(Balance.Drinks.ChanceCap, share * f * p);
         }
@@ -135,7 +135,7 @@ namespace Cafe.Core
         /// <summary>Chance a fries eater switches to spring herb fries: 35% x price factor x "limited time", cap 60%.</summary>
         public double HerbFriesChance()
         {
-            double p = Pricing.Fair(Catalog.HerbFries) / State.Prices.Get(Catalog.HerbFries);
+            double p = Pricing.Fair(Catalog.HerbFries) / GuestPrice(Catalog.HerbFries);
             p = Math.Max(Balance.Drinks.PriceFactorMin, Math.Min(Balance.Drinks.PriceFactorMax, p));
             double c = Balance.Seasons.HerbPickChance * p * (SeasonLaunch ? Balance.Seasons.LaunchBoost : 1.0);
             return Math.Min(Balance.Seasons.HerbPickCap, c);

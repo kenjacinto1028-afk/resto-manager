@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -26,6 +26,10 @@ namespace BalanceSim
         private static bool PubMenu { get { return Menu == "pub"; } }
         private static bool Thai { get { return Menu == "thai"; } }
         private static bool Vietnamese { get { return Menu == "vietnamese"; } }
+        private static bool FineMenu { get { return Menu == "finedining"; } }
+        private static bool ChefMenu { get { return Menu == "chef" || FineMenu; } }   // step 5.3
+        private static readonly int ChaptersSet = int.Parse(Environment.GetEnvironmentVariable("CHAPTERS") ?? "0");
+        private static readonly int KeepFoods = int.Parse(Environment.GetEnvironmentVariable("KEEP") ?? "0");
         private static readonly string SpiceChoice = Environment.GetEnvironmentVariable("SPICE") ?? "";   // menu pack 6: "" | range | hot
 
         /// <summary>Menu pack 6: the spice levels SPICE asks for, on the dishes owned by now.</summary>
@@ -55,7 +59,8 @@ namespace BalanceSim
             { Catalog.ChickenWings, "butcher_wings" }, { Catalog.WhiteFish, "fish_white" }, { Catalog.Fries, "bulk_fries" }, { Catalog.BeerKeg, "brew_beer" }, { Catalog.HouseKeg, "brew_house" }, { Catalog.Cider, "brew_cider" },
             { Catalog.RiceNoodles, "asian_rice_noodles" }, { Catalog.Shrimp, "asian_shrimp" }, { Catalog.ThaiCurryPaste, "asian_curry_paste" }, { Catalog.CoconutMilk, "asian_coconut_milk" }, { Catalog.StewingBeef, "asian_beef" },
             { Catalog.PeanutSauce, "asian_peanut_sauce" }, { Catalog.ThaiHerbs, "asian_thai_herbs" }, { Catalog.GreenPapaya, "asian_papaya" }, { Catalog.Mango, "asian_mango" }, { Catalog.ThaiIcedTea, "asian_thai_tea" },
-            { Catalog.RicePaper, "asian_rice_paper" }, { Catalog.VietHerbs, "asian_herbs" }, { Catalog.BanhXeoBatter, "asian_batter" }, { Catalog.CheMix, "asian_che" }, { Catalog.BeefBrisket, "butcher_brisket" }, { Catalog.Baguette, "bakery_baguette" }, { Catalog.VietCoffee, "asian_viet_coffee" }
+            { Catalog.RicePaper, "asian_rice_paper" }, { Catalog.VietHerbs, "asian_herbs" }, { Catalog.BanhXeoBatter, "asian_batter" }, { Catalog.CheMix, "asian_che" }, { Catalog.BeefBrisket, "butcher_brisket" }, { Catalog.Baguette, "bakery_baguette" }, { Catalog.VietCoffee, "asian_viet_coffee" },
+            { Catalog.Steak, "butcher_steak" }, { Catalog.WholeChicken, "butcher_whole_chicken" }, { Catalog.Vegetables, "farm_vegetables" }, { Catalog.HouseWine, "import_wine" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -65,6 +70,7 @@ namespace BalanceSim
         private static double BuyCuisine(Simulation sim)
         {
             if (!sim.AtRestaurant) return 0;
+            if (ChaptersSet > 0 || ChefMenu) sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, ChaptersSet > 0 ? ChaptersSet : Balance.Chef.UnlockChapters);
             List<string> roles = new List<string>(), recipes = new List<string>();
             if (Italian) { roles.Add(FurnitureDef.MachineOven); roles.Add(FurnitureDef.MachinePasta); recipes.Add(Catalog.UpCalzone); recipes.Add(Catalog.UpTiramisu); }
             if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
@@ -78,13 +84,15 @@ namespace BalanceSim
             if (PubMenu) { roles.Add(FurnitureDef.MachineBar); roles.Add(FurnitureDef.MachineTaps); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFishChips, Catalog.UpHouseBrew }); sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, Balance.Pub.LicenceChapters); }   // step 4.8
             if (Thai) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpPadThai, Catalog.UpGreenCurry, Catalog.UpTomYum, Catalog.UpMassaman, Catalog.UpSatay, Catalog.UpSomTam, Catalog.UpMangoStickyRice, Catalog.UpThaiIcedTea }); }   // menu pack 6
             if (Vietnamese) { roles.Add(FurnitureDef.MachineStockPot); recipes.AddRange(new[] { Catalog.UpBanhMi, Catalog.UpSummerRolls, Catalog.UpBunCha, Catalog.UpBanhXeo, Catalog.UpChe, Catalog.UpVietCoffee }); }   // menu pack 7
+            if (ChefMenu) { roles.Add(FurnitureDef.MachineRange); roles.Add(FurnitureDef.MachineWineFridge); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpSteak, Catalog.UpSpecial, Catalog.UpBrulee }); }   // step 5.3
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
             if (roles.Count == 0 && recipes.Count == 0) { SetSpice(sim); return 0; }
             double before = sim.Cash;
-            if (sim.Cash < 5000) { double g = 5000 - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
-            if (PubMenu && !sim.Owns(Catalog.UpLicence) && !sim.BuyUpgrade(Catalog.UpLicence)) Console.WriteLine("could not buy the licence: " + sim.BuyBlockReason(Catalog.UpLicence));   // step 4.8: before the taps
+            double wallet = ChefMenu ? 7000 : 5000;
+            if (sim.Cash < wallet) { double g = wallet - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
+            if ((PubMenu || ChefMenu) && !sim.Owns(Catalog.UpLicence) && !sim.BuyUpgrade(Catalog.UpLicence)) Console.WriteLine("could not buy the licence: " + sim.BuyBlockReason(Catalog.UpLicence));   // step 4.8: before the taps
             foreach (string r in roles)
             {
                 int uid = r == FurnitureDef.MachineWalkIn ? sim.BuyWalkIn() : sim.BuyMachineCopy(r);
@@ -94,6 +102,53 @@ namespace BalanceSim
             if (Japanese) sim.SetOnMenu(Catalog.Pho, false);   // menu pack 7: the stock pot holds phở too; the Japanese number is Japanese food only
             foreach (string u in recipes) if (!sim.BuyUpgrade(u)) Console.WriteLine("could not buy " + u);
             SetSpice(sim);
+            double spent = before - sim.Cash;
+            return ChefMenu ? spent + Decorate(sim) : spent;
+        }
+
+        /// <summary>Step 5.3: decor until the room is cozy enough (for Fine dining: up to the doubled cap).</summary>
+        private static double Decorate(Simulation sim)
+        {
+            double cap = FineMenu ? Balance.Chef.FineCozyCap * Balance.Build.RatingMax : Balance.Chef.CozyShare * Balance.Build.RatingMax;
+            double before = sim.Cash;
+            foreach (string id in new[] { "floor_lamp", "plant_pot" })
+                for (double z = 1.0; z > -6.5; z -= 0.5)
+                    for (double x = 11.5; x > -1; x -= 0.5)
+                    {
+                        if (sim.State.Furniture.CozyPointsFor(null) * Balance.Build.RatingPerPoint >= cap - 1e-9) return before - sim.Cash;
+                        if (sim.Cash < 1000) { Gift += 1000; sim.State.Wallet.Cash += 1000; before += 1000; }
+                        sim.Place(id, x, z, 0);
+                    }
+            return before - sim.Cash;
+        }
+
+        /// <summary>Step 5.3 finedining: a short menu at Fine dining prices, and a head cook with Cook 5.</summary>
+        private static double FineDay(Simulation sim)
+        {
+            if (!FineMenu || !sim.AtRestaurant) return 0;
+            int kept = 0;
+            foreach (MenuItemDef m in Catalog.Items)
+            {
+                if (!sim.OwnsItem(m.Id) || m.IsDrink) continue;
+                if (m.Cuisine != Catalog.Chef) { if (kept < KeepFoods) kept++; else sim.SetOnMenu(m.Id, false); continue; }
+                sim.SetOnMenu(m.Id, true);
+                double want = Pricing.Fair(m.Id) * (sim.FineDining ? 1.5 : 1.15);
+                for (int i = 0; i < 40 && sim.State.Prices.Get(m.Id) < want - 0.01; i++) sim.StepPrice(m.Id, 1);
+                for (int i = 0; i < 40 && sim.State.Prices.Get(m.Id) > want + 0.99; i++) sim.StepPrice(m.Id, -1);
+            }
+            if (sim.State.Staff.People.Any(e => e.Title == Balance.Growth.TitleHead && e.Cook >= Balance.Chef.HeadCookSkill)) return 0;
+            double before = sim.Cash;
+            foreach (Employee e in sim.State.Staff.People.Where(x => !x.IsRelative && !x.IsTemp).OrderByDescending(x => x.Cook).ThenBy(x => x.Id).ToList())
+            {
+                if (e.Cook >= Balance.Chef.HeadCookSkill)
+                {
+                    if (e.Title != "") sim.RemoveTitle(e.Id);
+                    if (sim.Promote(e.Id, Balance.Growth.TitleHead)) return 0;
+                    continue;
+                }
+                if (sim.Cash < Balance.Hr.TrainingCost) { Gift += Balance.Hr.TrainingCost; sim.State.Wallet.Cash += Balance.Hr.TrainingCost; before += Balance.Hr.TrainingCost; }
+                if (e.TrainSkill != "" || sim.BookTraining(e.Id, Skills.Ids[0])) break;
+            }
             return before - sim.Cash;
         }
 
@@ -136,7 +191,7 @@ namespace BalanceSim
                 int usage = Math.Max(kv.Value, 12);
                 int open;
                 tapped.TryGetValue(kv.Key, out open);
-                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - open - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0);
+                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - open - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0) - (FineMenu && BestProduct(sim, kv.Key) != null && BestProduct(sim, kv.Key).Id != IngredientProduct[kv.Key] ? sim.PacksOrdered(BestProduct(sim, kv.Key).Id) * BestProduct(sim, kv.Key).Portions : 0);
                 if (n <= 0) continue;
                 need[kv.Key] = n;
                 if (Simulation.UsesCooler(kv.Key)) coolerNeed += n;
@@ -148,6 +203,7 @@ namespace BalanceSim
             foreach (KeyValuePair<string, int> kv in need)
             {
                 ProductDef p = Catalog.Product(IngredientProduct[kv.Key]);
+                if (FineMenu) p = BestProduct(sim, kv.Key) ?? p;   // step 5.3: Fine dining buys the best
                 double n = Simulation.UsesCooler(kv.Key) ? kv.Value * scale : kv.Value;
                 int packs = (int)Math.Ceiling(n / p.Portions - 0.25);
                 if (packs > 0 && sim.OrderTotal() + p.PackPrice <= sim.Cash) sim.AddPacks(p.Id, packs);
@@ -155,12 +211,41 @@ namespace BalanceSim
             }
         }
 
+        private static int ChefArmDays, FineDays, BistroDays;
+        private static readonly List<double> FineFirst = new List<double>();
+        private static readonly Dictionary<string, int> Missed = new Dictionary<string, int>();
+
+        private static void CountLabel(Simulation sim)
+        {
+            if (!ChefMenu || !sim.AtRestaurant) return;
+            ChefArmDays++;
+            if (sim.SoldQuality > 0) { QualitySeen += sim.SoldQuality; QualityDays++; }
+            if (sim.State.MenuMix.Label == MenuMixState.FineDining) FineDays++;
+            if (sim.State.MenuMix.Label == MenuMixState.Bistro) BistroDays++;
+            foreach (LabelRule r in sim.LabelRules(FineMenu ? MenuMixState.FineDining : MenuMixState.Bistro))
+            {
+                if (r.Met) continue;
+                int n; Missed.TryGetValue(r.Text, out n); Missed[r.Text] = n + 1;
+            }
+        }
+
+        private static ProductDef BestProduct(Simulation sim, string item)
+        {
+            return Catalog.Products.Where(p => p.ItemId == item && sim.SupplierUnlocked(p.SupplierId)).OrderByDescending(p => p.Quality).ThenBy(p => p.PackPrice / p.Portions).FirstOrDefault();
+        }
+
+        private static double QualitySeen;
+        private static int QualityDays;
+
         private static void PrintCuisine()
         {
             if (Menu == "american") return;
             double all = SoldTotal.Values.Sum();
             Console.WriteLine("Menu " + Menu + (WalkIn ? " + walk-in" : "") + ": new dishes sold (all arms) " + string.Join(", ", SoldTotal.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Select(k => k.Key + " " + (100 * k.Value / Math.Max(1, all)).ToString("0") + "%"))
                 + "; cooler cut the ingredient order on " + CuisineCooler + " of " + CuisineNights + " nights");
+            if (!ChefMenu) return;
+            Console.WriteLine("Label days (of " + ChefArmDays + " arm days at the restaurant): Fine dining " + FineDays + ", Bistro " + BistroDays + "; first arm day with Fine dining " + (FineFirst.Count == 0 ? "never" : FineFirst.Average().ToString("0.0") + " (" + FineFirst.Count + " arms)") + "; food quality " + (QualitySeen / Math.Max(1, QualityDays)).ToString("0.00"));
+            foreach (KeyValuePair<string, int> kv in Missed.OrderByDescending(k => k.Value)) Console.WriteLine("  " + (FineMenu ? "Fine dining" : "Bistro") + " rule missed on " + kv.Value + " days: " + kv.Key);
         }
     }
 }

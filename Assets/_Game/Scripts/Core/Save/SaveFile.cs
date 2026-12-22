@@ -330,6 +330,27 @@ namespace Cafe.Core
         [JsonProperty("days")] public List<SortedDictionary<string, int>> Days = new List<SortedDictionary<string, int>>();
         [JsonProperty("label")] public string Label = "";
         [JsonProperty("name")] public string Name = "";
+        [JsonProperty("chef", NullValueHandling = NullValueHandling.Ignore)] public ChefSave Chef;   // step 5.3
+    }
+
+    /// <summary>Step 5.3: the weekly special and the last week's quality and waiters. Missing means nothing yet.</summary>
+    public sealed class ChefSave
+    {
+        [JsonProperty("special", NullValueHandling = NullValueHandling.Ignore)] public string Special;
+        [JsonProperty("offers", NullValueHandling = NullValueHandling.Ignore)] public List<string> Offers;
+        [JsonProperty("week", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Week;
+        [JsonProperty("until", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Until;
+        [JsonProperty("picked", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Picked;
+        [JsonProperty("days", NullValueHandling = NullValueHandling.Ignore)] public List<ChefDaySave> Days;
+        [JsonProperty("missed", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Missed;
+    }
+
+    /// <summary>Step 5.3: one day for the Bistro and Fine dining rules.</summary>
+    public sealed class ChefDaySave
+    {
+        [JsonProperty("q")] public double Quality;   // sum over the served orders
+        [JsonProperty("n")] public int Orders;
+        [JsonProperty("w")] public bool Waiter;
     }
 
     /// <summary>Step 4.7: the stock pot. Missing means an empty pot with "keep the broth going" on.</summary>

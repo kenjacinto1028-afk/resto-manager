@@ -1392,6 +1392,52 @@ namespace Cafe.Core
             public const double GraceMinutes = 5;   // a temp who stays this long past a full hour is not billed for the next one
         }
 
+        /// <summary>Step 5.3 Chef's kitchen, Bistro and Fine dining (docs/specs/5.3-chefs-kitchen.md).</summary>
+        public static class Chef
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const double RangePrice = 2000.0, WineFridgePrice = 800.0;
+            public const double FineSetPrice = 320.0, FineSetCozy = 3.0;
+            public const double SteakRecipe = 250.0, SpecialRecipe = 300.0, BruleeRecipe = 120.0;
+            // dishes: price, lowest, highest
+            public const double SoupPrice = 8.0, SoupMin = 3.0, SoupMax = 18.0;
+            public const double ChickenPrice = 18.0, ChickenMin = 7.0, ChickenMax = 40.0;
+            public const double SteakPrice = 24.0, SteakMin = 9.0, SteakMax = 52.0;
+            public const double WinePrice = 9.0, WineMin = 3.0, WineMax = 20.0;
+            public const double SpecialPrice = 26.0, SpecialMin = 10.0, SpecialMax = 56.0;
+            public const double BruleePrice = 8.0, BruleeMin = 3.0, BruleeMax = 18.0;
+            public const double SoupFactor = 0.6, ChickenFactor = 1.6, SteakFactor = 1.5, SpecialFactor = 1.8, BruleeFactor = 0.5;   // cook factors
+            public const int TableGroupMin = 1;               // Chef food: any party a waiter serves (Korean BBQ: 2)
+            // products: portions, pack price
+            public const int SteakPortions = 10, ImportSteakPortions = 8, ChickenPortions = 10, VegetablePortions = 30, WineGlasses = 30;
+            public const double SteakPack = 58.0, ImportSteakPack = 56.0, ChickenPack = 36.0, VegetablePack = 15.0, WinePack = 66.0;
+            // demand
+            public const double Appeal = 0.8;
+            public static readonly double[] Crave = { 0.05, 0.6, 0.4, 1.6, 0.7 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double WineChance = 0.5;             // a Chef order that wants a drink, with wine in stock
+            // the weekly special
+            public const int Offers = 3;
+            public const int DaysPerWeek = 7;                 // day 1 is a Monday
+            public const int NewDays = 2;                     // Monday and Tuesday...
+            public const double NewRating = 0.1;              // ...are "new this week"
+            // Bistro and Fine dining
+            public const int LabelDays = 7;
+            public const int WaiterDays = 5;                  // ...of the last LabelDays
+            public const int LoseAfterNights = 2;
+            public const int BistroCuisines = 3;
+            public const double BistroShare = 0.15;
+            public const double BistroQuality = 4.0, FineQuality = 4.6;
+            public const int FineMaxFoods = 10;               // drinks not counted
+            public const int HeadCookSkill = 5;
+            public const double FinePriceRatio = 1.15;        // average price / fair
+            public const double CozyShare = 0.70;             // of Balance.Build.RatingMax
+            public const double BistroStop = 1.1, FineStop = 0.8;
+            public const double BistroRating = 0.2, FineRating = 0.3;
+            public const double FineCozyCap = 2.0;            // x Balance.Build.RatingMax
+            public const double FineFeltRatio = 1.6;          // guests accept this much over fair before it hurts
+            public const int FineCriticGap = 7;               // days between the street critic's visits
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

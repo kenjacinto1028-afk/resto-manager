@@ -46,6 +46,9 @@ namespace Cafe.Core
         public int ServedLunch;          // served 12:00-14:00 (RULES §18)
         public int ServedNight;          // served after 23:00
         public int ServedRain;           // served while it was raining
+        public double QualitySum;        // step 5.3: food quality of the served orders...
+        public int QualityCount;         // ...and how many
+        public bool WaiterOnShift;       // step 5.3: table service ran today
         public int Lingered;             // guests who stayed at the tables after eating (RULES §15)
         public int ExtraSodas;           // "one more soda" bought while lingering
         public int DuckedIn;             // passersby who ducked in from a shower (RULES §11)

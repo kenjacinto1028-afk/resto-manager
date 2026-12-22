@@ -56,7 +56,7 @@ namespace Cafe.Core
                 {
                     MenuItemDef d = Catalog.Items[i];
                     if (!OwnsItem(d.Id) || SwitchedOff(d.Id) || !Catalog.InSeason(d.OnlyIn, Season)) continue;
-                    sum += State.Prices.Get(d.Id) / Pricing.Fair(d.Id);
+                    sum += FeltRatio(State.Prices.Get(d.Id) / Pricing.Fair(d.Id));   // step 5.3
                     n++;
                 }
                 return n > 0 ? sum / n : 1.0;
@@ -185,6 +185,7 @@ namespace Cafe.Core
                 tonight.Add(Review(c, Critic.State == CriticState.Done ? Critic.Rating : 0));
                 int gap = CriticRoll(_tasteSeed, c, Balance.StreetCritic.GapMin, Balance.StreetCritic.GapMax);
                 if (IsSpecialist) gap = (int)Math.Round(gap * Balance.StreetCritic.SpecialistGap);
+                if (FineDining) gap = Balance.Chef.FineCriticGap;   // step 5.3: once a week
                 State.Critics.Next[c.Id] = State.Day + gap;
             }
             if (TruckToday != null && TruckToday.Day == State.Day && TruckToday.CriticToday)
