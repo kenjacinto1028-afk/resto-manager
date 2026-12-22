@@ -900,6 +900,7 @@ namespace Cafe.Core
                 fair = mainFair + friesFair + dishFair;
                 bill = food + drinkP;
             }
+            if (g.Delivery) bill *= Balance.Delivery.AppPrice;   // step 4.9: app prices are a bit higher
             double wouldCost = bill;
             if (g.Free)
             {
@@ -946,7 +947,7 @@ namespace Cafe.Core
             _sim.State.LifetimeServed++;
             double hr = _sim.State.Clock.Hour;
             if (hr >= 12 && hr < 14) st.ServedLunch++;
-            if (pr.Get(Catalog.HotDog) <= 3.0 + 1e-9) st.ServedCheap++;
+            if (!_sim.SwitchedOff(Catalog.HotDog) && pr.Get(Catalog.HotDog) <= 3.0 + 1e-9) st.ServedCheap++;
             if (hr >= 23) st.ServedNight++;
             if (_sim.Raining) st.ServedRain++;
             return bill;

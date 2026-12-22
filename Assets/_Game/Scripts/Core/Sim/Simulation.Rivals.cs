@@ -63,10 +63,18 @@ namespace Cafe.Core
             }
         }
 
+        /// <summary>Step 4.9: a restaurant with its own dishes is more interesting than a stand (+0.03 a dish on the menu, at most +0.30).</summary>
+        private double AppealDishes()
+        {
+            int n = 0;
+            for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses != null && OnSale(Catalog.Items[i].Id)) n++;
+            return Math.Min(Balance.StreetRival.DishBonusMax, Balance.StreetRival.DishBonus * n);
+        }
+
         /// <summary>Your appeal against a street rival: like <see cref="MyAppeal"/>, but your price level against theirs.</summary>
         public double MyAppealVs(StreetRival r, bool useToday)
         {
-            return AppealRating(useToday) - Balance.Rival.PricePenalty * (MyPriceLevel / r.Level - 1.0) + AppealVariety() + AppealSpecials();
+            return AppealRating(useToday) - Balance.StreetRival.PricePenalty * (MyPriceLevel / r.Level - 1.0) + AppealVariety() + AppealDishes() + AppealSpecials();
         }
 
         /// <summary>The share of interested passersby a street rival takes right now on your street (0 when they are not there).</summary>

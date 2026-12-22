@@ -132,7 +132,7 @@ namespace CoreCheck
             WalkExtras w = new WalkExtras();
             w.Big["pasta"] = 0.4; w.Big["steamer"] = 0.2; w.Big["plancha"] = 0.3;
             double carb = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "carbonara", Dessert = "panna_cotta" }, c, w);
-            Check("Carbonara: 1.6 x grill time + the walk to the pasta cooker; panna cotta is 0.35 s of plating", Near(carb, 1.6 * grill + 0.4 + 0.35, 1e-9), F(carb));
+            Check("Carbonara: 1.4 x grill time + the walk to the pasta cooker; panna cotta is 0.35 s of plating", Near(carb, 1.4 * grill + 0.4 + 0.35, 1e-9), F(carb));
             double tam = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "tamales", Side = "guacamole", Dessert = "tres_leches" }, c, w);
             Check("Tamales 1.4 x grill + steamer walk; guacamole and tres leches only plated", Near(tam, 1.4 * grill + 0.2 + 0.35 + 0.35, 1e-9), F(tam));
             double en = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "enchiladas", Side = "elote" }, c, w);

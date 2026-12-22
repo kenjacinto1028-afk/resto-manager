@@ -23,7 +23,7 @@ namespace CoreCheck
             Check("4.6: Station square and Theatre row stay shut until Chapter 4 is done", s.CityRentReason("station") == "Finish Chapter 4 first." && s.CityRentReason("theatre") == "Finish Chapter 4 first." && s.CityRentReason("office") == null, s.CityRentReason("station"));
             s.State.ChaptersCompleted = 4;
             Check("4.6: with Chapter 4 done both can be rented", s.CityRentReason("station") == null && s.CityRentReason("theatre") == null, "");
-            Check("4.6: splits $595 + $1,405 and $735 + $1,265", Simulation.RentSplitText(Catalog.Place("station")) == "$595 first week + $1,405 deposit" && Simulation.RentSplitText(Catalog.Place("theatre")) == "$735 first week + $1,265 deposit", "");
+            Check("4.6: splits $490 + $1,510 and $630 + $1,370", Simulation.RentSplitText(Catalog.Place("station")) == "$490 first week + $1,510 deposit" && Simulation.RentSplitText(Catalog.Place("theatre")) == "$630 first week + $1,370 deposit", "");
             foreach (string id in new[] { "station", "theatre" })
             {
                 Simulation m = CMidnight(4601, 6000);

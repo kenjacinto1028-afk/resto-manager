@@ -543,6 +543,9 @@ namespace Cafe.Core
             public const double FastBonus = 0.10;                // ...their steal chance +0.10 (before the cap)
             public const int MinMinutes = 60;                    // open this long in your hours = they competed
             public const double EventChance = 0.40;              // Taco Tina at your truck's event
+            public const double PricePenalty = 0.8;              // step 4.9: my appeal - 0.8 x (my level / theirs - 1); at the corner Marco keeps 1.2
+            public const double DishBonus = 0.03;                // step 4.9: +0.03 per restaurant dish (main, side, dessert) on the menu...
+            public const double DishBonusMax = 0.30;             // ...at most +0.30
         }
 
         /// <summary>Step 4.4 street and festival critics.</summary>
@@ -1094,11 +1097,11 @@ namespace Cafe.Core
             public const double HorchataChance = 0.35;           // a Mexican order
             public const double HorchataAnyChance = 0.08;        // any other order
             // cooking (§7): x grill seconds of the lead cook
-            public const double MargheritaFactor = 2.0, PepperoniFactor = 2.0, CalzoneFactor = 2.2, GarlicBreadFactor = 0.8, SpaghettiFactor = 1.5;
+            public const double MargheritaFactor = 1.8, PepperoniFactor = 1.8, CalzoneFactor = 2.0, GarlicBreadFactor = 0.8, SpaghettiFactor = 1.3;   // step 4.9: pizzas were 2.0, calzone 2.2, spaghetti 1.5
             public const double TacoFactor = 0.5, NachosFactor = 0.7, QuesadillaFactor = 0.9, BurritoFactor = 1.2, ChurrosFactor = 1.0;
             public const double TiramisuSeconds = 0.35;          // plating, no machine (every dish with no machine: tiramisu, panna cotta, guacamole, tres leches)
             // menu pack 1 (docs/specs/pack-1-italian-mexican-extras.md)
-            public const double CarbonaraFactor = 1.6, MinestroneFactor = 1.2, BruschettaFactor = 0.7;
+            public const double CarbonaraFactor = 1.4, MinestroneFactor = 1.2, BruschettaFactor = 0.7;
             public const double EnchiladasFactor = 1.3, TamalesFactor = 1.4, EloteFactor = 0.6;
             // menu pack 2: Filipino (docs/specs/pack-2-filipino.md)
             public const double WokPrice = 700.0;
@@ -1126,8 +1129,8 @@ namespace Cafe.Core
             public static readonly double[] CraveKorean = { 0.2, 1.0, 0.7, 1.4, 1.3 };   // Breakfast, Lunch, Afternoon, Dinner, Late
             public const double BarleyTeaChance = 0.4;          // a Korean order
             public const double BarleyTeaAnyChance = 0.05;      // any other order
-            public const double BibimbapFactor = 1.4, KimchiFriedRiceFactor = 1.1, TteokbokkiFactor = 0.9, KoreanChickenFactor = 1.8;
-            public const double BulgogiFactor = 1.6, JapchaeFactor = 1.3;
+            public const double BibimbapFactor = 1.6, KimchiFriedRiceFactor = 1.1, TteokbokkiFactor = 0.9, KoreanChickenFactor = 1.8;
+            public const double BulgogiFactor = 1.7, JapchaeFactor = 1.5;
             public const double KoreanBbqFactor = 0.6;          // only cutting and plating: the guests cook it themselves
             public const int KoreanBbqMinGroup = 2;             // table grills are for company
             public const double KoreanBbqWeight = 2.5;          // ...who pick it this much more often than another Korean main
@@ -1150,7 +1153,7 @@ namespace Cafe.Core
             public const double JapaneseWetWinterWeight = 1.4;  // while it rains, and all winter (once)
             public const double GreenTeaChance = 0.4;           // a Japanese order
             public const double GreenTeaAnyChance = 0.05;       // any other order
-            public const double ShoyuRamenFactor = 1.2, MisoRamenFactor = 1.3, KaraageFactor = 1.2, GyozaFactor = 0.7;
+            public const double ShoyuRamenFactor = 1.4, MisoRamenFactor = 1.5, KaraageFactor = 1.7, GyozaFactor = 0.8;   // step 4.9: were 1.2, 1.3, 1.2, 0.7
             // step 4.8: pub (docs/specs/4.8-pub.md)
             public const double BarPrice = 500.0;
             public const double TapsPrice = 1200.0;
@@ -1228,6 +1231,7 @@ namespace Cafe.Core
             public const string AppName = "Hungry Hop";
             public const int ChaptersNeeded = 3;                 // Chapter 3 done + a rented restaurant
             public const double FeeShare = 0.25;                 // the app keeps 25% of the bill
+            public const double AppPrice = 1.30;                 // step 4.9: the whole bill is 30% higher on the app (customers expect it, no lost stars), which makes up for the fee
             public static readonly double[] OrdersPerHour =      // base orders per hour of the day, 0-23
             {
                 0, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5
@@ -1240,7 +1244,7 @@ namespace Cafe.Core
             public const int ReviewsKept = 30;
             public const int MaxOpen = 6;
             public const double LastOrderMinutes = 15.0;
-            public const double PackSeconds = 1.5;               // sim seconds, x the packer's serve factor
+            public const double PackSeconds = 1.0;               // step 4.9: was 1.5; sim seconds, x the packer's serve factor
             public const double LateMinutes = 25.0, VeryLateMinutes = 40.0;   // game minutes, order in -> bag packed (spec said 20; bot: 19-24% late at 20, 9-16% at 25)
             public const double CourierMinMinutes = 8.0, CourierMaxMinutes = 16.0;
             public const double GoodFood = 3.5, OkFood = 2.5;    // review: food quality under these gives 4 / 3 stars

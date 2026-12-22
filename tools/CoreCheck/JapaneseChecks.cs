@@ -66,8 +66,8 @@ namespace CoreCheck
                 && Catalog.CuisineName(Catalog.Japanese) == "Japanese" && Array.IndexOf(Catalog.Place("office").Fans, Catalog.Japanese) >= 0, "");
             Check("Pork bones say what they are for", Catalog.UsedByText("pork_bones") == "Used for: broth" && Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen", Catalog.UsedByText("broth"));
             Check("The Asian grocer delivers Japanese food too", Catalog.Supplier(Catalog.SupAsian).Delivers.Contains("Japanese"), "");
-            Check("Cook factors: shoyu 1.2, miso 1.3, karaage 1.2, gyoza 0.7",
-                ServiceLine.CookFactor("shoyu_ramen") == 1.2 && ServiceLine.CookFactor("miso_ramen") == 1.3 && ServiceLine.CookFactor("karaage") == 1.2 && ServiceLine.CookFactor("gyoza") == 0.7, "");
+            Check("Cook factors: shoyu 1.4, miso 1.5, karaage 1.7, gyoza 0.8 (slower since step 4.9)",
+                ServiceLine.CookFactor("shoyu_ramen") == 1.4 && ServiceLine.CookFactor("miso_ramen") == 1.5 && ServiceLine.CookFactor("karaage") == 1.7 && ServiceLine.CookFactor("gyoza") == 0.8, "");
             Check("Speech bubbles never show a raw drink id",
                 Order.DrinkWord("jasmine_tea") == "jasmine tea" && Order.DrinkWord("mango_lassi") == "mango lassi" && Order.DrinkWord("green_tea") == "iced green tea"
                 && Order.DrinkWord("soda") == "soda" && Order.DrinkWord("lemonade") == "lemonade" && Order.DrinkWord("coffee") == "coffee", Order.DrinkWord("mango_lassi"));

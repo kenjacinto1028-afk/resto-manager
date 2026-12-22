@@ -155,8 +155,8 @@ namespace CoreCheck
             s.State.Prices.Set(Catalog.Soda, 2.0);
             Check("Streets: shown price = fair x level to $0.05 (burger, tacos, coffee)",
                 Near(r.Price, Math.Round(Pricing.Fair(Catalog.Burger) * 0.85 * 20) / 20, 1e-9) && Near(SR(s, "tina").Price, 3.0, 1e-9) && Near(SR(s, "aurelie").Price, 4.2, 1e-9), F(r.Price));
-            double want = s.Reputation - 1.2 * (1.0 / 0.85 - 1.0);
-            Check("Streets: appeal = rating + variety - 1.2 x (your level / theirs - 1)", Near(s.MyAppealVs(r, false), want, 1e-9), F(s.MyAppealVs(r, false)) + " " + F(want));
+            double want = s.Reputation - 0.8 * (1.0 / 0.85 - 1.0);
+            Check("Streets: appeal = rating + variety - 0.8 x (your level / theirs - 1)", Near(s.MyAppealVs(r, false), want, 1e-9), F(s.MyAppealVs(r, false)) + " " + F(want));
             r.Signature = "Double stack"; r.SignatureToday = true;
             Check("Streets: their appeal is the rating, +0.25 on signature days", Near(r.Appeal, 3.75, 1e-9), "");
             r.SignatureToday = false;
@@ -167,10 +167,10 @@ namespace CoreCheck
             Check("Streets: Big Bun +10% while your line has 4+, before the cap", Near(r.StealChance(3.5, bun, 9 * 60, 1, 3), 0.08, 1e-9) && Near(r.StealChance(3.5, bun, 9 * 60, 1, 4), 0.18, 1e-9) && Near(r.StealChance(0, bun, 9 * 60, 1, 6), 0.40, 1e-9), "");
             StreetRival au = SR(s, Catalog.RivalAurelie);
             RivalSpot park = au.Def.SpotOn("park");
-            Check("Streets: Aurélie x1.4 all day at weekends only", Near(au.StealChance(4.3, park, 9 * 60, 6), 0.112, 1e-9) && Near(au.StealChance(4.3, park, 9 * 60, 5), 0.08, 1e-9), "");
+            Check("Streets: Aurélie x1.4 all day at weekends only", Near(au.StealChance(4.1, park, 9 * 60, 6), 0.112, 1e-9) && Near(au.StealChance(4.1, park, 9 * 60, 5), 0.08, 1e-9), "");
             StreetRival t = SR(s, Catalog.RivalTina);
-            Check("Streets: Tina's peaks (lunch on Lower-rent, 22-24 on Nightlife)", Near(t.StealChance(4, t.Def.SpotOn("lowrent"), 12 * 60, 1), 0.112, 1e-9)
-                && Near(t.StealChance(4, t.Def.SpotOn("nightlife"), 23 * 60, 1), 0.112, 1e-9) && Near(t.StealChance(4, t.Def.SpotOn("nightlife"), 21 * 60, 1), 0.08, 1e-9), "");
+            Check("Streets: Tina's peaks (lunch on Lower-rent, 22-24 on Nightlife)", Near(t.StealChance(3.8, t.Def.SpotOn("lowrent"), 12 * 60, 1), 0.112, 1e-9)
+                && Near(t.StealChance(3.8, t.Def.SpotOn("nightlife"), 23 * 60, 1), 0.112, 1e-9) && Near(t.StealChance(3.8, t.Def.SpotOn("nightlife"), 21 * 60, 1), 0.08, 1e-9), "");
 
             // guests
             int went = 0, loyal = 0, crit = 0;
@@ -380,7 +380,7 @@ namespace CoreCheck
                 + "\"critics\":{\"next\":{\"crit_x\":4,\"crit_park\":-9},\"reviews\":[" + reviews + "{\"critic\":\"crit_x\"}]}}}";
             Simulation z = Simulation.FromSave(svc.FromJson(silly).State);
             StreetRival t = SR(z, "tina");
-            Check("Streets: silly values are fixed on load", t.Level == 1.15 && Near(t.Rating, 3.3, 1e-9) && t.DaysSeen == 0 && t.Wins == 0 && t.Signature == null
+            Check("Streets: silly values are fixed on load", t.Level == 1.15 && Near(t.Rating, 3.1, 1e-9) && t.DaysSeen == 0 && t.Wins == 0 && t.Signature == null
                 && z.State.Critics.Next.Count == 1 && z.State.Critics.Next["crit_park"] == 0 && z.State.Critics.Reviews.Count == 30
                 && z.State.Critics.Reviews[0].Delta == 0.2 && z.State.Critics.Reviews[0].Stars == 5 && z.State.Critics.Reviews[0].UntilDay == 0, "");
         }
