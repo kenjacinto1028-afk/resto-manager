@@ -222,6 +222,9 @@ namespace Cafe.Unity
                 case Catalog.FurnBamboo:   // menu pack 3
                     BambooSteamer(body, flat, tintOverride != null);
                     break;
+                case Catalog.FurnKoreanGrill:   // menu pack 4
+                    KoreanGrill(body, flat, tintOverride != null);
+                    break;
                 case Catalog.FurnTill2:   // step 3.4: the second till on the counter, one cell (the first window's till is part of the shell)
                     PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
                     PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
@@ -325,6 +328,18 @@ namespace Cafe.Unity
             PlaceholderFactory.Cylinder("Bamboo basket 4", t, new Vector3(0.22f, 0.86f, 0f), 0.17f, 0.09f, bamboo);
             PlaceholderFactory.Cylinder("Bamboo lid", t, new Vector3(-0.2f, 1.17f, 0f), 0.18f, 0.03f, new Color(0.7f, 0.56f, 0.32f));
             if (ghost) PlaceholderFactory.Box("Bamboo mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
+        }
+
+        /// <summary>Menu pack 4: a steel stand with a round grill over hot coals and two stone bowls (placeholder until the free models in Phase 6).</summary>
+        private static void KoreanGrill(Transform t, Color flat, bool ghost)
+        {
+            PlaceholderFactory.Box("Korean grill stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), new Color(0.32f, 0.33f, 0.37f));
+            PlaceholderFactory.Cylinder("Korean grill coals", t, new Vector3(-0.22f, 0.84f, 0f), 0.2f, 0.07f, new Color(0.9f, 0.35f, 0.15f));
+            PlaceholderFactory.Cylinder("Korean grill plate", t, new Vector3(-0.22f, 0.89f, 0f), 0.17f, 0.03f, new Color(0.6f, 0.62f, 0.66f));
+            Color stone = new Color(0.16f, 0.15f, 0.16f);
+            PlaceholderFactory.Cylinder("Stone bowl 1", t, new Vector3(0.12f, 0.86f, 0.08f), 0.1f, 0.11f, stone);
+            PlaceholderFactory.Cylinder("Stone bowl 2", t, new Vector3(0.34f, 0.86f, -0.06f), 0.1f, 0.11f, stone);
+            if (ghost) PlaceholderFactory.Box("Korean grill mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
         }
 
         private static void Steamer(Transform t, Color flat, bool ghost)

@@ -30,7 +30,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Id == exceptId || !(IsClassic(d.Id) || (d.Uses != null && d.Kind == "main"))) continue;
+                if (d.Id == exceptId || !(IsClassic(d.Id) || (d.Uses != null && d.Kind == "main" && !d.TableOnly))) continue;   // menu pack 4: Korean BBQ alone cannot feed the line
                 if (OnSale(d.Id)) return true;
             }
             return false;
@@ -52,7 +52,7 @@ namespace Cafe.Core
             if (!CanSwitchOff(itemId)) return "This item is always on the menu.";
             if (IsClassic(itemId) && !AtRestaurant) return "Only at a restaurant. The stand always sells its hot dogs, burgers and fries.";   // step 4.2
             MenuItemDef fd = Catalog.Item(itemId);
-            bool food = IsClassic(itemId) || (fd.Uses != null && fd.Kind == "main");
+            bool food = IsClassic(itemId) || (fd.Uses != null && fd.Kind == "main" && !fd.TableOnly);
             if (!on && food && OnSale(itemId) && !OtherFoodOnMenu(itemId)) return "Keep at least one food on the menu.";
             if (on && SwitchedOff(itemId) && AtRestaurant && OwnsItem(itemId) && MenuCount >= MenuSlots)
                 return "Menu is full (" + MenuCount + " / " + MenuSlots + "). Take something off first.";
@@ -98,13 +98,18 @@ namespace Cafe.Core
         internal List<MenuItemDef> AvailableMains(string cuisine) { return AvailableDishes(cuisine, "main"); }
 
         /// <summary>Menu pack 1: dishes of this cuisine and kind ("main", "side", "dessert") that are on the menu and whose ingredients are all in stock, in table order.</summary>
-        internal List<MenuItemDef> AvailableDishes(string cuisine, string kind)
+        internal List<MenuItemDef> AvailableDishes(string cuisine, string kind) { return DishesLeft(cuisine, kind, false); }
+
+        /// <summary>Menu pack 4: mains that only a group sitting at a table can order (Korean BBQ), on the menu and in stock. They come on top of <see cref="AvailableMains"/>.</summary>
+        internal List<MenuItemDef> AvailableTableMains(string cuisine) { return DishesLeft(cuisine, "main", true); }
+
+        private List<MenuItemDef> DishesLeft(string cuisine, string kind, bool tableOnly)
         {
             List<MenuItemDef> l = new List<MenuItemDef>();
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Uses != null && d.Kind == kind && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
+                if (d.Uses != null && d.Kind == kind && d.TableOnly == tableOnly && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
             }
             return l;
         }
@@ -116,7 +121,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Uses != null && d.Kind == "main" && Sellable(d.Id) && Avail(d.Id) > 0) return true;
+                if (d.Uses != null && d.Kind == "main" && !d.TableOnly && Sellable(d.Id) && Avail(d.Id) > 0) return true;
             }
             return false;
         }
@@ -160,7 +165,8 @@ namespace Cafe.Core
             if (cuisine == Catalog.Italian) return Balance.Cuisine.AppealItalian;
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.AppealMexican;
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.AppealFilipino;
-            return Balance.Cuisine.AppealChinese;
+            if (cuisine == Catalog.Chinese) return Balance.Cuisine.AppealChinese;
+            return Balance.Cuisine.AppealKorean;
         }
 
         private static double[] Crave(string cuisine)
@@ -168,7 +174,8 @@ namespace Cafe.Core
             if (cuisine == Catalog.Italian) return Balance.Cuisine.CraveItalian;
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.CraveMexican;
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.CraveFilipino;
-            return Balance.Cuisine.CraveChinese;
+            if (cuisine == Catalog.Chinese) return Balance.Cuisine.CraveChinese;
+            return Balance.Cuisine.CraveKorean;
         }
 
         /// <summary>Menu pack 3: weekend dim sum. On a weekend lunch or afternoon, with the dim sum basket on sale and a waiter on shift to push the carts, Chinese is wanted more.</summary>
@@ -222,6 +229,7 @@ namespace Cafe.Core
             if (is2(Catalog.Cafe, Catalog.Italian)) { name = "Italian Caf\u00e9"; return MenuMixState.ItalianCafe; }
             if (is2(Catalog.American, Catalog.Filipino)) { name = "Pinoy Diner"; return MenuMixState.PinoyDiner; }   // menu pack 2
             if (is2(Catalog.Cafe, Catalog.Chinese)) { name = "Tea House"; return MenuMixState.TeaHouse; }           // menu pack 3
+            if (is2(Catalog.American, Catalog.Korean)) { name = "K-Town Grill"; return MenuMixState.KTown; }        // menu pack 4
             name = "";
             return null;
         }

@@ -210,6 +210,10 @@ namespace CoreCheck
             CheckPack3();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 4: Korean ===");
+            CheckPack4();
+
+            Console.WriteLine();
             Console.WriteLine("=== Moments, events and upgrades (step 4.5) ===");
             CheckStep45();
 

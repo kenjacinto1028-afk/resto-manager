@@ -1106,6 +1106,19 @@ namespace Cafe.Core
             public const double JasmineTeaAnyChance = 0.05;     // any other order
             public const double DumplingsFactor = 1.1, FriedRiceFactor = 0.6, ChowMeinFactor = 1.2, SpringRollsFactor = 0.8;
             public const double MapoTofuFactor = 1.2, PekingDuckFactor = 2.0, CharSiuBaoFactor = 0.9, DimSumFactor = 1.5;
+            // menu pack 4: Korean (docs/specs/pack-4-korean.md)
+            public const double KoreanGrillPrice = 750.0;
+            public const double VentilationPrice = 450.0;       // table ventilation: needed for the Korean BBQ recipe
+            public const double AppealKorean = 0.9;
+            public static readonly double[] CraveKorean = { 0.2, 1.0, 0.7, 1.4, 1.3 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double BarleyTeaChance = 0.4;          // a Korean order
+            public const double BarleyTeaAnyChance = 0.05;      // any other order
+            public const double BibimbapFactor = 1.4, KimchiFriedRiceFactor = 1.1, TteokbokkiFactor = 0.9, KoreanChickenFactor = 1.8;
+            public const double BulgogiFactor = 1.6, JapchaeFactor = 1.3;
+            public const double KoreanBbqFactor = 0.6;          // only cutting and plating: the guests cook it themselves
+            public const int KoreanBbqMinGroup = 2;             // table grills are for company
+            public const double KoreanBbqWeight = 2.5;          // ...who pick it this much more often than another Korean main
+            public const double KoreanBbqStay = 2.0;            // eating time x this: they grill at the table
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
