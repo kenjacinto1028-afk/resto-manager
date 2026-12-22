@@ -21,6 +21,9 @@ namespace Cafe.Unity
             public bool Hidden;
         }
 
+        // step 4.7b: the stripes of the stand's roof, painted by the awning you chose
+        private readonly List<Renderer> _stripeA = new List<Renderer>(), _stripeB = new List<Renderer>();
+
         private Vector4[] _hideRects;   // step 3.2: (x0, z0, x1, z1) areas whose small items are hidden (the stand while you work in a restaurant)
 
         private readonly List<Item> _items = new List<Item>();
@@ -94,6 +97,7 @@ namespace Cafe.Unity
                 else if (prim == "box" || prim == "cyl")
                 {
                     BuildPrim(it, holder.transform, pos, prim);
+                    NoteStripe(it, holder);
                 }
 
                 Item item = new Item();
@@ -113,12 +117,32 @@ namespace Cafe.Unity
                 Debug.LogWarning("SceneDressing: only " + modelsOk + " of " + models + " models loaded; using the placeholder scene instead.");
                 for (int i = 0; i < _items.Count; i++) Object.Destroy(_items[i].Root);
                 _items.Clear();
+                _stripeA.Clear();
+                _stripeB.Clear();
                 _lampHeads.Clear();
                 return;
             }
             Loaded = true;
             _dirty = true;
             Refresh();
+        }
+
+        private void NoteStripe(JObject it, GameObject holder)
+        {
+            if ((string)it["prim"] != "box" || (string)it["when"] != "roof") return;
+            string colour = ((string)it["color"] ?? "").ToLowerInvariant();
+            Renderer r = holder.GetComponentInChildren<Renderer>();
+            if (r == null) return;
+            if (colour == "#e8574a") _stripeA.Add(r);
+            else if (colour == "#f6efe0") _stripeB.Add(r);
+        }
+
+        /// <summary>Step 4.7b: paint the roof stripes. Materials are swapped, never changed, so other things that share them keep their colour.</summary>
+        public void SetAwning(Color a, Color b)
+        {
+            Material ma = PlaceholderFactory.MakeMaterial(a), mb = PlaceholderFactory.MakeMaterial(b);
+            for (int i = 0; i < _stripeA.Count; i++) if (_stripeA[i] != null) _stripeA[i].sharedMaterial = ma;
+            for (int i = 0; i < _stripeB.Count; i++) if (_stripeB[i] != null) _stripeB[i].sharedMaterial = mb;
         }
 
         private static void BuildPrim(JObject it, Transform parent, Vector3 pos, string prim)

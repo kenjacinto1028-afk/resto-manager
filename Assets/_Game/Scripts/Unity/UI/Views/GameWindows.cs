@@ -11,7 +11,7 @@ namespace Cafe.Unity
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
-    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · City (Map, Listings, Your places; key C) ·
+    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · Style (Uniforms, Awning, Food truck, Dining room, Extras) · City (Map, Listings, Your places; key C) ·
     ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rivals, Reviews, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
@@ -23,6 +23,7 @@ namespace Cafe.Unity
         public const string Stock = "stock";
         public const string Staff = "staff";
         public const string Upgrades = "upgrades";
+        public const string StyleWin = "style";
         public const string BankWin = "bank";
         public const string Regulars = "regulars";
         public const string Goals = "goals";
@@ -30,7 +31,7 @@ namespace Cafe.Unity
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
 
-        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Scrapbook, City, TruckWin, Game };
+        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, StyleWin, BankWin, Regulars, Goals, Scrapbook, City, TruckWin, Game };
 
         private static UiRoot _ui;
         private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
@@ -80,6 +81,8 @@ namespace Cafe.Unity
             upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
             upg.Tab("venue", "Rent a restaurant", BuildVenue, null);
             wm.Register(upg);
+
+            RegisterStyle(wm);       // step 4.7b
 
             WindowDef bank = new WindowDef { Id = BankWin, Title = "Bank", Icon = "bank", Help = "Bank: cash, loans and payments. Below $0 at midnight two nights in a row means bankruptcy." };
             bank.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);

@@ -43,6 +43,12 @@ namespace Cafe.Unity
         private string _builtFor = "";
         private int _generation = -1;
         private Transform _sign, _tinaSign;
+        // step 4.7b: what the truck paint and the crew's uniform go on
+        private readonly List<Renderer> _bodyParts = new List<Renderer>(), _trimParts = new List<Renderer>();
+        private readonly List<CharacterRig> _crewRigs = new List<CharacterRig>();
+        private readonly List<CharacterLook> _crewPeople = new List<CharacterLook>();
+        private int _styleVersion = -1;
+        private bool _isNewTruck;
         private readonly List<Light> _lamps = new List<Light>();
         private readonly Dictionary<int, Actor> _actors = new Dictionary<int, Actor>();
         private readonly Dictionary<string, Stack<Actor>> _pool = new Dictionary<string, Stack<Actor>>();
@@ -64,6 +70,11 @@ namespace Cafe.Unity
             _scene = null;
             _builtFor = "";
             _lamps.Clear();
+            _bodyParts.Clear();
+            _trimParts.Clear();
+            _crewRigs.Clear();
+            _crewPeople.Clear();
+            _styleVersion = -1;
             _actors.Clear();
             _pool.Clear();
             _sign = null;
@@ -86,6 +97,7 @@ namespace Cafe.Unity
                 Build(day);
                 _builtFor = key;
             }
+            if (_styleVersion != StyleView.Version) ApplyStyle();   // step 4.7b
 
             float hour = (float)(sim.Clock.Minute / 60.0);
             float night = Mathf.Clamp01(hour - 18f);
@@ -189,9 +201,28 @@ namespace Cafe.Unity
 
         private Transform _root;
 
-        private void Box(string name, float x, float y, float z, float sx, float sy, float sz, Color c)
+        private GameObject Box(string name, float x, float y, float z, float sx, float sy, float sz, Color c)
         {
-            PlaceholderFactory.Box(name, _root, new Vector3(x, y, z), new Vector3(sx, sy, sz), c);
+            return PlaceholderFactory.Box(name, _root, new Vector3(x, y, z), new Vector3(sx, sy, sz), c);
+        }
+
+        /// <summary>Step 4.7b: a box that takes the truck paint.</summary>
+        private void Painted(List<Renderer> parts, string name, float x, float y, float z, float sx, float sy, float sz)
+        {
+            parts.Add(Box(name, x, y, z, sx, sy, sz, Color.white).GetComponent<Renderer>());
+        }
+
+        /// <summary>Step 4.7b: the paint (factory paint is the truck's own colours, new or used) and the crew's uniform.</summary>
+        private void ApplyStyle()
+        {
+            _styleVersion = StyleView.Version;
+            StylePick paint = StyleView.Truck;
+            bool factory = paint.Id == StyleCatalog.TruckFactory;
+            Material body = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0));
+            Material trim = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1));
+            for (int i = 0; i < _bodyParts.Count; i++) _bodyParts[i].sharedMaterial = body;
+            for (int i = 0; i < _trimParts.Count; i++) _trimParts[i].sharedMaterial = trim;
+            for (int i = 0; i < _crewRigs.Count; i++) _crewRigs[i] = StyleLooks.Redress(_crewRigs[i], StyleLooks.Dress(_crewPeople[i], StyleCrews.Cook));
         }
 
         private void Cylinder(string name, float x, float y, float z, float radius, float height, Color c)
@@ -326,19 +357,18 @@ namespace Cafe.Unity
         /// <summary>Body, cab, hatch, awning and wheels; the crew stand inside the hatch.</summary>
         private void BuildTruck(TruckDay day)
         {
-            Color body = day.IsNew ? Rgb(0x1FC0C9) : Rgb(0x6F9C97);
-            Color trim = day.IsNew ? Rgb(0xFFD23F) : Rgb(0xC9C2A8);
+            _isNewTruck = day.IsNew;
             Color dark = Rgb(0x2A2A2E);
             // the body is open at the hatch: a floor, a back wall, two ends, a counter and a roof
-            Box("Floor", 0f, 0.55f, 0.6f, 3.6f, 0.2f, 1.8f, body);
-            Box("Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f, body);
-            Box("End L", -1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f, body);
-            Box("End R", 1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f, body);
-            Box("Front low", 0f, 0.95f, 1.45f, 3.6f, 0.7f, 0.12f, body);
-            Box("Counter", 0f, 1.32f, 1.55f, 3.2f, 0.08f, 0.35f, trim);
-            Box("Roof", 0f, 2.85f, 0.6f, 3.7f, 0.14f, 1.9f, trim);
-            Box("Awning", 0f, 2.6f, 1.9f, 3.4f, 0.08f, 0.9f, trim);
-            Box("Cab", -2.45f, 1.2f, 0.6f, 1.2f, 1.5f, 1.7f, body);
+            Painted(_bodyParts, "Floor", 0f, 0.55f, 0.6f, 3.6f, 0.2f, 1.8f);
+            Painted(_bodyParts, "Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f);
+            Painted(_bodyParts, "End L", -1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f);
+            Painted(_bodyParts, "End R", 1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f);
+            Painted(_bodyParts, "Front low", 0f, 0.95f, 1.45f, 3.6f, 0.7f, 0.12f);
+            Painted(_trimParts, "Counter", 0f, 1.32f, 1.55f, 3.2f, 0.08f, 0.35f);
+            Painted(_trimParts, "Roof", 0f, 2.85f, 0.6f, 3.7f, 0.14f, 1.9f);
+            Painted(_trimParts, "Awning", 0f, 2.6f, 1.9f, 3.4f, 0.08f, 0.9f);
+            Painted(_bodyParts, "Cab", -2.45f, 1.2f, 0.6f, 1.2f, 1.5f, 1.7f);
             Box("Windscreen", -2.45f, 1.55f, 1.47f, 0.9f, 0.6f, 0.04f, Rgb(0xBFE3F0));
             float[] wheelX = { -2.45f, -0.9f, 1.1f };
             for (int i = 0; i < wheelX.Length; i++) Box("Wheel", wheelX[i], 0.3f, 1.45f, 0.6f, 0.6f, 0.2f, dark);
@@ -353,6 +383,8 @@ namespace Cafe.Unity
                 rig.transform.localPosition = new Vector3(-0.9f + i * 0.9f, 0.65f, 0.8f);
                 rig.transform.localRotation = Quaternion.identity;   // facing out of the hatch
                 rig.Play("Idle_A");
+                _crewRigs.Add(rig);
+                _crewPeople.Add(look);
             }
         }
     }

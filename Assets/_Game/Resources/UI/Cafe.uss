@@ -266,6 +266,14 @@
 .tbl-empty { padding: 18px; color: var(--ink-faint); -unity-text-align: middle-center; white-space: normal; }
 .tbl-sub { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ---------- style window (step 4.7b) ---------- */
+.swatch { width: 22px; height: 22px; margin: 1px 4px 1px 0; padding: 0; border-radius: 11px; border-width: 2px; border-color: var(--line); flex-shrink: 0; }
+.swatch:hover { border-color: var(--ink-faint); }
+.swatch.on { border-width: 3px; border-color: var(--ink); }
+.style-pic { width: 56px; height: 56px; border-radius: 8px; -unity-background-scale-mode: scale-to-fit; }
+.style-sample { width: 52px; height: 36px; flex-direction: row; border-radius: 8px; overflow: hidden; }
+.style-sample > * { flex-grow: 1; }
+
 /* ---------- schedule grid ---------- */
 .grid-row { flex-direction: row; align-items: center; height: 30px; }
 .grid-label { width: 78px; font-size: 13px; color: var(--ink-soft); }

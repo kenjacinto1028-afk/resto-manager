@@ -35,6 +35,10 @@ namespace Cafe.Unity
         private Renderer _signBoard;
         private TextMesh _signText;
         private string _builtFor = "";
+        // step 4.7b: the dining room and the awning the shell was painted with
+        private StylePick _builtRoom, _builtAwning;
+        private readonly System.Collections.Generic.List<Renderer> _awningA = new System.Collections.Generic.List<Renderer>();
+        private readonly System.Collections.Generic.List<Renderer> _awningB = new System.Collections.Generic.List<Renderer>();
         private GameObject _window2;   // step 3.4: the second window's frame and sign, shown while the second till is placed
         private int _generation = -1;
 
@@ -65,7 +69,8 @@ namespace Cafe.Unity
                 _shell = null; _builtFor = "";
             }
             bool at = sim.AtRestaurant;
-            if (at && (_shell == null || _builtFor != sim.City.Here)) BuildShell(sim.HerePlace);
+            if (at && (_shell == null || _builtFor != sim.City.Here || !_builtRoom.Equals(StyleView.Room))) BuildShell(sim.HerePlace);
+            if (at && !_builtAwning.Equals(StyleView.Awning)) PaintAwning();
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
             if (_dressing != null) _dressing.SetHideRects(at ? (sim.HasWalkIn ? HideRectsWalkIn : HideRects) : null);
@@ -82,9 +87,17 @@ namespace Cafe.Unity
             Color floor = Color.Lerp(tone, new Color(0.9f, 0.86f, 0.78f), 0.7f);
             Color wall = Color.Lerp(tone, Color.white, 0.35f);
             Color dark = new Color(0.25f, 0.25f, 0.27f);
+            _builtRoom = StyleView.Room;   // step 4.7b: your own walls and floor, unless it is the street's colours
+            bool ownRoom = _builtRoom.Id != StyleCatalog.RoomStreet;
+            if (ownRoom)
+            {
+                wall = StyleLooks.Part(_builtRoom, 0);
+                floor = StyleLooks.Part(_builtRoom, 1);
+            }
 
             float w = WallX1 - WallX0, d = WallZFront - WallZBack, cx = (WallX0 + WallX1) * 0.5f, cz = (WallZBack + WallZFront) * 0.5f;
             Box("Floor", t, new Vector3(cx, 0.04f, cz), new Vector3(w, 0.08f, d), floor);
+            if (ownRoom) BuildFloorPattern(t, StyleLooks.RoomPattern(_builtRoom.Id), StyleLooks.Part(_builtRoom, 2));
             // low walls (1.1 m): back and the two sides
             Box("Back wall", t, new Vector3(cx, 0.55f, WallZBack), new Vector3(w, 1.1f, 0.2f), wall);
             Box("Left wall", t, new Vector3(WallX0, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
@@ -107,6 +120,7 @@ namespace Cafe.Unity
             GameObject txt = new GameObject("Sign text");
             txt.transform.SetParent(t, false);
             txt.transform.position = new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.12f);
+            txt.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side, where the camera is (it was mirrored)
             _signText = txt.AddComponent<TextMesh>();
             _signText.text = place.Name;
             _signText.anchor = TextAnchor.MiddleCenter;
@@ -123,6 +137,16 @@ namespace Cafe.Unity
                 MeshRenderer mr = txt.GetComponent<MeshRenderer>();
                 if (mr != null) mr.sharedMaterial = f.material;
             }
+            // step 4.7b: a striped awning over the door
+            _awningA.Clear();
+            _awningB.Clear();
+            for (int i = 0; i < 8; i++)
+            {
+                GameObject stripe = Box("Awning stripe", t, new Vector3(doorX0 - 0.2f + 0.125f + i * 0.25f, 2.3f, WallZFront + 0.34f), new Vector3(0.25f, 0.06f, 0.62f), Color.white);
+                stripe.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);   // sloping down to the street
+                (i % 2 == 0 ? _awningA : _awningB).Add(stripe.GetComponent<Renderer>());
+            }
+            PaintAwning();
             // the counter where the stand's window was (the pass is the cell at x 0.0 to 0.5 in front of it)
             Box("Counter", t, new Vector3(-0.6f, 0.45f, 2.3f), new Vector3(7.4f, 0.9f, 0.6f), new Color(0.78f, 0.7f, 0.6f));
             Box("Counter top", t, new Vector3(-0.6f, 0.92f, 2.3f), new Vector3(7.5f, 0.06f, 0.7f), dark);
@@ -143,6 +167,42 @@ namespace Cafe.Unity
             for (float x = kx0 + 1f; x < kx1; x += 1f) Box("Kitchen tile line x", t, new Vector3(x, 0.097f, (kz0 + kz1) * 0.5f), new Vector3(0.02f, 0.01f, kz1 - kz0), grout);
             for (float z = kz0 + 1f; z < kz1; z += 1f) Box("Kitchen tile line z", t, new Vector3((kx0 + kx1) * 0.5f, 0.097f, z), new Vector3(kx1 - kx0, 0.01f, 0.02f), grout);
             Box("Kitchen partition", t, new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
+        }
+
+        private void PaintAwning()
+        {
+            _builtAwning = StyleView.Awning;
+            Material a = PlaceholderFactory.MakeMaterial(StyleLooks.Part(_builtAwning, 0)), b = PlaceholderFactory.MakeMaterial(StyleLooks.Part(_builtAwning, 1));
+            for (int i = 0; i < _awningA.Count; i++) if (_awningA[i] != null) _awningA[i].sharedMaterial = a;
+            for (int i = 0; i < _awningB.Count; i++) if (_awningB[i] != null) _awningB[i].sharedMaterial = b;
+        }
+
+        /// <summary>Step 4.7b: 1 m checks or thin plank lines over the dining part (the kitchen keeps its tiles).</summary>
+        private static void BuildFloorPattern(Transform t, StyleLooks.Pattern pattern, Color colour)
+        {
+            const float x0 = 3.31f;   // right of the kitchen partition
+            float x1 = WallX1 - 0.1f, z0 = WallZBack + 0.1f, z1 = WallZFront - 0.1f;
+            if (pattern == StyleLooks.Pattern.Checker)
+            {
+                int i = 0;
+                for (float x = x0; x < x1 - 0.01f; x += 1f, i++)
+                {
+                    int j = 0;
+                    for (float z = z0; z < z1 - 0.01f; z += 1f, j++)
+                    {
+                        if (((i + j) & 1) == 0) continue;
+                        float w = Mathf.Min(1f, x1 - x), d = Mathf.Min(1f, z1 - z);
+                        Flat("Floor check", t, new Vector3(x + w * 0.5f, 0.082f, z + d * 0.5f), new Vector3(w, 0.006f, d), colour);
+                    }
+                }
+            }
+            else if (pattern == StyleLooks.Pattern.Planks)
+                for (float z = z0 + 0.4f; z < z1; z += 0.4f) Flat("Plank line", t, new Vector3((x0 + x1) * 0.5f, 0.082f, z), new Vector3(x1 - x0, 0.006f, 0.025f), colour);
+        }
+
+        private static void Flat(string name, Transform parent, Vector3 pos, Vector3 size, Color c)
+        {
+            Box(name, parent, pos, size, c).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Color c)

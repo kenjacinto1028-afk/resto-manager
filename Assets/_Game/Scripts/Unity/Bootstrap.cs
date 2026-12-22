@@ -43,6 +43,9 @@ namespace Cafe.Unity
             stand.UseDressing(dressing);
             stand.Build();
 
+            StyleView style = world.AddComponent<StyleView>();   // step 4.7b: cosmetics
+            style.Bind(runner, stand, dressing);
+
             GameObject guestsGo = new GameObject("Guests");
             guestsGo.transform.SetParent(world.transform, false);
             GuestView guests = guestsGo.AddComponent<GuestView>();

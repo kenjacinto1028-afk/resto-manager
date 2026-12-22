@@ -38,5 +38,16 @@ people = set(re.findall(r'Model = "([A-Za-z_]+)"', looks)) | set(re.findall(r'"(
 for m in sorted(people):
     if not has('Art/People/' + m, ['.fbx']): print('MISSING people model', m); fails += 1
 print(f'People models: {len(people)}')
+# step 4.7b: every uniform needs its model (named in StyleLooks.cs) and its picture (UI/Style/<id>.png)
+style = open(os.path.join(scripts, 'Views', 'StyleLooks.cs')).read()
+uniforms = re.findall(r'U\(("u_[a-z]+"|StyleCatalog\.Classic), new UniformLook \{ Model = "([A-Za-z_]+)"', style)
+catalog = open(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Core', 'Style', 'StyleCatalog.cs')).read()
+ids = re.findall(r'U\("(u_[a-z]+)"', catalog) + ['u_classic']
+listed = {('u_classic' if i.startswith('StyleCatalog') else i.strip('"')): m for i, m in uniforms}
+for i in sorted(ids):
+    if i not in listed: print('NO LOOK for uniform', i); fails += 1; continue
+    if not has('Art/People/' + listed[i], ['.fbx']): print('MISSING uniform model', listed[i]); fails += 1
+    if not has('UI/Style/' + i, ['.png']): print('MISSING uniform picture', i); fails += 1
+print(f'Uniforms: {len(ids)}')
 print(f'Models: {len(models)}, sounds named in code: {len(names)}, problems: {fails}')
 sys.exit(1 if fails else 0)
