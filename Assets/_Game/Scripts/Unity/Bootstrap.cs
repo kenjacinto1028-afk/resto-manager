@@ -109,6 +109,10 @@ namespace Cafe.Unity
             waiterGo.transform.SetParent(world.transform, false);
             WaiterView waiters = waiterGo.AddComponent<WaiterView>();
             waiters.Bind(runner);
+            GameObject courierGo = new GameObject("Couriers");   // step 4.3: delivery couriers and the tablet on the counter
+            courierGo.transform.SetParent(world.transform, false);
+            CourierView couriers = courierGo.AddComponent<CourierView>();
+            couriers.Bind(runner);
             GameObject heatGo = new GameObject("Heat map");   // step 3.3: where staff walked today (H)
             heatGo.transform.SetParent(world.transform, false);
             HeatMapView heat = heatGo.AddComponent<HeatMapView>();

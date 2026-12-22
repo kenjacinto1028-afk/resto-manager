@@ -427,6 +427,13 @@ namespace Cafe.Core
         [JsonProperty("stars")] public double Stars;
     }
 
+    public sealed class DeliverySave
+    {
+        [JsonProperty("on")] public bool On;
+        [JsonProperty("reviews")] public List<double> Reviews = new List<double>();
+        [JsonProperty("total")] public int Total;
+    }
+
     public sealed class TruckSave
     {
         [JsonProperty("model")] public string Model = "";
@@ -528,6 +535,8 @@ namespace Cafe.Core
 
         /// <summary>Step 4.1: the food truck. Null when there is none.</summary>
         [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public TruckSave Truck;
+        /// <summary>Step 4.3: the delivery app. Null when it was never switched on.</summary>
+        [JsonProperty("delivery", NullValueHandling = NullValueHandling.Ignore)] public DeliverySave Delivery;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

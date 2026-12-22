@@ -147,7 +147,7 @@ namespace Cafe.Core
         internal bool ServiceIdle()
         {
             if (Service.Current != null || Service2.Busy) return false;
-            return _groups.Count == 0 && _tickets.Count == 0;
+            return _groups.Count == 0 && _tickets.Count == 0 && _deliveries.Count == 0;   // step 4.3: not past an open delivery order
         }
 
         // ---------- tickets ----------

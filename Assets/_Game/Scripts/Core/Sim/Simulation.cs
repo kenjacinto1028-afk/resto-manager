@@ -395,6 +395,7 @@ namespace Cafe.Core
             Service.Update(dt);
             if (HasTill2) Service2.Update(dt);   // step 3.4: window 2
             if (AtRestaurant) TickTables(dt);   // step 3.4: groups, tickets and waiters (nothing happens without a waiter on duty)
+            TickDelivery(dt, minutesAdded);   // step 4.3: app orders and couriers (nothing while the app is off)
 
             for (int i = GuestList.Count - 1; i >= 0; i--)
             {
@@ -504,6 +505,7 @@ namespace Cafe.Core
             clock.Midnight = true;
             CloseDrain();
 
+            DeliveryMidnight();   // step 4.3: before the tickets are cleared below
             AbandonTableGroups();   // step 3.4: tables still waiting for food give up (nothing charged)
             TruckMidnight();   // step 4.1: the truck comes home: crew paid, leftovers back on the shelves (before the spoil report)
             // guests still eating give their rating now
@@ -613,6 +615,7 @@ namespace Cafe.Core
             r.TableLine = AtRestaurant ? TableServiceLine(Stats) : "";
             r.Window2Line = AtRestaurant && State.Furniture.HasTill2 ? "Window 2 served " + Stats.Window2Served + (Stats.Window2Served == 1 ? " guest." : " guests.") : "";
             r.PlaceName = HerePlace.Name;
+            FillDeliveryReport(r);   // step 4.3
             r.CloseCash = State.Wallet.Cash;
             r.StockUsedAtCost = l.StockUsedCost;
             r.RestockPaidLastNight = l.RestockPaid;
@@ -782,6 +785,7 @@ namespace Cafe.Core
             State.Staff.UpdateFactors(open / 60, open / 60, HasFryer);
 
             _tasteSeed = State.Rng.State;   // step 3.1: guests' taste has its own dice, seeded from this (a loaded morning has the same number)
+            DeliveryMorning();   // step 4.3: its own dice, seeded from the same number
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
             TruckLeaveMorning();   // step 4.1: fees and loading happen after the snapshot, so a loaded morning sends it out again

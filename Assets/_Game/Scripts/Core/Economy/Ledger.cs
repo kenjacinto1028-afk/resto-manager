@@ -30,12 +30,15 @@ namespace Cafe.Core
         public double TruckFoodCost;   // food sold from the truck, at cost (information only)
         public double TruckSold;       // money from selling the truck
 
+        public double AppFees;         // step 4.3: what the delivery app kept
+
         public void Reset(double openCash)
         {
             OpenCash = openCash;
             Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Rewards = 0; Other = 0; Borrowed = 0;
             LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0; Rent = 0; StandIncome = 0;
             TruckSales = 0; TruckCosts = 0; TruckWages = 0; TruckFoodCost = 0; TruckSold = 0;
+            AppFees = 0;
         }
 
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), and the food truck's trip (step 4.1).</summary>

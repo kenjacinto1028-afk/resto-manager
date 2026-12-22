@@ -52,6 +52,7 @@ namespace Cafe.Unity
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
             menu.Tab("prices", "Prices", BuildPrices, SigOwnedItems);
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
+            menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
             wm.Register(menu);
 
             WindowDef kitchen = new WindowDef { Id = Kitchen, Title = "Kitchen", Icon = "kitchen", Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials." };

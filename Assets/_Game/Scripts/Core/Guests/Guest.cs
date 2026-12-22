@@ -229,6 +229,11 @@ namespace Cafe.Core
         internal TableGroup Group;        // the group this guest belongs to (table service), or null
         internal bool TakeAway;           // decided to take away when table service was on: no seat after the order
         internal bool Quick;              // served within a minute of ordering at the table (rating bonus)
+        // ---- step 4.3: a delivery order (never on the street, never in the guest list) ----
+        internal bool Delivery;
+        internal double DeliveryInMinute;     // clock minute the order arrived
+        internal double PackedAtMinute = -1;  // clock minute the bag was packed (-1 = not yet)
+        internal double CourierAt;            // clock minute the courier reaches the door
         /// <summary>The group this guest came with (step 3.4), or null when alone / at the counter. For the view.</summary>
         public int GroupId { get { return Group == null ? 0 : Group.Id; } }
         public int GroupSize { get { return Group == null ? 1 : Group.Members.Count; } }
