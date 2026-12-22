@@ -105,7 +105,7 @@ namespace Cafe.Core
         }
 
         /// <summary>Real paths are walked in the dining room: while table service is on or window 2 exists (a restaurant without either plays as in 3.3, straight lines).</summary>
-        internal bool PathsOn { get { return AtRestaurant && _dining != null && (State.Furniture.HasTill2 || TableServiceOn); } }
+        internal bool PathsOn { get { return AtRestaurant && _dining != null && (State.Furniture.HasTill2 || TableServiceOn || (State.Furniture.Plan != null && State.Furniture.Plan.HasBarriers)); } }   // step 5.4b: nobody walks through walls
 
         /// <summary>This guest walks real paths to and from the seat.</summary>
         internal bool WalksPaths(Guest g) { return AtRestaurant && _dining != null && (g.Group != null || PathsOn); }
@@ -699,7 +699,7 @@ namespace Cafe.Core
             }
             if (_dining.Blocked[sx, sz]) { sx = DiningMap.GateIx; sz = DiningMap.GateIz; }
             int[,] dist, from;
-            GridSearch.Bfs(_dining.Blocked, sx, sz, out dist, out from);
+            _dining.Search(sx, sz, out dist, out from);
             List<KitchenCell> path = GridSearch.PathTo(dist, from, tx, tz);
             if (path.Count == 0) { route = null; return false; }
             for (int i = 0; i < path.Count; i++) { route.Add(DiningMap.Middle(path[i])); din.Add(path[i]); }
@@ -718,7 +718,7 @@ namespace Cafe.Core
                 if (_dining == null) return false;
                 if (_dining.Blocked[sx, sz]) { sx = DiningMap.GateIx; sz = DiningMap.GateIz; }
                 int[,] dist, from;
-                GridSearch.Bfs(_dining.Blocked, sx, sz, out dist, out from);
+                _dining.Search(sx, sz, out dist, out from);
                 List<KitchenCell> path = GridSearch.PathTo(dist, from, DiningMap.GateIx, DiningMap.GateIz);
                 if (path.Count == 0) { route = null; return false; }
                 for (int i = 0; i < path.Count; i++) { route.Add(DiningMap.Middle(path[i])); din.Add(path[i]); }

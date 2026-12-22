@@ -412,11 +412,19 @@ namespace Cafe.Core
         [JsonProperty("kitchen", NullValueHandling = NullValueHandling.Ignore)] public List<string> Kitchen;
         [JsonProperty("dining", NullValueHandling = NullValueHandling.Ignore)] public List<string> Dining;
 
+        // step 5.4b: all left out without walls, names or paint
+        [JsonProperty("down", NullValueHandling = NullValueHandling.Ignore)] public List<string> Down;
+        [JsonProperty("across", NullValueHandling = NullValueHandling.Ignore)] public List<string> Across;
+        [JsonProperty("rooms", NullValueHandling = NullValueHandling.Ignore)] public List<RoomSave> Rooms;
+        [JsonProperty("paint", NullValueHandling = NullValueHandling.Ignore)] public string Paint;
+
         /// <summary>The block for this lot (null when rented).</summary>
         internal static LotSave Of(double paid, FloorPlan plan)
         {
             if (paid <= 0) return null;
-            return new LotSave { Paid = paid, Kitchen = plan == null ? null : plan.KitchenRows(), Dining = plan == null ? null : plan.DiningRows() };
+            LotSave l = new LotSave { Paid = paid, Kitchen = plan == null ? null : plan.KitchenRows(), Dining = plan == null ? null : plan.DiningRows() };
+            if (plan != null) plan.SaveExtras(l);   // step 5.4b
+            return l;
         }
 
         /// <summary>What was paid, kept between 0 (rented) and the street's price.</summary>
@@ -424,6 +432,16 @@ namespace Cafe.Core
         {
             return l == null || double.IsNaN(l.Paid) || double.IsInfinity(l.Paid) ? 0.0 : Math.Max(0.0, Math.Min(Balance.Lot.Price(place), l.Paid));
         }
+    }
+
+    /// <summary>Step 5.4b: the look of one room, held by a dining cell of it.</summary>
+    public sealed class RoomSave
+    {
+        [JsonProperty("x")] public int X;
+        [JsonProperty("z")] public int Z;
+        [JsonProperty("name")] public string Name = "";
+        [JsonProperty("style")] public string Style = "";
+        [JsonProperty("color")] public int Color;
     }
 
     /// <summary>Step 3.1: everything placed at the stand, in placement order.</summary>

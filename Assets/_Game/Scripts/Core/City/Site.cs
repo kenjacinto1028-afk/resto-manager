@@ -179,7 +179,7 @@ namespace Cafe.Core
         /// Restore from a save (after the city block and the team). Silly values: an unknown or repeated street, or the street you are on,
         /// is dropped; more than 2 parked places are cut; numbers are clamped; without a restaurant of your own there is nothing parked.
         /// </summary>
-        internal void Load(SaveState s, CityState city)
+        internal void Load(SaveState s, CityState city, StyleState style)
         {
             Parked.Clear(); Active.Clear(); ActiveSigned = 0; ClearPlan(); MovedTonight = false;
             SitesSave o = s.Sites;
@@ -204,7 +204,7 @@ namespace Cafe.Core
                     Room = Clean(x.Room)
                 };
                 site.LotPaid = LotSave.PaidOf(x.Lot, p.Id);   // step 5.4
-                if (site.LotPaid > 0) { site.Plan = FloorPlan.FromRows(x.Lot.Kitchen, x.Lot.Dining); site.Deposit = 0; }
+                if (site.LotPaid > 0) { site.Plan = FloorPlan.FromSave(x.Lot, style); site.Deposit = 0; }
                 CopyDays(x.History, site.History);
                 Add(site);
             }

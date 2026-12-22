@@ -19,6 +19,7 @@ namespace Cafe.Core
             if (i.Season.HasValue && Calendar.SeasonOf(State.Day) != i.Season.Value) return "Sold in " + Calendar.Name(i.Season.Value).ToLowerInvariant() + " only.";
             if (i.Kind == StyleKinds.Truck && !State.Truck.Owned) return "Needs a food truck.";
             if (i.Kind == StyleKinds.Room && !State.City.HasLease) return "Needs a rented restaurant.";
+            if (i.Kind == StyleKinds.Paint && !OwnsBuilding) return "Needs a building you own.";   // step 5.4b
             if (State.Wallet.Cash < i.Price) return "You need " + Wallet.Money(i.Price - State.Wallet.Cash) + " more.";
             return null;
         }
@@ -57,7 +58,7 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>Choose the awning, the truck paint or the dining room.</summary>
+        /// <summary>Choose the awning, the truck paint, the dining room or (in your own building) the outside paint.</summary>
         public bool SetStyle(string id, int color)
         {
             StyleItem i = UsableStyle(id, color);
@@ -67,6 +68,7 @@ namespace Cafe.Core
                 case StyleKinds.Awning: State.Style.Awning = new StylePick(id, color); return true;
                 case StyleKinds.Truck: State.Style.Truck = new StylePick(id, color); return true;
                 case StyleKinds.Room: State.Style.Room = new StylePick(id, color); return true;
+                case StyleKinds.Paint: return SetPaint(id);   // step 5.4b
                 default: return false;
             }
         }

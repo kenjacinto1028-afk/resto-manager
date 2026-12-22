@@ -823,4 +823,514 @@ namespace CoreCheck
             Check("5.4a: a full day with 60+ seats and 5 waiters reaches the goal of " + Balance.Lot.GoalServed + " guests (90% of the best)", best >= Balance.Lot.GoalServed && Balance.Lot.GoalServed == (int)(best * 0.9 / 10) * 10, "best " + best + ": " + line);
         }
     }
+
+    /// <summary>Checks for step 5.4b (walls, rooms, windows, paint). See docs/specs/5.4-own-building.md, E1-E8.</summary>
+    internal static partial class Program
+    {
+        private static void CheckLot54b()
+        {
+            CheckWallsBlock();
+            CheckWallsSealed();
+            CheckWallsDoors();
+            CheckWallsMoney();
+            CheckWallsFurniture();
+            CheckWallsWindows();
+            CheckWallsRooms();
+            CheckWallsLooks();
+            CheckWallsPaint();
+            CheckWallsPieces();
+            CheckWallsSaves();
+            CheckWallsSites();
+            CheckWallsBusy();
+            CheckWallsSpeed();
+        }
+
+        // ------------------------------------------------------------------ helpers (the starter's dining room is x 3.5 to 12, z -6 to 2.5)
+
+        private static bool WaLine(Simulation s, WallTool t, double x0, double z0, double x1, double z1) { return s.PaintWall(t, x0, z0, x1, z1); }
+        /// <summary>A door or window at a point.</summary>
+        private static bool WaAt(Simulation s, WallTool t, double x, double z) { return s.PaintWall(t, x, z, x, z); }
+
+        /// <summary>A door and then a wall all the way across the starter's dining room at z = -4.</summary>
+        private static void WaBackRoom(Simulation s)
+        {
+            if (!WaAt(s, WallTool.Door, 8.05, -4.0) || !WaLine(s, WallTool.Wall, 3.5, -4.0, 12.0, -4.0))
+                throw new Exception("back room: " + s.WallReason(WallTool.Wall, 3.5, -4.0, 12.0, -4.0));
+        }
+
+        /// <summary>The largest lot with three rooms of 4 m along the back, each with a door (the rest of the floor is the main room).</summary>
+        private static void WaThreeRooms(Simulation s)
+        {
+            LoAll(s);
+            foreach (double x in new[] { 5.55, 9.55, 13.55 }) if (!WaAt(s, WallTool.Door, x, -6.0)) throw new Exception("door " + x);
+            if (!WaLine(s, WallTool.Wall, 3.5, -6.0, 16.0, -6.0)) throw new Exception("wall");
+            foreach (double x in new[] { 7.5, 11.5 }) if (!WaLine(s, WallTool.Wall, x, -10.0, x, -6.0)) throw new Exception("divider " + x);
+        }
+
+        /// <summary>Put an item straight into the room (exact seat counts).</summary>
+        private static PlacedItem WaPut(Simulation s, string id, double x, double z)
+        {
+            PlacedItem p = new PlacedItem { Uid = s.State.Furniture.NextUid++, Id = id, X = x, Z = z };
+            s.State.Furniture.Items.Add(p);
+            return p;
+        }
+
+        /// <summary>Does a small step from one point to another cross a blocked edge of the dining floor?</summary>
+        private static bool WaCrosses(DiningLayout d, Vec2 a, Vec2 b)
+        {
+            if (d == null || d.Down == null) return false;
+            KitchenCell p = DiningMap.CellAt(a.X, a.Z), q = DiningMap.CellAt(b.X, b.Z);
+            if (!DiningMap.Inside(p.X, p.Z) || !DiningMap.Inside(q.X, q.Z) || Math.Abs(p.X - q.X) > 1 || Math.Abs(p.Z - q.Z) > 1) return false;
+            bool alongX = p.X != q.X && d.Down[Math.Max(p.X, q.X), p.Z], alongZ = p.Z != q.Z && d.Across[p.X, Math.Max(p.Z, q.Z)];
+            return alongX || alongZ;
+        }
+
+        /// <summary>Does the walk that is left (from here along the points) cross a blocked edge anywhere?</summary>
+        private static bool WaWalkCrosses(DiningLayout d, Vec2 from, IList<Vec2> path)
+        {
+            for (int i = 0; i < path.Count; i++)
+            {
+                Vec2 a = from, to = path[i];
+                for (int k = 1; k <= 40; k++)
+                {
+                    Vec2 b = new Vec2(from.X + (to.X - from.X) * k / 40.0, from.Z + (to.Z - from.Z) * k / 40.0);
+                    if (WaCrosses(d, a, b)) return true;
+                    a = b;
+                }
+                from = to;
+            }
+            return false;
+        }
+
+        private static bool WaPathsClean(DiningLayout d)
+        {
+            for (int i = 0; i < d.ApproachX.Length; i++)
+            {
+                List<Vec2> pts = DiningMap.Points(d.DoorToSeat(i));
+                for (int k = 1; k < pts.Count; k++) if (WaCrosses(d, pts[k - 1], pts[k])) return false;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------ walking
+
+        private static void CheckWallsBlock()
+        {
+            Simulation s = LoOwn(5600);
+            int pot = s.Place("plant_pot", 10.25, -5.25, 0);
+            int bench = s.Place(Catalog.FurnBench, 9.25, -5.25, 0);
+            KitchenCell back = DiningMap.CellAt(3.75, -5.75);
+            int straight = s.Dining.Dist[back.X, back.Z];
+            WaBackRoom(s);
+            DiningLayout d = s.Dining;
+            int round = d.Dist[back.X, back.Z];
+            List<KitchenCell> path = GridSearch.PathTo(d.Dist, d.From, back.X, back.Z);
+            bool door = path.Any(c => Math.Abs(DiningMap.Middle(c).Z + 3.75) < 0.01 && Math.Abs(DiningMap.Middle(c).X - 8.0) < 0.3);
+            Check("5.4b: a wall blocks and the door opens: the way to the back goes through the door", pot > 0 && bench > 0 && round > straight && door && WaPathsClean(d) && d.Bad == 0, straight + " -> " + round);
+            Check("5.4b: walls, a half wall or a door alone switch real paths on", s.Floor.HasBarriers && s.PathsOn && !LoOwn(5601).PathsOn, "");
+
+            Simulation b = LoOwn(5602);
+            b.State.Wallet.Cash = 100000;
+            int front = b.Place(Catalog.FurnBench, 10.25, -4.25, 0);   // its front edge is the line the wall goes on
+            Check("5.4b: a seat is approached from its own side of the wall: a wall right in front of a bench is refused",
+                front > 0 && WaAt(b, WallTool.Door, 8.05, -4.0) && b.WallReason(WallTool.Wall, 3.5, -4.0, 12.0, -4.0) == FloorPlan.GuestText && !WaLine(b, WallTool.Wall, 3.5, -4.0, 12.0, -4.0), b.WallReason(WallTool.Wall, 3.5, -4.0, 12.0, -4.0));
+        }
+
+        private static void CheckWallsSealed()
+        {
+            Simulation s = LoOwn(5603);
+            double cash = s.Cash;
+            string why = s.WallReason(WallTool.Wall, 3.5, -4.0, 12.0, -4.0);
+            Check("5.4b: a sealed room is refused", why == "That closes off a room. Put a door in first." && !WaLine(s, WallTool.Wall, 3.5, -4.0, 12.0, -4.0) && s.Cash == cash && !s.Floor.HasBarriers, why);
+            Check("5.4b: ...also with half walls", s.WallReason(WallTool.Half, 3.5, -4.0, 12.0, -4.0) == FloorPlan.ClosedOffText, "");
+
+            // an annex to the east with a wall in front of it: only its near end is open
+            LoPaint(s, FloorTool.Dining, 12.25, -5.75, 12.75, -2.25);
+            WaLine(s, WallTool.Wall, 12.0, -6.0, 12.0, -3.0);
+            FloorPreview cut = s.PreviewFloor(FloorTool.Remove, 12.25, -2.25, 12.75, -2.25);
+            string shut = s.PaintFloorReason(FloorTool.Remove, 12.25, -2.75, 12.75, -2.25);
+            Check("5.4b: a floor change cannot close a room off either", cut.Reason == null && cut.Dropped == 0 && shut == FloorPlan.ClosedOffText, cut.Reason + " / " + shut);
+            WaLine(s, WallTool.Wall, 12.0, -3.0, 12.0, -2.5);
+            string last = s.PaintFloorReason(FloorTool.Remove, 12.25, -2.25, 12.75, -2.25);
+            Check("5.4b: ...the last way in can be neither walled nor taken away", s.WallReason(WallTool.Wall, 12.0, -2.5, 12.0, -2.0) == FloorPlan.ClosedOffText && last == FloorPlan.ClosedOffText, last);
+            s.PaintFloor(FloorTool.Dining, 12.25, -1.75, 12.75, -1.75);
+            Check("5.4b: ...a second way in by new floor lets the first be walled", WaLine(s, WallTool.Wall, 12.0, -2.5, 12.0, -2.0), s.WallReason(WallTool.Wall, 12.0, -2.5, 12.0, -2.0));
+            string gone = s.PaintFloorReason(FloorTool.Remove, 12.25, -1.75, 12.75, -1.75);
+            Check("5.4b: ...and then taking that floor away is refused", gone == FloorPlan.ClosedOffText, gone);
+            FloorPreview all = s.PreviewFloor(FloorTool.Remove, 12.25, -5.75, 12.75, -1.75);
+            Check("5.4b: taking the whole annex away takes its walls, half back", all.Reason == null && all.Dropped == 8 && all.PriceText.EndsWith("(8 wall pieces go)") && Near(all.Cost, -40 - all.Cells.Sum(c => c.Refund), 1e-9), all.Reason + " " + all.PriceText);
+        }
+
+        // ------------------------------------------------------------------ doors and tools
+
+        private static void CheckWallsDoors()
+        {
+            Simulation s = LoOwn(5604);
+            double cash = s.Cash;
+            bool ok = WaAt(s, WallTool.Door, 8.05, -4.0);
+            Check("5.4b: a door may stand in a gap: two edges, $60", ok && Near(cash - s.Cash, 60, 1e-9) && s.Floor.Across[8, 12] == EdgeKind.Door && s.Floor.Across[9, 12] == EdgeKind.Door2, "");
+            WallPreview same = s.PreviewWall(WallTool.Door, 8.05, -4.0, 8.05, -4.0);
+            Check("5.4b: a door where one stands changes nothing", same.Count == 0 && same.Reason == null && !WaAt(s, WallTool.Door, 8.05, -4.0), same.Reason);
+            WallPreview wall = s.PreviewWall(WallTool.Wall, 3.5, -4.0, 12.0, -4.0);
+            Check("5.4b: a wall drag leaves the door alone", wall.Count == 15 && wall.Cost == 150 && wall.PriceText == "15 edges, $150", wall.PriceText);
+            WaLine(s, WallTool.Wall, 3.5, -4.0, 12.0, -4.0);
+            WallPreview prefer = s.PreviewWall(WallTool.Door, 10.3, -3.7, 10.3, -3.7);
+            Check("5.4b: a door prefers a pair that is wall, and replaces it", prefer.Count == 2 && prefer.Cost == 50 && prefer.Edges.All(e => e.Z0 == -4.0 && e.Z1 == -4.0) && prefer.PriceText == "Door, $50", prefer.PriceText);
+            double before = s.Cash;
+            WallPreview half = s.PreviewWall(WallTool.Remove, 7.75, -4.0, 7.75, -4.0);
+            Check("5.4b: taking one half of a door takes both, $30 back", half.Count == 2 && WaLine(s, WallTool.Remove, 7.75, -4.0, 7.75, -4.0) && Near(s.Cash - before, 30, 1e-9) && s.Floor.Across[8, 12] == EdgeKind.None && s.Floor.Across[9, 12] == EdgeKind.None, half.Count + " " + F(s.Cash - before));
+
+            Check("5.4b: inside walls go on the dining floor", s.WallReason(WallTool.Wall, -2.0, -4.0, 0.0, -4.0) == "Inside walls go on the dining floor.", "");
+            Check("5.4b: the entrance stays free", s.WallReason(WallTool.Wall, 4.5, 2.0, 4.5, 2.5) == "Keep the entrance free." && s.WallReason(WallTool.Half, 3.5, 1.5, 5.5, 1.5) == null, s.WallReason(WallTool.Wall, 4.5, 2.0, 4.5, 2.5));
+            WallPreview outside = s.PreviewWall(WallTool.Wall, 6.0, -6.0, 10.0, -6.0);
+            Check("5.4b: an outside edge is skipped", outside.Count == 0 && outside.Reason == null, outside.Reason);
+            Check("5.4b: a door needs two dining cells", s.WallReason(WallTool.Door, 0.0, -4.0, 0.0, -4.0) == "A door goes between two dining cells.", "");
+        }
+
+        private static void CheckWallsMoney()
+        {
+            Simulation s = LoOwn(5605);
+            double cash = s.Cash, prop = s.State.Ledger.Property, profit = s.ProfitToday, sale = s.SellLotMoney("park");
+            WaLine(s, WallTool.Wall, 8.0, -5.0, 10.0, -5.0);
+            Check("5.4b: 4 edges of wall are $40, property and not profit", Near(cash - s.Cash, 40, 1e-9) && Near(s.State.Ledger.Property - prop, 40, 1e-9) && Near(s.ProfitToday, profit, 1e-9), F(cash - s.Cash));
+            WaLine(s, WallTool.Half, 8.0, -5.0, 10.0, -5.0);
+            Check("5.4b: half wall over wall: $8 less half of $10 an edge", Near(cash - s.Cash, 52, 1e-9) && s.Floor.Across[9, 10] == EdgeKind.Half && s.Floor.PaidWalls() == 32, F(cash - s.Cash));
+            WallPreview again = s.PreviewWall(WallTool.Half, 8.0, -5.0, 10.0, -5.0);
+            Check("5.4b: the same kind again is free and nothing", again.Count == 0 && again.Cost == 0 && again.Reason == null, "");
+            WaLine(s, WallTool.Wall, 8.0, -5.0, 10.0, -5.0);
+            Check("5.4b: wall over half wall: $10 less half of $8", Near(cash - s.Cash, 76, 1e-9), F(cash - s.Cash));
+            Check("5.4b: selling the lot gives half the walls back", Near(s.SellLotMoney("park") - sale, 20, 1e-9), F(s.SellLotMoney("park") - sale));
+            WaLine(s, WallTool.Remove, 8.0, -5.0, 9.0, -5.0);
+            Check("5.4b: removing gives half back", Near(cash - s.Cash, 66, 1e-9), F(cash - s.Cash));
+            double now = s.Cash;
+            bool undo = s.Undo() && s.Undo() && s.Undo() && s.Undo();
+            Check("5.4b: undo takes walls back and the money", undo && !s.Floor.HasBarriers && Near(s.Cash, cash, 1e-9) && Near(s.State.Ledger.Property, prop, 1e-9), F(s.Cash - cash));
+            bool redo = s.Redo() && s.Redo() && s.Redo() && s.Redo();
+            Check("5.4b: redo builds them again", redo && Near(s.Cash, now, 1e-9) && s.Floor.PaidWalls() == 20, F(s.Cash - now));
+            s.State.Wallet.Cash = 15;
+            Check("5.4b: not enough cash", s.WallReason(WallTool.Wall, 4.0, -5.0, 6.0, -5.0) == "You need $40.", s.WallReason(WallTool.Wall, 4.0, -5.0, 6.0, -5.0));
+            Simulation r = LoRented(5606);
+            Check("5.4b: no walls in a rented place", r.WallReason(WallTool.Wall, 8.0, -5.0, 10.0, -5.0) == Simulation.BuildLockedText && r.Rooms.Count == 0 && !r.SetPaint(""), "");
+        }
+
+        private static void CheckWallsFurniture()
+        {
+            Simulation s = LoOwn(5607);
+            double cash = s.Cash;
+            WallPreview through = s.PreviewWall(WallTool.Wall, 3.5, -1.5, 12.0, -1.5);
+            Check("5.4b: a wall cannot go through furniture (shown red)", through.Reason == FloorPlan.StandingText && through.Refused.Count > 0 && !WaLine(s, WallTool.Wall, 3.5, -1.5, 12.0, -1.5) && s.Cash == cash, through.Reason + " " + through.Refused.Count);
+            WaLine(s, WallTool.Wall, 8.0, -5.0, 10.0, -5.0);
+            string why = s.PlaceBlockReason(Catalog.FurnTableSquare, 9.0, -5.0, 0);
+            Check("5.4b: furniture cannot be put across a wall", why == "A wall is in the way." && s.Place(Catalog.FurnTableSquare, 9.0, -5.0, 0) == 0, why);
+            int table = s.Place(Catalog.FurnTableSquare, 9.0, -3.5, 0);
+            string move = s.MoveBlockReason(table, 9.0, -5.0);
+            Check("5.4b: ...beside it is fine, and it cannot be moved across", table > 0 && move == FloorPlan.WallInWayText, table + " " + move + " " + s.PlaceBlockReason(Catalog.FurnTableSquare, 9.0, -3.5, 0));
+        }
+
+        // ------------------------------------------------------------------ windows
+
+        private static void CheckWallsWindows()
+        {
+            Simulation s = LoOwn(5608);
+            double cozy = s.CozyPoints, cash = s.Cash;
+            Check("5.4b: windows go in outside walls only", s.WallReason(WallTool.Window, 8.0, -2.0, 8.0, -2.0) == "A window goes in an outside wall of the dining room."
+                && s.WallReason(WallTool.Window, 3.5, -3.0, 3.5, -3.0) == FloorPlan.WindowPlaceText, s.WallReason(WallTool.Window, 3.5, -3.0, 3.5, -3.0));
+            Check("5.4b: not in the front", s.WallReason(WallTool.Window, 8.0, 2.5, 8.0, 2.5) == "The front is already all windows.", s.WallReason(WallTool.Window, 8.0, 2.5, 8.0, 2.5));
+            Check("5.4b: a window is $40 and half a cozy point", WaAt(s, WallTool.Window, 12.0, -3.0) && Near(cash - s.Cash, 40, 1e-9) && Near(s.CozyPoints - cozy, 0.5, 1e-9) && !s.Floor.HasBarriers, F(s.CozyPoints - cozy));
+            FloorPreview grow = s.PreviewFloor(FloorTool.Dining, 12.25, -3.75, 12.75, -2.25);
+            Check("5.4b: floor that grows past a window takes it, half back", grow.Reason == null && grow.Dropped == 1 && Near(grow.Cost, grow.Cells.Count * 15 - 20, 1e-9) && grow.PriceText.EndsWith("(1 wall piece goes)"), grow.PriceText);
+            cash = s.Cash;
+            s.PaintFloor(FloorTool.Dining, 12.25, -3.75, 12.75, -2.25);
+            Check("5.4b: ...and undo brings it back", s.Floor.Windows == 0 && s.Undo() && s.Floor.Windows == 1 && Near(s.Cash, cash, 1e-9), s.Floor.Windows + "");
+            for (int i = 0; i < 7; i++) WaAt(s, WallTool.Window, 4.0 + i, -6.0);
+            Check("5.4b: more windows may be placed, only 6 count for cozy", s.Floor.Windows == 8 && Near(s.CozyPoints - cozy, 3.0, 1e-9) && Near(s.State.Furniture.CozyPointsFor(null) - cozy, 3.0, 1e-9), s.Floor.Windows + " " + F(s.CozyPoints - cozy));
+            double before = s.Cash;
+            Check("5.4b: removing a window removes both halves, $20 back", WaLine(s, WallTool.Remove, 4.25, -6.0, 4.25, -6.0) && s.Floor.Windows == 7 && Near(s.Cash - before, 20, 1e-9), F(s.Cash - before));
+        }
+
+        // ------------------------------------------------------------------ rooms
+
+        private static void CheckWallsRooms()
+        {
+            Simulation h = LoOwn(5609);
+            WaLine(h, WallTool.Half, 3.5, -4.0, 10.0, -4.0);
+            KitchenCell behind = DiningMap.CellAt(3.75, -4.25), beside = DiningMap.CellAt(3.75, -3.75);
+            Check("5.4b: a half wall blocks the way but does not make a room", h.Floor.HasBarriers && h.Rooms.Count == 1 && h.Dining.Dist[behind.X, behind.Z] > h.Dining.Dist[beside.X, beside.Z] + 10, h.Rooms.Count + " " + h.Dining.Dist[behind.X, behind.Z]);
+
+            Simulation s = LoOwn(5610);
+            WaThreeRooms(s);
+            IReadOnlyList<DiningRoom> r = s.Rooms;
+            Check("5.4b: the rooms are found, the main room first, then by z and x", r.Count == 4 && r[0].Name == "Dining room" && r[1].Name == "Room 2" && r[3].Name == "Room 4"
+                && r[1].Cells.Count == 64 && r[2].Cells.Count == 64 && r[3].Cells.Count == 72 && r.All(x => x.HasDoor)
+                && s.Floor.RoomAt(5, -8).Index == 1 && s.Floor.RoomAt(9, -8).Index == 2 && s.Floor.RoomAt(14, -8).Index == 3 && s.Floor.RoomAt(8, 0).Index == 0 && s.Floor.RoomAt(0, 0) == null,
+                r.Count + " " + string.Join(",", r.Select(x => x.Cells.Count)));
+
+            // exact seat counts: a ramen bar is 3, a bench 2
+            WaPut(s, Catalog.FurnRamenBar, 5.0, -8.5);
+            s.RefreshSeats();
+            Check("5.4b: 3 seats are not a private room", !s.RoomIsPrivate(1) && s.RoomPrivateText(1) == "Needs 4 to 20 seats" && s.RoomPrivateText(0) == "", s.RoomSeats(1) + "");
+            for (int i = 0; i < 2; i++) WaPut(s, Catalog.FurnBench, 8.25 + i * 1.5, -9.25);
+            for (int i = 0; i < 10; i++) WaPut(s, Catalog.FurnBench, 12.25 + (i % 2) * 1.5, -9.75 + (i / 2) * 0.5);
+            s.RefreshSeats();
+            Check("5.4b: 4 and 20 seats are private rooms", s.RoomSeats(2) == 4 && s.RoomIsPrivate(2) && s.RoomSeats(3) == 20 && s.RoomIsPrivate(3) && s.RoomPrivateText(3) == "Private +0.1", s.RoomSeats(2) + " " + s.RoomSeats(3));
+            PlacedItem extra = WaPut(s, Catalog.FurnRamenBar, 13.0, -7.0);
+            s.State.Furniture.Items.Remove(s.State.Furniture.Items.First(p => p.Id == Catalog.FurnBench && p.X > 11.5));
+            s.RefreshSeats();
+            Check("5.4b: 21 seats are not", s.RoomSeats(3) == 21 && !s.RoomIsPrivate(3), s.RoomSeats(3) + "");
+            s.State.Furniture.Items.Remove(extra);
+            WaPut(s, Catalog.FurnBench, 5.25, -7.25);
+            s.RefreshSeats();
+            Check("5.4b: at most two private rooms count: most seats first, then list order",
+                s.RoomSeats(1) == 5 && s.RoomIsPrivate(3) && s.RoomIsPrivate(1) && !s.RoomIsPrivate(2) && s.RoomPrivateText(2) == "Only 2 private rooms count",
+                s.RoomSeats(1) + " " + s.RoomSeats(2) + " " + s.RoomSeats(3));
+            int seats = s.State.Furniture.SeatCount, private_ = Enumerable.Range(0, seats).Count(i => s.SeatIsPrivate(i));
+            Check("5.4b: the seats of those two rooms are marked", private_ == s.RoomSeats(1) + s.RoomSeats(3), private_ + "");
+        }
+
+        private static void CheckWallsLooks()
+        {
+            Simulation s = LoOwn(5611);
+            s.State.Style.Owned.Add("r_wood");
+            double cash = s.Cash;
+            Check("5.4b: a name is trimmed, without control characters, at most 20 long", s.RenameRoom(0, "  Garden\n room and very much more ") && s.Rooms[0].Name == "Garden room and very" && s.RenameRoom(0, "Garden room"), s.Rooms[0].Name);
+            WaBackRoom(s);
+            Check("5.4b: a new room has the default name", s.Rooms.Count == 2 && s.Rooms[0].Name == "Garden room" && s.Rooms[1].Name == "Room 2", "");
+            string locked = s.RoomStyleReason(1, "r_moody");
+            Check("5.4b: a room takes a dining room style you own, free and with no undo step", locked == "Buy it in the Style window first." && !s.SetRoomStyle(1, "r_moody") && !s.SetRoomStyle(1, "a_fresh")
+                && s.SetRoomStyle(1, "r_wood", 1) && s.Rooms[1].StyleId == "r_wood" && s.Rooms[1].StyleColor == 1 && s.Rooms[0].StyleId == "" && s.UndoText == "building walls", locked);
+            s.RenameRoom(1, "Snug");
+            Check("5.4b: looks cost nothing but the walls", Near(cash - s.Cash, 210, 1e-9), F(cash - s.Cash));
+            Check("5.4b: floor names follow the rooms", s.Floor.FloorRects().Where(f => f.Part == FloorPart.Dining).Select(f => f.Room).Distinct().OrderBy(x => x).SequenceEqual(new[] { 0, 1 }), "");
+            // merge: take the walls and the door away
+            WaLine(s, WallTool.Remove, 3.5, -4.0, 12.0, -4.0);
+            Check("5.4b: merged rooms keep the main room's look", s.Rooms.Count == 1 && s.Rooms[0].Name == "Garden room" && s.Rooms[0].StyleId == "", s.Rooms.Count + " " + s.Rooms[0].Name);
+            s.RenameRoom(0, "Hall");
+            Check("5.4b: undo keeps the looks of now and gives the split room its old one", s.Undo() && s.Rooms.Count == 2 && s.Rooms[0].Name == "Hall" && s.Rooms[1].Name == "Snug" && s.Rooms[1].StyleId == "r_wood", string.Join(",", s.Rooms.Select(x => x.Name)));
+            Check("5.4b: redo merges again", s.Redo() && s.Rooms.Count == 1 && s.Rooms[0].Name == "Hall", "");
+            Check("5.4b: an empty name is the default again", s.RenameRoom(0, "  ") && s.Rooms[0].Name == "Dining room" && !s.RenameRoom(1, "x"), s.Rooms[0].Name);
+
+            // the look follows its room when its first cell loses the floor
+            Simulation a = LoOwn(5612);
+            WaBackRoom(a);
+            a.RenameRoom(1, "Snug");
+            Check("5.4b: a room that loses its anchor cell keeps its look", a.PaintFloor(FloorTool.Remove, 3.75, -5.75, 4.75, -5.75) && a.Rooms.Count == 2 && a.Rooms[1].Name == "Snug", a.Rooms.Count + " " + a.Rooms[a.Rooms.Count - 1].Name);
+        }
+
+        private static void CheckWallsPaint()
+        {
+            Simulation r = LoRented(5613);
+            Check("5.4b: paint needs a building you own", r.StyleBlockReason("p_brick") == "Needs a building you own." && !r.BuyStyle("p_brick"), r.StyleBlockReason("p_brick"));
+            Simulation s = LoOwn(5614);
+            double cash = s.Cash;
+            Check("5.4b: six outside paints at $150", StyleCatalog.All.Count(i => i.Kind == StyleKinds.Paint && i.Price == 150) == 6, "");
+            Check("5.4b: paint is bought once and picked per building", !s.SetPaint("p_sage") && s.BuyStyle("p_sage") && Near(cash - s.Cash, 150, 1e-9) && s.Floor.PaintId == ""
+                && s.SetStyle("p_sage", 0) && s.Floor.PaintId == "p_sage" && !s.SetPaint("r_street") && s.SetPaint("") && s.Floor.PaintId == "" && s.SetPaint("p_sage"), s.Floor.PaintId);
+            WaLine(s, WallTool.Wall, 8.0, -5.0, 10.0, -5.0);
+            s.SetPaint("");
+            Check("5.4b: undo leaves the paint as it is now", s.Undo() && s.Floor.PaintId == "", s.Floor.PaintId);
+        }
+
+        // ------------------------------------------------------------------ drawing
+
+        private static string WaRuns(IEnumerable<WallPiece> l)
+        {
+            // glue the pieces that touch on one side back together
+            List<string> o = new List<string>();
+            foreach (IGrouping<string, WallPiece> g in l.GroupBy(p => p.Side + " " + (p.Side == WallSide.West || p.Side == WallSide.East ? p.X0 : p.Z0)))
+            {
+                double from = double.NaN, to = 0;
+                foreach (WallPiece p in g)
+                {
+                    bool down = p.Side == WallSide.West || p.Side == WallSide.East;
+                    double a = down ? p.Z0 : p.X0, b = down ? p.Z1 : p.X1;
+                    if (!double.IsNaN(from) && Math.Abs(a - to) > 1e-9) { o.Add(g.Key + ":" + from + "-" + to); from = double.NaN; }
+                    if (double.IsNaN(from)) from = a;
+                    to = b;
+                }
+                o.Add(g.Key + ":" + from + "-" + to);
+            }
+            o.Sort(StringComparer.Ordinal);
+            return string.Join(" ", o);
+        }
+
+        private static void CheckWallsPieces()
+        {
+            Simulation s = LoOwn(5615);
+            LoPaint(s, FloorTool.Dining, 12.25, -5.75, 13.75, -4.25);
+            LoPaint(s, FloorTool.Kitchen, -5.75, -5.75, -4.75, 1.75);
+            string runs = string.Join(" ", s.Floor.WallRuns().Select(p => { bool down = p.Side == WallSide.West || p.Side == WallSide.East; return p.Side + " " + (down ? p.X0 : p.Z0) + ":" + (down ? p.Z0 : p.X0) + "-" + (down ? p.Z1 : p.X1); }).OrderBy(x => x, StringComparer.Ordinal));
+            List<WallPiece> l = s.Floor.WallPieces();
+            Check("5.4b: without walls the pieces are the outside runs, cut only between rooms and other floor", l.All(p => !p.Inside && p.Kind == EdgeKind.Wall) && WaRuns(l) == runs, WaRuns(l) + " / " + runs);
+            WaBackRoom(s);
+            WaAt(s, WallTool.Window, 7.0, -6.0);
+            WaAt(s, WallTool.Window, 8.0, -6.0);
+            l = s.Floor.WallPieces();
+            List<WallPiece> inside = l.Where(p => p.Inside).ToList();
+            Check("5.4b: inside pieces: two walls and one door, with a room on each side", inside.Count == 3 && inside.Count(p => p.Kind == EdgeKind.Door && p.X1 - p.X0 == 1.0) == 1 && inside.Count(p => p.Kind == EdgeKind.Wall) == 2 && inside.All(p => p.Z0 == -4.0 && p.RoomA == 1 && p.RoomB == 0), string.Join(" ", inside.Select(p => p.Kind + " " + p.X0 + "-" + p.X1 + " " + p.RoomA + p.RoomB)));
+            Check("5.4b: two windows side by side are two pieces of the outside wall", l.Count(p => p.Kind == EdgeKind.Window && p.Side == WallSide.Back && p.X1 - p.X0 == 1.0 && p.RoomA == 1 && p.RoomB == -1) == 2 && WaRuns(l.Where(p => !p.Inside)) == runs, "");
+        }
+
+        // ------------------------------------------------------------------ save
+
+        private static void CheckWallsSaves()
+        {
+            Simulation s = LoOwn(5616);
+            string plain = SiNow(s);
+            Check("5.4b: an own building without walls, names or paint saves as before", !plain.Contains("\"down\"") && !plain.Contains("\"across\"") && !plain.Contains("\"rooms\"") && !plain.Contains("\"paint\""), "");
+            s.State.Style.Owned.Add("r_wood"); s.State.Style.Owned.Add("p_sky");
+            WaBackRoom(s);
+            WaAt(s, WallTool.Window, 12.0, -3.0);
+            WaLine(s, WallTool.Half, 8.0, -1.0, 10.0, -1.0);
+            s.RenameRoom(1, "Snug"); s.SetRoomStyle(1, "r_wood", 2); s.SetPaint("p_sky");
+            string json = SiNow(s);
+            Simulation l = SiLoad(json);
+            Check("5.4b: save round trip keeps walls, windows, rooms and paint", l.Floor.PaidWalls() == s.Floor.PaidWalls() && l.Floor.Windows == 1 && l.Rooms.Count == 2 && l.Rooms[1].Name == "Snug" && l.Rooms[1].StyleId == "r_wood" && l.Rooms[1].StyleColor == 2 && l.Floor.PaintId == "p_sky" && SiNow(l) == json, l.Floor.PaidWalls() + " " + s.Floor.PaidWalls());
+
+            Func<Action<JObject>, Simulation> broken = change =>
+            {
+                JObject root = JObject.Parse(json);
+                change(root);
+                return SiLoad(root.ToString());
+            };
+            Func<JObject, JObject> lot = root => (JObject)root["state"]["city"]["lot"];
+            Action<JObject, int, int, char> digit = null;
+            digit = (root, row, col, c) => { char[] a = ((string)lot(root)["across"][row]).ToCharArray(); a[col] = c; lot(root)["across"][row] = new string(a); };
+            Simulation shortRows = broken(o => ((JArray)lot(o)["down"]).RemoveAt(0)), silly = broken(o => digit(o, 3, 3, '9'));
+            Check("5.4b: rows of the wrong size or an unknown digit drop every piece, no money", shortRows.Floor.PaidWalls() == 0 && silly.Floor.PaidWalls() == 0 && silly.Floor.Windows == 0 && Near(silly.Cash, l.Cash, 1e-9) && silly.Floor.PaintId == "p_sky", "");
+            Simulation lone = broken(o => digit(o, 12, 9, '0'));   // the second half of the door
+            Check("5.4b: half a door is dropped", lone.Floor.PaidWalls() == l.Floor.PaidWalls() - 60 && lone.Floor.Open(), lone.Floor.PaidWalls() + "");
+            Simulation sealed_ = broken(o => { digit(o, 12, 8, '1'); digit(o, 12, 9, '1'); });
+            Check("5.4b: a closed off room drops all inside pieces (windows stay)", !sealed_.Floor.HasBarriers && sealed_.Floor.Windows == 1 && sealed_.Rooms.Count == 1, sealed_.Floor.PaidWalls() + "");
+            Simulation stray = broken(o => digit(o, 2, 20, '1'));   // a wall with no floor on either side
+            Check("5.4b: a stray wall is dropped", stray.Floor.PaidWalls() == l.Floor.PaidWalls(), stray.Floor.PaidWalls() + "");
+            Simulation names = broken(o => { lot(o)["rooms"][0]["style"] = "r_moody"; lot(o)["paint"] = "p_cream"; ((JArray)lot(o)["rooms"]).Add(JObject.FromObject(new { x = 20, z = 1, name = "Nowhere" })); });
+            Check("5.4b: a style or paint you do not own is the default; a name off the floor goes", names.Rooms[1].StyleId == "" && names.Rooms[1].Name == "Snug" && names.Floor.PaintId == "" && !SiNow(names).Contains("Nowhere"), names.Rooms[1].StyleId);
+            Simulation across = broken(o => ((JArray)o["state"]["furniture"]["items"]).Add(JObject.FromObject(new { uid = 9000, id = Catalog.FurnTableSquare, x = 7.0, z = -4.0, paid = 90.0, area = "resto_park" })));
+            List<string> notices = new List<string>();
+            across.Events.Notice += n => notices.Add(n);
+            across.Tick(0.1);
+            Check("5.4b: furniture across a wall is paid back on load", across.State.Furniture.ByUid(9000) == null && Near(across.Cash, l.Cash + 90, 1e-9) && notices.Any(n => n.Contains("$90")), F(across.Cash - l.Cash) + " " + string.Join(" | ", notices));
+        }
+
+        private static void CheckWallsSites()
+        {
+            Simulation s = LoOwn(5617);
+            s.State.Style.Owned.Add("p_sky");
+            WaBackRoom(s);
+            s.RenameRoom(1, "Snug"); s.SetPaint("p_sky");
+            double walls = s.Floor.PaidWalls();
+            SiPerson(s, "p1", 6, true);
+            SiHistory(s);
+            SiRun(s);
+            s.State.Wallet.Cash = 100000;
+            bool away = s.RentRestaurant("office", false);
+            Site park = s.State.Sites.Find("park");
+            Check("5.4b: parking keeps walls, names and paint", away && park != null && park.Plan.PaidWalls() == walls && park.Plan.PaintId == "p_sky" && park.Plan.Rooms()[1].Name == "Snug", s.City.Here);
+            CNextDay(s);
+            Simulation back = SiLoad(SiJson(s.MorningSnapshot));
+            Site saved = back.State.Sites.Find("park");
+            Check("5.4b: ...through a save too", saved != null && saved.Plan.PaidWalls() == walls && saved.Plan.PaintId == "p_sky" && saved.Plan.Rooms()[1].Name == "Snug", "");
+            SiRun(back);
+            back.State.Sites.MovedTonight = false;
+            bool ok = back.SwitchTo("park");
+            Check("5.4b: ...and they are there when you come back", ok && back.City.Here == "park" && back.Floor.PaidWalls() == walls && back.Rooms.Count == 2 && back.Rooms[1].Name == "Snug" && back.Dining.Down != null, back.City.Here);
+        }
+
+        // ------------------------------------------------------------------ a full day
+
+        private static void CheckWallsBusy()
+        {
+            Simulation s = LoOwn(5618);
+            WaThreeRooms(s);
+            s.State.Wallet.Cash = 100000;
+            // two tables in each back room, the rest in the main room
+            foreach (double x in new[] { 5.5, 9.5, 14.0 }) if (s.Place(Catalog.FurnTableSquare, x, -8.5, 0) == 0) throw new Exception("table " + x);
+            for (double z = -4.0; z <= 1.01; z += 2.5)
+                for (double x = 5.0; x <= 15.01; x += 2.5) s.Place(Catalog.FurnTableSquare, x, z, 0);
+            LoSeat(s, 76);
+            s.State.Wallet.Cash = 100000;
+            s.BuyTill2();
+            s.State.Staff.Schedule.ClearAll();
+            for (int i = 1; i <= 5; i++) WStaff(s, "v" + i, "waiter" + i, 9, 18);
+            int k = 0;
+            foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Counter2 }) WStaff(s, "c" + k++, st, 9, 18, 5, 5);
+            Restock(s);
+            int privateSeats = Enumerable.Range(0, s.State.Furniture.SeatCount).Count(i => s.SeatIsPrivate(i));
+            Dictionary<object, Vec2> was = new Dictionary<object, Vec2>();
+            Dictionary<int, double> idle = new Dictionary<int, double>();
+            HashSet<Guest> inPrivate = new HashSet<Guest>();
+            int crossed = 0, most = 0, backServed = 0;
+            double worst = 0;
+            Guest rated = null;
+            RunDay(s, x =>
+            {
+                if (x.PendingMoment != null) x.ChooseMoment(0);
+                most = Math.Max(most, x.Waiters.Count);
+                foreach (Waiter w in x.Waiters)
+                {
+                    Vec2 p;
+                    bool still = was.TryGetValue(w, out p) && Math.Abs(p.X - w.Pos.X) + Math.Abs(p.Z - w.Pos.Z) < 1e-6;
+                    if (WaWalkCrosses(x.Dining, w.Pos, w.Path)) crossed++;
+                    double t;
+                    idle.TryGetValue(w.Place, out t);
+                    t = still && w.Path.Count > 0 ? t + 1 : 0;
+                    idle[w.Place] = t; worst = Math.Max(worst, t);
+                    if (w.Pos.Z < -6.0 && w.Pos.X > 3.5) backServed++;
+                    was[w] = w.Pos;
+                }
+                foreach (Guest g in x.GuestList)
+                {
+                    if (WaWalkCrosses(x.Dining, g.Pos, g.Path)) crossed++;
+                    if (g.PrivateSeat) { inPrivate.Add(g); if (rated == null && g.Order != null && g.Regular == null && !g.IsCritic) rated = g; }
+                }
+            });
+            Check("5.4b: walls, three rooms and five waiters: a full day, nobody stuck, the back rooms are served", most == 5 && worst < 30 && backServed > 0 && s.Stats.TableGroups > 5 && s.Stats.GroupsGaveUp <= s.Stats.TableGroups / 4 && s.Phase == DayPhase.Midnight,
+                "waiters " + most + ", longest still " + worst + ", back " + backServed + ", groups " + s.Stats.TableGroups + ", gave up " + s.Stats.GroupsGaveUp + ", served " + s.LastReport.Served);
+            Check("5.4b: no guest or waiter step crosses a blocked edge", crossed == 0 && WaPathsClean(s.Dining), crossed + "");
+            Check("5.4b: guests sit in the private rooms", privateSeats > 0 && inPrivate.Count > 0, privateSeats + " seats, " + inPrivate.Count + " guests");
+            // the rating bonus: the same visit and the same dice, with and without the private seat
+            int better = 0, worse = 0;
+            for (int i = 0; rated != null && i < 400; i++)
+            {
+                uint dice = s.State.Rng.State;
+                rated.Waited = 0; rated.Quality = i * 0.01; rated.PrivateSeat = false; rated.Rated = false; s.Ai.Rate(rated);
+                int without = rated.RatingGiven;
+                s.State.Rng.State = dice;
+                rated.PrivateSeat = true; rated.Rated = false; s.Ai.Rate(rated);
+                if (rated.RatingGiven > without) better++;
+                if (rated.RatingGiven < without) worse++;
+            }
+            Check("5.4b: the +0.1 of a private room reaches the guest's rating", better > 0 && worse == 0, better + " better, " + worse + " worse, " + (rated == null ? "no guest" : rated.RatingGiven + " stars"));
+        }
+
+        // ------------------------------------------------------------------ speed
+
+        private static void CheckWallsSpeed()
+        {
+            Simulation s = LoOwn(5619);
+            WaThreeRooms(s);
+            s.State.Wallet.Cash = 100000;
+            for (double z = -9.25; z <= 1.0 && s.State.Furniture.SeatCount < 120; z += 1.0)
+                for (double x = 5.25; x <= 15.3 && s.State.Furniture.SeatCount < 120; x += 1.5)
+                    s.Place(Catalog.FurnBench, x, z, 0);
+            LoSeat(s, 120);
+            s.State.Wallet.Cash = 100000;
+            s.State.Owned.Add(Catalog.UpFryer); s.SyncMachines();
+            s.BuyTill2();
+            for (int i = 0; i < 2; i++) { s.BuyMachineCopy("grill"); s.BuyMachineCopy("fryer"); }
+            double best = double.MaxValue;
+            int seats = s.State.Furniture.SeatCount;
+            for (int n = 0; n < 8; n++)
+            {
+                FloorPlan plan = s.Floor.Copy();   // nothing cached
+                System.Diagnostics.Stopwatch w = System.Diagnostics.Stopwatch.StartNew();
+                KitchenMap.Compute(s.State.Furniture.Items, plan);
+                DiningLayout d = DiningMap.Compute(s.State.Furniture.Items, plan);
+                for (int i = 0; i < d.ApproachX.Length; i++) d.DoorToSeat(i);
+                plan.Open(); plan.Rooms();
+                best = Math.Min(best, w.Elapsed.TotalMilliseconds);
+            }
+            Check("5.4b: the paths of the largest lot with " + seats + " seats and walls take under 20 ms", seats == 120 && s.Floor.HasBarriers && best < 20.0, seats + " seats, " + F(best) + " ms");
+        }
+    }
 }

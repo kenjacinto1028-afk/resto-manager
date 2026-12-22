@@ -13,10 +13,14 @@ namespace Cafe.Core
         public bool[,] Blocked;
         public int[,] Dist, From;                       // a search from the door cell
         public int[] ApproachX = new int[0], ApproachZ = new int[0];   // per seat (same order as the Simulation's seats): the cell guests step to, -1 = none
+        public bool[,] Down, Across;                    // step 5.4b: walls between cells (null without walls), see GridSearch.Bfs
         public int BadSeats;                            // seats no guest can reach from the door
         public bool GatewayOk;                          // waiters can get from the door side to the cell next to the kitchen
         /// <summary>How bad the layout is (0 = every seat and the kitchen gateway can be reached). Used to refuse a change that makes it worse.</summary>
         public int Bad { get { return BadSeats + (GatewayOk ? 0 : 100); } }
+
+        /// <summary>A search from a cell over this floor, walls and all.</summary>
+        public void Search(int sx, int sz, out int[,] dist, out int[,] from) { GridSearch.Bfs(Blocked, Down, Across, sx, sz, out dist, out from); }
 
         public bool Reaches(int seat) { return seat >= 0 && seat < ApproachX.Length && ApproachX[seat] >= 0 && Dist[ApproachX[seat], ApproachZ[seat]] >= 0; }
 
@@ -99,7 +103,8 @@ namespace Cafe.Core
             }
             for (int x = 0; x < CellsX; x++) if (x != DoorIx) blocked[x, DoorIz] = true;   // the south wall: only the door cell is open
             lay.Blocked = blocked;
-            GridSearch.Bfs(blocked, DoorIx, DoorIz, out lay.Dist, out lay.From);
+            floor.WalkEdges(out lay.Down, out lay.Across);   // step 5.4b
+            lay.Search(DoorIx, DoorIz, out lay.Dist, out lay.From);
             List<int> ax = new List<int>(), az = new List<int>();
             int bad = 0;
             for (int i = 0; i < items.Count; i++)
@@ -109,7 +114,7 @@ namespace Cafe.Core
                 for (int k = 0; k < p.Def.Seats; k++)
                 {
                     int cx, cz;
-                    Approach(p, k, blocked, out cx, out cz);
+                    Approach(p, k, lay, out cx, out cz);
                     ax.Add(cx); az.Add(cz);
                     if (cx < 0 || lay.Dist[cx, cz] < 0) bad++;
                 }
@@ -120,9 +125,33 @@ namespace Cafe.Core
             return lay;
         }
 
-        /// <summary>The free cell a guest steps to before sitting: the one nearest to a point a little in front of the seat, on its open side (within 0.8 m of that point). -1 when the open side is closed.</summary>
-        private static void Approach(PlacedItem p, int k, bool[,] blocked, out int cx, out int cz)
+        /// <summary>Step 5.4b: does the straight line between two points cross a blocked edge?</summary>
+        private static bool BehindWall(DiningLayout lay, double ax, double az, double bx, double bz)
         {
+            double c = Balance.Build.CellSize;
+            double u0 = (ax - X0) / c, v0 = (az - Z0) / c, u1 = (bx - X0) / c, v1 = (bz - Z0) / c;
+            return Crosses(lay.Down, false, u0, v0, u1, v1) || Crosses(lay.Across, true, v0, u0, v1, u1);
+        }
+
+        // the grid lines of one direction between u0 and u1, and the edge on each where the line passes (both at a corner)
+        private static bool Crosses(bool[,] edges, bool swapped, double u0, double v0, double u1, double v1)
+        {
+            for (int k = (int)Math.Floor(Math.Min(u0, u1)) + 1; k < Math.Max(u0, u1); k++)
+            {
+                double v = v0 + (k - u0) / (u1 - u0) * (v1 - v0);
+                for (int i = (int)Math.Floor(v - 1e-6); i <= (int)Math.Floor(v + 1e-6); i++)
+                {
+                    int x = swapped ? i : k, z = swapped ? k : i;
+                    if (x >= 0 && z >= 0 && x < edges.GetLength(0) && z < edges.GetLength(1) && edges[x, z]) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The free cell a guest steps to before sitting: the one nearest to a point a little in front of the seat, on its open side (within 0.8 m of that point). -1 when the open side is closed.</summary>
+        private static void Approach(PlacedItem p, int k, DiningLayout lay, out int cx, out int cz)
+        {
+            bool[,] blocked = lay.Blocked;
             Vec2 s = p.SeatPos(k);
             double px, pz;
             if (p.Def.Kind == FurnitureDef.KindSeating)
@@ -146,7 +175,9 @@ namespace Cafe.Core
                     Vec2 m = Middle(x, z);
                     double d = (m.X - tx) * (m.X - tx) + (m.Z - tz) * (m.Z - tz);
                     if (d > 0.8 * 0.8) continue;   // only the cells on the seat's open side count
-                    if (d < best - 1e-9) { best = d; cx = x; cz = z; }
+                    if (d >= best - 1e-9) continue;
+                    if (lay.Down != null && BehindWall(lay, s.X + (p.X - s.X) * 1e-3, s.Z + (p.Z - s.Z) * 1e-3, m.X, m.Z)) continue;   // step 5.4b: the seat's side of the wall
+                    best = d; cx = x; cz = z;
                 }
         }
     }

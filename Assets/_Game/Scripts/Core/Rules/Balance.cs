@@ -905,6 +905,15 @@ namespace Cafe.Core
             public const int DiningCellsX = 25, DiningCellsZ = 26;   // 25 deep + the door row
             public const int DoorCellsX = 4;                      // the cells inside the door that stay (4 x 2)
             public const double WalkInWidth = 2.0, WalkInDepth = 1.5;
+            // step 5.4b: inside walls (an edge is one cell side of 0.5 m; a door and a window are two edges)
+            public const double WallPrice = 10.0, HalfWallPrice = 8.0, DoorPrice = 60.0, WindowPrice = 40.0;
+            public const double WallBack = 0.5;                   // removed, replaced, dropped or sold: half back
+            public const double PickDistance = 0.75;              // a door or window goes to the nearest pair of edges within this
+            public const double WindowCozy = 0.5;                 // cozy points a window...
+            public const int WindowsMax = 6;                      // ...for this many windows
+            public const int PrivateSeatsMin = 4, PrivateSeatsMax = 20, PrivateRoomsMax = 2;
+            public const double PrivateRating = 0.1;              // a guest who sat in a private room
+            public const int RoomNameMax = 20;
             public const double DoorGapX0 = 3.0, DoorGapX1 = 4.6; // the gap in the front wall
             public const double HideZ0 = -11.8;                   // street things are hidden from here (the walk-in) to the front, over the whole lot
             // Chapter 7 "Builder"
