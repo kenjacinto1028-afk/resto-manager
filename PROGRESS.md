@@ -35,6 +35,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - UI 2.0 (6.8) is now a full UI overhaul aimed at easy to understand and easy to navigate, with a first-time player test in the UI audit (6.7).
 - Seven ideas Kenneth picked (2026-12-22) are placed: own brand 6.10, follow a guest 6.11, layout helpers 6.12, trends 6.13, cook-offs 8.7, café pet 8.8, and create your own dish in the food track.
 - Build queue for while Kenneth is away (2026-12-22), with full specs: 5B.1 owner skills, 5B.2 living ingredient prices, 5B.3 guest needs (the coordinator's pick, not Kenneth's), then 7.1/7.2 sandbox and 7.3/7.4 challenges. The visual overhaul (Phase 6) comes after, because Kenneth needs to look at it.
+- **Phase 5 step plan** (2026-12-22): `docs/specs/5.0-phase5-plan.md` and one spec per step: 5.1 second location, pack 7 Vietnamese, 5.2 importer and agency, 5.3 Chef's kitchen with Bistro and Fine dining (added by Opus, UNITY-PLAN puts it in Phase 5), 5.4a/b own building, pack 8 Middle Eastern, 5.5 franchising, 5.6 late-game balance. Phase 5 is built before 5B. Written from reading the code, nothing built or tested; most numbers are first guesses for 5.6 to tune.
 
 ## 2026-12-17 · Step 3.4 Several machines and waiters (branch `claude/project-thread-bezsxd`, on top of 3.3)
 - **Why:** a rented restaurant can grow past one window. Spec: `docs/specs/3.4-machines-waiters.md`.
