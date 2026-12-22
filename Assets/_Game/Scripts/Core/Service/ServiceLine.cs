@@ -342,7 +342,7 @@ namespace Cafe.Core
                 string cuisine = PickCuisine();
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
             }
-            else if (_sim.AtRestaurant && !_sim.ClassicFoodLeft()) return false;   // only new dishes are left and this guest wants the usual food
+            else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
             bool fo = _sim.HasFryer, bo = _sim.HasBurger;
             double dogP = pr.Get(Catalog.HotDog);
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));

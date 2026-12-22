@@ -273,7 +273,7 @@ namespace CoreCheck
             Check("Order text reads \"3 tacos + nachos + horchata\"", text == "3 tacos + nachos + horchata", text);
 
             s.State.Stock.Get(Catalog.Tortillas).Qty = 0;
-            Check("Tortillas gone and no classic food: no main left, the guest leaves", !s.NewMainLeft() && !s.FoodLeft() && IOrder(s) == null, "");
+            Check("Tortillas gone and no classic food: no main left, so the line sends everyone off \"Sold out!\"", !s.NewMainLeft() && !s.FoodLeft(), "");
             s.State.Stock.Receive(Catalog.HotDog, 50, 3, 50);
             Guest back = IOrder(s);
             Check("...with hot dogs back the guest takes the American order", back != null && back.Order.Dish == null && back.Order.Dog, "");
