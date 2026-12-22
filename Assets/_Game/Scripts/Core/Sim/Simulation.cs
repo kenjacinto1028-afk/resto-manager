@@ -554,6 +554,7 @@ namespace Cafe.Core
                 State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
                 rivalWon = State.Rival.LastWon;
             }
+            else if (State.Rival.PactDays > 0) State.Rival.PactDays--;   // a shared lunch special still runs out while you are away
             bool rivalAnnounced = !AtRestaurant && State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
             List<StreetRival> streetAnnounced = new List<StreetRival>();
             StreetRival competed = StreetRivalsMidnight(streetAnnounced);   // step 4.4
