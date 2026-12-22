@@ -162,6 +162,11 @@ namespace Cafe.Unity
                     Model("Furniture/table_medium", body, Vector3.zero, 0f, Vector3.one, tint, t => PlaceholderFactory.Box("Picnic top", t, new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 0.08f, 1.5f), flat));
                     Chairs(d, body, "Restaurant/chair_stool", tint, flat);
                     break;
+                case Catalog.FurnFineSet:   // step 5.3: a table under a white cloth, two chairs
+                    PlaceholderFactory.Cylinder("Cloth", body, new Vector3(0f, 0.5f, 0f), 0.38f, 0.5f, tintOverride != null ? flat : new Color(0.97f, 0.96f, 0.92f));
+                    PlaceholderFactory.Cylinder("Cloth top", body, new Vector3(0f, 0.77f, 0f), 0.43f, 0.05f, tintOverride != null ? flat : new Color(0.99f, 0.98f, 0.95f));
+                    Chairs(d, body, "Restaurant/chair_A", tint, flat);
+                    break;
                 case Catalog.FurnBench:
                     Model("City/bench", body, Vector3.zero, 0f, new Vector3(0.8f, 0.8f, 0.8f), tint, t => PlaceholderFactory.Box("Bench seat", t, new Vector3(0f, 0.4f, 0f), new Vector3(1.4f, 0.12f, 0.45f), flat));
                     break;
@@ -239,6 +244,12 @@ namespace Cafe.Unity
                     break;
                 case Catalog.FurnTaps:
                     BeerTaps(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnRange:   // step 5.3
+                    Range(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnWineFridge:
+                    WineFridge(body, flat, tintOverride != null);
                     break;
                 case Catalog.FurnRamenBar:   // a long counter on the back half, three stools in front of it
                     PlaceholderFactory.Box("Ramen counter", body, new Vector3(0f, 0.4f, -0.25f), new Vector3(1.9f, 0.8f, 0.3f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
@@ -326,6 +337,25 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Plancha top", t, new Vector3(0f, 0.9f, 0f), new Vector3(1.4f, 0.07f, 0.85f), new Color(0.18f, 0.18f, 0.2f));
             for (int i = 0; i < 3; i++) PlaceholderFactory.Cylinder("Tortilla " + i, t, new Vector3(-0.4f + i * 0.4f, 0.95f, 0.05f), 0.14f, 0.02f, new Color(0.93f, 0.8f, 0.52f));
             if (ghost) PlaceholderFactory.Box("Plancha mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.5f, 0.03f, 1.0f), flat);
+        }
+
+        /// <summary>Step 5.3: a wide steel stove with four dark rings and an oven door on the front (placeholder).</summary>
+        private static void Range(Transform t, Color flat, bool ghost)
+        {
+            PlaceholderFactory.Box("Range body", t, new Vector3(0f, 0.43f, 0f), new Vector3(1.42f, 0.86f, 0.9f), new Color(0.66f, 0.68f, 0.72f));
+            for (int i = 0; i < 4; i++) PlaceholderFactory.Cylinder("Range ring " + i, t, new Vector3(-0.45f + i % 2 * 0.45f, 0.88f, i < 2 ? -0.2f : 0.2f), 0.15f, 0.04f, new Color(0.14f, 0.14f, 0.16f));
+            PlaceholderFactory.Box("Oven door", t, new Vector3(-0.2f, 0.38f, 0.46f), new Vector3(0.8f, 0.5f, 0.04f), new Color(0.22f, 0.23f, 0.26f));
+            PlaceholderFactory.Box("Oven handle", t, new Vector3(-0.2f, 0.67f, 0.5f), new Vector3(0.6f, 0.05f, 0.05f), new Color(0.85f, 0.86f, 0.88f));
+            if (ghost) PlaceholderFactory.Box("Range mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.5f, 0.03f, 1.0f), flat);
+        }
+
+        /// <summary>Step 5.3: a tall dark box with a glass front and bottle tops as red dots (placeholder).</summary>
+        private static void WineFridge(Transform t, Color flat, bool ghost)
+        {
+            PlaceholderFactory.Box("Wine fridge body", t, new Vector3(0f, 0.75f, -0.02f), new Vector3(0.48f, 1.5f, 0.42f), new Color(0.16f, 0.14f, 0.15f));
+            PlaceholderFactory.Box("Wine fridge glass", t, new Vector3(0f, 0.78f, 0.2f), new Vector3(0.38f, 1.25f, 0.02f), new Color(0.45f, 0.62f, 0.7f));
+            for (int i = 0; i < 8; i++) PlaceholderFactory.Box("Bottle " + i, t, new Vector3(-0.08f + i % 2 * 0.16f, 0.3f + i / 2 * 0.32f, 0.22f), new Vector3(0.07f, 0.07f, 0.02f), new Color(0.65f, 0.1f, 0.16f));
+            if (ghost) PlaceholderFactory.Box("Wine fridge mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(0.5f, 0.03f, 0.5f), flat);
         }
 
         /// <summary>Menu pack 2: a dark steel burner with one big wok and a rice cooker (placeholder until the free models in Phase 6).</summary>

@@ -168,6 +168,7 @@ namespace Cafe.Core
             if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
             if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
             if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
+            if (d.RequiresUpgrade == Catalog.UpSpecial && d.Id != State.MenuMix.Chef.Special) return false;   // step 5.3: only this week's special
             // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
             for (string up = d.RequiresUpgrade; up != null; )
             {
@@ -183,6 +184,7 @@ namespace Cafe.Core
         {
             return ClassicFoodLeft() || NewMainLeft() || WagyuLeft();   // step 5.2
         }
+
 
         /// <summary>The food of the stand is left: a hot dog, fries or a burger.</summary>
         internal bool ClassicFoodLeft()
@@ -402,6 +404,7 @@ namespace Cafe.Core
 
             if (!clock.Closed) TickBroth(minutesAdded);   // step 4.7: the pot only simmers while you are open
             if (!clock.Closed) TickPub();   // step 4.8: kegs and the trivia notice
+            if (!clock.Closed && TableServiceOn) Stats.WaiterOnShift = true;   // step 5.3
             TickCozy(dt);
             TickClean(dt);
             _spawnTimer -= dt;
@@ -841,6 +844,7 @@ namespace Cafe.Core
             Moments2Morning();   // step 4.5
             CleanMorning();
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
+            EnsureSpecial();   // step 5.3: a restaurant without this week's offers gets them (before the save snapshot)
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;

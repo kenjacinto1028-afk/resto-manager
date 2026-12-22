@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-7 and steps 4.7, 4.8 and 5.2 dishes (90): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 90 && bad == "" && Catalog.Ingredients.Length == 72, added + " " + bad);
+            Check("3.7 and menu packs 1-7 and steps 4.7, 4.8, 5.2 and 5.3 dishes (100): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 100 && bad == "" && Catalog.Ingredients.Length == 75, added + " " + bad);
         }
 
         /// <summary>Step 4.8: what is ordered for a drink: the sealed keg for draft beer and house brew, else the item itself.</summary>
@@ -299,7 +299,7 @@ namespace CoreCheck
             bool anyOrder = false;
             for (int i = 0; i < 200 && !anyOrder; i++) { Guest g = IOrder(r); anyOrder = g != null && g.Order.Drink == "horchata"; }
             Check("Horchata is also picked by guests who did not order Mexican", anyOrder, "");
-            Check("Office block: no Italian fans, park side: Italian, caf\u00e9 and Indian", !r.IsFanCuisine("italian") && Catalog.Place("park").Fans.Length == 3 && Array.IndexOf(Catalog.Place("park").Fans, "italian") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "cafe") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "indian") >= 0, "");
+            Check("Office block: no Italian fans, park side: Italian, caf\u00e9, Indian and (step 5.3) Chef", !r.IsFanCuisine("italian") && Catalog.Place("park").Fans.Length == 4 && Array.IndexOf(Catalog.Place("park").Fans, "italian") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "cafe") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "indian") >= 0, "");
         }
 
         // ------------------------------------------------------------------ cooking
@@ -441,7 +441,8 @@ namespace CoreCheck
                     cost += best;
                 }
                 double share = cost / m.DefaultPrice;
-                Check("3.8: " + m.Name + " food cost is 10-40% of its price", share >= 0.10 && share <= 0.40, (share * 100).ToString("0") + "%");
+                double low = Array.IndexOf(Catalog.ChefSpecials, m.Id) >= 0 ? 0.05 : 0.10;   // step 5.3: every special is $26, some are cheap to make
+                Check("3.8: " + m.Name + " food cost is 10-40% of its price", share >= low && share <= 0.40, (share * 100).ToString("0") + "%");
             }
         }
     }

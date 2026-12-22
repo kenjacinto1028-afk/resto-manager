@@ -192,6 +192,7 @@ namespace Cafe.Unity
             row.Add(spell);
 
             AddSiteChips(row);   // step 5.1
+            AddSpecialChip(row);   // step 5.3
 
             AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
                 "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");
@@ -212,6 +213,15 @@ namespace Cafe.Unity
             AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
             AddTruckChips(row);   // step 4.1
             return row;
+        }
+
+        /// <summary>Step 5.3: the chef's special waits for a pick: an amber button that opens Menu.</summary>
+        private void AddSpecialChip(VisualElement row)
+        {
+            Button pick = Ui.Btn("Pick the chef's special", () => _ctx.Root.Windows.Open(GameWindows.Menu, "prices"), "warm", "menu");
+            _ctx.Visible(pick, () => Sim.SpecialNeedsPick);
+            Tooltip.Add(pick, "This week's choices are in Menu, Prices. Without a pick the first one is used.");
+            row.Add(pick);
         }
 
         /// <summary>Step 5.1: what is planned for tonight, and what your other restaurants need.</summary>

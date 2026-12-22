@@ -273,6 +273,7 @@ namespace Cafe.Core
             State.Ledger.Equipment += u.Price;
             HashSet<string> before = SellableSet();   // step 3.7: new dishes may not fit on the menu
             State.Owned.Add(upgradeId);
+            if (upgradeId == Catalog.UpSpecial) EnsureSpecial();   // step 5.3: offers at once
             switch (upgradeId)
             {
                 case Catalog.UpTable:

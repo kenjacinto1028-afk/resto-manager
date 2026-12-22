@@ -15,7 +15,7 @@ namespace Cafe.Core
     /// <summary>Builds the short comment a guest leaves after rating. No dice: the same visit gives the same words.</summary>
     public static class Feedback
     {
-        public static string Build(Guest g, int stars, double priceRatio, string cleanNote = null, bool muddledMenu = false)
+        public static string Build(Guest g, int stars, double priceRatio, string cleanNote = null, bool muddledMenu = false, double highRatio = Balance.Rating.PriceHighRatio)
         {
             Order o = g.Order;
             bool dish = o.Dish != null || (!o.Dog && !o.Burger && !o.Fries);   // step 4.5b: a usual can be a side or dessert on its own
@@ -28,7 +28,7 @@ namespace Cafe.Core
             else if (dish) { }
             else if (g.Quality >= 4.5) bits.Add(o.Dog ? "The sausage was delicious." : o.Burger ? "A properly juicy burger." : "Crispy, golden fries.");
             else if (g.Quality <= 3.2) bits.Add(o.Dog ? "The hot dog was just okay." : o.Burger ? "The burger was just okay." : "The fries were just okay.");
-            if (priceRatio > Balance.Rating.PriceHighRatio) bits.Add("A bit pricey.");
+            if (priceRatio > highRatio) bits.Add("A bit pricey.");
             else if (priceRatio < Balance.Rating.PriceLowRatio) bits.Add("Great value.");
             if (g.UsualReady) bits.Insert(0, "They had my usual ready!");
             else if (g.Greeted) bits.Insert(0, "They greeted me by name.");
@@ -48,6 +48,6 @@ namespace Cafe.Core
             return text;
         }
 
-        private static string DishWord(Order o) { return o.Dish == Catalog.Tacos ? "taco plate" : Catalog.Item(o.Dish ?? o.Side ?? o.Dessert).Name.ToLowerInvariant(); }
+        private static string DishWord(Order o) { return o.Dish == Catalog.Tacos ? "taco plate" : Array.IndexOf(Catalog.ChefSpecials, o.Dish) >= 0 ? "chef's special" : Catalog.Item(o.Dish ?? o.Side ?? o.Dessert).Name.ToLowerInvariant(); }
     }
 }

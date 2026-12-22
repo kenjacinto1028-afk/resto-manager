@@ -163,7 +163,7 @@ namespace Cafe.Core
                 {
                     GoToRival(g);
                 }
-                else if (!_sim.FoodLeft())
+                else if (!_sim.FoodLeft() && !(_sim.TableServiceOn && reg == null && !g.IsCritic && _sim.ChefMainLeft()))   // step 5.3: a table can still eat
                 {
                     _sim.Stats.SoldOut++;
                     _sim.Say(g, "Sold out", 2.4);
@@ -175,6 +175,11 @@ namespace Cafe.Core
                     // step 3.4: table service: the walker sits and comes with friends; they wait by the door for a table
                     if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.Say(g, "Too busy", 2.4); }
                     else { _sim.TourStopped(); _sim.MaybeDuckIn(g); _sim.StartGroup(g); }   // step 4.5: a tour guest counts once seated
+                }
+                else if (!_sim.FoodLeft())   // step 5.3: only table food is left and this one does not sit
+                {
+                    _sim.Stats.SoldOut++;
+                    _sim.Say(g, "Sold out", 2.4);
                 }
                 else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
@@ -447,7 +452,7 @@ namespace Cafe.Core
             g.Rated = true;
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
             Regular reg = g.Regular;
-            double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, ratio, g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
+            double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, _sim.FeltRatio(ratio), g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
             extra += _sim.PatioRatingBonus(g);   // step 3.1: decor on the patio (guests see it whether they sat or not)
             extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
             if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
@@ -456,16 +461,17 @@ namespace Cafe.Core
             if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
             if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
             extra += _sim.LabelRatingBonus;   // step 3.7: what you are known as
+            extra += _sim.NewSpecialBonus(g.Order);   // step 5.3
             if (g.Order != null && g.Order.Dish == Catalog.WagyuBurger) extra += Balance.Import.WagyuRating;   // step 5.2
             extra += _sim.SpiceRatingBonus(g);   // menu pack 6
             extra += _sim.Moments2RatingBonus(g);   // step 4.5
-            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, _sim.PriceHighRatio);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner
             _sim.Say(g, stars.ToString() + "/5", 2.4);
-            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0) });
+            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0, _sim.PriceHighRatio) });
             if (reg != null) AfterRegularRating(g, reg, stars);
             if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }

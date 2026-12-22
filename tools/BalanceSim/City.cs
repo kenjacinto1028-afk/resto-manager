@@ -41,7 +41,25 @@ namespace BalanceSim
         /// <summary>The auto-fill of the schedule. The tidy baseline (the 3.3 numbers) has no waiter on duty: their rows are cleared again.</summary>
         private static void Fill(Simulation sim)
         {
+            if (FineMenu) HeadOnTheGrill(sim);   // step 5.3
             sim.AutoFillSchedule();
+            if (WaiterAll && Full && sim.AtRestaurant && sim.State.Staff.People.Count > 1)
+            {
+                // step 5.3: WAITERALL=1 puts two people on Waiter 1, one for each half of the day, for dishes only tables order
+                for (int h = 0; h < Schedule.Hours; h++) if (sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") sim.ClearShift(Stations.Waiter1, h);
+                List<Employee> two = sim.State.Staff.People.Where(x => x.Title != Balance.Growth.TitleHead).OrderByDescending(x => x.Service).Take(2).ToList();
+                for (int i = 0; i < two.Count; i++)
+                {
+                    sim.ClearShiftsOf(two[i].Id);
+                    for (int h = i == 0 ? 8 : 16; h < (i == 0 ? 16 : 24); h++) sim.SetShift(Stations.Waiter1, h, two[i].Id);
+                }
+                sim.AutoFillSchedule();
+                HashSet<int> at = Peaks(sim);
+                foreach (string st in new[] { Stations.Grill2, Stations.Counter2, Stations.Fryer2, Stations.Waiter2, Stations.Waiter3 })
+                    for (int h = 0; h < Schedule.Hours; h++)
+                        if ((Array.IndexOf(Stations.Waiters, st) >= 0 || !at.Contains(h) || !L2.Contains(st == Stations.Grill2 ? 'g' : st == Stations.Counter2 ? 'c' : 'f')) && sim.State.Staff.Schedule.At(st, h) != "") sim.ClearShift(st, h);
+                return;
+            }
             if (Full && sim.AtRestaurant && NoWaiter == false && sim.State.Staff.People.Count > 0)
             {
                 // the waiter is on at the busiest hours (5 hours, one person, same hours as window 2), the same hours as window 2; he is taken off the other stations
@@ -62,6 +80,17 @@ namespace BalanceSim
                     if (!keep && sim.State.Staff.Schedule.At(st, h) != "") sim.ClearShift(st, h);
                 }
             }
+        }
+
+        private static readonly bool WaiterAll = Environment.GetEnvironmentVariable("WAITERALL") == "1";
+
+        /// <summary>Step 5.3: the head cook works the grill, where the +0.3 quality counts.</summary>
+        private static void HeadOnTheGrill(Simulation sim)
+        {
+            Employee head = sim.State.Staff.People.FirstOrDefault(e => e.Title == Balance.Growth.TitleHead && e.SiteId.Length == 0);
+            if (head == null || !sim.AtRestaurant) return;
+            sim.ClearShiftsOf(head.Id);
+            for (int h = 11; h < 23; h++) sim.SetShift(Stations.Grill, h, head.Id);
         }
 
         private static readonly int TeamCap = int.Parse(Environment.GetEnvironmentVariable("TEAMCAP") ?? "7");
@@ -234,6 +263,7 @@ namespace BalanceSim
             {
                 MenuItemDef m = Catalog.Items[i];
                 if (!sim.OwnsItem(m.Id) || m.OnlyIn != null) continue;
+                if (FineMenu && m.Cuisine == Catalog.Chef) continue;   // step 5.3: priced in FineDay
                 double now = sim.State.Prices.Get(m.Id), fair = m.DefaultPrice;
                 if (step > 0 && now >= fair * 1.5) continue;
                 if (step < 0 && now <= fair) continue;   // never below the usual price
@@ -247,11 +277,13 @@ namespace BalanceSim
             cell.N++;
             double cashBefore = 0;
             bool rented = place != "corner";
+            bool fineSeen = false;
             for (int d = PreDays + 1; d <= PreDays + 1 + PlayDays; d++)
             {
                 Routine(sim, Full && rented);
                 if (Tidy && sim.AtRestaurant) { if (Full) { cell.Capex += BuyFull(sim); cashBefore += Gift; Gift = 0; } TidyKitchen(sim); }
                 if (sim.AtRestaurant && (Menu != "american" || WalkIn)) { Gift = 0; cell.Capex += BuyCuisine(sim); cashBefore += Gift; Gift = 0; }   // step 3.8: the cuisine's machines and recipes
+                if (FineMenu && sim.AtRestaurant) { Gift = 0; cell.Capex += FineDay(sim); cashBefore += Gift; Gift = 0; }   // step 5.3
                 if (Delivery && sim.AtRestaurant && !sim.DeliveryOn) sim.SetDeliveryOn(true);
                 RunDay(sim);
                 DayReport r = sim.LastReport;
@@ -267,6 +299,7 @@ namespace BalanceSim
                     cell.Late += r.DeliveryLate; cell.Missed += r.DeliveryMissed; cell.Cancelled += r.DeliveryCancelled;
                 }
                 if (sim.IsGameOver) { cell.Bankrupt++; return; }
+                if (d > PreDays + 1) { bool had = fineSeen; CountLabel(sim); fineSeen = fineSeen || sim.FineDining; if (fineSeen && !had) FineFirst.Add(d - PreDays - 1); }
                 Evening(sim, Full && rented);
                 if (Pricing_) AdjustPrices(sim, r);
                 if (d == PreDays + 1)

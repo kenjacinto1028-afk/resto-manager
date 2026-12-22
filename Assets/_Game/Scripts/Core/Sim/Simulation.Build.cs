@@ -576,7 +576,8 @@ namespace Cafe.Core
         /// <summary>Rating bonus for a guest with this taste (min of 0.4 and 0.04 per point; matching items count x1.5).</summary>
         public double CozyRatingFor(string taste)
         {
-            return Math.Min(Balance.Build.RatingMax, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
+            double max = Balance.Build.RatingMax * (FineDining ? Balance.Chef.FineCozyCap : 1.0);   // step 5.3
+            return Math.Min(max, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
         }
 
         /// <summary>Rating bonus without a taste (what the build panel shows).</summary>

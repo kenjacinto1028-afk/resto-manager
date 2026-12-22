@@ -89,6 +89,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 8. **Each system has a `Save(SaveState)` / `Load(SaveState)` pair**, mirroring the demo's `saveHooks`, so a new system adds itself without editing the save code.
 9. **Second restaurant (step 5.1):** `GameState` is always the place you are in. Every other restaurant is a `Site` in `GameState.Sites` that holds saved data only (never live objects) and is estimated once at midnight with its own dice (seed + day + place), never the main `Rng`. People there carry `siteId`. The optional `sites` save block is left out while there is none.
 10. **Temps (step 5.2):** a one-day temp is an `Employee` with `IsTemp` in `Roster.People`, from `TempMorning` until `TempMidnight` (paid and removed before the staff growth). Any new loop over the team must decide whether it wants temps; bookings for tomorrow are two counts in the optional `agency` save block.
+11. **Chef's kitchen (step 5.3):** Chef food is `TableOnly`: a guest may order it only with a `Group` (a waiter's table). `FoodLeft()` still means counter food; for a table also ask `ChefMainLeft()`. The weekly special is five catalog items of which `OwnsItem` allows the picked one. The special and the 7-day history for Bistro and Fine dining are `MenuMix.Chef`, saved inside the optional `menuMix` block, so they belong to one restaurant. Where guests judge a price, use `GuestPrice` / `FeltRatio` (Fine dining guests accept more), never for the bill.
 
 ## 4. Save format (decided once)
 

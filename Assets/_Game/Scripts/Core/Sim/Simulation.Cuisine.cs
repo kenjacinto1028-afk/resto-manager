@@ -117,7 +117,8 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Uses != null && d.Kind == kind && d.TableOnly == tableOnly && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
+                bool here = d.Cuisine == Catalog.Chef ? !tableOnly : d.TableOnly == tableOnly;   // step 5.3: every Chef dish is for tables: listed once, with the rest
+                if (d.Uses != null && d.Kind == kind && here && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
             }
             return l;
         }
@@ -141,17 +142,17 @@ namespace Cafe.Core
             return Math.Max(Balance.Cuisine.PriceFactorMin, Math.Min(Balance.Cuisine.PriceFactorMax, f));
         }
 
-        internal double DishPriceFactor(MenuItemDef d) { return CuisinePriceFactor(Pricing.Fair(d.Id), State.Prices.Get(d.Id)); }
+        internal double DishPriceFactor(MenuItemDef d) { return CuisinePriceFactor(Pricing.Fair(d.Id), GuestPrice(d.Id)); }   // step 5.3: as guests feel it
 
         public bool IsFanCuisine(string cuisine) { return Array.IndexOf(HerePlace.Fans, cuisine) >= 0; }
 
         /// <summary>Your price for this item compared with its fair price (1 = fair).</summary>
-        private double PriceRatio(string itemId) { return State.Prices.Get(itemId) / Pricing.Fair(itemId); }
+        private double PriceRatio(string itemId) { return FeltRatio(State.Prices.Get(itemId) / Pricing.Fair(itemId)); }   // step 5.3: as guests feel it
 
         /// <summary>Step 4.9: the hot dog price guests judge the classic food by. With the hot dog off the menu it is the burger's price level (or the fries'), written as a hot dog price.</summary>
         private double ClassicPrice()
         {
-            if (!SwitchedOff(Catalog.HotDog)) return State.Prices.Get(Catalog.HotDog);
+            if (!SwitchedOff(Catalog.HotDog)) return GuestPrice(Catalog.HotDog);   // step 5.3
             string stand = OnSale(Catalog.Burger) ? Catalog.Burger : OnSale(Catalog.Fries) ? Catalog.Fries : null;
             return stand == null ? Pricing.Fair(Catalog.HotDog) : Pricing.Fair(Catalog.HotDog) * PriceRatio(stand);
         }
@@ -159,7 +160,7 @@ namespace Cafe.Core
         /// <summary>Step 4.9: the hot dog price passersby judge the whole place by. With the hot dog off the menu it is the average price level of the mains you do sell (burger and restaurant mains; fries if there is no main), written as a hot dog price.</summary>
         internal double PriceSenseDog()
         {
-            if (!SwitchedOff(Catalog.HotDog)) return State.Prices.Get(Catalog.HotDog);
+            if (!SwitchedOff(Catalog.HotDog)) return GuestPrice(Catalog.HotDog);   // step 5.3
             double sum = 0;
             int n = 0;
             for (int i = 0; i < Catalog.Items.Length; i++)
@@ -188,7 +189,7 @@ namespace Cafe.Core
                 List<MenuItemDef> mains = AvailableMains(cuisine);
                 if (mains.Count == 0) return 0.0;
                 double fair = 0, price = 0;
-                for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += State.Prices.Get(mains[i].Id); }
+                for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += GuestPrice(mains[i].Id); }
                 w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
@@ -211,6 +212,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Pub) return Balance.Cuisine.AppealPub;   // step 4.8
             if (cuisine == Catalog.Thai) return Balance.Cuisine.AppealThai;   // menu pack 6
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.AppealVietnamese;   // menu pack 7
+            if (cuisine == Catalog.Chef) return Balance.Chef.Appeal;   // step 5.3
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -225,6 +227,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Pub) return Balance.Cuisine.CravePub;   // step 4.8
             if (cuisine == Catalog.Thai) return Balance.Cuisine.CraveThai;   // menu pack 6
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.CraveVietnamese;   // menu pack 7
+            if (cuisine == Catalog.Chef) return Balance.Chef.Crave;   // step 5.3
             return Balance.Cuisine.CraveIndian;
         }
 
@@ -308,6 +311,7 @@ namespace Cafe.Core
             if (is2(Catalog.Korean, Catalog.Pub)) { name = "Chimaek Bar"; return MenuMixState.ChimaekBar; }
             if (is2(Catalog.Chinese, Catalog.Thai)) { name = "Wok House"; return MenuMixState.WokHouse; }            // menu pack 6
             if (is2(Catalog.Cafe, Catalog.Vietnamese)) { name = "Saigon Caf\u00e9"; return MenuMixState.SaigonCafe; }   // menu pack 7
+            if (is2(Catalog.Cafe, Catalog.Chef)) { name = "Caf\u00e9 Bistro"; return MenuMixState.CafeBistro; }   // step 5.3
             name = "";
             return null;
         }
@@ -361,6 +365,8 @@ namespace Cafe.Core
             while (m.Days.Count > Balance.Cuisine.MixDays) m.Days.RemoveAt(0);
             string old = m.Name, name = "", label = "";
             if (State.ChaptersCompleted >= Balance.Cuisine.LabelChapter) label = LabelFor(m.Totals(), out name);
+            EarnedMidnight(ref label, ref name);   // step 5.3: Bistro and Fine dining replace the normal label
+            SpecialMidnight();                     // step 5.3: Sunday night brings new offers
             m.Label = label;
             m.Name = name;
             return name != old ? name : "";
@@ -371,6 +377,8 @@ namespace Cafe.Core
 
         internal double LabelStopMultiplier()
         {
+            if (State.MenuMix.Label == MenuMixState.Bistro) return Balance.Chef.BistroStop;   // step 5.3
+            if (State.MenuMix.Label == MenuMixState.FineDining) return Balance.Chef.FineStop;
             if (IsSpecialist)
                 return Balance.Cuisine.SpecialistStop * (IsFanCuisine(State.MenuMix.Label.Substring(MenuMixState.SpecialistPrefix.Length)) ? Balance.Cuisine.SpecialistFanStop : 1.0);
             if (IsGoodPair) return Balance.Cuisine.PairStop;
@@ -383,6 +391,8 @@ namespace Cafe.Core
         {
             get
             {
+                if (State.MenuMix.Label == MenuMixState.Bistro) return Balance.Chef.BistroRating;   // step 5.3
+                if (State.MenuMix.Label == MenuMixState.FineDining) return Balance.Chef.FineRating;
                 if (IsSpecialist) return Balance.Cuisine.SpecialistRating;
                 if (IsGoodPair) return Balance.Cuisine.PairRating;
                 if (State.MenuMix.Label == MenuMixState.MixedPoor) return Balance.Cuisine.PoorPairRating;
@@ -418,6 +428,7 @@ namespace Cafe.Core
         /// <summary>What the current label does, for the top bar tooltip and the Menu window.</summary>
         public string KnownAsEffectText()
         {
+            if (MenuMixState.IsEarned(State.MenuMix.Label)) return EarnedEffectText(State.MenuMix.Label);   // step 5.3
             if (IsSpecialist) return "More passersby stop and walk by, ratings +" + Stars(Balance.Cuisine.SpecialistRating) + ".";
             if (IsGoodPair) return "More passersby stop, ratings +" + Stars(Balance.Cuisine.PairRating) + ".";
             if (State.MenuMix.Label == MenuMixState.FoodCourt) return "Fewer passersby stop, ratings " + Stars(Balance.Cuisine.FoodCourtRating) + ", cooking is slower.";
@@ -434,6 +445,7 @@ namespace Cafe.Core
             int total = CountedSales;
             if (total < Balance.Cuisine.MinSales) return "Too new to be known for anything (" + total + " / " + Balance.Cuisine.MinSales + " sales).";
             if (State.MenuMix.Label.Length == 0) return "Your label is worked out at midnight.";
+            if (MenuMixState.IsEarned(State.MenuMix.Label)) return "Keep every rule to stay " + MenuMixState.WithArticle(State.MenuMix.Name) + ". See Menu, Known as.";   // step 5.3
             List<int> order = Ranked(State.MenuMix.Totals());
             string first = Catalog.Cuisines[order[0]];
             if (IsSpecialist) return "Keep " + Catalog.CuisineName(first) + " at " + Percent(Balance.Cuisine.SpecialistShare) + "% of sales or more to stay a specialist.";

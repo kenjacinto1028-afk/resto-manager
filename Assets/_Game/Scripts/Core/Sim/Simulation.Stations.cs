@@ -71,7 +71,9 @@ namespace Cafe.Core
             if (!AtRestaurant) return role == FurnitureDef.MachineWalkIn ? "Only in a rented restaurant." : "Only at a restaurant.";
             FurnitureState f = State.Furniture;
             string sup = Catalog.SupplierForMachine(role);
-            if (sup != null || role == FurnitureDef.MachineBar)   // step 3.7: the big machines (step 4.8: the bar counter has no supplier)
+            bool chef = role == FurnitureDef.MachineRange || role == FurnitureDef.MachineWineFridge;
+            if (chef && State.ChaptersCompleted < Balance.Chef.UnlockChapters) return "Opens with Chapter " + (Balance.Chef.UnlockChapters + 1) + ".";   // step 5.3
+            if (sup != null || role == FurnitureDef.MachineBar || chef)   // step 3.7: the big machines (step 4.8: the bar counter has no supplier)
             {
                 if (sup != null && !SupplierUnlocked(sup)) return SupplierNeedText(sup);
                 if (f.MachineCount(role) > 0) return "You already have one.";
