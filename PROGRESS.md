@@ -29,6 +29,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 ## 2026-12-21 · Plan after Phase 5 (branch `claude/project-thread-u3hz3t`, planning only)
 - New plan `docs/specs/6.0-beyond-phase5-plan.md`: a play-test checkpoint, then Phase 6 better look and sound, Phase 7 challenge and sandbox modes, Phase 8 deeper stories, Phase 9 more neighbourhoods and five new cities.
 - Kenneth decided: better models stay free only (KayKit free packs + our own Blender models).
+- Added an ongoing "more food" track: a menu pack after each step, more dishes for existing cuisines, new cuisines (Filipino, Chinese, then Korean, Indian, Thai, Vietnamese, Middle Eastern).
 
 ## 2026-12-17 · Step 3.4 Several machines and waiters (branch `claude/project-thread-bezsxd`, on top of 3.3)
 - **Why:** a rented restaurant can grow past one window. Spec: `docs/specs/3.4-machines-waiters.md`.
