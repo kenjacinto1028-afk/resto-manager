@@ -24,6 +24,7 @@ namespace Cafe.Core
         public const string WokHouse = "pair_wokhouse";       // menu pack 6: Chinese + Thai
         public const string SaigonCafe = "pair_saigoncafe";   // menu pack 7: Café + Vietnamese
         public const string CafeBistro = "pair_cafebistro";   // step 5.3: Café + Chef
+        public const string LateNight = "pair_latenight";     // menu pack 8: American + Middle Eastern
         public const string Bistro = "bistro";                // step 5.3: the two earned labels
         public const string FineDining = "fine_dining";
         public const string FoodCourt = "food_court";
@@ -44,7 +45,7 @@ namespace Cafe.Core
 
         public static bool IsEarned(string label) { return label == Bistro || label == FineDining; }
 
-        public static bool IsGoodPair(string label) { return label == CafeBistro || label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner || label == TeaHouse || label == KTown || label == ChaiHouse || label == SportsBar || label == PizzaPub || label == Cantina || label == ChimaekBar || label == WokHouse || label == SaigonCafe; }
+        public static bool IsGoodPair(string label) { return label == CafeBistro || label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner || label == TeaHouse || label == KTown || label == ChaiHouse || label == SportsBar || label == PizzaPub || label == Cantina || label == ChimaekBar || label == WokHouse || label == SaigonCafe || label == LateNight; }
 
         /// <summary>"a Tex-Mex Grill", "an Italian Café".</summary>
         public static string WithArticle(string name)

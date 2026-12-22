@@ -234,6 +234,10 @@ namespace CoreCheck
             CheckPack7();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 8: Middle Eastern ===");
+            CheckPack8();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

@@ -106,6 +106,17 @@ namespace Cafe.Core
         /// <summary>Why the stock pot cannot go, or null.</summary>
         private string PotSellReason() { return PotSimmering ? "Wait until the broth is ready." : null; }
 
+        /// <summary>menu pack 8: does a Middle Eastern dish or drink you own need this? (The importer's chicken counts only for those dishes.)</summary>
+        private bool UsedInOwnMideast(string itemId)
+        {
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Cuisine == Catalog.Mideast && (d.Id == itemId || (d.Uses != null && Array.IndexOf(d.Uses, itemId) >= 0)) && OwnsItem(d.Id)) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Pork bones and eggs come from suppliers that are open from the start. Until one of your dishes needs them, nobody hands them
         /// out as a free sample (so a kitchen without ramen or phở plays as before).
@@ -118,6 +129,7 @@ namespace Cafe.Core
             if (p.ItemId == Catalog.Wagyu) return !OwnsItem(Catalog.WagyuBurger);   // step 5.2
             if (p.ItemId == Catalog.CraftSoda) return !OwnsItem(Catalog.CraftSoda);
             if (p.ItemId == Catalog.HouseWine) return !OwnsItem(Catalog.HouseWine);   // step 5.3
+            if (p.SupplierId == Catalog.SupMedit) return !UsedInOwnMideast(p.ItemId);   // menu pack 8
             if (IdleNewGrocery(p)) return true;   // menu packs 6 and 7
             if (p.ItemId != Catalog.Eggs) return false;
             for (int i = 0; i < Catalog.Items.Length; i++)

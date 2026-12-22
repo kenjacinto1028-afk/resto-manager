@@ -68,8 +68,8 @@ namespace CoreCheck
             Check("Mango lassi is chilled (group E), masala chai dry goods (group H)", Catalog.GroupOf("mango_lassi").Id == "E" && Catalog.GroupOf("masala_chai").Id == "H", "");
 
             string[] veg = { "dal", "naan", "samosas", "paneer_tikka", "thali", "margherita", Catalog.Spaghetti, Catalog.GarlicBread, Catalog.Quesadilla, Catalog.Minestrone, Catalog.Bruschetta, Catalog.Elote,
-                Catalog.Guacamole, Catalog.Nachos, Catalog.GarlicRice, Catalog.SpringRolls, Catalog.FriedRice, Catalog.Japchae, "summer_rolls", Catalog.SoupDay, Catalog.SpecialRisotto };   // step 5.3
-            string[] meat = { Catalog.Chicken, Catalog.Pepperoni, Catalog.Pancetta, Catalog.TacoMeat, Catalog.PorkBelly, Catalog.Tapa, Catalog.Duck, Catalog.BulgogiBeef, Catalog.BeefBrisket, Catalog.Steak, Catalog.WholeChicken };
+                Catalog.Guacamole, Catalog.Nachos, Catalog.GarlicRice, Catalog.SpringRolls, Catalog.FriedRice, Catalog.Japchae, "summer_rolls", Catalog.SoupDay, Catalog.SpecialRisotto, "falafel_wrap", "hummus", "manakish" };   // step 5.3
+            string[] meat = { Catalog.Chicken, Catalog.Pepperoni, Catalog.Pancetta, Catalog.TacoMeat, Catalog.PorkBelly, Catalog.Tapa, Catalog.Duck, Catalog.BulgogiBeef, Catalog.BeefBrisket, Catalog.Steak, Catalog.WholeChicken, Catalog.Lamb };
             string wrong = "";
             foreach (MenuItemDef d in Catalog.Items)
             {

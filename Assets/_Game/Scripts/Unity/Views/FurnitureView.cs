@@ -251,6 +251,9 @@ namespace Cafe.Unity
                 case Catalog.FurnWineFridge:
                     WineFridge(body, flat, tintOverride != null);
                     break;
+                case Catalog.FurnRotisserie:   // menu pack 8
+                    Rotisserie(body, flat, tintOverride != null);
+                    break;
                 case Catalog.FurnRamenBar:   // a long counter on the back half, three stools in front of it
                     PlaceholderFactory.Box("Ramen counter", body, new Vector3(0f, 0.4f, -0.25f), new Vector3(1.9f, 0.8f, 0.3f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
                     PlaceholderFactory.Box("Ramen counter top", body, new Vector3(0f, 0.83f, -0.22f), new Vector3(1.96f, 0.06f, 0.4f), flat);
@@ -417,6 +420,20 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Ladle handle", t, new Vector3(0.28f, 1.27f, 0f), new Vector3(0.04f, 0.3f, 0.04f), new Color(0.3f, 0.3f, 0.34f));
             PlaceholderFactory.Cylinder("Ladle cup", t, new Vector3(0.22f, 1.17f, 0f), 0.06f, 0.05f, new Color(0.3f, 0.3f, 0.34f));
             if (ghost) PlaceholderFactory.Box("Stock pot mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 1.0f), flat);
+        }
+
+        /// <summary>Menu pack 8: a steel stand with a tall brown cone on a spit and an orange glowing panel behind it (placeholder until the free models in Phase 6).</summary>
+        private static void Rotisserie(Transform t, Color flat, bool ghost)
+        {
+            Color steel = new Color(0.5f, 0.52f, 0.56f);
+            PlaceholderFactory.Box("Rotisserie stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), steel);
+            PlaceholderFactory.Box("Rotisserie glow", t, new Vector3(0f, 1.16f, -0.18f), new Vector3(0.5f, 0.68f, 0.06f), new Color(0.95f, 0.45f, 0.12f));
+            PlaceholderFactory.Cylinder("Spit", t, new Vector3(0f, 1.17f, 0.02f), 0.02f, 0.74f, new Color(0.3f, 0.3f, 0.34f));
+            Color meat = new Color(0.45f, 0.27f, 0.14f);   // the cone: three stacked rings, wider at the top
+            PlaceholderFactory.Cylinder("Cone bottom", t, new Vector3(0f, 0.95f, 0.02f), 0.1f, 0.18f, meat);
+            PlaceholderFactory.Cylinder("Cone middle", t, new Vector3(0f, 1.13f, 0.02f), 0.14f, 0.18f, meat);
+            PlaceholderFactory.Cylinder("Cone top", t, new Vector3(0f, 1.31f, 0.02f), 0.17f, 0.18f, meat);
+            if (ghost) PlaceholderFactory.Box("Rotisserie mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
         }
 
         /// <summary>Step 4.7: a steel box with a dark water top and three small wire baskets with handles (placeholder until the free models in Phase 6).</summary>

@@ -51,7 +51,7 @@ namespace CoreCheck
             BuildArea area = BuildArea.ById(f.AreaId);
             List<FurnitureDef> defs = new List<FurnitureDef>(Catalog.Furniture.Where(d => d.SoldAt(area.Venue)));
             List<FurnitureDef> machines = new List<FurnitureDef>(Catalog.Machines);
-            machines.AddRange(Catalog.BigMachines);
+            machines.AddRange(Catalog.BigMachines.Where(m => m.Id != Catalog.FurnRotisserie));   // menu pack 8 came after the hash: the same rooms as before
             machines.Add(Catalog.Till2);
             machines.Add(Catalog.WalkIn);
             int tries = rng.Int(10, 160);

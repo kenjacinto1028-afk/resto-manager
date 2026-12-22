@@ -610,6 +610,7 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Karaage needs the fryer.";
             if (role == FurnitureDef.MachineRange) return "Soup of the day and Roast chicken. Steak frites (with the fryer), the weekly special and Cr\u00e8me br\u00fbl\u00e9e with their recipes. Guests at a table only.";   // step 5.3
             if (role == FurnitureDef.MachineWineFridge) return "House wine for guests at a table. Needs the alcohol licence.";
+            if (role == FurnitureDef.MachineRotisserie) return "Shawarma, carved in seconds. Falafel needs the fryer.";   // menu pack 8
             if (role == FurnitureDef.MachineBar) return "Chicken wings and Pub fries from the fryer. Fish & chips with its recipe. Beer taps need it too.";   // step 4.8
             if (role == FurnitureDef.MachineTaps) return "Draft beer and Cider. House brew with its recipe. Needs the bar counter.";
             return "Burrito. Tamales with its recipe.";

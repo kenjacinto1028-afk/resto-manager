@@ -212,6 +212,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Pub) return Balance.Cuisine.AppealPub;   // step 4.8
             if (cuisine == Catalog.Thai) return Balance.Cuisine.AppealThai;   // menu pack 6
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.AppealVietnamese;   // menu pack 7
+            if (cuisine == Catalog.Mideast) return Balance.Cuisine.AppealMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Appeal;   // step 5.3
             return Balance.Cuisine.AppealIndian;
         }
@@ -227,6 +228,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Pub) return Balance.Cuisine.CravePub;   // step 4.8
             if (cuisine == Catalog.Thai) return Balance.Cuisine.CraveThai;   // menu pack 6
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.CraveVietnamese;   // menu pack 7
+            if (cuisine == Catalog.Mideast) return Balance.Cuisine.CraveMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Crave;   // step 5.3
             return Balance.Cuisine.CraveIndian;
         }
@@ -312,6 +314,7 @@ namespace Cafe.Core
             if (is2(Catalog.Chinese, Catalog.Thai)) { name = "Wok House"; return MenuMixState.WokHouse; }            // menu pack 6
             if (is2(Catalog.Cafe, Catalog.Vietnamese)) { name = "Saigon Caf\u00e9"; return MenuMixState.SaigonCafe; }   // menu pack 7
             if (is2(Catalog.Cafe, Catalog.Chef)) { name = "Caf\u00e9 Bistro"; return MenuMixState.CafeBistro; }   // step 5.3
+            if (is2(Catalog.American, Catalog.Mideast)) { name = "Late-Night Grill"; return MenuMixState.LateNight; }   // menu pack 8
             name = "";
             return null;
         }

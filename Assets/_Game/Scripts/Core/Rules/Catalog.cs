@@ -266,10 +266,11 @@ namespace Cafe.Core
         public const string Thai = "thai";                    // menu pack 6
         public const string Vietnamese = "vietnamese";        // menu pack 7
         public const string Chef = "chef";                    // step 5.3
-        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef };
-        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen" };
+        public const string Mideast = "mideast";              // menu pack 8
+        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
+        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen", "Middle Eastern" };
         /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
-        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef };
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -368,6 +369,15 @@ namespace Cafe.Core
         public const string BanhXeo = "banh_xeo";
         public const string Che = "che";
         public const string VietCoffee = "viet_coffee";
+        // menu pack 8 (Middle Eastern)
+        public const string Shawarma = "shawarma";
+        public const string FalafelWrap = "falafel_wrap";
+        public const string Hummus = "hummus";
+        public const string Manakish = "manakish";
+        public const string MixedGrill = "mixed_grill";
+        public const string Baklava = "baklava";
+        public const string Knafeh = "knafeh";
+        public const string MintTea = "mint_tea";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -454,6 +464,14 @@ namespace Cafe.Core
         public const string UpCraftSoda = "craft_soda_recipe";
         public const string SupImport = "import";
 
+        public const string Flatbread = "flatbread";          // menu pack 8
+        public const string ChickpeaMix = "chickpea_mix";
+        public const string Tahini = "tahini";
+        public const string Lamb = "lamb";
+        public const string ZaatarCheese = "zaatar_cheese";
+        public const string BaklavaBox = "baklava_box";
+        public const string KnafehMix = "knafeh_mix";
+
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
         public const string SupSariSari = "sarisari";         // menu pack 2
@@ -462,6 +480,7 @@ namespace Cafe.Core
         public const string SupSpice = "spice";               // menu pack 5
         public const string SupBrewery = "brewery";           // step 4.8
         public const string SupFish = "fish";                 // step 4.8
+        public const string SupMedit = "medit";               // menu pack 8
 
         public const string UpCalzone = "calzone_recipe";
         public const string UpTiramisu = "tiramisu_recipe";
@@ -530,6 +549,13 @@ namespace Cafe.Core
         public const string UpBanhXeo = "banh_xeo_recipe";
         public const string UpChe = "che_recipe";
         public const string UpVietCoffee = "viet_coffee_recipe";
+        public const string UpFalafelWrap = "falafel_wrap_recipe";   // menu pack 8 (shawarma comes with the rotisserie)
+        public const string UpHummus = "hummus_recipe";
+        public const string UpManakish = "manakish_recipe";
+        public const string UpMixedGrill = "mixed_grill_recipe";
+        public const string UpBaklava = "baklava_recipe";
+        public const string UpKnafeh = "knafeh_recipe";
+        public const string UpMintTea = "mint_tea_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -686,7 +712,16 @@ namespace Cafe.Core
             new MenuItemDef { Id = SpecialPoivre, Name = "Chef's special: Steak au poivre", DefaultPrice = Balance.Chef.SpecialPrice, MinPrice = Balance.Chef.SpecialMin, MaxPrice = Balance.Chef.SpecialMax, IsDrink = false, RequiresUpgrade = UpSpecial, RushLabel = "steak au poivre", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Steak, Cream } },
             new MenuItemDef { Id = SpecialRisotto, Name = "Chef's special: Mushroom risotto", DefaultPrice = Balance.Chef.SpecialPrice, MinPrice = Balance.Chef.SpecialMin, MaxPrice = Balance.Chef.SpecialMax, IsDrink = false, RequiresUpgrade = UpSpecial, RushLabel = "mushroom risotto", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Vegetables, Cream, JasmineRice }, Vegetarian = true },
             new MenuItemDef { Id = SpecialFish, Name = "Chef's special: Pan-fried fish", DefaultPrice = Balance.Chef.SpecialPrice, MinPrice = Balance.Chef.SpecialMin, MaxPrice = Balance.Chef.SpecialMax, IsDrink = false, RequiresUpgrade = UpSpecial, RushLabel = "pan-fried fish", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { WhiteFish, Vegetables, Cream } },
-            new MenuItemDef { Id = CremeBrulee, Name = "Cr\u00e8me br\u00fbl\u00e9e", DefaultPrice = Balance.Chef.BruleePrice, MinPrice = Balance.Chef.BruleeMin, MaxPrice = Balance.Chef.BruleeMax, IsDrink = false, RequiresUpgrade = UpBrulee, RushLabel = "cr\u00e8me br\u00fbl\u00e9e", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Cream, Eggs } }
+            new MenuItemDef { Id = CremeBrulee, Name = "Cr\u00e8me br\u00fbl\u00e9e", DefaultPrice = Balance.Chef.BruleePrice, MinPrice = Balance.Chef.BruleeMin, MaxPrice = Balance.Chef.BruleeMax, IsDrink = false, RequiresUpgrade = UpBrulee, RushLabel = "cr\u00e8me br\u00fbl\u00e9e", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Cream, Eggs } },
+            // menu pack 8: Middle Eastern (docs/specs/pack-8-middle-eastern.md). Shawarma comes with the vertical rotisserie; the rest are recipes (falafel in the fryer).
+            new MenuItemDef { Id = Shawarma, Name = "Shawarma", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "shawarma", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineRotisserie, Uses = new[] { Chicken, Flatbread, Tahini } },
+            new MenuItemDef { Id = FalafelWrap, Name = "Falafel wrap", DefaultPrice = 7.0, MinPrice = 2.0, MaxPrice = 18.0, IsDrink = false, RequiresUpgrade = UpFalafelWrap, RushLabel = "falafel wraps", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { ChickpeaMix, Flatbread, Tahini }, Vegetarian = true },
+            new MenuItemDef { Id = Hummus, Name = "Hummus plate", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpHummus, RushLabel = "hummus", Cuisine = Mideast, Kind = "side", RestaurantOnly = true, Uses = new[] { ChickpeaMix, Tahini, Flatbread }, Vegetarian = true },
+            new MenuItemDef { Id = Manakish, Name = "Manakish", DefaultPrice = 7.0, MinPrice = 2.0, MaxPrice = 18.0, IsDrink = false, RequiresUpgrade = UpManakish, RushLabel = "manakish", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Flatbread, ZaatarCheese }, Vegetarian = true },
+            new MenuItemDef { Id = MixedGrill, Name = "Mixed grill", DefaultPrice = 15.0, MinPrice = 5.0, MaxPrice = 34.0, IsDrink = false, RequiresUpgrade = UpMixedGrill, RushLabel = "mixed grill", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Lamb, Chicken, Flatbread } },
+            new MenuItemDef { Id = Baklava, Name = "Baklava", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBaklava, RushLabel = "baklava", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BaklavaBox } },
+            new MenuItemDef { Id = Knafeh, Name = "Knafeh", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpKnafeh, RushLabel = "knafeh", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { KnafehMix } },
+            new MenuItemDef { Id = MintTea, Name = "Mint tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMintTea, RushLabel = "mint tea", Cuisine = Mideast, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -709,7 +744,8 @@ namespace Cafe.Core
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
             new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true },   // step 4.8
-            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, house wine and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true }   // step 5.2
+            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, house wine and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
+            new SupplierDef { Id = SupMedit, Name = "Mediterranean importer", UnlockChapters = 3, Delivers = "Middle Eastern groceries", Blurb = "Flatbread, chickpea mix, tahini, lamb and sweets for the vertical rotisserie, grill and fryer.", NeedsRestaurant = true }   // menu pack 8
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -804,7 +840,15 @@ namespace Cafe.Core
             new IngredientDef { Id = CheMix, Name = "Ch\u00e8 mix", PluralName = "ch\u00e8 mix", Group = "E" },
             new IngredientDef { Id = BeefBrisket, Name = "Beef brisket", PluralName = "beef brisket", Group = "D" },
             new IngredientDef { Id = Baguette, Name = "Baguettes", PluralName = "baguettes", Group = "C" },
-            new IngredientDef { Id = Wagyu, Name = "Wagyu patties", PluralName = "Wagyu patties", Group = "D" }   // step 5.2
+            new IngredientDef { Id = Wagyu, Name = "Wagyu patties", PluralName = "Wagyu patties", Group = "D" },   // step 5.2
+            // menu pack 8
+            new IngredientDef { Id = Flatbread, Name = "Flatbread", PluralName = "flatbread", Group = "G" },
+            new IngredientDef { Id = ChickpeaMix, Name = "Chickpea mix", PluralName = "chickpea mix", Group = "H" },
+            new IngredientDef { Id = Tahini, Name = "Tahini", PluralName = "tahini", Group = "H" },
+            new IngredientDef { Id = Lamb, Name = "Lamb", PluralName = "lamb", Group = "D" },
+            new IngredientDef { Id = ZaatarCheese, Name = "Cheese and za'atar", PluralName = "cheese and za'atar", Group = "E" },
+            new IngredientDef { Id = BaklavaBox, Name = "Baklava box", PluralName = "baklava", Group = "G" },
+            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -943,7 +987,17 @@ namespace Cafe.Core
             new ProductDef { Id = "import_steak", Short = "steaks", ItemId = Steak, Name = "Aged steaks", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Chef.ImportSteakPortions, PackPrice = Balance.Chef.ImportSteakPack, Quality = Balance.Import.Quality, RestaurantOnly = true },
             new ProductDef { Id = "butcher_whole_chicken", Short = "whole chickens", ItemId = WholeChicken, Name = "Whole chickens", Supplier = "Local butcher", SupplierId = "butcher", Portions = Balance.Chef.ChickenPortions, PackPrice = Balance.Chef.ChickenPack, Quality = 4, RestaurantOnly = true },
             new ProductDef { Id = "farm_vegetables", Short = "vegetables", ItemId = Vegetables, Name = "Farm vegetables", Supplier = "Farm stand", SupplierId = "farm", Portions = Balance.Chef.VegetablePortions, PackPrice = Balance.Chef.VegetablePack, Quality = 5, RestaurantOnly = true },
-            new ProductDef { Id = "import_wine", Short = "house wine", ItemId = HouseWine, Name = "House wine (30 glasses)", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Chef.WineGlasses, PackPrice = Balance.Chef.WinePack, Quality = Balance.Import.Quality, RestaurantOnly = true }
+            new ProductDef { Id = "import_wine", Short = "house wine", ItemId = HouseWine, Name = "House wine (30 glasses)", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Chef.WineGlasses, PackPrice = Balance.Chef.WinePack, Quality = Balance.Import.Quality, RestaurantOnly = true },
+            // menu pack 8: the Mediterranean importer
+            new ProductDef { Id = "medit_flatbread", Short = "flatbread", ItemId = Flatbread, Name = "Flatbread stacks", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 },
+            new ProductDef { Id = "medit_chickpeas", Short = "chickpea mix", ItemId = ChickpeaMix, Name = "Chickpea mix", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "medit_tahini", Short = "tahini", ItemId = Tahini, Name = "Tahini tub", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 40, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "medit_lamb", Short = "lamb", ItemId = Lamb, Name = "Lamb cuts", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 16, PackPrice = 28, Quality = 4 },
+            new ProductDef { Id = "medit_zaatar", Short = "cheese and za'atar", ItemId = ZaatarCheese, Name = "Cheese and za'atar", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 14, Quality = 4 },
+            new ProductDef { Id = "medit_baklava", Short = "baklava", ItemId = BaklavaBox, Name = "Baklava box", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "medit_knafeh", Short = "knafeh mix", ItemId = KnafehMix, Name = "Knafeh mix", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 12, PackPrice = 14, Quality = 4 },
+            new ProductDef { Id = "medit_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "medit_mint_tea", Short = "mint tea", ItemId = MintTea, Name = "Fresh mint tea blend", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1061,7 +1115,15 @@ namespace Cafe.Core
             // step 5.3
             new UpgradeDef { Id = UpSteak, Name = "Steak frites recipe", Where = "Recipes", Price = Balance.Chef.SteakRecipe, IsRecipe = true, Description = "Chef's kitchen. Steak and fries from the range and fryer, $24. Guests at a table only.", NeedsUpgrade = UpFryer, UnlockChapters = Balance.Chef.UnlockChapters },
             new UpgradeDef { Id = UpSpecial, Name = "Chef's weekly special recipe", Where = "Recipes", Price = Balance.Chef.SpecialRecipe, IsRecipe = true, Description = "Chef's kitchen. A new special to pick every week, $26. Guests at a table only.", UnlockChapters = Balance.Chef.UnlockChapters },
-            new UpgradeDef { Id = UpBrulee, Name = "Cr\u00e8me br\u00fbl\u00e9e recipe", Where = "Recipes", Price = Balance.Chef.BruleeRecipe, IsRecipe = true, Description = "Chef's kitchen dessert from the range, $8. Guests at a table only.", UnlockChapters = Balance.Chef.UnlockChapters }
+            new UpgradeDef { Id = UpBrulee, Name = "Cr\u00e8me br\u00fbl\u00e9e recipe", Where = "Recipes", Price = Balance.Chef.BruleeRecipe, IsRecipe = true, Description = "Chef's kitchen dessert from the range, $8. Guests at a table only.", UnlockChapters = Balance.Chef.UnlockChapters },
+            // menu pack 8: Middle Eastern (shawarma comes with the vertical rotisserie)
+            new UpgradeDef { Id = UpFalafelWrap, Name = "Falafel wrap recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Middle Eastern, vegetarian. Crisp falafel and tahini in flatbread from the fryer, $7.", NeedsSupplier = SupMedit, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpHummus, Name = "Hummus plate recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Middle Eastern side, vegetarian. Hummus with flatbread, $5. No machine needed.", NeedsSupplier = SupMedit },
+            new UpgradeDef { Id = UpManakish, Name = "Manakish recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Middle Eastern, vegetarian. Flatbread with cheese and za'atar from the grill, $7.", NeedsSupplier = SupMedit },
+            new UpgradeDef { Id = UpMixedGrill, Name = "Mixed grill recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Middle Eastern. The Mediterranean importer's family recipe: lamb and chicken from the grill, $15.", NeedsSupplier = SupMedit, NeedsSupplierLevel = 1 },
+            new UpgradeDef { Id = UpBaklava, Name = "Baklava recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Middle Eastern dessert: layered nut pastry in syrup, $4. No machine needed.", NeedsSupplier = SupMedit },
+            new UpgradeDef { Id = UpKnafeh, Name = "Knafeh recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Middle Eastern dessert: warm cheese pastry in syrup from the grill, $6.", NeedsSupplier = SupMedit },
+            new UpgradeDef { Id = UpMintTea, Name = "Mint tea recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Middle Eastern drink, $3. No machine needed.", NeedsSupplier = SupMedit }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1161,10 +1223,10 @@ namespace Cafe.Core
             CornerStreet,
             new PlaceDef { Id = "office", Fans = new[] { American, Cafe, Chinese, Japanese, Vietnamese }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
             new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican, Filipino }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
-            new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American, Korean, Pub }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
+            new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American, Korean, Pub, Mideast }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
             new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian, Indian, Chef }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 },
             // step 4.6: two streets that open with Chapter 5
-            new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino, Thai, Vietnamese }, Name = "Station square", RentPerNight = 70, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
+            new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino, Thai, Vietnamese, Mideast }, Name = "Station square", RentPerNight = 70, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
             new PlaceDef { Id = "theatre", NoThe = true, UnlockChapters = 4, Fans = new[] { Italian, Chinese, Korean, Chef }, Name = "Theatre row", RentPerNight = 90, Traffic = 2.4, Lunch = 0.7, Evening = 1.7, Late = 1.1, Night = 0.15, AfterBars = 0.5, Commute = 0.3, Weekend = 1.4, PriceSense = 0.75, Crowd = "Evenings before and after the show", GoodFor = "Dinner, tables, higher prices", MapX = 3, MapY = 1 }
         };
 
@@ -1306,6 +1368,7 @@ namespace Cafe.Core
             { GreenTea, "H" },   // step 4.7
             { ThaiIcedTea, "H" },  // menu pack 6
             { VietCoffee, "H" },   // menu pack 7
+            { MintTea, "H" },      // menu pack 8
             { HouseWine, "H" },    // step 5.3
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8
@@ -1534,6 +1597,7 @@ namespace Cafe.Core
         public const string FurnBamboo = "m_bamboo";         // menu pack 3
         public const string FurnKoreanGrill = "m_kgrill";    // menu pack 4
         public const string FurnTandoor = "m_tandoor";       // menu pack 5
+        public const string FurnRotisserie = "m_rotisserie";   // menu pack 8
         public const string FurnStockPot = "m_stockpot";     // step 4.7
         public const string FurnBar = "m_bar";               // step 4.8
         public const string FurnTaps = "m_taps";             // step 4.8
@@ -1557,7 +1621,8 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnBar, Name = "Bar counter", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineBar, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.BarPrice, W = 3, D = 1, Big = true, Venues = RestaurantOnly },   // step 4.8
             new FurnitureDef { Id = FurnTaps, Name = "Beer taps", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineTaps, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.TapsPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly },   // step 4.8
             new FurnitureDef { Id = FurnRange, Name = "Range + oven", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineRange, Style = FurnitureDef.StyleModern, Price = Balance.Chef.RangePrice, W = 3, D = 2, Big = true, Venues = RestaurantOnly, UnlockChapters = Balance.Chef.UnlockChapters },   // step 5.3
-            new FurnitureDef { Id = FurnWineFridge, Name = "Wine fridge", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWineFridge, Style = FurnitureDef.StyleModern, Price = Balance.Chef.WineFridgePrice, W = 1, D = 1, Big = true, Venues = RestaurantOnly, UnlockChapters = Balance.Chef.UnlockChapters }
+            new FurnitureDef { Id = FurnWineFridge, Name = "Wine fridge", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWineFridge, Style = FurnitureDef.StyleModern, Price = Balance.Chef.WineFridgePrice, W = 1, D = 1, Big = true, Venues = RestaurantOnly, UnlockChapters = Balance.Chef.UnlockChapters },
+            new FurnitureDef { Id = FurnRotisserie, Name = "Vertical rotisserie", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineRotisserie, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.RotisseriePrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly }   // menu pack 8
         };
 
         /// <summary>The supplier that must be open before this big machine can be bought, or null.</summary>
@@ -1569,6 +1634,7 @@ namespace Cafe.Core
             if (role == FurnitureDef.MachineBamboo) return SupAsian;   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return SupKorean;   // menu pack 4
             if (role == FurnitureDef.MachineTandoor) return SupSpice;   // menu pack 5
+            if (role == FurnitureDef.MachineRotisserie) return SupMedit;   // menu pack 8
             if (role == FurnitureDef.MachineStockPot || role == FurnitureDef.MachineNoodle) return SupAsian;   // step 4.7
             if (role == FurnitureDef.MachineTaps) return SupBrewery;   // step 4.8 (the bar counter needs no supplier)
             return null;
