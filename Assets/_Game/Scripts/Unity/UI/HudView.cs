@@ -10,7 +10,7 @@ namespace Cafe.Unity
     /// <summary>
     /// The always-on parts of the screen: the top bar (day and clock, cash, rating, price label, speed) with a
     /// row of status chips under it (today's event, weather, what the window is doing, line, seats, served),
-    /// and the dock at the bottom with one button per window plus the roof switch.
+    /// and the dock at the bottom with one button per window plus the roof and wall switches.
     /// </summary>
     public sealed class HudView
     {
@@ -259,6 +259,24 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ dock
 
+        /// <summary>Step 4.7c: a dock button that switches part of the world on and off, dimmed while off.</summary>
+        private void AddViewSwitch(VisualElement dock, string icon, string name, Func<bool> on, Action toggle, string tip)
+        {
+            Button b = new Button();
+            b.AddToClassList("dock-btn");
+            b.text = "";
+            b.Add(Ui.Icon(icon));
+            Label l = Ui.Bold(new Label(name));
+            l.AddToClassList("dock-label");
+            l.pickingMode = PickingMode.Ignore;
+            b.Add(l);
+            b.clicked += () => { Ui.Click(); toggle(); UiRoot.MarkDirty(); };
+            _ctx.Text(l, () => on() ? name : name + " off");
+            _ctx.Class(b, "off", () => !on());
+            Tooltip.Add(b, tip);
+            dock.Add(b);
+        }
+
         private VisualElement BuildDock()
         {
             VisualElement wrap = Ui.El("dock-wrap");
@@ -302,18 +320,9 @@ namespace Cafe.Unity
                 _dockButtons.Add(new KeyValuePair<string, VisualElement>(def.Id, b));
             }
             dock.Add(Ui.El("dock-sep"));
-            Button roof = new Button();
-            roof.AddToClassList("dock-btn");
-            roof.text = "";
-            roof.Add(Ui.Icon("roof"));
-            Label rl = Ui.Bold(new Label("Roof"));
-            rl.AddToClassList("dock-label");
-            rl.pickingMode = PickingMode.Ignore;
-            roof.Add(rl);
-            roof.clicked += () => { Ui.Click(); if (_ui.Stand != null) _ui.Stand.ToggleRoof(); UiRoot.MarkDirty(); };
-            _ctx.Text(rl, () => _ui.Stand != null && !_ui.Stand.RoofVisible ? "Roof off" : "Roof");
-            Tooltip.Add(roof, "Show or hide the awning so you can see inside (R).");
-            dock.Add(roof);
+            // step 4.7c: the view switches
+            AddViewSwitch(dock, "roof", "Roof", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof, "Show or hide roofs and awnings so you can see inside (R).");
+            AddViewSwitch(dock, "wall", "Walls", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls, "Show or hide walls so you can see inside (V).");
             // step 3.1: the Shop
             Button shop = new Button();
             shop.AddToClassList("dock-btn");

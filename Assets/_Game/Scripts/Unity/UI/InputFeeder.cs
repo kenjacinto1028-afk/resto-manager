@@ -71,7 +71,8 @@ namespace Cafe.Unity
                 case KeyCode.Alpha4: case KeyCode.Keypad4: _runner.SetSpeed(4); e.Use(); break;
                 case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
                 case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
-                case KeyCode.R: if (_stand != null) _stand.ToggleRoof(); e.Use(); break;
+                case KeyCode.R: ViewToggles.ToggleRoof(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c
+                case KeyCode.V: ViewToggles.ToggleWalls(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c: also in the Shop
                 case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;
                 case KeyCode.F12: if (ui != null) ui.ToggleLegacy(); e.Use(); break;
                 case KeyCode.Escape:

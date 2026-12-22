@@ -35,7 +35,7 @@ namespace Cafe.Unity
         private static readonly string[] ExtraIds = { StyleCatalog.Lights, StyleCatalog.Bunting, StyleCatalog.Flowers, StyleCatalog.Neon };
 
         // ---- the extras in the world
-        private GameObject _root, _onRoof;
+        private GameObject _root, _onRoof, _onWall;   // step 4.7c: the view switches hide the last two
         private bool _builtAtRestaurant;
         private bool _extrasDirty = true;
         private readonly List<Material> _bulbs = new List<Material>();
@@ -167,8 +167,14 @@ namespace Cafe.Unity
             if (_root == null) return;
             if (_onRoof != null)
             {
-                bool roof = _builtAtRestaurant || _stand == null || _stand.RoofVisible;
+                // step 4.7c: at a restaurant there is no roof, so these would float without the walls
+                bool roof = ViewToggles.RoofOn && (!_builtAtRestaurant || ViewToggles.WallsOn);
                 if (_onRoof.activeSelf != roof) _onRoof.SetActive(roof);
+            }
+            if (_onWall != null)
+            {
+                bool wall = !_builtAtRestaurant || ViewToggles.WallsOn;   // step 4.7c
+                if (_onWall.activeSelf != wall) _onWall.SetActive(wall);
             }
             Glow(sim);
         }
@@ -219,6 +225,7 @@ namespace Cafe.Unity
             if (_root != null) Destroy(_root);
             _root = null;
             _onRoof = null;
+            _onWall = null;
             _neonText = null;
             for (int i = 0; i < _bulbs.Count; i++) if (_bulbs[i] != null) Destroy(_bulbs[i]);
             _bulbs.Clear();
@@ -246,6 +253,8 @@ namespace Cafe.Unity
             _onRoof = new GameObject("Extras on the roof");
             _onRoof.transform.SetParent(_root.transform, false);
             Transform top = _onRoof.transform;
+            _onWall = new GameObject("Extras on the wall");   // step 4.7c: at the restaurant front; at the stand nothing hangs on a wall
+            _onWall.transform.SetParent(_root.transform, false);
 
             // where the roof edge, the counter front and the sign are: the dressed stand, the placeholder stand or the restaurant front
             bool dressed = _dressing != null;
@@ -301,19 +310,20 @@ namespace Cafe.Unity
                 float y = atRestaurant ? 0.62f : 0.45f;
                 float z = atRestaurant ? 3.08f : dressed ? 2.76f : 2.68f;
                 int n = 0;
+                Transform under = atRestaurant ? _onWall.transform : _root.transform;   // step 4.7c: the stand's are on the counter
                 for (int i = 0; i < xs.Length; i++)
                 {
-                    Box("Flower box", _root.transform, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
-                    Box("Leaves", _root.transform, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
+                    Box("Flower box", under, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
+                    Box("Leaves", under, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
                     for (int k = 0; k < 6; k++, n++)
-                        Box("Flower", _root.transform, new Vector3(xs[i] - 0.34f + k * 0.136f, y + 0.18f + (k % 2) * 0.035f, z), new Vector3(0.085f, 0.085f, 0.085f), StyleLooks.Part(pick, n));
+                        Box("Flower", under, new Vector3(xs[i] - 0.34f + k * 0.136f, y + 0.18f + (k % 2) * 0.035f, z), new Vector3(0.085f, 0.085f, 0.085f), StyleLooks.Part(pick, n));
                 }
             }
 
             if (_extras[3].On)
             {
                 Vector3 at = atRestaurant ? new Vector3(5.8f, 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
-                Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _root.transform : top, at);
+                Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _onWall.transform : top, at);
                 sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
                 Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
                 _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);

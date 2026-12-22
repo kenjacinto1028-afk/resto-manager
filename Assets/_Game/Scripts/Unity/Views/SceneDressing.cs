@@ -8,7 +8,8 @@ namespace Cafe.Unity
     /// Builds the whole static scene (street, buildings, stand, tables, props) from Art/scene_dressing.json.
     /// Each entry is a KayKit model or a plain box. Entries with a "when" tag (roof, sign, fryer, nofryer,
     /// lemonade, table2, specials, rival) are only shown while that flag is on: the views call
-    /// <see cref="SetFlag"/> every frame from the game state. Edit the layout with tools/ScenePreview.
+    /// <see cref="SetFlag"/> every frame from the game state. Entries with a "layer" (roof, wall, city) can also be hidden
+    /// by the view switches in <see cref="ViewToggles"/> (step 4.7c); a layer only ever hides further. Edit the layout with tools/ScenePreview.
     /// </summary>
     public sealed class SceneDressing : MonoBehaviour
     {
@@ -16,6 +17,7 @@ namespace Cafe.Unity
         {
             public GameObject Root;
             public string[] When;     // null = always shown
+            public string Layer;      // step 4.7c: "roof", "wall", "city" or null
             public Vector3 Pos;
             public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
             public bool Hidden;
@@ -30,6 +32,9 @@ namespace Cafe.Unity
         private readonly Dictionary<string, bool> _flags = new Dictionary<string, bool>();
         private readonly List<Vector3> _lampHeads = new List<Vector3>();
         private bool _dirty = true;
+        // step 4.7c: which layers are shown now
+        private bool _roofShown = true, _wallsShown = true, _cityShown = true;
+        private Camera _cam;
 
         /// <summary>True once <see cref="Build"/> worked.</summary>
         public bool Loaded { get; private set; }
@@ -106,6 +111,7 @@ namespace Cafe.Unity
                 if (prim == "box") { Vector3 sz = ReadVector(it["size"], Vector3.one); item.Big = sz.x >= 6f || sz.z >= 6f; }
                 string when = (string)it["when"];
                 if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
+                item.Layer = (string)it["layer"];
                 _items.Add(item);
             }
         }
@@ -220,7 +226,29 @@ namespace Cafe.Unity
             return _flags.TryGetValue(flag, out v) && v;
         }
 
-        private void LateUpdate() { Refresh(); }
+        private bool LayerShown(string layer)
+        {
+            if (layer == "roof") return _roofShown;
+            if (layer == "wall") return _wallsShown;
+            if (layer == "city") return _cityShown;
+            return true;
+        }
+
+        private void LateUpdate()
+        {
+            // step 4.7c: the row behind your place only goes while the camera is behind it (looking toward +z)
+            if (_cam == null) _cam = Camera.main;
+            bool roof = ViewToggles.RoofOn, walls = ViewToggles.WallsOn;
+            bool city = walls || _cam == null || _cam.transform.forward.z <= 0.1f;
+            if (roof != _roofShown || walls != _wallsShown || city != _cityShown)
+            {
+                _roofShown = roof;
+                _wallsShown = walls;
+                _cityShown = city;
+                _dirty = true;
+            }
+            Refresh();
+        }
 
         private void Refresh()
         {
@@ -231,7 +259,7 @@ namespace Cafe.Unity
                 Item it = _items[i];
                 bool show = it.When == null;
                 if (it.When != null) for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
-                if (show && IsHidden(it)) show = false;
+                if (show && (IsHidden(it) || !LayerShown(it.Layer))) show = false;
                 if (it.Root.activeSelf != show) it.Root.SetActive(show);
             }
         }

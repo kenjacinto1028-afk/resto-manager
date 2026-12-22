@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, specials, rival. Preview: tools/ScenePreview.",
+ "note": "Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, specials, rival. layer = roof, wall or city: the view switches (step 4.7c) can hide it further. Preview: tools/ScenePreview.",
  "packScale": {
   "Restaurant": 0.8,
   "Furniture": 0.8,
@@ -256,7 +256,8 @@
     -31.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_E",
@@ -264,7 +265,8 @@
     -22.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_C",
@@ -272,7 +274,8 @@
     -13.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_B",
@@ -280,7 +283,8 @@
     -4.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_G",
@@ -288,7 +292,8 @@
     4.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_F",
@@ -296,7 +301,8 @@
     13.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_D",
@@ -304,7 +310,8 @@
     22.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/building_H",
@@ -312,7 +319,8 @@
     31.5,
     0,
     -9.6
-   ]
+   ],
+   "layer": "city"
   },
   {
    "model": "City/bush",
@@ -639,7 +647,8 @@
     -0.8,
     0,
     -0.45
-   ]
+   ],
+   "layer": "wall"
   },
   {
    "model": "Restaurant/wall_half",
@@ -647,7 +656,8 @@
     0.8,
     0,
     -0.45
-   ]
+   ],
+   "layer": "wall"
   },
   {
    "model": "Restaurant/stove_single",
@@ -673,7 +683,8 @@
     1,
     1,
     0.7
-   ]
+   ],
+   "layer": "wall"
   },
   {
    "model": "Restaurant/kitchencounter_straight_B",
@@ -742,7 +753,8 @@
     2.2,
     -0.25
    ],
-   "when": "nofryer"
+   "when": "nofryer",
+   "layer": "wall"
   },
   {
    "model": "Restaurant/kitchencounter_straight_A",
@@ -1133,7 +1145,8 @@
     19.2
    ],
    "yaw": 180,
-   "when": "rival"
+   "when": "rival",
+   "layer": "wall"
   },
   {
    "model": "Restaurant/stove_single",
@@ -1193,7 +1206,8 @@
     3.2
    ],
    "color": "#3f6fb5",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1208,7 +1222,8 @@
     3.2
    ],
    "color": "#f6efe0",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1223,7 +1238,8 @@
     3.2
    ],
    "color": "#3f6fb5",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1238,7 +1254,8 @@
     3.2
    ],
    "color": "#f6efe0",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1253,7 +1270,8 @@
     3.2
    ],
    "color": "#3f6fb5",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1268,7 +1286,8 @@
     3.2
    ],
    "color": "#f6efe0",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1283,7 +1302,8 @@
     3.2
    ],
    "color": "#3f6fb5",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1298,7 +1318,8 @@
     3.2
    ],
    "color": "#f6efe0",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "prim": "box",
@@ -1313,7 +1334,8 @@
     3.2
    ],
    "color": "#3f6fb5",
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "model": "Restaurant/pillar_A",
@@ -1327,7 +1349,8 @@
     0.7,
     0.45
    ],
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   },
   {
    "model": "Restaurant/pillar_A",
@@ -1341,7 +1364,8 @@
     0.7,
     0.45
    ],
-   "when": "rival"
+   "when": "rival",
+   "layer": "roof"
   }
  ]
 }

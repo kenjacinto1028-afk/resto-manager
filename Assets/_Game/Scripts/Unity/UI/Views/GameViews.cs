@@ -108,7 +108,8 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             Ui.KeyValue(card, "1 - 5", "Game speed", "1 is normal speed, 5 is the fastest.");
             Ui.KeyValue(card, "Space", "Pause", "Stops the clock so you can think.");
-            Ui.KeyValue(card, "R", "Show or hide the roof", "Hide the roof to see inside the stand.");
+            Ui.KeyValue(card, "R", "Show or hide roofs", "Hides roofs and awnings so you can see inside. In the Shop, R turns furniture instead.");
+            Ui.KeyValue(card, "V", "Show or hide walls", "Hides walls so you can see inside buildings. Works in the Shop too.");   // step 4.7c
             Ui.KeyValue(card, "C", "City map", "Opens the City window: the neighbourhoods, renting a restaurant and your places.");
             Ui.KeyValue(card, "T", "Food truck", "Opens the Truck window: events, setup and past trips (once Chapter " + Balance.Truck.ChaptersNeeded + " is done).");
             Ui.KeyValue(card, "P", "Photo mode", "Pause, hide the screen furniture and take pictures (opens after the tutorial or on day 3). Keys 1-5 pick a filter, Space takes the photo.");

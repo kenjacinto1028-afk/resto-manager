@@ -48,6 +48,8 @@ namespace Cafe.Unity
         private readonly List<CharacterRig> _crewRigs = new List<CharacterRig>();
         private readonly List<CharacterLook> _crewPeople = new List<CharacterLook>();
         private int _styleVersion = -1;
+        // step 4.7c: what the view switches hide
+        private readonly List<GameObject> _roofParts = new List<GameObject>(), _wallParts = new List<GameObject>();
         private bool _isNewTruck;
         private readonly List<Light> _lamps = new List<Light>();
         private readonly Dictionary<int, Actor> _actors = new Dictionary<int, Actor>();
@@ -72,6 +74,8 @@ namespace Cafe.Unity
             _lamps.Clear();
             _bodyParts.Clear();
             _trimParts.Clear();
+            _roofParts.Clear();
+            _wallParts.Clear();
             _crewRigs.Clear();
             _crewPeople.Clear();
             _styleVersion = -1;
@@ -98,6 +102,8 @@ namespace Cafe.Unity
                 _builtFor = key;
             }
             if (_styleVersion != StyleView.Version) ApplyStyle();   // step 4.7b
+            for (int i = 0; i < _roofParts.Count; i++) _roofParts[i].SetActive(ViewToggles.RoofOn);   // step 4.7c
+            for (int i = 0; i < _wallParts.Count; i++) _wallParts[i].SetActive(ViewToggles.WallsOn);
 
             float hour = (float)(sim.Clock.Minute / 60.0);
             float night = Mathf.Clamp01(hour - 18f);
@@ -207,9 +213,11 @@ namespace Cafe.Unity
         }
 
         /// <summary>Step 4.7b: a box that takes the truck paint.</summary>
-        private void Painted(List<Renderer> parts, string name, float x, float y, float z, float sx, float sy, float sz)
+        private GameObject Painted(List<Renderer> parts, string name, float x, float y, float z, float sx, float sy, float sz)
         {
-            parts.Add(Box(name, x, y, z, sx, sy, sz, Color.white).GetComponent<Renderer>());
+            GameObject go = Box(name, x, y, z, sx, sy, sz, Color.white);
+            parts.Add(go.GetComponent<Renderer>());
+            return go;
         }
 
         /// <summary>Step 4.7b: the paint (factory paint is the truck's own colours, new or used) and the crew's uniform.</summary>
@@ -361,13 +369,13 @@ namespace Cafe.Unity
             Color dark = Rgb(0x2A2A2E);
             // the body is open at the hatch: a floor, a back wall, two ends, a counter and a roof
             Painted(_bodyParts, "Floor", 0f, 0.55f, 0.6f, 3.6f, 0.2f, 1.8f);
-            Painted(_bodyParts, "Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f);
-            Painted(_bodyParts, "End L", -1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f);
-            Painted(_bodyParts, "End R", 1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f);
+            _wallParts.Add(Painted(_bodyParts, "Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f));
+            _wallParts.Add(Painted(_bodyParts, "End L", -1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f));
+            _wallParts.Add(Painted(_bodyParts, "End R", 1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f));
             Painted(_bodyParts, "Front low", 0f, 0.95f, 1.45f, 3.6f, 0.7f, 0.12f);
             Painted(_trimParts, "Counter", 0f, 1.32f, 1.55f, 3.2f, 0.08f, 0.35f);
-            Painted(_trimParts, "Roof", 0f, 2.85f, 0.6f, 3.7f, 0.14f, 1.9f);
-            Painted(_trimParts, "Awning", 0f, 2.6f, 1.9f, 3.4f, 0.08f, 0.9f);
+            _roofParts.Add(Painted(_trimParts, "Roof", 0f, 2.85f, 0.6f, 3.7f, 0.14f, 1.9f));
+            _roofParts.Add(Painted(_trimParts, "Awning", 0f, 2.6f, 1.9f, 3.4f, 0.08f, 0.9f));
             Painted(_bodyParts, "Cab", -2.45f, 1.2f, 0.6f, 1.2f, 1.5f, 1.7f);
             Box("Windscreen", -2.45f, 1.55f, 1.47f, 0.9f, 0.6f, 0.04f, Rgb(0xBFE3F0));
             float[] wheelX = { -2.45f, -0.9f, 1.1f };
