@@ -11,7 +11,8 @@ namespace Cafe.Unity
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
-    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · City (Map, Listings, Your places; key C) · Bank (Loans) ·
+    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · City (Map, Listings, Your places; key C) ·
+    ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
@@ -29,7 +30,7 @@ namespace Cafe.Unity
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
 
-        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Scrapbook, City, Game };
+        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, BankWin, Regulars, Goals, Scrapbook, City, TruckWin, Game };
 
         private static UiRoot _ui;
         private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
@@ -99,6 +100,7 @@ namespace Cafe.Unity
 
             RegisterScrapbook(wm);   // step 1.4
             RegisterCity(wm);        // step 3.2
+            RegisterTruck(wm);       // step 4.1
 
             WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
             game.Tab("saves", "Saves", BuildSaves, SigSaves);

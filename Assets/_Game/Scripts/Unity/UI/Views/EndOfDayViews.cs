@@ -37,6 +37,10 @@ namespace Cafe.Unity
             Kv(money, "Opening cash", Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
+            if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
+            if (r.TruckCosts > 0) Kv(money, "Truck costs", "-" + Ui.Money(r.TruckCosts), "The event fee and fuel and parking, paid in the morning.");
+            if (r.TruckWages > 0) Kv(money, "Truck crew", "-" + Ui.Money(r.TruckWages), "The truck crew's pay for the event hours plus one.");
+            if (r.TruckSold > 0) Kv(money, "Truck sold", "+" + Ui.Money(r.TruckSold), "Money back from selling the food truck.");
             if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours.");
             if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
@@ -68,6 +72,8 @@ namespace Cafe.Unity
             guests.Add(Small("Best day so far: " + r.BestDayServed + " served"));
             cols.Add(guests);
             root.Add(cols);
+
+            BuildTruckBlock(c, root, r);   // step 4.1
 
             // sold and left on the shelf
             root.Add(Ui.SectionTitle("Sold and left on the shelf"));
@@ -196,6 +202,21 @@ namespace Cafe.Unity
             for (int i = 0; i < r.GoalsReached.Count; i++) chips.Add(Ui.Chip("Goal reached: " + r.GoalsReached[i], "check", "warm"));
             for (int i = 0; i < r.Achievements.Count; i++) chips.Add(Ui.Chip("Achievement: " + ProgressCatalog.Achievement(r.Achievements[i]).Name, "star", "cool"));
             if (chips.childCount > 0) root.Add(chips);
+        }
+
+        private static void BuildTruckBlock(UiCtx c, VisualElement root, DayReport r)
+        {
+            TruckReport t = r.Truck;
+            if (t == null) return;
+            root.Add(Ui.SectionTitle("Food truck"));
+            VisualElement card = Ui.Card("card-tip");
+            card.Add(Ui.Text(r.TruckLine, "t-wrap"));
+            if (t.Served > 0) card.Add(Ui.Stars(t.Stars));
+            card.Add(Small("Left the line: " + t.LeftInLine + ", line too long: " + t.LineTooLong + ", sold out: " + t.SoldOut));
+            if (t.CameBackLine.Length > 0) card.Add(Ui.Text(t.CameBackLine, "t-small", "t-wrap"));
+            if (t.SpoiledLine.Length > 0) card.Add(Ui.Text(t.SpoiledLine, "t-small", "t-wrap", "t-bad"));
+            if (t.BuzzLine.Length > 0) card.Add(Ui.Text(t.BuzzLine, "t-small", "t-wrap", "t-good"));
+            root.Add(card);
         }
 
         private static void BuildNews(UiCtx c, VisualElement root)

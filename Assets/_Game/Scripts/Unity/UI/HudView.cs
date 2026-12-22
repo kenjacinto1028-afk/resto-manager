@@ -198,7 +198,26 @@ namespace Cafe.Unity
             AddChip(row, "staff", "", () => Sim.Phase == DayPhase.Open ? "Line " + Sim.Queue.Count + "/" + Sim.MaxQueue : null, "People waiting in line. When the line is full, passersby walk on.");
             AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. Buy more tables and benches in the Shop (B) to let more guests sit and stay.");
             AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
+            AddTruckChips(row);   // step 4.1
             return row;
+        }
+
+        /// <summary>Step 4.1: on a trip day, the truck with its live profit (click to watch it), and a way back while watching.</summary>
+        private void AddTruckChips(VisualElement row)
+        {
+            Button chip = Ui.Btn("Truck", () => TruckSceneView.ToggleWatch(), "warm", "truck");
+            _ctx.Add(() =>
+            {
+                TruckDay t = Sim.TruckOut ? Sim.TruckToday : null;
+                Ui.Show(chip, t != null);
+                if (t != null) Ui.SetBtnText(chip, "Truck \u00B7 " + t.Event.Name + " " + t.Event.HoursText + " \u00B7 " + Ui.Money(Math.Round(t.Profit)));
+            });
+            Tooltip.Add(chip, "Profit of today's trip so far (crew pay included). Click to watch the truck.");
+            row.Add(chip);
+            Button back = Ui.Btn("Back", () => TruckSceneView.ToggleWatch(), "primary");
+            _ctx.Add(() => Ui.Show(back, TruckSceneView.Watching));
+            _ctx.BtnText(back, () => "Back to the " + (Sim.AtRestaurant ? "restaurant" : "stand"));
+            row.Add(back);
         }
 
         private void AddChip(VisualElement row, string icon, string kind, Func<string> text, string tip)
@@ -263,7 +282,12 @@ namespace Cafe.Unity
                 }
                 b.clicked += () => { Ui.Click(); _ui.Windows.Toggle(def.Id); UiRoot.MarkDirty(); };
                 _ctx.Class(b, "on", () => _ui.Windows.IsOpen(def.Id));
-                if (def.Help != null) Tooltip.Add(b, def.Help);
+                if (def.Locked != null)
+                {
+                    _ctx.Enabled(b, () => def.Locked() == null);
+                    Tooltip.Add(b, () => def.Locked() ?? def.Help);
+                }
+                else if (def.Help != null) Tooltip.Add(b, def.Help);
                 dock.Add(b);
                 _dockButtons.Add(new KeyValuePair<string, VisualElement>(def.Id, b));
             }

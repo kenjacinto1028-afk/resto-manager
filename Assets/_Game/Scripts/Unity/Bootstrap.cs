@@ -113,6 +113,10 @@ namespace Cafe.Unity
             heatGo.transform.SetParent(world.transform, false);
             HeatMapView heat = heatGo.AddComponent<HeatMapView>();
             heat.Bind(runner);
+            GameObject truckGo = new GameObject("Food truck");   // step 4.1: the truck's event scene, far from the street
+            truckGo.transform.SetParent(world.transform, false);
+            TruckSceneView truck = truckGo.AddComponent<TruckSceneView>();
+            truck.Bind(runner, cam.GetComponent<IsoCameraRig>());
             ShopMode build = root.AddComponent<ShopMode>();
             build.Bind(runner, furniture);
 

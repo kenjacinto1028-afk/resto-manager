@@ -1,0 +1,338 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Cafe.Core;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// The food truck at its event (step 4.1), built in code far to the side of the street so the two never
+    /// overlap: ground and dressing for the scene, the truck with its crew at the hatch, the guests and a sign
+    /// with the event's name. Placeholder boxes plus our own characters and a few KayKit street models. It only
+    /// READS the game. <see cref="ToggleWatch"/> moves the camera here and back; the venue keeps running.
+    /// </summary>
+    public sealed class TruckSceneView : MonoBehaviour
+    {
+        /// <summary>Where the truck area's (0, 0) is in the world.</summary>
+        public static readonly Vector3 Offset = new Vector3(200f, 0f, 0f);
+
+        private static TruckSceneView _instance;
+
+        /// <summary>The camera is at the truck.</summary>
+        public static bool Watching { get { return _instance != null && _instance._rig != null && _instance._rig.Away; } }
+
+        public static void ToggleWatch()
+        {
+            if (_instance == null || _instance._rig == null) return;
+            if (Watching) _instance._rig.LookHome();
+            else if (_instance._runner.Sim != null && _instance._runner.Sim.TruckOut)
+                _instance._rig.LookAway(Offset, Offset + new Vector3(1.5f, 0f, 2.5f), 7f);
+        }
+
+        private sealed class Actor
+        {
+            public CharacterRig Rig;
+            public string Model;
+            public float Yaw;
+            public TextMesh Bubble;
+        }
+
+        private GameRunner _runner;
+        private IsoCameraRig _rig;
+        private GameObject _scene;
+        private string _builtFor = "";
+        private int _generation = -1;
+        private Transform _sign;
+        private readonly List<Light> _lamps = new List<Light>();
+        private readonly Dictionary<int, Actor> _actors = new Dictionary<int, Actor>();
+        private readonly Dictionary<string, Stack<Actor>> _pool = new Dictionary<string, Stack<Actor>>();
+        private readonly HashSet<int> _seen = new HashSet<int>();
+        private readonly List<int> _gone = new List<int>();
+
+        public void Bind(GameRunner runner, IsoCameraRig rig)
+        {
+            _runner = runner;
+            _rig = rig;
+            _instance = this;
+        }
+
+        private void OnDestroy() { if (_instance == this) _instance = null; }
+
+        private void Clear()
+        {
+            if (_scene != null) Destroy(_scene);
+            _scene = null;
+            _builtFor = "";
+            _lamps.Clear();
+            _actors.Clear();
+            _pool.Clear();
+            _sign = null;
+        }
+
+        private void Update()
+        {
+            if (_runner == null || _runner.Sim == null) return;
+            Simulation sim = _runner.Sim;
+            if (_generation != _runner.Generation) { _generation = _runner.Generation; Clear(); }
+            if (Watching && (!sim.TruckOut || ShopMode.Active)) _rig.LookHome();
+            if (!sim.TruckOut) { if (_scene != null) Clear(); return; }
+
+            TruckDay day = sim.TruckToday;
+            string key = day.Event.Id + day.IsNew + day.Day;
+            if (_builtFor != key)
+            {
+                Clear();
+                Build(day);
+                _builtFor = key;
+            }
+
+            float hour = (float)(sim.Clock.Minute / 60.0);
+            float night = Mathf.Clamp01(hour - 18f);
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                _lamps[i].enabled = night > 0.01f;
+                _lamps[i].intensity = 1.6f * night;
+            }
+            if (_sign != null && Camera.main != null) _sign.rotation = Camera.main.transform.rotation;
+            UpdateGuests(day);
+        }
+
+        // ------------------------------------------------------------------ people
+
+        private void UpdateGuests(TruckDay day)
+        {
+            _seen.Clear();
+            float dt = Time.deltaTime;
+            Camera cam = Camera.main;
+            foreach (TruckGuest g in day.Guests)
+            {
+                _seen.Add(g.Id);
+                Actor a;
+                if (!_actors.TryGetValue(g.Id, out a))
+                {
+                    a = Borrow(g);
+                    _actors[g.Id] = a;
+                }
+                Transform t = a.Rig.transform;
+                t.position = Offset + new Vector3((float)g.Pos.X, 0f, (float)g.Pos.Z);
+                // walking people face where they go, standing people face the truck
+                float dx = g.Moving ? (float)g.Heading.X : (float)(TruckLayout.Hatch.X - g.Pos.X);
+                float dz = g.Moving ? (float)g.Heading.Z : (float)(TruckLayout.Hatch.Z - g.Pos.Z);
+                if (dx != 0f || dz != 0f) a.Yaw = Mathf.LerpAngle(a.Yaw, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg, Mathf.Clamp01(dt * 12f));
+                t.rotation = Quaternion.Euler(0f, a.Yaw, 0f);
+                a.Rig.Play(g.Moving ? "Walking_A" : "Idle_A");
+                string say = g.Bubble ?? "";
+                if (a.Bubble.text != say) a.Bubble.text = say;
+                if (cam != null) a.Bubble.transform.rotation = cam.transform.rotation;
+            }
+
+            _gone.Clear();
+            foreach (KeyValuePair<int, Actor> kv in _actors) if (!_seen.Contains(kv.Key)) _gone.Add(kv.Key);
+            for (int i = 0; i < _gone.Count; i++)
+            {
+                Actor a = _actors[_gone[i]];
+                _actors.Remove(_gone[i]);
+                a.Rig.gameObject.SetActive(false);
+                Stack<Actor> s;
+                if (!_pool.TryGetValue(a.Model, out s)) _pool[a.Model] = s = new Stack<Actor>();
+                s.Push(a);
+            }
+        }
+
+        private Actor Borrow(TruckGuest g)
+        {
+            int seed = g.Id * 7 + Mathf.FloorToInt((float)g.Look * 1000f);
+            CharacterLook look = CharacterLook.ForGuest(seed, Color.HSVToRGB((float)g.Look, 0.45f, 0.9f));
+            Stack<Actor> s;
+            if (_pool.TryGetValue(look.Model, out s) && s.Count > 0)
+            {
+                Actor old = s.Pop();
+                old.Rig.gameObject.SetActive(true);
+                old.Rig.SetLook(look);
+                return old;
+            }
+            Actor a = new Actor { Model = look.Model, Rig = CharacterRig.Create("Truck guest", _scene.transform, look) };
+            a.Bubble = Text("Bubble", a.Rig.transform, new Vector3(0f, 2.5f, 0f), 0.07f, new Color(0.15f, 0.12f, 0.1f));
+            return a;
+        }
+
+        private static TextMesh Text(string name, Transform parent, Vector3 localPos, float size, Color color)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            TextMesh m = go.AddComponent<TextMesh>();
+            m.anchor = TextAnchor.MiddleCenter;
+            m.alignment = TextAlignment.Center;
+            m.characterSize = size;
+            m.fontSize = 48;
+            m.color = color;
+            Font f = null;   // the built-in font is called Arial.ttf before Unity 2022.2 and LegacyRuntime.ttf after
+            try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch (System.Exception) { f = null; }
+            if (f == null) { try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch (System.Exception) { f = null; } }
+            if (f != null)
+            {
+                m.font = f;
+                MeshRenderer mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sharedMaterial = f.material;
+            }
+            return m;
+        }
+
+        // ------------------------------------------------------------------ the scene
+
+        private Transform _root;
+
+        private void Box(string name, float x, float y, float z, float sx, float sy, float sz, Color c)
+        {
+            PlaceholderFactory.Box(name, _root, new Vector3(x, y, z), new Vector3(sx, sy, sz), c);
+        }
+
+        private void Cylinder(string name, float x, float y, float z, float radius, float height, Color c)
+        {
+            PlaceholderFactory.Cylinder(name, _root, new Vector3(x, y, z), radius, height, c);
+        }
+
+        private void Model(string model, float x, float z, float yaw, Color fallback)
+        {
+            if (ArtLibrary.Spawn(model, _root, new Vector3(x, 0f, z), yaw, Vector3.one) == null) Box(model, x, 0.5f, z, 0.6f, 1f, 0.6f, fallback);
+        }
+
+        private static Color Rgb(int rgb) { return CharacterLook.Hex(rgb); }
+
+        /// <summary>A pole with a lamp that lights up in the evening.</summary>
+        private void LampPole(float x, float z, float height)
+        {
+            Cylinder("Pole", x, height * 0.5f, z, 0.06f, height, Rgb(0x3A3D45));
+            Box("Lamp", x, height, z, 0.3f, 0.2f, 0.3f, Rgb(0xFFE3A8));
+            GameObject go = new GameObject("Lamp light");
+            go.transform.SetParent(_root, false);
+            go.transform.localPosition = new Vector3(x, height - 0.2f, z);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = Rgb(0xFFD8A0);
+            l.range = 8f;
+            l.shadows = LightShadows.None;
+            l.enabled = false;
+            _lamps.Add(l);
+        }
+
+        private void Stall(float x, float z, Color awning)
+        {
+            Box("Stall table", x, 0.45f, z, 1.6f, 0.9f, 0.7f, Rgb(0x9C7248));
+            Box("Stall post L", x - 0.75f, 1.0f, z - 0.3f, 0.08f, 2.0f, 0.08f, Rgb(0x6B4F35));
+            Box("Stall post R", x + 0.75f, 1.0f, z - 0.3f, 0.08f, 2.0f, 0.08f, Rgb(0x6B4F35));
+            Box("Stall awning", x, 2.05f, z, 1.9f, 0.1f, 1.1f, awning);
+        }
+
+        private void Tree(float x, float z)
+        {
+            Cylinder("Trunk", x, 0.6f, z, 0.15f, 1.2f, Rgb(0x7A5536));
+            Box("Leaves", x, 1.8f, z, 1.4f, 1.3f, 1.4f, Rgb(0x5FA35A));
+        }
+
+        private void Build(TruckDay day)
+        {
+            _scene = new GameObject("Truck scene " + day.Event.Id);
+            _scene.transform.SetParent(transform, false);
+            _scene.transform.position = Offset;
+            _root = _scene.transform;
+
+            Color ground;
+            switch (day.Event.Scene)
+            {
+                case "park": ground = Rgb(0x8CC06C); break;
+                case "night": ground = Rgb(0x3B3E46); break;
+                case "festival": ground = Rgb(0x7FB25E); break;
+                case "stadium": ground = Rgb(0x5A5D63); break;
+                case "fair": ground = Rgb(0xD9BC6E); break;
+                default: ground = Rgb(0xEDF1F6); break;
+            }
+            Box("Ground", 0f, -0.1f, 3f, 24f, 0.2f, 18f, ground);
+
+            switch (day.Event.Scene)
+            {
+                case "park":
+                    for (int i = 0; i < 4; i++) Tree(-9f + i * 6f, -3.5f);
+                    Stall(-6f, 1f, Rgb(0xE07A5F)); Stall(-7f, 6f, Rgb(0x81B29A));
+                    Model("City/bench", 7.5f, 7f, 200f, Rgb(0x9C7248));
+                    break;
+                case "night":
+                    Stall(-6f, 0.5f, Rgb(0xC9544F)); Stall(-6.5f, 5.5f, Rgb(0x8F6AD0)); Stall(7f, -0.5f, Rgb(0xF0C24A));
+                    for (int i = 0; i < 4; i++) LampPole(-9f + i * 6f, -2f, 3f);
+                    LampPole(-8f, 8f, 3f); LampPole(8f, 8f, 3f);
+                    for (float x = -9f; x <= 9f; x += 0.8f) Box("String light", x, 2.8f, -2f, 0.1f, 0.1f, 0.1f, Rgb(0xFFE3A8));
+                    break;
+                case "festival":
+                    Box("Stage", -7f, 0.5f, -3f, 6f, 1f, 3f, Rgb(0x4A3F5E));
+                    Box("Stage back", -7f, 2.2f, -4.4f, 6f, 2.4f, 0.2f, Rgb(0x8F6AD0));
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float x = -2f + i * 2.6f;
+                        Box("Flag pole", x, 1.4f, -3.5f, 0.08f, 2.8f, 0.08f, Rgb(0xEEEEEE));
+                        Box("Flag", x + 0.4f, 2.5f, -3.5f, 0.8f, 0.45f, 0.04f, Color.HSVToRGB(i * 0.2f, 0.6f, 0.95f));
+                    }
+                    LampPole(-9f, 8f, 4f); LampPole(9f, 8f, 4f);
+                    break;
+                case "stadium":
+                    for (int i = 0; i < 8; i++) Box("Parking line", -8f + i * 2.4f, 0.01f, 8.5f, 0.1f, 0.02f, 3f, Rgb(0xEDEDED));
+                    Box("Stadium wall", 0f, 1.5f, -5.5f, 22f, 3f, 0.8f, Rgb(0xA9B0BC));
+                    LampPole(-9f, -3f, 5f); LampPole(9f, -3f, 5f);
+                    Model("City/car_sedan", -7f, 9f, 0f, Rgb(0x5B84C9)); Model("City/car_hatchback", 6f, 9f, 0f, Rgb(0xD9544F));
+                    break;
+                case "fair":
+                    Stall(-6.5f, 1f, Rgb(0xD9773F));
+                    for (int i = 0; i < 9; i++) Cylinder("Pumpkin", -9f + (i % 5) * 1.1f + (i / 5) * 0.5f, 0.25f, -3f + (i / 5) * 0.9f, 0.3f + 0.05f * (i % 3), 0.45f, Rgb(0xE8791F));
+                    for (int i = 0; i < 3; i++) Box("Hay bale", 5f + i * 1.4f, 0.35f, -3f, 1.2f, 0.7f, 0.7f, Rgb(0xC9A23F));
+                    break;
+                default:
+                    for (int i = 0; i < 4; i++) LampPole(-9f + i * 6f, -2.5f, 3f);
+                    LampPole(-8f, 8f, 3f); LampPole(8f, 8f, 3f);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = -7f + i * 7f;
+                        Box("Pine trunk", x, 0.3f, -4f, 0.3f, 0.6f, 0.3f, Rgb(0x6B4F35));
+                        Box("Pine low", x, 1.1f, -4f, 1.6f, 1f, 1.6f, Rgb(0x2F6B4F));
+                        Box("Pine top", x, 2.0f, -4f, 0.9f, 0.9f, 0.9f, Rgb(0x2F6B4F));
+                    }
+                    break;
+            }
+            BuildTruck(day);
+
+            _sign = PlaceholderFactory.Group("Sign", _root, new Vector3(0f, 4.0f, 0.5f));
+            Text("Sign text", _sign, Vector3.zero, 0.12f, Color.white).text = day.Event.Name;
+        }
+
+        /// <summary>Body, cab, hatch, awning and wheels; the crew stand inside the hatch.</summary>
+        private void BuildTruck(TruckDay day)
+        {
+            Color body = day.IsNew ? Rgb(0x1FC0C9) : Rgb(0x6F9C97);
+            Color trim = day.IsNew ? Rgb(0xFFD23F) : Rgb(0xC9C2A8);
+            Color dark = Rgb(0x2A2A2E);
+            // the body is open at the hatch: a floor, a back wall, two ends, a counter and a roof
+            Box("Floor", 0f, 0.55f, 0.6f, 3.6f, 0.2f, 1.8f, body);
+            Box("Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f, body);
+            Box("End L", -1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f, body);
+            Box("End R", 1.75f, 1.7f, 0.6f, 0.12f, 2.2f, 1.8f, body);
+            Box("Front low", 0f, 0.95f, 1.45f, 3.6f, 0.7f, 0.12f, body);
+            Box("Counter", 0f, 1.32f, 1.55f, 3.2f, 0.08f, 0.35f, trim);
+            Box("Roof", 0f, 2.85f, 0.6f, 3.7f, 0.14f, 1.9f, trim);
+            Box("Awning", 0f, 2.6f, 1.9f, 3.4f, 0.08f, 0.9f, trim);
+            Box("Cab", -2.45f, 1.2f, 0.6f, 1.2f, 1.5f, 1.7f, body);
+            Box("Windscreen", -2.45f, 1.55f, 1.47f, 0.9f, 0.6f, 0.04f, Rgb(0xBFE3F0));
+            float[] wheelX = { -2.45f, -0.9f, 1.1f };
+            for (int i = 0; i < wheelX.Length; i++) Box("Wheel", wheelX[i], 0.3f, 1.45f, 0.6f, 0.6f, 0.2f, dark);
+
+            for (int i = 0; i < day.Crew.Count; i++)
+            {
+                Employee e = day.Crew[i];
+                int seed = 0;
+                for (int k = 0; k < e.Id.Length; k++) seed = seed * 31 + e.Id[k];
+                CharacterLook look = CharacterLook.ForGuest(seed, Rgb(0xFAF8F0));
+                CharacterRig rig = CharacterRig.Create(e.Name, _root, look);
+                rig.transform.localPosition = new Vector3(-0.9f + i * 0.9f, 0.65f, 0.8f);
+                rig.transform.localRotation = Quaternion.identity;   // facing out of the hatch
+                rig.Play("Idle_A");
+            }
+        }
+    }
+}
