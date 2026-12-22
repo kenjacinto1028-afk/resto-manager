@@ -69,7 +69,7 @@ namespace Cafe.Unity
                     return box;
                 }
             });
-            t.Dim = u => !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && !c.Sim.SupplierUnlocked(u.NeedsSupplier);
+            t.Dim = u => !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && (!c.Sim.SupplierUnlocked(u.NeedsSupplier) || c.Sim.SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel);   // menu pack 1: family recipes
             t.RowTip = u => u.Description;
             root.Add(t.Build(c, () => UpgradeRows(recipes)));
             root.Add(Ui.Note(recipes

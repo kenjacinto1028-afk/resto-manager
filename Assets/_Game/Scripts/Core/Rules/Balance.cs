@@ -990,7 +990,10 @@ namespace Cafe.Core
             // cooking (§7): x grill seconds of the lead cook
             public const double MargheritaFactor = 2.0, PepperoniFactor = 2.0, CalzoneFactor = 2.2, GarlicBreadFactor = 0.8, SpaghettiFactor = 1.5;
             public const double TacoFactor = 0.5, NachosFactor = 0.7, QuesadillaFactor = 0.9, BurritoFactor = 1.2, ChurrosFactor = 1.0;
-            public const double TiramisuSeconds = 0.35;          // plating, no machine
+            public const double TiramisuSeconds = 0.35;          // plating, no machine (every dish with no machine: tiramisu, panna cotta, guacamole, tres leches)
+            // menu pack 1 (docs/specs/pack-1-italian-mexican-extras.md)
+            public const double CarbonaraFactor = 1.6, MinestroneFactor = 1.2, BruschettaFactor = 0.7;
+            public const double EnchiladasFactor = 1.3, TamalesFactor = 1.4, EloteFactor = 0.6;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

@@ -244,6 +244,11 @@ namespace Cafe.Core
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
                 return "Needs the " + sup.Name + " (Chapter " + sup.UnlockChapters + " done).";
             }
+            if (u.NeedsSupplierLevel > 0 && SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel)   // menu pack 1: family recipes
+            {
+                SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
+                return "Needs the " + sup.Name + " to count you as " + LevelName(u.NeedsSupplierLevel) + " (" + SupplierPoints(u.NeedsSupplier) + " / " + Balance.Loyalty.LevelPoints[u.NeedsSupplierLevel] + " points).";
+            }
             if (u.NeedsUpgrade != null && !Owns(u.NeedsUpgrade))
             {
                 UpgradeDef need = Catalog.Upgrade(u.NeedsUpgrade);

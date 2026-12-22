@@ -99,6 +99,7 @@ namespace Cafe.Core
         public bool IsRecipe;        // recipes live in the Recipes window (id "upgrades")
         public string NeedsSupplier; // null, or the id of a supplier that must be unlocked first
         public string NeedsUpgrade;  // null, or the id of an upgrade you must own first (step 1.2: herb fries need the fryer)
+        public int NeedsSupplierLevel;   // menu pack 1: 0 = any; 1 Regular, 2 Valued, 3 Partner at NeedsSupplier
         public bool Hidden;          // step 3.1: not listed in the Shop (the id still works for old saves)
     }
 
@@ -242,6 +243,16 @@ namespace Cafe.Core
         public const string Quesadilla = "quesadilla";
         public const string Churros = "churros";
         public const string Horchata = "horchata";
+        // menu pack 1 (Italian and Mexican extras)
+        public const string Carbonara = "carbonara";
+        public const string Minestrone = "minestrone";
+        public const string Bruschetta = "bruschetta";
+        public const string PannaCotta = "panna_cotta";
+        public const string Enchiladas = "enchiladas";
+        public const string Tamales = "tamales";
+        public const string Elote = "elote";
+        public const string Guacamole = "guacamole";
+        public const string TresLeches = "tres_leches";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -254,6 +265,11 @@ namespace Cafe.Core
         public const string Avocados = "avocados";
         public const string RiceBeans = "rice_beans";
         public const string ChurroMix = "churro_mix";
+        public const string Pancetta = "pancetta";            // menu pack 1
+        public const string Cream = "cream";
+        public const string Masa = "masa";
+        public const string Corn = "corn";
+        public const string TresLechesCake = "tres_leches_cake";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -263,6 +279,15 @@ namespace Cafe.Core
         public const string UpQuesadilla = "quesadilla_recipe";
         public const string UpChurros = "churros_recipe";
         public const string UpHorchata = "horchata_recipe";
+        public const string UpCarbonara = "carbonara_recipe";  // menu pack 1
+        public const string UpMinestrone = "minestrone_recipe";
+        public const string UpBruschetta = "bruschetta_recipe";
+        public const string UpPannaCotta = "panna_cotta_recipe";
+        public const string UpEnchiladas = "enchiladas_recipe";
+        public const string UpTamales = "tamales_recipe";
+        public const string UpElote = "elote_recipe";
+        public const string UpGuacamole = "guacamole_recipe";
+        public const string UpTresLeches = "tres_leches_recipe";
 
         /// <summary>Step 1.2 seasonal menu items, their recipes and the new supplier.</summary>
         public const string HerbFries = "herb_fries";
@@ -315,7 +340,17 @@ namespace Cafe.Core
             new MenuItemDef { Id = Nachos, Name = "Nachos", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "nachos", Cuisine = Mexican, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, Avocados } },
             new MenuItemDef { Id = Quesadilla, Name = "Quesadilla", DefaultPrice = 7.0, MinPrice = 2.0, MaxPrice = 16.0, IsDrink = false, RequiresUpgrade = UpQuesadilla, RushLabel = "quesadillas", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, Cheese } },
             new MenuItemDef { Id = Churros, Name = "Churros", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpChurros, RushLabel = "churros", Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { ChurroMix } },
-            new MenuItemDef { Id = Horchata, Name = "Horchata", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpHorchata, RushLabel = "horchata mix", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = Horchata, Name = "Horchata", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpHorchata, RushLabel = "horchata mix", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true },
+            // menu pack 1: Italian and Mexican extras (docs/specs/pack-1-italian-mexican-extras.md), all from a recipe
+            new MenuItemDef { Id = Carbonara,  Name = "Carbonara",          DefaultPrice = 12.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = UpCarbonara,  RushLabel = "carbonara",      Cuisine = Italian, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachinePasta,   Uses = new[] { Pasta, Pancetta, Cream } },
+            new MenuItemDef { Id = Minestrone, Name = "Minestrone",         DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpMinestrone, RushLabel = "minestrone",     Cuisine = Italian, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachinePasta,   Uses = new[] { Pasta, TomatoSauce } },
+            new MenuItemDef { Id = Bruschetta, Name = "Bruschetta",         DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpBruschetta, RushLabel = "bruschetta",     Cuisine = Italian, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachineOven,    Uses = new[] { Dough, TomatoSauce } },
+            new MenuItemDef { Id = PannaCotta, Name = "Panna cotta",        DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpPannaCotta, RushLabel = "panna cotta",    Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Cream } },
+            new MenuItemDef { Id = Enchiladas, Name = "Enchiladas",         DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 24.0, IsDrink = false, RequiresUpgrade = UpEnchiladas, RushLabel = "enchiladas",     Cuisine = Mexican, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, TacoMeat, Cheese } },
+            new MenuItemDef { Id = Tamales,    Name = "Tamales",            DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTamales,    RushLabel = "tamales",        Cuisine = Mexican, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Masa, TacoMeat } },
+            new MenuItemDef { Id = Elote,      Name = "Elote",              DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpElote,      RushLabel = "elote",          Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Corn } },
+            new MenuItemDef { Id = Guacamole,  Name = "Guacamole",          DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpGuacamole,  RushLabel = "guacamole",      Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Uses = new[] { Avocados, Tortillas } },
+            new MenuItemDef { Id = TresLeches, Name = "Tres leches cake",   DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTresLeches, RushLabel = "tres leches",    Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Uses = new[] { TresLechesCake } }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -354,7 +389,13 @@ namespace Cafe.Core
             new IngredientDef { Id = TacoMeat, Name = "Taco meat", PluralName = "taco meat", Group = "D" },
             new IngredientDef { Id = Avocados, Name = "Avocados", PluralName = "avocados", Group = "F" },
             new IngredientDef { Id = RiceBeans, Name = "Rice and beans", PluralName = "rice and beans", Group = "H" },
-            new IngredientDef { Id = ChurroMix, Name = "Churro dough", PluralName = "churro dough", Group = "G" }
+            new IngredientDef { Id = ChurroMix, Name = "Churro dough", PluralName = "churro dough", Group = "G" },
+            // menu pack 1
+            new IngredientDef { Id = Pancetta, Name = "Pancetta", PluralName = "pancetta", Group = "D" },
+            new IngredientDef { Id = Cream, Name = "Cream", PluralName = "cream", Group = "E" },
+            new IngredientDef { Id = Masa, Name = "Masa (corn dough)", PluralName = "masa", Group = "H" },
+            new IngredientDef { Id = Corn, Name = "Corn cobs", PluralName = "corn cobs", Group = "F" },
+            new IngredientDef { Id = TresLechesCake, Name = "Tres leches cake", PluralName = "tres leches cake", Group = "E" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -398,7 +439,14 @@ namespace Cafe.Core
             new ProductDef { Id = "mercado_avocados", Short = "avocados", ItemId = Avocados, Name = "Avocados", Supplier = "Mercado", SupplierId = "mercado", Portions = 20, PackPrice = 14, Quality = 4 },
             new ProductDef { Id = "mercado_rice_beans", Short = "rice and beans", ItemId = RiceBeans, Name = "Rice and beans", Supplier = "Mercado", SupplierId = "mercado", Portions = 30, PackPrice = 9, Quality = 4 },
             new ProductDef { Id = "mercado_churro", Short = "churro dough", ItemId = ChurroMix, Name = "Churro dough", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 12, Quality = 4 },
-            new ProductDef { Id = "mercado_horchata", Short = "horchata mix", ItemId = Horchata, Name = "Horchata mix", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 10, Quality = 4 }
+            new ProductDef { Id = "mercado_horchata", Short = "horchata mix", ItemId = Horchata, Name = "Horchata mix", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 10, Quality = 4 },
+            // menu pack 1
+            new ProductDef { Id = "deli_pancetta", Short = "pancetta", ItemId = Pancetta, Name = "Diced pancetta", Supplier = "Italian deli", SupplierId = "deli", Portions = 20, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "deli_cream", Short = "cream", ItemId = Cream, Name = "Cream", Supplier = "Italian deli", SupplierId = "deli", Portions = 20, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "dairy_cream", Short = "cream", ItemId = Cream, Name = "Farm cream", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 15, PackPrice = 12, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "mercado_masa", Short = "masa", ItemId = Masa, Name = "Masa harina", Supplier = "Mercado", SupplierId = "mercado", Portions = 30, PackPrice = 9, Quality = 4 },
+            new ProductDef { Id = "mercado_corn", Short = "corn cobs", ItemId = Corn, Name = "Corn cobs", Supplier = "Mercado", SupplierId = "mercado", Portions = 20, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "mercado_tres_leches", Short = "tres leches cake", ItemId = TresLechesCake, Name = "Tres leches cake (12 slices)", Supplier = "Mercado", SupplierId = "mercado", Portions = 12, PackPrice = 15, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -436,7 +484,17 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpTiramisu,   Name = "Tiramisu recipe",   Where = "Recipes", Price = 150, IsRecipe = true, Description = "Italian dessert, $5. No machine needed.", NeedsSupplier = SupDeli },
             new UpgradeDef { Id = UpQuesadilla, Name = "Quesadilla recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Tortilla and cheese on the plancha, $7.", NeedsSupplier = SupMercado },
             new UpgradeDef { Id = UpChurros,    Name = "Churros recipe",    Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican dessert from the fryer, $4.", NeedsSupplier = SupMercado, NeedsUpgrade = UpFryer },
-            new UpgradeDef { Id = UpHorchata,   Name = "Horchata recipe",   Where = "Recipes", Price = 40,  IsRecipe = true, Description = "Mexican drink, $3. No machine needed.", NeedsSupplier = SupMercado }
+            new UpgradeDef { Id = UpHorchata,   Name = "Horchata recipe",   Where = "Recipes", Price = 40,  IsRecipe = true, Description = "Mexican drink, $3. No machine needed.", NeedsSupplier = SupMercado },
+            // menu pack 1: the family recipes need the supplier to count you as a Regular
+            new UpgradeDef { Id = UpCarbonara,  Name = "Carbonara recipe",   Where = "Recipes", Price = 200, IsRecipe = true, Description = "Italian. The deli's family recipe: pasta, pancetta and cream from the pasta cooker, $12.", NeedsSupplier = SupDeli, NeedsSupplierLevel = 1 },
+            new UpgradeDef { Id = UpMinestrone, Name = "Minestrone recipe",  Where = "Recipes", Price = 100, IsRecipe = true, Description = "Italian. A cheap, filling soup from the pasta cooker, $8.", NeedsSupplier = SupDeli },
+            new UpgradeDef { Id = UpBruschetta, Name = "Bruschetta recipe",  Where = "Recipes", Price = 120, IsRecipe = true, Description = "Italian side. Toasted bread and tomato from the pizza oven, $5.", NeedsSupplier = SupDeli },
+            new UpgradeDef { Id = UpPannaCotta, Name = "Panna cotta recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Italian dessert, $5. No machine needed.", NeedsSupplier = SupDeli },
+            new UpgradeDef { Id = UpEnchiladas, Name = "Enchiladas recipe",  Where = "Recipes", Price = 200, IsRecipe = true, Description = "Mexican. The Mercado's family recipe: rolled tortillas, meat and cheese on the plancha, $10.", NeedsSupplier = SupMercado, NeedsSupplierLevel = 1 },
+            new UpgradeDef { Id = UpTamales,    Name = "Tamales recipe",     Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Corn dough and meat from the steamer, $8.", NeedsSupplier = SupMercado },
+            new UpgradeDef { Id = UpElote,      Name = "Elote recipe",       Where = "Recipes", Price = 80,  IsRecipe = true, Description = "Mexican side. Street corn from the plancha, $4.", NeedsSupplier = SupMercado },
+            new UpgradeDef { Id = UpGuacamole,  Name = "Guacamole recipe",   Where = "Recipes", Price = 60,  IsRecipe = true, Description = "Mexican side, guacamole and chips, $5. No machine needed.", NeedsSupplier = SupMercado },
+            new UpgradeDef { Id = UpTresLeches, Name = "Tres leches recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican dessert, $5. No machine needed.", NeedsSupplier = SupMercado }
         };
 
         /// <summary>RULES §21 loans.</summary>
