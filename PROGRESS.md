@@ -29,8 +29,21 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **3.8 check in Unity (Kenneth):** nothing new to look at; only prices changed. In Menu, Spaghetti now shows $10; at midnight in Restock, tortillas no longer count towards the Cooler bar.
 - **4.1 check in Unity (Kenneth):** use the 3.2 save edit (`"chaptersCompleted": 4`, `"cash": 8000`; since 4.2 the truck needs Chapter 4 done) and promote someone to Shift lead. Press **T** (or the **Truck** dock button). Setup tab: buy the used truck ($4,500), pick hot dog, fries, soda, lemonade, press Fill evenly, tick 2 people (one Shift lead). Events tab: book tomorrow's event. Next morning a top-bar chip "Truck · ..." appears; click it to watch the truck scene and use Back to return. The midnight report has a Truck block.
 - **4.2 check in Unity (Kenneth):** open Goals: there are now 5 chapters; Chapter 4 "Neighbourhood name" and Chapter 5 "Talk of the town" show their goals. At a rented restaurant open Menu: hot dog, burger and fries now have an On/Off button (at the stand they say why they can't be switched off). Switch the hot dog off and watch guests order burgers instead.
+- **Menu pack 1 check in Unity (Kenneth):** at a rented restaurant with the pasta cooker and plancha (3.7 check), open **Recipes**: 9 new recipes (Carbonara, Minestrone, Bruschetta, Panna cotta, Enchiladas, Tamales, Elote, Guacamole, Tres leches). Carbonara and Enchiladas stay grey with "Needs the Italian deli to count you as Regular (... / 400 points)" until you have ordered about $200 from that supplier. Buy a few, order their stock at midnight, and listen for "Carbonara + bruschetta + panna cotta" or "Tamales + elote". Tell me if the Recipes list is too long.
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1 and 4.2 built; next 4.3 (delivery apps).**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-22 · Menu pack 1: Italian and Mexican extras (branch `claude/project-thread-818nv5`, on top of 4.2)
+- **Why:** Kenneth wants the food to keep growing. The plan (PR 28) makes it a "menu pack" after each step; its order puts Italian + Mexican extras first, Filipino next. Spec: `docs/specs/pack-1-italian-mexican-extras.md`.
+- **Added:** 9 dishes as recipes (restaurant only): Italian Carbonara $12, Minestrone $8, Bruschetta $5 (side), Panna cotta $5 (dessert); Mexican Enchiladas $10, Tamales $8, Elote $4 (side), Guacamole $5 (side), Tres leches cake $5 (dessert). 5 new ingredients (pancetta, cream, masa, corn, tres leches cake) from the Italian deli and Mercado (cream also from the Dairy co-op). No new machine or supplier.
+- **Family recipes:** Carbonara and Enchiladas need the supplier to count you as a Regular (400 points).
+- **Rules change:** a cuisine can now have several sides and desserts (one extra die picks which, only when there are two or more, so old games play the same). Every no-machine dish is plated in 0.35 s.
+- **Not added (later packs):** no new drinks (Espresso soda, Agua fresca), Risotto, Focaccia, Arancini, Affogato, Pozole, Tortas. No food models yet (Phase 6).
+- **Bot numbers:** the pack adds about $0-50 a day; every new dish sells; nobody went bankrupt. Table in the spec.
+- **Tested:** CoreCheck 2098 passed, 0 failed (17 new in `tools/CoreCheck/PackChecks.cs`; the 3.7 count check now expects 21 dishes, 16 ingredients). Unity type check 0 errors.
+- **Not checked yet:** none of it has been seen in real Unity (Recipes list, speech bubbles).
+- **Review (Haiku, low):** no bugs found.
+- **Models:** Opus designed and built it (data-only pack, no separate build step), Haiku reviewed.
 
 ## 2026-12-22 · Step 4.2 Chapters 4 and 5, menu switches (branch `claude/project-thread-kw5x3e`, on top of 4.1)
 - **Why:** the game had only 3 chapters, so the truck and the Seasonal market had nowhere to unlock, and the classic food could not be taken off the menu (3.8 note). Spec: `docs/specs/4.2-chapters-4-5.md`.

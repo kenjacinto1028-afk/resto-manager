@@ -58,3 +58,15 @@ Catalogue (recipe, supplier, kind, ingredients, prices, cook factor); the family
 
 ## 7. Save
 Nothing new: recipes are upgrades, ingredients are stock. Old saves load unchanged.
+
+## 8. Bot check (BalanceSim `city`, full restaurant, open 7-24, walk-in, 3 seeds, 14 days; profit/day without one-time purchases)
+New switch `PACK=1` buys the pack recipes too (family recipes as soon as the supplier level allows). Example: `CITYLAYOUT=full CITYWINDOWS=7-24 CITYMENU=mexican WALKIN=1 PACK=1 dotnet run -c Release --project tools/BalanceSim -- city 3`
+
+| Menu | Office | Lower-rent | Nightlife | Park |
+|---|---|---|---|---|
+| Italian (3.8) | $446 | $464 | $416 | $517 |
+| Italian + pack | $498 | $461 | $456 | $533 |
+| Mexican (3.8) | $518 | $546 | $516 | $577 |
+| Mexican + pack | $564 | $554 | $493 | $578 |
+
+Every pack dish sells (5-13% of new-dish sales each); nobody went bankrupt; the cooler never cut an order. The pack adds a little money (about +$0-50 a day) mostly by spreading orders; it is variety, not a power boost. Nightlife Mexican is $23 lower with the pack (tamales and enchiladas cook slower than tacos in the late rush); left as it is, 3 seeds is within noise. No numbers changed.
