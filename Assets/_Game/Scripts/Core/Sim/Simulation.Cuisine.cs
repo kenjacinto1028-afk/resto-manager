@@ -149,6 +149,7 @@ namespace Cafe.Core
                 for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += State.Prices.Get(mains[i].Id); }
                 w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
+                if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
             }
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
         }
@@ -157,14 +158,28 @@ namespace Cafe.Core
         {
             if (cuisine == Catalog.Italian) return Balance.Cuisine.AppealItalian;
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.AppealMexican;
-            return Balance.Cuisine.AppealFilipino;
+            if (cuisine == Catalog.Filipino) return Balance.Cuisine.AppealFilipino;
+            return Balance.Cuisine.AppealChinese;
         }
 
         private static double[] Crave(string cuisine)
         {
             if (cuisine == Catalog.Italian) return Balance.Cuisine.CraveItalian;
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.CraveMexican;
-            return Balance.Cuisine.CraveFilipino;
+            if (cuisine == Catalog.Filipino) return Balance.Cuisine.CraveFilipino;
+            return Balance.Cuisine.CraveChinese;
+        }
+
+        /// <summary>Menu pack 3: weekend dim sum. On a weekend lunch or afternoon, with the dim sum basket on sale and a waiter on shift to push the carts, Chinese is wanted more.</summary>
+        public bool DimSumCartsNow
+        {
+            get
+            {
+                if (!AtRestaurant || !Demand.IsWeekend(State.Day)) return false;
+                int band = Demand.CraveIndex(State.Clock.Hour);
+                if (band != 1 && band != 2) return false;
+                return Sellable(Catalog.DimSum) && State.Staff.AnyWaiterAt((int)State.Clock.Hour);
+            }
         }
 
         // ---------- known as ----------
@@ -205,6 +220,7 @@ namespace Cafe.Core
             if (is2(Catalog.American, Catalog.Mexican)) { name = "Tex-Mex Grill"; return MenuMixState.TexMex; }
             if (is2(Catalog.Cafe, Catalog.Italian)) { name = "Italian Caf\u00e9"; return MenuMixState.ItalianCafe; }
             if (is2(Catalog.American, Catalog.Filipino)) { name = "Pinoy Diner"; return MenuMixState.PinoyDiner; }   // menu pack 2
+            if (is2(Catalog.Cafe, Catalog.Chinese)) { name = "Tea House"; return MenuMixState.TeaHouse; }           // menu pack 3
             name = "";
             return null;
         }
