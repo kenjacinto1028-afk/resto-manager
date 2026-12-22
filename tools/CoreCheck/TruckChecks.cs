@@ -30,7 +30,7 @@ namespace CoreCheck
         {
             Simulation s = FreshSim(seed);
             s.State.Tutorial.On = false;
-            s.State.ChaptersCompleted = 3;
+            s.State.ChaptersCompleted = Balance.Truck.ChaptersNeeded;
             s.State.Wallet.Cash = 20000;
             s.State.Owned.Add(Catalog.UpFryer);
             s.State.Owned.Add(Catalog.UpLemonade);
@@ -99,9 +99,9 @@ namespace CoreCheck
         private static void CheckTruckBuy()
         {
             Simulation s = TSim(9801, false);
-            s.State.ChaptersCompleted = 2;
-            Check("Truck: locked until Chapter 3", s.TruckBuyReason("used") == "Finish Chapter 3 first." && !s.TruckBuy("used"), s.TruckBuyReason("used"));
-            s.State.ChaptersCompleted = 3;
+            s.State.ChaptersCompleted = Balance.Truck.ChaptersNeeded - 1;   // step 4.2: Chapter 4 now (was 3)
+            Check("Truck: locked until Chapter 4", s.TruckBuyReason("used") == "Finish Chapter 4 first." && !s.TruckBuy("used"), s.TruckBuyReason("used"));
+            s.State.ChaptersCompleted = Balance.Truck.ChaptersNeeded;
             s.State.Wallet.Cash = 4000;
             Check("Truck: money reason", s.TruckBuyReason("used") == "You need $4,500 not counting loans.", s.TruckBuyReason("used"));
             s.State.Wallet.Cash = 20000;
@@ -345,7 +345,11 @@ namespace CoreCheck
             s.State.Truck.Buzz.Add(new TruckBuzz { UntilDay = 7, Pct = 0.02 });
             s.State.Truck.History.Add(new TruckTrip { Day = 5, EventId = "night", Served = 30, Sales = 100, Profit = -5, Stars = 3.5 });
             s.TruckBook(TFirstDay("night", 6), "night");
-            string j1 = TJson(svc, s);
+            string j0 = TJson(svc, s);
+            // step 4.2: the trip above was put straight into the history, like a save from step 4.1; loading counts it for the Chapter 5 goals
+            Simulation l0 = Simulation.FromSave(svc.FromJson(j0).State);
+            Check("Truck save from 4.1: trips in the history count for the goals on load", l0.State.Progress.TruckTrips == 1 && !l0.State.Progress.TruckStar, l0.State.Progress.TruckTrips.ToString());
+            string j1 = svc.ToJson(new SaveFile { State = l0.MorningSnapshot });
             Simulation l = Simulation.FromSave(svc.FromJson(j1).State);
             string j2 = svc.ToJson(new SaveFile { State = l.MorningSnapshot });
             Check("Truck save: save -> load -> save gives identical JSON", j1.Contains("\"truck\"") && j1 == j2, j1.Length + " / " + j2.Length);

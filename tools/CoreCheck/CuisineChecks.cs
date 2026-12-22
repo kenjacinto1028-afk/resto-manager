@@ -196,8 +196,8 @@ namespace CoreCheck
             bool bought = s.BuyUpgrade("calzone_recipe");
             Check("The calzone recipe adds calzone", bought && s.Sellable("calzone"), s.BuyBlockReason("calzone_recipe"));
             Check("Only one oven", s.BuyMachineCopy("oven") == 0 && s.CopyBlockReason("oven") == "You already have one.", s.CopyBlockReason("oven"));
-            Check("Switched off: not sellable; old items cannot be switched off",
-                s.SetOnMenu("margherita", false) && !s.Sellable("margherita") && !s.SetOnMenu("hotdog", false) && s.SetOnMenu("margherita", true) && s.Sellable("margherita"), "");
+            Check("Switched off: not sellable; drinks cannot be switched off (step 4.2: the hot dog now can, at a restaurant)",
+                s.SetOnMenu("margherita", false) && !s.Sellable("margherita") && !s.SetOnMenu(Catalog.Soda, false) && s.SetOnMenu("margherita", true) && s.Sellable("margherita"), "");
             int uid = s.State.Furniture.MachineOf("oven").Uid;
             double before = s.Cash;
             Check("Selling the oven gives half back and takes the pizzas off", s.Sell(uid) && Near(s.Cash - before, 750, 1e-9) && !s.Sellable("margherita") && !s.Sellable("calzone"), F(s.Cash - before));
@@ -372,7 +372,7 @@ namespace CoreCheck
             Simulation b = Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(json));
             Check("Save round trip: switched off dishes, the mix, the label, the oven and the dough",
                 b.SwitchedOff("margherita") && b.KnownAsName == "Italian Specialist" && b.CountedSales == 45 && b.State.MenuMix.Days.Count == 2 && b.KitchenHas("oven") && b.State.Stock.Qty(Catalog.Dough) == 7, json.Length.ToString());
-            a.MenuOff = new List<string> { "margherita", "nonsense", "hotdog" };
+            a.MenuOff = new List<string> { "margherita", "nonsense", Catalog.Soda };   // step 4.2: the hot dog can be switched off now, so the fixed id is the soda
             Simulation c = Simulation.FromSave(a);
             Check("Unknown and fixed ids in menuOff are dropped", c.State.MenuMix.Off.Count == 1 && c.SwitchedOff("margherita"), c.State.MenuMix.Off.Count.ToString());
             a.MenuOff = null; a.MenuMix = null;

@@ -18,6 +18,16 @@ namespace Cafe.Core
         public int MidStreak { get; internal set; }
         public bool Star45 { get; internal set; }
         public double BestCrewHours { get; internal set; }
+        /// <summary>Step 4.2: truck days run in total (the trip history keeps only the newest 10) and whether one reached 4 stars with 50+ served.</summary>
+        public int TruckTrips { get; internal set; }
+        public bool TruckStar { get; internal set; }
+
+        /// <summary>Step 4.2: a truck day finished (called before the midnight check).</summary>
+        internal void TruckDayDone(int served, double stars)
+        {
+            TruckTrips++;
+            if (served >= Balance.Progress.TruckStarServed && stars >= Balance.Progress.TruckStarStars - 1e-9) TruckStar = true;
+        }
 
         // set at midnight, used by the "Zero waste" and "Worth every penny" achievements, cleared each morning
         public bool ZeroWasteToday { get; internal set; }
@@ -78,8 +88,12 @@ namespace Cafe.Core
                     if (sup.UnlockChapters == st.ChaptersCompleted) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
                 }
                 if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
+                if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open the Truck window to buy one and book events.");   // step 4.2
+                string title = ProgressCatalog.TitleFor(st.ChaptersCompleted);
+                bool newTitle = title.Length > 0 && title != ProgressCatalog.TitleFor(st.ChaptersCompleted - 1);
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
-                    + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : " You are a " + ProgressCatalog.LegendTitle + "."));
+                    + (newTitle ? " You are now the " + title + "." : "")
+                    + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : ""));
             }
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++)
             {
@@ -107,7 +121,7 @@ namespace Cafe.Core
 
         public void Save(SaveState s)
         {
-            ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours };
+            ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours, TruckTrips = TruckTrips, TruckStar = TruckStar };
             List<string> ids = new List<string>(_goalsDone);
             ids.Sort(StringComparer.Ordinal);
             p.Goals.AddRange(ids);
@@ -117,7 +131,19 @@ namespace Cafe.Core
 
         public void Load(SaveState s)
         {
+            // step 4.2: a save from before the counter knows its trips only from the truck's history (newest 10)
+            int trips = 0; bool star = false;
+            for (int i = 0; s.Truck != null && s.Truck.History != null && i < s.Truck.History.Count; i++)
+            {
+                TruckTripSave t = s.Truck.History[i];
+                if (t == null) continue;
+                trips++;
+                if (t.Served >= Balance.Progress.TruckStarServed && t.Stars >= Balance.Progress.TruckStarStars - 1e-9) star = true;
+            }
+            TruckTrips = trips; TruckStar = star;
             if (s.Progress == null) return;   // old save: nothing ticked yet
+            TruckTrips = Math.Max(trips, Math.Min(100000, s.Progress.TruckTrips));
+            TruckStar = star || s.Progress.TruckStar;
             BestProfit = Math.Max(0, s.Progress.BestProfit);
             MidStreak = Math.Max(0, s.Progress.MidStreak);
             Star45 = s.Progress.Star45;

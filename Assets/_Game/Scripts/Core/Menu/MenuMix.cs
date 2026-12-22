@@ -22,6 +22,12 @@ namespace Cafe.Core
         public string Label = "";
         public string Name = "";
 
+        /// <summary>Step 4.2 goal: a Specialist or a Good pair label (not Neighbourhood Eatery or Food Court).</summary>
+        public bool KnownForSomething
+        {
+            get { return Label.StartsWith(SpecialistPrefix, StringComparison.Ordinal) || Label == Diner || Label == TexMex || Label == ItalianCafe; }
+        }
+
         /// <summary>"a Tex-Mex Grill", "an Italian Café".</summary>
         public static string WithArticle(string name)
         {

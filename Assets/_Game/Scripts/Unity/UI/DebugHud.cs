@@ -697,7 +697,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
+                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer && !sim.SwitchedOff(Catalog.Fries)) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {
@@ -738,7 +738,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             LblStyle(x, y, 200, "Goals", _title);
-            string title = sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length ? "  |  Title: " + ProgressCatalog.LegendTitle : "";
+            string title = ProgressCatalog.TitleFor(sim.State.ChaptersCompleted).Length > 0 ? "  |  Title: " + ProgressCatalog.TitleFor(sim.State.ChaptersCompleted) : "";
             Lbl(x + 200, y, w - 200, "Chapter " + Mathf.Min(ProgressCatalog.Chapters.Length, sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length + title);
             y += 34;
             string[] names = { "Chapters", "Achievements (" + sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length + ")", "Rival" };

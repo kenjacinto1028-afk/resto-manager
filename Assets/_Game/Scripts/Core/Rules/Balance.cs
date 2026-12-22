@@ -363,6 +363,8 @@ namespace Cafe.Core
         {
             public const int WordOfMouthChapter = 2;             // Chapter 2 done: +5% guests for good
             public const double WordOfMouthMultiplier = 1.05;
+            public const int TruckStarServed = 50;                 // step 4.2 goal "a truck day at 4 stars with 50+ served"
+            public const double TruckStarStars = 4.0;
         }
 
         /// <summary>RULES §11 rain showers and RULES §15 cozy systems (Phase 0.3e).</summary>
@@ -1008,7 +1010,7 @@ namespace Cafe.Core
         /// <summary>Step 4.1 food truck (docs/specs/4.1-food-truck.md).</summary>
         public static class Truck
         {
-            public const int ChaptersNeeded = 3;                 // 4.2 moves this to 5
+            public const int ChaptersNeeded = 4;                 // step 4.2: Chapter 4 done (reaching Chapter 5 "Talk of the town", with the Seasonal market)
             public const string Used = "used";
             public const string New = "new";
             public const double PriceUsed = 4500.0;

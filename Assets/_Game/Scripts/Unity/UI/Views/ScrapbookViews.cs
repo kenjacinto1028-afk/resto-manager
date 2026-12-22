@@ -93,7 +93,7 @@ namespace Cafe.Unity
             hearts.style.marginTop = 6;
             hearts.style.marginBottom = 6;
             card.Add(hearts);
-            Ui.KeyValue(card, "Usual order", RegularRules.UsualText(reg.Def, sim.HasFryer), "What they ask for when they walk up.");
+            Ui.KeyValue(card, "Usual order", RegularRules.UsualText(reg.Def, sim.HasFryer && !sim.SwitchedOff(Catalog.Fries)), "What they ask for when they walk up.");
             Ui.KeyValue(card, "Cares about", RegularCatalog.CaresText(reg.Def.Cares), "What matters most to them.");
             Ui.KeyValue(card, "Favourite seat", sim.FavSeatText(reg.Def), "Where they like to sit.");
             page.Add(card);
