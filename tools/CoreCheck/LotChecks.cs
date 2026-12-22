@@ -343,6 +343,18 @@ namespace CoreCheck
             CNextDay(again);
             Check("5.4a: sold and bought again the same night: you move into the new starter building", bought && again.OwnsHere && again.State.Furniture.MachineCount("grill") == 1, again.State.Furniture.MachineCount("grill") + "");
 
+            // sold, then a rented place the same night: its menu has a size again
+            Simulation menu = LoOwn(5413);
+            menu.State.Wallet.Cash = 100000;
+            foreach (UpgradeDef u in Catalog.Upgrades) menu.State.Owned.Add(u.Id);
+            SiRun(menu);
+            menu.State.Progress.OwnNights = 1;
+            menu.SellLot("park");
+            menu.State.Wallet.Cash = 40000;
+            bool rents = menu.RentRestaurant("office", false);
+            CNextDay(menu);
+            Check("5.4a: a rented place after your own building opens with a menu that fits", rents && !menu.OwnsHere && menu.MenuCount > 0 && menu.MenuCount <= Balance.Cuisine.RestaurantSlots, menu.MenuCount + " on, " + menu.State.MenuMix.Off.Count + " off");
+
             // two places: selling the one you are in moves you to the other
             Simulation two = LoRented(5412);
             SiHistory(two);
@@ -601,6 +613,16 @@ namespace CoreCheck
             Check("5.4a: up to 5 waiter places in your own building", s.State.Staff.WaiterPlaces == 5 && max == 5 && s.ActiveStations().Contains("waiter5") && Stations.Label("waiter5") == "Waiter 5", s.State.Staff.WaiterPlaces + " " + s.TableCount);
             Check("5.4a: ...3 when rented", Simulation.WaiterPlacesFor(30) == 3 && Simulation.WaiterPlacesFor(30, 5) == 5, "");
             LoSeat(s, 200);
+            // table-mates are found past seat 64 (chatting, sharing fries)
+            int hi = -1;
+            for (int i = 65; i + 1 < s.SeatPositions.Count && hi < 0; i++) if (s.SeatGroup(i) == s.SeatGroup(i + 1)) hi = i;
+            Guest ga = new Guest { SeatIndex = hi, State = GuestState.EatingAtSeat }, gb = new Guest { SeatIndex = hi + 1, State = GuestState.EatingAtSeat };
+            s.GuestList.Add(ga); s.GuestList.Add(gb);
+            s.TickSeatActivities(0.1);   // they sit down
+            ga.Activity = SeatActivity.Chat; ga.ActivityTimer = 50;
+            s.TickSeatActivities(0.1);
+            Check("5.4a: people at seats past 64 still find their table-mate", hi > 64 && ga.Activity == SeatActivity.Chat, hi + " " + ga.Activity);
+            s.GuestList.Clear();
             Check("5.4a: the seat cap is 120", s.SeatCap == 120 && s.State.Furniture.SeatCount <= 120, s.State.Furniture.SeatCount + "");
 
             s.State.Wallet.Cash = 100000;

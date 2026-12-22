@@ -239,6 +239,7 @@ namespace Cafe.Core
                     FloorCell c = r.Cells[i];
                     if (!SomethingStands(c)) continue;
                     c.Why = FloorPlan.StandingText;
+                    r.Cost += c.Refund;
                     r.Cells.RemoveAt(i);
                     r.Refused.Insert(0, c);
                 }

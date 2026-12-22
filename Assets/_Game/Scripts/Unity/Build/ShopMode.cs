@@ -313,7 +313,8 @@ namespace Cafe.Unity
             if (!_dragging) return;
             _dragging = false;
             _previewKey = "";
-            if (cancel || _tool == null || !CursorOnGround) return;
+            if (cancel || _tool == null) return;
+            if (!CursorOnGround) { _runner.AddToast("Let go over the floor to build."); return; }
             string reason = sim.PaintFloorReason(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z);
             if (reason != null) { _runner.AddToast(reason); return; }
             if (sim.PaintFloor(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");

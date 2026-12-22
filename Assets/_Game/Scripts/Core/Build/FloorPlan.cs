@@ -37,6 +37,7 @@ namespace Cafe.Core
         public double X, Z;
         public bool Kitchen;        // which side's floor
         public string Why;
+        public double Refund;       // what removing it gives back
     }
 
     /// <summary>Step 5.4: what one drag of a floor tool would do. <see cref="Reason"/> null = it can be built.</summary>
@@ -208,8 +209,9 @@ namespace Cafe.Core
                     {
                         if (!inLot || !(kitchenSide ? p.HasKitchen(col, row) : diningSide && p.HasDining(d, row))) continue;
                         if (kitchenSide ? KitchenFixed(col, row) : DiningFixed(d, row)) { cell.Why = FixedText; r.Refused.Add(cell); continue; }
-                        if (kitchenSide) { p.Kitchen[col, row] = false; if (!KitchenStarter(col, row)) r.Cost -= Balance.Lot.KitchenCellPrice * Balance.Lot.FloorBack; }
-                        else { p.Dining[d, row] = false; if (!DiningStarter(d, row)) r.Cost -= Balance.Lot.DiningCellPrice * Balance.Lot.FloorBack; }
+                        if (kitchenSide) { p.Kitchen[col, row] = false; if (!KitchenStarter(col, row)) cell.Refund = Balance.Lot.KitchenCellPrice * Balance.Lot.FloorBack; }
+                        else { p.Dining[d, row] = false; if (!DiningStarter(d, row)) cell.Refund = Balance.Lot.DiningCellPrice * Balance.Lot.FloorBack; }
+                        r.Cost -= cell.Refund;
                         r.Cells.Add(cell);
                         continue;
                     }

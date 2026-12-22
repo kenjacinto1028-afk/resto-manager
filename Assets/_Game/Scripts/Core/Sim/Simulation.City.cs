@@ -143,7 +143,6 @@ namespace Cafe.Core
             City.ClearLease();
             State.Sites.Active.Clear();   // step 5.1
             SyncStand();
-            if (owned) FitNewItems(new HashSet<string>());   // step 5.4: a rented menu has a size again
             Events.RaiseNotice((owned ? "You sold your building in " + place + ". You get " + Dollars(lot) + " back" : "The lease in " + place + " is over. You get " + Dollars(back) + " back") + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ". You move back to the stand tomorrow.");
             return true;
         }
@@ -262,6 +261,7 @@ namespace Cafe.Core
                 ResetKnown();
                 State.Broth.Empty();   // step 4.7: the old kitchen (and its pot) is left behind
                 State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned, c.LotPaid > 0 ? FloorPlan.Starter() : null);
+                if (c.LotPaid <= 0 && State.Progress.OwnNights > 0) { FurnitureChanged(); FitNewItems(new HashSet<string>()); }   // step 5.4: a menu from your own building must fit
                 Events.RaiseNotice("You moved into your restaurant in " + p.TheName + ".");
             }
             else if (!c.HasLease && c.AtRestaurant)
