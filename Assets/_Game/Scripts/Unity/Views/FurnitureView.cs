@@ -225,6 +225,9 @@ namespace Cafe.Unity
                 case Catalog.FurnKoreanGrill:   // menu pack 4
                     KoreanGrill(body, flat, tintOverride != null);
                     break;
+                case Catalog.FurnTandoor:   // menu pack 5
+                    Tandoor(body, flat, tintOverride != null);
+                    break;
                 case Catalog.FurnTill2:   // step 3.4: the second till on the counter, one cell (the first window's till is part of the shell)
                     PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
                     PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
@@ -340,6 +343,21 @@ namespace Cafe.Unity
             PlaceholderFactory.Cylinder("Stone bowl 1", t, new Vector3(0.12f, 0.86f, 0.08f), 0.1f, 0.11f, stone);
             PlaceholderFactory.Cylinder("Stone bowl 2", t, new Vector3(0.34f, 0.86f, -0.06f), 0.1f, 0.11f, stone);
             if (ghost) PlaceholderFactory.Box("Korean grill mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
+        }
+
+        /// <summary>Menu pack 5: a round clay oven with a glowing opening, beside a steel stand with two curry pots (placeholder until the free models in Phase 6).</summary>
+        private static void Tandoor(Transform t, Color flat, bool ghost)
+        {
+            Color clay = new Color(0.72f, 0.42f, 0.28f);
+            PlaceholderFactory.Cylinder("Tandoor base", t, new Vector3(-0.19f, 0.3f, 0f), 0.3f, 0.6f, clay);
+            PlaceholderFactory.Cylinder("Tandoor top", t, new Vector3(-0.19f, 0.75f, 0f), 0.24f, 0.3f, clay);
+            PlaceholderFactory.Cylinder("Tandoor rim", t, new Vector3(-0.19f, 0.92f, 0f), 0.19f, 0.05f, new Color(0.45f, 0.26f, 0.18f));
+            PlaceholderFactory.Cylinder("Tandoor glow", t, new Vector3(-0.19f, 0.95f, 0f), 0.14f, 0.02f, new Color(0.95f, 0.45f, 0.12f));
+            PlaceholderFactory.Box("Curry stand", t, new Vector3(0.31f, 0.4f, 0f), new Vector3(0.34f, 0.8f, 0.85f), new Color(0.5f, 0.52f, 0.56f));
+            Color pot = new Color(0.22f, 0.2f, 0.2f);
+            PlaceholderFactory.Cylinder("Curry pot 1", t, new Vector3(0.31f, 0.89f, 0.2f), 0.14f, 0.18f, pot);
+            PlaceholderFactory.Cylinder("Curry pot 2", t, new Vector3(0.31f, 0.89f, -0.2f), 0.14f, 0.18f, pot);
+            if (ghost) PlaceholderFactory.Box("Tandoor mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 1.0f), flat);
         }
 
         private static void Steamer(Transform t, Color flat, bool ghost)

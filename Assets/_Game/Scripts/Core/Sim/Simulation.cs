@@ -209,6 +209,7 @@ namespace Cafe.Core
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
                 * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
                 * LabelStopMultiplier()      // step 3.7: what you are known as
+                * VegetarianStopMultiplier()   // menu pack 5: three or more vegetarian mains
                 * Moments2StopMultiplier();  // step 4.5: moment boosts
         }
 

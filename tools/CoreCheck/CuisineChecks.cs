@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-4 dishes (51): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 51 && bad == "" && Catalog.Ingredients.Length == 38, added + " " + bad);
+            Check("3.7 and menu packs 1-5 dishes (61): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 61 && bad == "" && Catalog.Ingredients.Length == 45, added + " " + bad);
         }
 
         // ------------------------------------------------------------------ plays as before
@@ -295,7 +295,7 @@ namespace CoreCheck
             bool anyOrder = false;
             for (int i = 0; i < 200 && !anyOrder; i++) { Guest g = IOrder(r); anyOrder = g != null && g.Order.Drink == "horchata"; }
             Check("Horchata is also picked by guests who did not order Mexican", anyOrder, "");
-            Check("Office block: no Italian fans, park side: Italian and caf\u00e9", !r.IsFanCuisine("italian") && Catalog.Place("park").Fans.Length == 2, "");
+            Check("Office block: no Italian fans, park side: Italian, caf\u00e9 and Indian", !r.IsFanCuisine("italian") && Catalog.Place("park").Fans.Length == 3 && Array.IndexOf(Catalog.Place("park").Fans, "italian") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "cafe") >= 0 && Array.IndexOf(Catalog.Place("park").Fans, "indian") >= 0, "");
         }
 
         // ------------------------------------------------------------------ cooking

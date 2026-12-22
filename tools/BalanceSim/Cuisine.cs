@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -21,6 +21,7 @@ namespace BalanceSim
         private static bool Filipino { get { return Menu == "filipino"; } }
         private static bool Chinese { get { return Menu == "chinese"; } }
         private static bool Korean { get { return Menu == "korean"; } }
+        private static bool Indian { get { return Menu == "indian"; } }
 
         /// <summary>Ingredient (or own-stock item) → the product the bot orders it from (the cheapest pack per portion).</summary>
         private static readonly Dictionary<string, string> IngredientProduct = new Dictionary<string, string>
@@ -35,7 +36,9 @@ namespace BalanceSim
             { Catalog.EggNoodles, "asian_noodles" }, { Catalog.WontonWrappers, "asian_wrappers" }, { Catalog.BokChoy, "asian_bok_choy" }, { Catalog.Tofu, "asian_tofu" },
             { Catalog.Duck, "asian_duck" }, { Catalog.BaoBuns, "asian_bao" }, { Catalog.EggTartBox, "asian_egg_tarts" }, { Catalog.JasmineTea, "asian_jasmine_tea" },
             { Catalog.Kimchi, "korean_kimchi" }, { Catalog.BulgogiBeef, "korean_beef" }, { Catalog.Gochujang, "korean_gochujang" }, { Catalog.RiceCakes, "korean_rice_cakes" },
-            { Catalog.GlassNoodles, "korean_glass_noodles" }, { Catalog.Namul, "korean_namul" }, { Catalog.BingsuMix, "korean_bingsu" }, { Catalog.BarleyTea, "korean_barley_tea" }
+            { Catalog.GlassNoodles, "korean_glass_noodles" }, { Catalog.Namul, "korean_namul" }, { Catalog.BingsuMix, "korean_bingsu" }, { Catalog.BarleyTea, "korean_barley_tea" },
+            { Catalog.CurrySpices, "spice_curry" }, { Catalog.Lentils, "spice_lentils" }, { Catalog.Basmati, "spice_basmati" }, { Catalog.Paneer, "spice_paneer" },
+            { Catalog.NaanDough, "spice_naan" }, { Catalog.SamosaPastry, "spice_samosa" }, { Catalog.GulabMix, "spice_gulab" }, { Catalog.MangoLassi, "spice_lassi" }, { Catalog.MasalaChai, "spice_chai" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -53,6 +56,7 @@ namespace BalanceSim
             if (Filipino) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpLechonKawali, Catalog.UpSisig, Catalog.UpSinigang, Catalog.UpTapsilog, Catalog.UpHaloHalo, Catalog.UpCalamansi }); }   // menu pack 2
             if (Chinese) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineBamboo); recipes.AddRange(new[] { Catalog.UpFriedRice, Catalog.UpChowMein, Catalog.UpSpringRolls, Catalog.UpMapoTofu, Catalog.UpPekingDuck, Catalog.UpCharSiuBao, Catalog.UpDimSum, Catalog.UpEggTarts, Catalog.UpJasmineTea }); }   // menu pack 3
             if (Korean) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineKoreanGrill); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpVentilation, Catalog.UpKimchiFriedRice, Catalog.UpTteokbokki, Catalog.UpKimchiPlate, Catalog.UpKoreanChicken, Catalog.UpBulgogi, Catalog.UpJapchae, Catalog.UpKoreanBbq, Catalog.UpBingsu, Catalog.UpBarleyTea }); }   // menu pack 4
+            if (Indian) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();

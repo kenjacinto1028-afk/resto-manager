@@ -214,6 +214,10 @@ namespace CoreCheck
             CheckPack4();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 5: Indian ===");
+            CheckPack5();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

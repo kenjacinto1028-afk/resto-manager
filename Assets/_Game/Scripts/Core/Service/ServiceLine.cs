@@ -171,6 +171,13 @@ namespace Cafe.Core
                 case Catalog.Bulgogi: return Balance.Cuisine.BulgogiFactor;
                 case Catalog.Japchae: return Balance.Cuisine.JapchaeFactor;
                 case Catalog.KoreanBbq: return Balance.Cuisine.KoreanBbqFactor;
+                case Catalog.ButterChicken: return Balance.Cuisine.ButterChickenFactor;   // menu pack 5
+                case Catalog.Dal: return Balance.Cuisine.DalFactor;
+                case Catalog.Naan: return Balance.Cuisine.NaanFactor;
+                case Catalog.Samosas: return Balance.Cuisine.SamosasFactor;
+                case Catalog.Biryani: return Balance.Cuisine.BiryaniFactor;
+                case Catalog.PaneerTikka: return Balance.Cuisine.PaneerTikkaFactor;
+                case Catalog.Thali: return Balance.Cuisine.ThaliFactor;
                 default: return 0.0;
             }
         }
@@ -565,6 +572,7 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.Filipino && _sim.Sellable(Catalog.Calamansi) && stock.Qty(Catalog.Calamansi) > 0 && rng.Chance(Balance.Cuisine.CalamansiChance)) fancy = Catalog.Calamansi;   // menu pack 2
                 else if (cuisine == Catalog.Chinese && _sim.Sellable(Catalog.JasmineTea) && stock.Qty(Catalog.JasmineTea) > 0 && rng.Chance(Balance.Cuisine.JasmineTeaChance)) fancy = Catalog.JasmineTea;   // menu pack 3
                 else if (cuisine == Catalog.Korean && _sim.Sellable(Catalog.BarleyTea) && stock.Qty(Catalog.BarleyTea) > 0 && rng.Chance(Balance.Cuisine.BarleyTeaChance)) fancy = Catalog.BarleyTea;   // menu pack 4
+                else if (cuisine == Catalog.Indian && IndianDrinkOnHand() != null && rng.Chance(Balance.Cuisine.IndianDrinkChance)) fancy = IndianDrinkOnHand();   // menu pack 5
                 else if (reg == null && !comboSoda) fancy = PickNewDrink();   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
@@ -641,7 +649,7 @@ namespace Cafe.Core
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean };   // menu packs 2-4: new cuisines last, so without them the die is the same
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian };   // menu packs 2-5: new cuisines last, so without them the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 double x = _sim.CuisineWeight(all[i]);
@@ -714,6 +722,17 @@ namespace Cafe.Core
             return q / (count * d.Uses.Length);
         }
 
+        /// <summary>Menu pack 5: mango lassi in spring and summer, masala chai in autumn and winter.</summary>
+        private string SeasonDrink { get { return _sim.Season == Season.Spring || _sim.Season == Season.Summer ? Catalog.MangoLassi : Catalog.MasalaChai; } }
+
+        /// <summary>Menu pack 5: the season's Indian drink, else the other one, if on sale and in stock; or null.</summary>
+        private string IndianDrinkOnHand()
+        {
+            string first = SeasonDrink, other = first == Catalog.MangoLassi ? Catalog.MasalaChai : Catalog.MangoLassi;
+            if (_sim.Sellable(first) && _sim.State.Stock.Qty(first) > 0) return first;
+            return _sim.Sellable(other) && _sim.State.Stock.Qty(other) > 0 ? other : null;
+        }
+
         /// <summary>
         /// A drinker may want a seasonal drink (step 1.2: berry tea, pumpkin lemonade, peppermint cocoa, only in season),
         /// then coffee, iced coffee or hot cocoa (in that order, first hit wins). Only drinks you can sell roll a die,
@@ -732,6 +751,7 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.Calamansi) && rng.Chance(Balance.Cuisine.CalamansiAnyChance)) return Catalog.Calamansi;   // menu pack 2
             if (_sim.Sellable(Catalog.JasmineTea) && rng.Chance(Balance.Cuisine.JasmineTeaAnyChance)) return Catalog.JasmineTea;   // menu pack 3
             if (_sim.Sellable(Catalog.BarleyTea) && rng.Chance(Balance.Cuisine.BarleyTeaAnyChance)) return Catalog.BarleyTea;   // menu pack 4
+            if (_sim.Sellable(SeasonDrink) && rng.Chance(Balance.Cuisine.IndianDrinkAnyChance)) return SeasonDrink;   // menu pack 5
             string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {
