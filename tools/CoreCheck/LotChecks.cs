@@ -660,8 +660,8 @@ namespace CoreCheck
 
         private static void CheckLotChapter()
         {
-            ChapterDef c = ProgressCatalog.Chapters[ProgressCatalog.Chapters.Length - 1];
-            Check("5.4a: Chapter 7 Builder: +$5,000 and its four goals", ProgressCatalog.Chapters.Length == 7 && c.Name == "Builder" && c.Cash == 5000 && c.RewardText == "+$5,000" && string.Join(",", c.Goals.Select(g => g.Id)) == "own14,seats50,day180,profit1000", "");
+            ChapterDef c = ProgressCatalog.Chapters[6];
+            Check("5.4a: Chapter 7 Builder: +$5,000 (and franchising) and its four goals", c.Name == "Builder" && c.Cash == 5000 && c.RewardText == "+$5,000 and franchising" && string.Join(",", c.Goals.Select(g => g.Id)) == "own14,seats50,day180,profit1000", "");
             Simulation s = LoOwn(5470);
             s.State.ChaptersCompleted = 6;
             SiStock(s);

@@ -49,19 +49,23 @@ namespace Cafe.Unity
             if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
             if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned.");
             if (r.SiteRent > 0) Kv(money, "Other places: rent", "-" + Ui.Money(r.SiteRent), "Rent of your other restaurants, taken at midnight.");
+            if (r.FranchiseFees > 0) Kv(money, "Franchise fees", "+" + Ui.Money(r.FranchiseFees), "Your share of what your franchises sold.");   // step 5.5
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
-            if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments and the rival's hot dog.");
+            if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments, the rival's hot dog and franchise visits.");
             if (r.ExtraIncome > 0) Kv(money, "Tips and fees", "+" + Ui.Money(r.ExtraIncome), "Money a manager moment brought in.");   // step 4.5
             if (r.Rewards > 0) Kv(money, "Rewards", "+" + Ui.Money(r.Rewards), "Chapter and tutorial rewards.");
             if (r.AdsAndEquipment > 0) Kv(money, "Ads and equipment", "-" + Ui.Money(r.AdsAndEquipment), "Job ads, upgrades and recipes you bought today.");
             if (r.AppFees > 0) Kv(money, "App fee", "-" + Ui.Money(r.AppFees), "What the delivery app kept of its orders (their price is in Sales).");   // step 4.3
             if (r.Borrowed > 0) Kv(money, "Borrowed", "+" + Ui.Money(r.Borrowed), "Money you took from the bank today.");
             if (r.LoanPayment > 0) Kv(money, "Loan payment", "-" + Ui.Money(r.LoanPayment), "Tonight's loan payment, taken at midnight.");
-            if (r.Property != 0) Kv(money, "Building", (r.Property > 0 ? "-" : "+") + Ui.Money(System.Math.Abs(r.Property)), "Lots and floor you bought, minus refunds and sales. It is property, so it is not counted in the day's profit.");
+            if (r.FranchiseSigned > 0) Kv(money, "Franchises signed", "+" + Ui.Money(r.FranchiseSigned), "What new owners paid for your name. It is a one-time sale, so it is not counted in the day's profit.");   // step 5.5
+            double building = r.Property + r.FranchiseSigned;
+            if (building != 0) Kv(money, "Building", (building > 0 ? "-" : "+") + Ui.Money(System.Math.Abs(building)), "Lots and floor you bought, minus refunds and sales. It is property, so it is not counted in the day's profit.");
             Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
+            if (r.FranchiseLine.Length > 0) money.Add(Small(r.FranchiseLine));   // step 5.5
             if (r.LoanOwed > 0) money.Add(Small("Still owed to the bank: " + Ui.Money(r.LoanOwed)));
             cols.Add(money);
 

@@ -235,7 +235,7 @@ namespace Cafe.Unity
                 Ui.Show(chip, l.Count > 0);
                 if (l.Count > 0) Ui.SetChipText(chip, l[0] + (l.Count > 1 ? " (+" + (l.Count - 1) + " more)" : ""));
             });
-            Tooltip.Add(chip, () => string.Join("\n", Sim.SiteToDoLines().ToArray()) + "\nPress C, Your places.");
+            Tooltip.Add(chip, () => string.Join("\n", Sim.SiteToDoLines().ToArray()) + "\nPress C, Your places or Franchises.");
             row.Add(chip);
             // step 5.2: nobody can cover: a link to the agency
             Button temp = Ui.Btn("Book a temp?", () => _ctx.Root.Windows.Open(GameWindows.Staff, "hire"), "warm", "staff");

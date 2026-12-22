@@ -29,6 +29,7 @@ namespace Cafe.Unity
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
             w.Tab("changes", "Changes", BuildCityChanges, SigCity);
             w.Tab("mine", "Your places", BuildCityMine, SigCity);
+            w.Tab("franchises", "Franchises", BuildFranchises, SigCity);   // step 5.5
             wm.Register(w);
         }
 
@@ -46,6 +47,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _cityStandPick.Count; i++) sb.Append(_cityStandPick[i]).Append(',');
             sb.Append('|').Append(sim.State.ChaptersCompleted).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
+            SigFranchise(sb);   // step 5.5
             return sb.ToString();
         }
 
@@ -74,6 +76,7 @@ namespace Cafe.Unity
                 }
                 root.Add(line);
             }
+            BuildEdgeOfMap(c, root);   // step 5.5
             root.Add(CityDetail(c, c.Sim.PlaceNow(_cityPick) ?? c.Sim.PlaceNow("office")));
         }
 

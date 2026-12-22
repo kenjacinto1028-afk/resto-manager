@@ -15,6 +15,7 @@
     <Compile Include="Cuisine.cs" />
     <Compile Include="Truck.cs" />
     <Compile Include="Sites.cs" />
+    <Compile Include="Franchise.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
   </ItemGroup>
   <ItemGroup>

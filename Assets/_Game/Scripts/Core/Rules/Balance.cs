@@ -938,6 +938,37 @@ namespace Cafe.Core
             }
         }
 
+        /// <summary>Step 5.5 franchising (spec docs/specs/5.5-franchising.md, D16). Tuned with "BalanceSim franchise".</summary>
+        public static class Franchise
+        {
+            public const int UnlockChapters = 7;
+            public const int MinPlaces = 2, RatingDays = 14;
+            public const double MinRating = 4.3;
+            public const double SignPrice = 5000.0;              // the new owner pays you this once
+            public const int SignEveryDays = 7, OpenAfterDays = 3;
+            public const int MinItems = 4, MaxItems = 10;
+            public const double FeeShare = 0.06;
+            public const double StartQuality = 3.8, MinQuality = 1.0, MaxQuality = 5.0;
+            public const int HistoryDays = 14;
+            public const double Pull = 0.10;                      // the share of the way to the target each night
+            public const double Step = 0.25;                      // the random step, plus or minus
+            public static readonly double[] Target = { 3.2, 3.7, 4.4 };          // Relaxed, Good, Strict
+            public static readonly double[] StandardSales = { 1.15, 1.0, 0.88 };
+            public const double PriceTarget = 0.1, PriceSales = 0.05;            // High: sales +5%, target -0.1; Low the other way
+            public const double SalesBase = 0.6, SalesPerStar = 0.1, Weekend = 1.2, SalesSwing = 0.1;
+            public const double MinBase = 400.0, MaxBase = 1500.0;
+            public const double AirportFactor = 1.3, HarbourFactor = 1.0, UniversityFactor = 0.9, MallFactor = 1.2, NextTownFactor = 0.8;
+            public const double PatchQuality = 2.8, PatchStars = 0.1;
+            public const int PatchDays = 7, CloseNights = 21, CloseWarning = 2;
+            public const double VisitPrice = 150.0, VisitGain = 0.6;
+            public const int VisitEveryDays = 3;
+            public const double MenuChangeCost = 0.2;
+            // Chapter 8 "Brand"
+            public const double ChapterCash = 10000.0;
+            public const int GoalCount = 3, GoodCount = 3, GoalServed = 25000;
+            public const double GoodStars = 4.0, GoalCash = 50000.0;
+        }
+
         /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
         public static class Restaurant
         {

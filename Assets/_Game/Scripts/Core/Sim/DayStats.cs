@@ -106,6 +106,10 @@ namespace Cafe.Core
         /// <summary>Step 5.1: what the parked restaurants did tonight.</summary>
         public readonly List<SiteRow> SiteRows = new List<SiteRow>();
 
+        /// <summary>Step 5.5: franchises open tonight and what the paper says about them.</summary>
+        public int FranchiseCount;
+        public readonly List<NewsStory> FranchiseStories = new List<NewsStory>();
+
         public void CountCuisine(string itemId)
         {
             string c = Catalog.CuisineOf(itemId);
@@ -302,5 +306,8 @@ namespace Cafe.Core
         public List<SiteRow> Sites = new List<SiteRow>();
         public List<string> SiteLines = new List<string>();
         public double SiteSales, SiteFood, SiteWages, SiteRent;
+        /// <summary>Step 5.5: the franchises' fees tonight and the report line ("Franchises (3): +$164 fees", "" without one).</summary>
+        public double FranchiseFees, FranchiseSigned;
+        public string FranchiseLine = "";
     }
 }

@@ -42,7 +42,7 @@ namespace Cafe.Core
             }
             if (sales) SecondNights++;
             if (managed) ManagerRan = true;
-            if (parkedProfit && sim.ProfitToday - siteNet > 1e-9) BothProfit = true;   // your own place: the day's profit without the other places' money
+            if (parkedProfit && sim.ProfitToday - siteNet - sim.State.Ledger.FranchiseFees > 1e-9) BothProfit = true;   // your own place: the day's profit without the other places' money and the franchise fees (5.5)
         }
 
         /// <summary>Step 5.4, Chapter 7: nights an own building was open, and the best day's profit of all places and the truck together.</summary>
@@ -56,6 +56,10 @@ namespace Cafe.Core
             if (own) OwnNights++;
             if (sim.State.ChaptersCompleted >= Balance.Lot.UnlockChapters) BestTotalProfit = Math.Max(BestTotalProfit, sim.TotalProfitToday);
         }
+
+        /// <summary>Step 5.5: the last 14 days' ratings over your places, and whether all franchises (3 or more) had 4 stars on one day.</summary>
+        public readonly List<double> Rating14 = new List<double>();
+        public bool FranchiseGood { get; internal set; }
 
         /// <summary>Step 4.2: a truck day finished (called before the midnight check).</summary>
         internal void TruckDayDone(int served, double stars)
@@ -128,6 +132,7 @@ namespace Cafe.Core
                 if (st.ChaptersCompleted == Balance.Agency.UnlockChapters) sim.Events.RaiseNotice("New: the hiring agency and one-day temps. See Staff, Hire.");   // step 5.2
                 if (st.ChaptersCompleted == Balance.Sites.UnlockChapters) sim.Events.RaiseNotice("New: a second restaurant. Run yours for " + Balance.Sites.MinHistoryDays + " days, then see City.");   // step 5.1
                 if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See City.");
+                if (st.ChaptersCompleted == Balance.Franchise.UnlockChapters) sim.Events.RaiseNotice("New: franchising. See City, Franchises.");   // step 5.5
                 string title = ProgressCatalog.TitleFor(st.ChaptersCompleted);
                 bool newTitle = title.Length > 0 && title != ProgressCatalog.TitleFor(st.ChaptersCompleted - 1);
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
@@ -165,6 +170,8 @@ namespace Cafe.Core
             ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours, TruckTrips = TruckTrips, TruckStar = TruckStar,
                 SecondNights = SecondNights, ManagerRan = ManagerRan, BothProfit = BothProfit,
                 OwnNights = OwnNights, BestTotalProfit = BestTotalProfit };
+            p.FranchiseGood = FranchiseGood;   // step 5.5
+            if (Rating14.Count > 0) p.Rating14 = new List<double>(Rating14);
             List<string> ids = new List<string>(_goalsDone);
             ids.Sort(StringComparer.Ordinal);
             p.Goals.AddRange(ids);
@@ -193,6 +200,11 @@ namespace Cafe.Core
             OwnNights = Math.Max(0, Math.Min(100000, s.Progress.OwnNights));   // step 5.4
             BestTotalProfit = Math.Max(0, s.Progress.BestTotalProfit);
             BestProfit = Math.Max(0, s.Progress.BestProfit);
+            FranchiseGood = s.Progress.FranchiseGood;   // step 5.5
+            Rating14.Clear();
+            List<double> r14 = s.Progress.Rating14;
+            for (int i = Math.Max(0, (r14 == null ? 0 : r14.Count) - Balance.Franchise.RatingDays); r14 != null && i < r14.Count; i++)
+                Rating14.Add(double.IsNaN(r14[i]) ? Balance.Start.StartReputation : Math.Max(1.0, Math.Min(5.0, r14[i])));
             MidStreak = Math.Max(0, s.Progress.MidStreak);
             Star45 = s.Progress.Star45;
             BestCrewHours = Math.Max(0, s.Progress.BestCrewHours);
