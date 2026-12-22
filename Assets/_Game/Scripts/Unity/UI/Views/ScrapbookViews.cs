@@ -20,7 +20,7 @@ namespace Cafe.Unity
         private static void RegisterScrapbook(WindowManager wm)
         {
             WindowDef sb = new WindowDef { Id = Scrapbook, Title = "Scrapbook", Icon = "book", Wide = true, Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took." };
-            sb.Subtitle = () => "Stories " + TotalStoryParts() + " of " + (StoryCatalog.All.Length * Balance.Scrapbook.StoryParts) + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
+            sb.Subtitle = () => "Stories " + TotalStoryParts() + " of " + StoryPartCount() + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
             sb.Tab("regulars", "Regulars", BuildScrapbookRegulars, SigScrapbookRegulars);
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
@@ -31,8 +31,19 @@ namespace Cafe.Unity
         {
             int n = 0;
             for (int i = 0; i < StoryCatalog.All.Length; i++) n += Sim.StoryLevel(StoryCatalog.All[i].RegularId);
+            for (int i = 0; i < RegularCatalog.All.Length; i++) n += Sim.StreetStoryLines(RegularCatalog.All[i].Id);   // step 4.5b
             return n;
         }
+
+        private static int StoryPartCount()
+        {
+            int n = StoryCatalog.All.Length * Balance.Scrapbook.StoryParts;
+            for (int i = 0; i < RegularCatalog.All.Length; i++) if (RegularCatalog.All[i].Story != null) n += RegularCatalog.All[i].Story.Length;
+            return n;
+        }
+
+        /// <summary>Step 4.5b: the Scrapbook lists the corner five always, a street regular once you have met them.</summary>
+        private static bool InScrapbook(Regular r) { return r.Def.Street == null || r.Met; }
 
         // ------------------------------------------------------------------ Regulars
 
@@ -59,6 +70,7 @@ namespace Cafe.Unity
             for (int i = 0; i < sim.State.Regulars.All.Count; i++)
             {
                 Regular r = sim.State.Regulars.All[i];
+                if (!InScrapbook(r)) continue;
                 string id = r.Def.Id;
                 Button b = new Button();
                 b.AddToClassList("btn");
@@ -93,14 +105,27 @@ namespace Cafe.Unity
             hearts.style.marginTop = 6;
             hearts.style.marginBottom = 6;
             card.Add(hearts);
-            Ui.KeyValue(card, "Usual order", RegularRules.UsualText(reg.Def, sim.HasFryer && !sim.SwitchedOff(Catalog.Fries)), "What they ask for when they walk up.");
+            Ui.KeyValue(card, "Usual order", sim.UsualText(reg.Def), "What they ask for when they walk up.");
+            if (reg.Def.WeekendsOnly) Ui.KeyValue(card, "Comes", "weekends", "Only on days 6 and 7 of each week.");   // step 4.5b
             Ui.KeyValue(card, "Cares about", RegularCatalog.CaresText(reg.Def.Cares), "What matters most to them.");
             Ui.KeyValue(card, "Favourite seat", sim.FavSeatText(reg.Def), "Where they like to sit.");
             page.Add(card);
 
             page.Add(Ui.SectionTitle("Their story"));
             int level = sim.StoryLevel(reg.Def.Id);
-            for (int p = 1; p <= Balance.Scrapbook.StoryParts; p++)
+            if (story == null)   // step 4.5b: a street regular: three lines and no keepsake
+            {
+                int lines = sim.StreetStoryLines(reg.Def.Id);
+                for (int p = 0; p < reg.Def.Story.Length; p++)
+                {
+                    VisualElement line = Ui.Card("card-sunken", "sb-part");
+                    line.Add(Ui.BoldText("Part " + (p + 1), "t-small", "t-soft"));
+                    if (p < lines) line.Add(Ui.Text("“" + reg.Def.Story[p] + "”", "sb-quote"));
+                    else line.Add(Ui.Text("Unlocks at " + Balance.Regulars.StreetStoryHearts[p] + " hearts", "t-faint"));
+                    page.Add(line);
+                }
+            }
+            for (int p = 1; story != null && p <= Balance.Scrapbook.StoryParts; p++)
             {
                 VisualElement part = Ui.Card("card-sunken", "sb-part");
                 part.Add(Ui.BoldText("Part " + p, "t-small", "t-soft"));
@@ -109,15 +134,15 @@ namespace Cafe.Unity
                 page.Add(part);
             }
 
-            page.Add(Ui.SectionTitle("Keepsake"));
+            if (story != null) page.Add(Ui.SectionTitle("Keepsake"));
             VisualElement keep = Ui.Card("card-sunken");
-            if (level >= Balance.Scrapbook.StoryParts)
+            if (story != null && level >= Balance.Scrapbook.StoryParts)
             {
                 keep.Add(Ui.BoldText(story.KeepsakeName, "t-wrap"));
                 keep.Add(Ui.Text("It " + story.KeepsakeSpot + ". Just for the look: it changes nothing in the game.", "t-soft", "t-wrap"));
             }
             else keep.Add(Ui.Text("Hear all 5 parts of their story to get a keepsake.", "t-faint", "t-wrap"));
-            page.Add(keep);
+            if (story != null) page.Add(keep);
 
             page.Add(Ui.SectionTitle("Photos"));
             List<PhotoRecord> pinned = sim.PinnedPhotos(reg.Def.Id);
@@ -266,6 +291,7 @@ namespace Cafe.Unity
             for (int i = 0; i < sim.State.Regulars.All.Count; i++)
             {
                 Regular r = sim.State.Regulars.All[i];
+                if (!InScrapbook(r)) continue;
                 string id = r.Def.Id;
                 Button b = Ui.Btn(r.Met ? r.Name : "???", () => sim.PinPhoto(p, id), p.PinnedTo == id ? "primary" : "");
                 b.style.marginRight = 6;

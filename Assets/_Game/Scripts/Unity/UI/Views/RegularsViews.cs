@@ -6,16 +6,32 @@ using Cafe.Unity.UI;
 
 namespace Cafe.Unity
 {
-    // Regulars window (and the end-of-day Regulars tab): the five locals.
+    // Regulars window (and the end-of-day Regulars tab): the corner five and the street regulars (step 4.5b).
     public static partial class GameWindows
     {
+        // step 4.5b: the street filter and the person whose card is open
+        private static readonly string[] RegStreetIds = { "", Balance.City.CornerId, "office", "lowrent", "nightlife", "park" };
+        private static readonly string[] RegStreetNames = { "All", "Corner", "Office", "Lower-rent", "Nightlife", "Park" };
+        private static string _regStreet = "";
+        private static string _regPick;
+
+        private static string StreetOf(RegularDef d) { return d.Street ?? Balance.City.CornerId; }
+
+        private static string StreetName(RegularDef d)
+        {
+            int i = System.Array.IndexOf(RegStreetIds, StreetOf(d));
+            return i < 0 ? d.Street : RegStreetNames[i];
+        }
+
         private static string SigRegulars()
         {
             Simulation sim = Sim;
             StringBuilder sb = new StringBuilder();
             List<Regular> all = sim.State.Regulars.All;
             for (int i = 0; i < all.Count; i++) sb.Append(all[i].Met ? 'm' : 'u').Append(all[i].Hearts).Append(',');
-            sb.Append(sim.Phase);
+            sb.Append(sim.Phase).Append('|').Append(_regStreet).Append('|').Append(_regPick);
+            Regular pick = _regPick == null ? null : sim.State.Regulars.Get(_regPick);
+            if (pick != null) sb.Append('|').Append(sim.UsualText(pick.Def)).Append(sim.StreetStoryLines(_regPick));
             return sb.ToString();
         }
 
@@ -29,6 +45,37 @@ namespace Cafe.Unity
             return today;
         }
 
+        /// <summary>Step 4.5b: the card under the table: usual order, when they come and the story lines unlocked so far.</summary>
+        private static void BuildRegularCard(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            Regular r = _regPick == null ? null : sim.State.Regulars.Get(_regPick);
+            if (r == null) return;
+            VisualElement card = Ui.Card();
+            card.Add(Ui.BoldText(r.Met ? r.Name : "???", "t-big"));
+            if (r.Met) card.Add(Ui.Text(r.Def.Blurb, "t-soft", "t-wrap"));
+            Ui.KeyValue(card, "Street", StreetName(r.Def), "Where you meet them.");
+            if (r.Def.WeekendsOnly) Ui.KeyValue(card, "Comes", "weekends", "Only on days 6 and 7 of each week.");
+            if (!r.Met)
+            {
+                card.Add(Ui.Text("You have not met this person yet.", "t-faint", "t-wrap"));
+                root.Add(card);
+                return;
+            }
+            Ui.KeyValue(card, "Usual", sim.UsualText(r.Def), "What they would ask for right now.");
+            if (r.Def.Story == null) card.Add(Ui.Text("Their story is in the Scrapbook.", "t-soft", "t-wrap"));
+            else
+            {
+                int lines = sim.StreetStoryLines(r.Def.Id);
+                for (int i = 0; i < r.Def.Story.Length; i++)
+                {
+                    if (i < lines) card.Add(Ui.Text("\u201C" + r.Def.Story[i] + "\u201D", "sb-quote"));
+                    else card.Add(Ui.Text("Story: unlocks at " + Balance.Regulars.StreetStoryHearts[i] + " hearts", "t-faint"));
+                }
+            }
+            root.Add(card);
+        }
+
         private static void BuildRegulars(UiCtx c, VisualElement root, bool endOfDay)
         {
             Simulation sim = c.Sim;
@@ -38,20 +85,38 @@ namespace Cafe.Unity
             Tooltip.Add(head, "Regulars you have met so far, and how many are real friends (4 or more hearts). Friends bring more passersby.");
             root.Add(head);
 
+            VisualElement chips = Ui.Row("wrap");
+            chips.style.marginTop = 4;
+            for (int i = 0; i < RegStreetIds.Length; i++)
+            {
+                string id = RegStreetIds[i];
+                Button chip = Ui.Btn(RegStreetNames[i], () => { _regStreet = id; UiRoot.MarkDirty(); }, _regStreet == id ? "primary" : "");
+                chip.style.marginRight = 6;
+                chips.Add(chip);
+            }
+            root.Add(chips);
+
             DataTable<Regular> t = new DataTable<Regular>("regulars") { Empty = "No regulars yet." };
             t.Filter("All", r => true);
             t.Filter("Met", r => r.Met);
             t.Filter("Coming today", r => r.Plan && (endOfDay || !r.Came));
             t.Filter("Friends (4+ hearts)", r => r.Hearts >= Balance.Regulars.FriendHearts);
-            t.DefaultSort = 3;
+            t.DefaultSort = 4;
             t.Col(new Column<Regular>("Name")
             {
                 Grow = 1.2f,
                 BoldText = true,
                 SortKey = r => r.Met ? r.Name : "~",
                 Text = r => r.Met ? r.Name : "???",
-                Sub = r => r.Met ? "Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer && !c.Sim.SwitchedOff(Catalog.Fries)) : "Not met yet",
+                Sub = r => r.Met ? "Usual: " + c.Sim.UsualText(r.Def) : "Not met yet",
                 Tip = "A regular's name shows once you have met them."
+            });
+            t.Col(new Column<Regular>("Street", 90)
+            {
+                SortKey = r => System.Array.IndexOf(RegStreetIds, StreetOf(r.Def)),
+                Text = r => StreetName(r.Def),
+                Sub = r => r.Def.WeekendsOnly ? "Weekends" : "",
+                Tip = "Where you meet them. The corner five follow you everywhere."
             });
             t.Col(new Column<Regular>("Hearts", 86)
             {
@@ -88,11 +153,14 @@ namespace Cafe.Unity
                 Tip = "What they are doing today."
             });
             t.RowTip = r => r.Met
-                ? r.Name + ". Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer && !c.Sim.SwitchedOff(Catalog.Fries)) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + c.Sim.FavSeatText(r.Def)
+                ? r.Name + ". Usual: " + c.Sim.UsualText(r.Def) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + c.Sim.FavSeatText(r.Def)
                 : "Comes about " + GameClock.Format(r.Def.ArriveMinute) + ". Serve them or greet them to get to know them.";
-            root.Add(t.Build(c, () => c.Sim.State.Regulars.All));
+            t.Highlight = r => r.Def.Id == _regPick;
+            t.RowClick = r => { _regPick = r.Def.Id; UiRoot.MarkDirty(); };
+            root.Add(t.Build(c, () => c.Sim.State.Regulars.All.FindAll(r => _regStreet.Length == 0 || StreetOf(r.Def) == _regStreet)));
+            BuildRegularCard(c, root);
 
-            root.Add(Ui.Note("They come most days around the same time and order their usual. Leave them happy (4 stars or more) and friendship grows, a bad visit costs a heart. Click Greet over a regular in line: +1 heart per visit. Have their usual ready in the warmer for a bigger bonus. Friends with 4+ hearts bring more passersby."));
+            root.Add(Ui.Note("Click someone to see their card. The corner five come wherever you are; a street's five only while you work in that street. They come most days around the same time and order their usual. Leave them happy (4 stars or more) and friendship grows, a bad visit costs a heart. Click Greet over a regular in line: +1 heart per visit. Have their usual ready in the warmer for a bigger bonus. Friends with 4+ hearts bring more passersby."));
 
             if (endOfDay && sim.LastReport != null && sim.LastReport.NewStories.Count > 0)
             {

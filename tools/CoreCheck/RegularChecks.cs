@@ -23,8 +23,8 @@ namespace CoreCheck
         private static void CheckRegularRules()
         {
             RegularBook book = RegularBook.NewGame();
-            Check("Five regulars with the RULES §12 arrival times",
-                book.All.Count == 5 && RegularCatalog.ById("okafor").ArriveMinute == 624 && RegularCatalog.ById("dev").ArriveMinute == 762
+            Check("Five corner regulars (25 with the streets, step 4.5b) with the RULES §12 arrival times",
+                book.All.Count == 25 && book.CornerCount == 5 && RegularCatalog.ById("okafor").ArriveMinute == 624 && RegularCatalog.ById("dev").ArriveMinute == 762
                 && RegularCatalog.ById("pip").ArriveMinute == 936 && RegularCatalog.ById("sal").ArriveMinute == 1092 && RegularCatalog.ById("nina").ArriveMinute == 1296, "");
             Check("Everybody starts with 0 hearts and unmet", book.All.TrueForAll(r => r.Hearts == 0 && !r.Met) && book.MetCount == 0, "");
 
@@ -217,7 +217,7 @@ namespace CoreCheck
             Regular ro = closed.State.Regulars.Get("okafor");
             Check("A regular who walks up after closing is recorded as 'Found you closed' and nothing changes",
                 ro.Came && ro.Note == "Found you closed" && ro.Hearts == 0 && ro.Visits == 0, ro.Note);
-            Check("The report lists all five regulars", closed.LastReport.Regulars.Count == 5 && closed.LastReport.Regulars[0].Note == "Found you closed" && closed.LastReport.Regulars[1].Note == "Not today", "");
+            Check("The report lists all 25 regulars (step 4.5b)", closed.LastReport.Regulars.Count == 25 && closed.LastReport.Regulars[0].Note == "Found you closed" && closed.LastReport.Regulars[1].Note == "Not today", "");
 
             // bad service costs a heart
             Simulation bad = RegSim(600, "okafor", 10 * 60);
@@ -264,7 +264,7 @@ namespace CoreCheck
             string silly = "{\"format\":\"isocafe-save\",\"version\":1,\"state\":{\"day\":3,\"regulars\":{\"greetings\":-5,\"people\":[{\"id\":\"pip\",\"hearts\":99},{\"id\":\"ghost\",\"hearts\":2}]}}}";
             Simulation sillySim = Simulation.FromSave(svc.FromJson(silly).State);
             Check("Silly regulars block: hearts clamped to 5, unknown people ignored, no negative counters",
-                sillySim.State.Regulars.Get("pip").Hearts == 5 && sillySim.State.Regulars.Greetings == 0 && sillySim.State.Regulars.All.Count == 5, "");
+                sillySim.State.Regulars.Get("pip").Hearts == 5 && sillySim.State.Regulars.Greetings == 0 && sillySim.State.Regulars.All.Count == 25, "");
         }
 
         private static void CheckRegularBot()

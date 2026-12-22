@@ -153,6 +153,8 @@ namespace Cafe.Core
         public bool Greeted { get; internal set; }
         /// <summary>The whole usual came out of the warmer (RULES §12, +0.6 rating).</summary>
         public bool UsualReady { get; internal set; }
+        /// <summary>Step 4.5b: nothing on this street regular's list could be sold, so they ordered like a stranger.</summary>
+        public bool OffList { get; internal set; }
         /// <summary>The regular is sitting in their favourite seat (+0.2 rating).</summary>
         public bool OwnSeat { get; internal set; }
         /// <summary>Their taste in decor: "modern", "rustic" or "cute" (step 3.1). Decor of that style counts x1.5 for their rating.</summary>

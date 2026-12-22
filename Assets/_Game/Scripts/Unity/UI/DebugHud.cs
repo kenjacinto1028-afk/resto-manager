@@ -650,7 +650,7 @@ namespace Cafe.Unity
             }
         }
 
-        // ---- regulars (RULES §12): sortable list of the five locals + the day's guest comments
+        // ---- regulars (RULES §12): sortable list (the corner five and the street regulars you have met) + the day's guest comments
 
         private static readonly string[] RegSortNames = { "Time", "Name", "Hearts", "Visits" };
 
@@ -674,7 +674,7 @@ namespace Cafe.Unity
                 }
             }
             y += 34;
-            List<Regular> list = new List<Regular>(book.All);
+            List<Regular> list = book.All.FindAll(r => r.Def.Street == null || r.Met);   // step 4.5b: unmet street people would not fit this old panel
             int sortKey = _regSort;
             bool down = _regSortDown;
             list.Sort(delegate (Regular a, Regular b)
@@ -697,7 +697,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer && !sim.SwitchedOff(Catalog.Fries)) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
+                    Small(x, y + 22, w, "Usual: " + sim.UsualText(r.Def) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {

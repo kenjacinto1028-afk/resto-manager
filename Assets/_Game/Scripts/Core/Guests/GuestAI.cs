@@ -268,8 +268,8 @@ namespace Cafe.Core
         /// <summary>A regular joins the line: say hello, or comment on what changed since last time (RULES §12).</summary>
         private void RegularArrives(Guest g, Regular reg)
         {
-            RegularSeenSave now = RegularRules.Snapshot(_sim);
-            string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares);
+            RegularSeenSave now = RegularRules.Snapshot(_sim, reg.Def);
+            string notice = RegularRules.NoticeChange(reg.Seen, now, reg.Def.Cares, reg.Def.Street != null);
             if (reg.Seen != null && reg.Seen.Buns) now.Buns = true;   // the bun comment is only for the first arrival
             reg.Seen = now;
             if (notice != null)
@@ -361,7 +361,7 @@ namespace Cafe.Core
         internal void AfterOrder(Guest g)
         {
             Regular reg = g.Regular;
-            if (reg != null && reg.Def.FavSeat < 0)
+            if (reg != null && reg.Def.FavSeat == RegularDef.ToGo)
             {
                 // Dev takes it to go (RULES §12)
                 g.ToGo = true;
@@ -383,7 +383,8 @@ namespace Cafe.Core
             }
             int free = _sim.PickFreeSeat();
             double seatChance = _sim.Raining ? Balance.Guests.SeatChanceRaining : Balance.Guests.SeatChance;
-            if (free >= 0 && !g.TakeAway && Rng.Chance(seatChance))
+            bool sits = reg != null && reg.Def.FavSeat == RegularDef.AnySeat;   // step 4.5b: a street regular who sits takes any free table
+            if (free >= 0 && !g.TakeAway && (sits || Rng.Chance(seatChance)))
             {
                 _sim.TakeSeat(free);
                 g.SeatIndex = free;

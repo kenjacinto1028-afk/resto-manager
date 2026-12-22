@@ -82,7 +82,7 @@ namespace Cafe.Core
                 {
                     new GoalDef { Id = "cash2000", Text = "Have $2,000 cash (not counting loans)", Target = 2000, Money = true, Value = s => s.CashNotCountingLoans },
                     new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
-                    new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.Friends },
+                    new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.FriendsAt(null) },   // step 4.5b: still the corner five
                     new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.State.Rival.BestStreak }
                 }
             },
@@ -123,7 +123,7 @@ namespace Cafe.Core
             new AchievementDef { Id = "sing", Name = "Sing-along", Description = "Host an evening sing-along.", Story = "hosted an evening sing-along", Check = s => s.Stats.SingAlong },
             new AchievementDef { Id = "usual", Name = "Just how I like it", Description = "Have a regular's usual ready when they order.", Story = "had a regular's usual ready before they even asked", Check = s => s.State.Regulars.UsualReadyTotal >= 1 },
             new AchievementDef { Id = "greet10", Name = "Good neighbour", Description = "Greet regulars 10 times.", Story = "greeted its regulars like old friends", Check = s => s.State.Regulars.Greetings >= Balance.Regulars.GreetingsForAchievement },
-            new AchievementDef { Id = "metall", Name = "Know the whole street", Description = "Meet all 5 regulars.", Story = "now knows the whole street by name", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count },
+            new AchievementDef { Id = "metall", Name = "Know the whole street", Description = "Meet all 5 regulars.", Story = "now knows the whole street by name", Check = s => s.State.Regulars.CornerMetCount >= s.State.Regulars.CornerCount },
             new AchievementDef { Id = "specials", Name = "Chalkboard hero", Description = "Sell 5 specials in one day.", Story = "sold out of its chalkboard specials", Check = s => s.Stats.SpecialsSold >= 5 },
             new AchievementDef { Id = "zero", Name = "Zero waste", Description = "Prep ahead all day, serve 20+ and throw nothing out.", Story = "wasted nothing all day", Check = s => s.State.Progress.ZeroWasteToday },
             new AchievementDef { Id = "soldout", Name = "Cleaned out", Description = "Sell every last bit of food while still open.", Story = "sold every last bite", Check = s => !s.Clock.Closed && s.Stats.Served > 0 && !s.FoodLeft() },
@@ -134,7 +134,8 @@ namespace Cafe.Core
             new AchievementDef { Id = "premium", Name = "Worth every penny", Description = "Finish a day at 4.5 stars with 20+ guests at premium prices.", Story = "earned top marks at premium prices", Check = s => s.State.Progress.PremiumToday },
             new AchievementDef { Id = "spotless", Name = "Spotless week", Description = "End 7 days in a row at cleanliness 90 or more.", Story = "has kept its counter spotless for a week", Check = s => s.State.Clean.SpotlessStreak >= Balance.Clean.SpotlessDays },
             new AchievementDef { Id = "storykeeper", Name = "Story keeper", Description = "Hear a regular's whole story.", Story = "has heard a regular's whole story", Check = s => s.StoriesFinished >= 1 },
-            new AchievementDef { Id = "family", Name = "Part of the family", Description = "Hear all five regulars' stories.", Story = "is now part of the neighbourhood family", Check = s => s.StoriesFinished >= StoryCatalog.All.Length }
+            new AchievementDef { Id = "family", Name = "Part of the family", Description = "Hear all five regulars' stories.", Story = "is now part of the neighbourhood family", Check = s => s.StoriesFinished >= StoryCatalog.All.Length },
+            new AchievementDef { Id = "streets", Name = "Know every street", Description = "Meet all 25 regulars.", Story = "now knows people on every street", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count }   // step 4.5b
         };
 
         public static AchievementDef Achievement(string id)

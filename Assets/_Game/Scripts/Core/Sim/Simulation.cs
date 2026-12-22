@@ -200,7 +200,7 @@ namespace Cafe.Core
         public double StopChance()
         {
             return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer && !SwitchedOff(Catalog.Fries) && !PowerOff(Catalog.Fries), HasBurger && !SwitchedOff(Catalog.Burger), BurgerCrave, HerePlace.PriceSense)   // step 4.2: items off the menu do not draw people
-                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
+                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.FriendsAt(State.City.Here))   // RULES §6: each regular at 4+ hearts +4% (step 4.5b: those of this street)
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
                 * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
@@ -802,7 +802,7 @@ namespace Cafe.Core
             GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);
-            State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0);   // who comes today (own dice, so a loaded save plays the same)
+            State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0, State.City.Here);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
             StreetMorning();   // step 4.4: street rivals and this street's critic

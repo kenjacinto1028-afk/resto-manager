@@ -1,6 +1,6 @@
 # Progress
 
-Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Haiku reviews.
+Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
@@ -35,9 +35,21 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **4.4 check in Unity (Kenneth):** rent a restaurant the same way as for 3.2 (`"chaptersCompleted": 3`, `"cash": 8000`). Play three days there: on the third night the News tab should announce that street's rival, and next morning their stand appears across the road (Big Bun red on the Office block, Taco Tina's orange truck on the Lower-rent block and Nightlife street, a cream café by the park) with its name over it. Open **Goals > Rivals**: a table of all four; click a row to see their card. A few days later a guest tagged "Food critic · ..." should line up; the News tab prints the review, **Goals > Reviews** lists it, and hovering RATING in the top bar shows "Reviews: ... (N days left)". If you have the truck, on some event days a small orange Taco Tina truck stands at the side and some people walk over to it. Tell me if a stand, label or the truck sits in a silly place or cannot be seen.
 - **Menu pack 3 (Chinese) check in Unity (Kenneth):** at a rented restaurant (3.2 save edit, `"chaptersCompleted": 3`, `"cash": 8000`), press **B**, Kitchen tab: a new **Bamboo steamer** card ($600). Buy it: a grey stand with a stack of round bamboo baskets appears, and Dumplings go on the menu with a **Chinese** chip. Buy the **Wok burner** too, then switch its four Filipino dishes off in Menu if you only want Chinese. Recipes has nine Chinese ones (Dim sum basket stays grey until the **Asian grocer** counts you as Regular). At midnight, Restock has the Asian grocer. Listen for "Chow mein + spring rolls + jasmine tea". With a waiter on shift on a weekend lunch, Chinese orders go up (dim sum carts). After a week with café drinks and Chinese food the chip may say "Tea House". Tell me if the bamboo baskets look silly.
 - **4.5a check in Unity (Kenneth):** with a save at `"chaptersCompleted": 3`, press **B**: four new decor items (Awning, Patio heater, Neon sign, Music speaker; plain coloured placeholder shapes for now). Play a few days: new moment cards pop up (a stray cat, a birthday, a staff raise, an influencer...). Some mornings the paper announces road works, a concert, a power cut or school holidays; road works and school holidays show a chip in the top bar with days left. Day 47 (winter) is **Lunar New Year** with a lion dance moment.
+- **4.5b check in Unity (Kenneth):** rent a restaurant and play a few days, then open Regulars: new Street column and street chips (All / Corner / Office / Lower-rent / Nightlife / Park). Click a person for their card: usual order, story lines, "Comes: weekends".
 - **Open question (Kenneth):** should silog plates (Tapsilog) bring an early-morning crowd, or just be sold all day? For now they are sold all day with no extra morning guests.
-- **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built; next 4.5b (5 more regulars per street).**
+- **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built; next the Japanese/next menu pack and 4.6. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-22 · Step 4.5b Five regulars per street (same branch and PR as 4.5a)
+- **Why:** plan item C14. Spec: `docs/specs/4.5b-street-regulars.md`.
+- **Built (Sonnet):** 20 new regulars, 5 for each rented street, each with a usual order, something they care about and a 3-line story that opens at 2, 4 and 5 hearts. They come only while you work in their street; two park regulars come only at weekends. New achievement "Know every street" (meet all 25). Regulars window: Street column, street filter chips and a card per person.
+- **Kept:** the corner five still follow you everywhere (a guess), and "Meet all 5 regulars" and the hearts goal still mean those five.
+- **Save:** no format change; old saves load with the 20 not met yet.
+- **Tested:** CoreCheck: all 2,350 checks pass (was 2,328: 22 new in `tools/CoreCheck/StreetRegularChecks.cs`). Unity type check 0 errors. Count checks updated (25 regulars, 23 achievements, corner-only story count). Four older restaurant tests now take the street regulars out first, so they still compare against the old numbers; those tests do not cover the new people.
+- **Differences from the spec:** stories end at 5 hearts, not 6 (hearts stop at 5). Only hot dogs, burgers and fries can be kept warm, so regulars with another usual can't get the "usual ready" bonus.
+- **Review (Haiku):** two fixes: DJ Kiko could be planned so late that he never showed up but was reported as "came"; price remarks now go by the average price of a regular's dishes, not the sum (one new check was adjusted to match). CoreCheck can now run one group on its own: `dotnet run -c Release -- CheckStreetRegulars`.
+- **Art:** no new models: Walter has no dog and the Novak family is one person for now.
+- **Not seen running:** real Unity.
 
 ## 2026-12-22 · Step 4.5a More moments, events and upgrades (branch `claude/project-thread-31awdr`, on top of menu pack 3)
 - **Why:** plan item C14. Spec: `docs/specs/4.5-moments-events-upgrades.md` (Opus). Part b (5 regulars per street) comes next in its own PR.

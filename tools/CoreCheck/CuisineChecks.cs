@@ -126,6 +126,7 @@ namespace CoreCheck
             s.BuyUpgrade("fryer"); s.BuyUpgrade("burger"); s.BuyUpgrade("lemonade"); s.BuyUpgrade("cocoa_pot");
             IRun(s);
             if (!s.RentRestaurant(seed == 22 ? "park" : "office", false, null)) throw new Exception("rent refused");
+            CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
             s.StartNextDay();
             string line = "";
             for (int d = 0; d < 4; d++)

@@ -305,6 +305,7 @@ namespace CoreCheck
             for (int si = 0; si < seeds.Length; si++)
             {
                 Simulation s = KResto(seeds[si]);
+                CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
                 string line = "";
                 for (int d = 0; d < 3; d++)
                 {
@@ -496,6 +497,7 @@ namespace CoreCheck
             // last call (step 3.4 tuning): a waiter works only the first hour. No new group is seated in the last 15 minutes of the last
             // waiter's shift, the waiter stays until the groups inside are served, so nobody is stranded.
             Simulation s = KResto(9480);
+            CornerRegularsOnly(s);   // step 4.5b: same guests as before the street regulars
             WStaff(s, "w1", Stations.Waiter1, 9, 10);
             s.State.Wallet.Cash = 5000;
             Restock(s);

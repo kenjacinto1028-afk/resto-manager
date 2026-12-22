@@ -331,6 +331,7 @@ namespace Cafe.Core
             public const double PatienceMultiplier = 1.5;         // RULES §6: regulars x1.5
             public const double StopBoostPerFriend = 0.04;        // RULES §6: each regular at 4+ hearts +4% stop chance
             public const int FriendHearts = 4;
+            public static readonly int[] StreetStoryHearts = { 2, 4, 5 };   // step 4.5b: story lines (the spec's 2 / 4 / 6; hearts stop at 5)
             // rating bonuses (RULES §9 / §12)
             public const int HeartsBonusFrom = 3;                 // +0.3 if 3+ hearts
             public const double HeartsBonus = 0.3;
