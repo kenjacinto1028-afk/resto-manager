@@ -110,6 +110,7 @@ namespace Cafe.Unity
             // kitchen and cozy
             VisualElement kit = Ui.Card("card-sunken");
             if (!string.IsNullOrEmpty(r.KnownAsLine)) kit.Add(Ui.Text(r.KnownAsLine, "t-wrap"));   // step 3.7
+            if (!string.IsNullOrEmpty(r.TriviaLine)) kit.Add(Ui.Text(r.TriviaLine, "t-wrap"));   // step 4.8
             if (!string.IsNullOrEmpty(r.CuisineLine)) kit.Add(Ui.Text(r.CuisineLine, "t-wrap"));
             Label k1 = Ui.Text("Kitchen: " + r.FromWarmer + " served from the warmer, " + r.Tossed + " thrown out (" + Ui.Money(r.TossedCost) + "), " + r.SavedForTomorrow + " saved for tomorrow's specials", "t-wrap");
             Tooltip.Add(k1, "Food from the warmer is served at once. Thrown-out food is money lost. Hot dogs and fries can be kept as tomorrow's specials.");

@@ -89,7 +89,7 @@ namespace CoreCheck
                 added++;
                 if (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) < 0) bad += d.Id + " cuisine ";
                 if (d.Machine != null && Catalog.MachineFor(d.Machine) == null) bad += d.Id + " machine ";
-                foreach (string u in d.Uses ?? new[] { d.Id })
+                foreach (string u in d.Uses ?? new[] { KegOf(d.Id) })   // step 4.8: the drafts come out of the sealed kegs
                 {
                     if (!Catalog.HasGroup(u)) bad += u + " group ";
                     if (u != Catalog.Broth && !Array.Exists(Catalog.Products, p => p.ItemId == u)) bad += u + " product ";   // step 4.7: broth is made in the stock pot, never ordered
@@ -97,8 +97,11 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-5 and step 4.7 dishes (67): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 67 && bad == "" && Catalog.Ingredients.Length == 52, added + " " + bad);
+            Check("3.7 and menu packs 1-5 and steps 4.7 and 4.8 dishes (73): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 73 && bad == "" && Catalog.Ingredients.Length == 56, added + " " + bad);
         }
+
+        /// <summary>Step 4.8: what is ordered for a drink: the sealed keg for draft beer and house brew, else the item itself.</summary>
+        private static string KegOf(string id) { return id == Catalog.DraftBeer ? Catalog.BeerKeg : id == Catalog.HouseBrew ? Catalog.HouseKeg : id; }
 
         // ------------------------------------------------------------------ plays as before
 
@@ -430,7 +433,7 @@ namespace CoreCheck
             {
                 if (Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;   // menu pack 2: Filipino too
                 double cost = 0;
-                foreach (string ing in m.Uses ?? new[] { m.Id })
+                foreach (string ing in m.Uses ?? new[] { KegOf(m.Id) })
                 {
                     double best = double.MaxValue;
                     foreach (ProductDef p in Catalog.Products) if (p.ItemId == (ing == Catalog.Broth ? Catalog.PorkBones : ing)) best = Math.Min(best, p.PackPrice / p.Portions);   // step 4.7: a bowl of broth costs a bone
