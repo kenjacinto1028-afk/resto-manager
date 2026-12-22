@@ -83,7 +83,7 @@ namespace Cafe.Core
             switch (id)
             {
                 case MomentIds.RivalVisit:
-                    if (!State.Rival.Active) return null;
+                    if (!MarcoHere) return null;
                     OfferRivalVisit();
                     Moment rv = PendingMoment;
                     PendingMoment = null;

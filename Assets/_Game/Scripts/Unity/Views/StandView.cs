@@ -121,7 +121,7 @@ namespace Cafe.Unity
             d.SetFlag("nofryer", !sim.HasFryer);
             d.SetFlag("lemonade", sim.HasLemonade);
             d.SetFlag("specials", sim.Specials.AnyOnBoard);
-            bool rival = sim.State.Rival.Active;
+            bool rival = sim.MarcoHere;
             d.SetFlag("rival", rival);
             if (_marcoRig.gameObject.activeSelf != rival) _marcoRig.gameObject.SetActive(rival);
 
@@ -257,6 +257,58 @@ namespace Cafe.Unity
             _cookTarget = home;
         }
 
+        // ---------- step 4.4: the street's rival across the road ----------
+
+        private readonly Dictionary<string, GameObject> _streetStands = new Dictionary<string, GameObject>();
+        private readonly List<Transform> _streetLabels = new List<Transform>();
+
+        /// <summary>Placeholder stands for the three street rivals, built on first use.</summary>
+        private void BuildStreetRivalStands()
+        {
+            for (int i = 0; i < Catalog.StreetRivals.Length; i++)
+            {
+                RivalDef d = Catalog.StreetRivals[i];
+                Transform g = PlaceholderFactory.Group("Rival " + d.Id, transform, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
+                Color dark = new Color(0.16f, 0.16f, 0.18f);
+                if (d.Id == Catalog.RivalTina)
+                {
+                    Color orange = new Color(0.91f, 0.47f, 0.12f);
+                    PlaceholderFactory.Box("Truck body", g, new Vector3(0f, 1.4f, 0f), new Vector3(3.4f, 2.0f, 1.8f), orange);
+                    PlaceholderFactory.Box("Truck cab", g, new Vector3(2.25f, 1.1f, 0f), new Vector3(1.1f, 1.4f, 1.7f), new Color(0.85f, 0.38f, 0.10f));
+                    PlaceholderFactory.Box("Truck hatch", g, new Vector3(0f, 1.6f, -0.92f), new Vector3(2.2f, 0.9f, 0.05f), dark);
+                    PlaceholderFactory.Box("Truck wheel L", g, new Vector3(-1.1f, 0.35f, -0.9f), new Vector3(0.7f, 0.7f, 0.2f), dark);
+                    PlaceholderFactory.Box("Truck wheel R", g, new Vector3(2.0f, 0.35f, -0.9f), new Vector3(0.7f, 0.7f, 0.2f), dark);
+                }
+                else
+                {
+                    Color main = d.Id == Catalog.RivalBigBun ? new Color(0.78f, 0.20f, 0.18f) : new Color(0.93f, 0.87f, 0.73f);
+                    PlaceholderFactory.Box("Shop floor", g, new Vector3(0f, 0.06f, 0f), new Vector3(4.0f, 0.12f, 2.6f), new Color(0.5f, 0.4f, 0.3f));
+                    PlaceholderFactory.Box("Shop back wall", g, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), main);
+                    PlaceholderFactory.Box("Shop counter", g, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), main);
+                    PlaceholderFactory.Box("Shop roof", g, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), main);
+                }
+                Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 3.1f, -1.0f));
+                TruckSceneView.Text("Rival name text", label, Vector3.zero, 0.11f, Color.white).text = d.Shop;
+                _streetLabels.Add(label);
+                g.gameObject.SetActive(false);
+                _streetStands[d.Id] = g.gameObject;
+            }
+        }
+
+        /// <summary>Show the rival who is open on this street right now; hide the others.</summary>
+        private void UpdateStreetRivals(Simulation sim)
+        {
+            if (_streetStands.Count == 0) BuildStreetRivalStands();
+            StreetRival now = sim.StreetRivalNow;
+            foreach (KeyValuePair<string, GameObject> kv in _streetStands)
+            {
+                bool on = now != null && now.Id == kv.Key;
+                if (kv.Value.activeSelf != on) kv.Value.SetActive(on);
+            }
+            if (now != null && Camera.main != null)
+                for (int i = 0; i < _streetLabels.Count; i++) _streetLabels[i].rotation = Camera.main.transform.rotation;
+        }
+
         /// <summary>Step 2.5: a red board across the counter while the inspector has closed the stand (the word CLOSED is a label from WorldOverlay).</summary>
         private void BuildClosedSign(Transform root)
         {
@@ -286,6 +338,7 @@ namespace Cafe.Unity
             if (!_built || _runner == null || _runner.Sim == null) return;
             Simulation sim = _runner.Sim;
             if (_comboBoard != null) _comboBoard.SetActive(sim.AnyComboActive);   // step 2.2
+            UpdateStreetRivals(sim);   // step 4.4
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
@@ -297,7 +350,7 @@ namespace Cafe.Unity
             _fryer.SetActive(sim.HasFryer);
             _pitcher.SetActive(sim.HasLemonade);
             _board.SetActive(sim.Specials.AnyOnBoard);
-            _rival.SetActive(sim.State.Rival.Active);
+            _rival.SetActive(sim.MarcoHere);
 
             string[] trayItems = { Catalog.HotDog, Catalog.Burger, Catalog.Fries };
             for (int t = 0; t < 3; t++)

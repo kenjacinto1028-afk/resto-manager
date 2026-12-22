@@ -186,7 +186,8 @@ namespace Cafe.Core
                 else
                 {
                     if (reg != null) RegularArrives(g, reg);
-                    if (g.IsCritic) _sim.Events.RaiseNotice("A food critic from The Daily Bite is in line. Their review runs in tonight's paper. Serve them fast and well!");
+                    if (g.IsCritic) _sim.Events.RaiseNotice((_sim.Critic.Def == null ? "A food critic from The Daily Bite" : _sim.Critic.Def.Name + " from " + _sim.Critic.Def.Outlet)
+                        + " is in line. Their review runs in tonight's paper. Serve them fast and well!");
                     _sim.MaybeDuckIn(g);
                     g.TakeAway = tableRolled;   // step 3.4: with table service on, a walker who did not want to sit takes away
                     g.State = GuestState.ToQueue;
@@ -230,13 +231,13 @@ namespace Cafe.Core
         // ---------- the rival across the road (RULES §13) ----------
 
         /// <summary>
-        /// After deciding to stop, an interested guest may cross the road to Marco's instead. Regulars only go
+        /// After deciding to stop, an interested guest may cross the road to the rival instead (Marco at the corner, step 4.4: the street's rival). Regulars only go
         /// at 1 heart or less and at half the chance; stay loyal otherwise. Only rolls dice once he is open.
         /// </summary>
         private bool WantsRival(Guest g)
         {
-            if (!_sim.State.Rival.Active || g.IsCritic) return false;   // the critic never switches (RULES §13)
-            double p = _sim.RivalStealChance;
+            double p;
+            if (g.IsCritic || !_sim.RivalOpenHere(out p)) return false;   // the critic never switches (RULES §13)
             Regular reg = g.Regular;
             if (reg != null)
             {
@@ -248,11 +249,13 @@ namespace Cafe.Core
 
         private void GoToRival(Guest g)
         {
-            Rival rv = _sim.State.Rival;
+            StreetRival sr = _sim.StreetRivalNow;
+            string shop = sr != null ? sr.Def.Shop : Rival.ShopName;
+            string dish = sr != null ? (sr.SignatureToday ? sr.Signature : null) : (_sim.State.Rival.SignatureToday ? _sim.State.Rival.Signature : null);
             _sim.Stats.WentToRival++;
-            string[] lines = { "Trying " + Rival.ShopName + " today", "Heard " + Rival.ShopName + " is cheaper", "Let's see what the new place is like" };
-            _sim.Say(g, rv.Signature != null && rv.SignatureToday ? "Ooh, " + rv.Signature + " across the street!" : Rng.Pick(lines), 2.6);
-            if (g.Regular != null) g.Regular.Note = "Went to " + Rival.ShopName;
+            string[] lines = { "Trying " + shop + " today", "Heard " + shop + " is cheaper", "Let's see what the new place is like" };
+            _sim.Say(g, dish != null ? "Ooh, " + dish + " across the street!" : Rng.Pick(lines), 2.6);
+            if (g.Regular != null) g.Regular.Note = "Went to " + shop;
             double tx = Balance.Layout.RivalX + Rng.Range(-1.4, 1.4);
             g.State = GuestState.ToRival;
             g.Path.Clear();

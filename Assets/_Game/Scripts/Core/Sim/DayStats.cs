@@ -252,6 +252,12 @@ namespace Cafe.Core
         public bool RivalActive;
         public bool RivalWon;
         public bool RivalAnnounced;       // the paper announced the rival tonight
+        // step 4.4
+        public bool MarcoToday;                    // Marco competed today (you were at the corner)
+        public string StreetRivalId = "";          // the street rival who competed today
+        public string RivalName = "";              // the shop you competed with ("" = none)
+        public List<string> StreetAnnounced = new List<string>();
+        public List<ReviewEffect> Reviews = new List<ReviewEffect>();
         public List<NewsStory> News = new List<NewsStory>();   // The Daily Bite
         public List<RegularDayInfo> Regulars = new List<RegularDayInfo>();
         /// <summary>Step 1.4: story parts unlocked today, e.g. "New story: Mrs. Okafor, part 3".</summary>

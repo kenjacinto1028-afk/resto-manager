@@ -34,6 +34,7 @@ namespace Cafe.Unity
             public string Model;
             public float Yaw;
             public TextMesh Bubble;
+            public TextMesh Tag;   // step 4.4: the festival critic
         }
 
         private GameRunner _runner;
@@ -41,7 +42,7 @@ namespace Cafe.Unity
         private GameObject _scene;
         private string _builtFor = "";
         private int _generation = -1;
-        private Transform _sign;
+        private Transform _sign, _tinaSign;
         private readonly List<Light> _lamps = new List<Light>();
         private readonly Dictionary<int, Actor> _actors = new Dictionary<int, Actor>();
         private readonly Dictionary<string, Stack<Actor>> _pool = new Dictionary<string, Stack<Actor>>();
@@ -66,6 +67,7 @@ namespace Cafe.Unity
             _actors.Clear();
             _pool.Clear();
             _sign = null;
+            _tinaSign = null;
         }
 
         private void Update()
@@ -93,6 +95,7 @@ namespace Cafe.Unity
                 _lamps[i].intensity = 1.6f * night;
             }
             if (_sign != null && Camera.main != null) _sign.rotation = Camera.main.transform.rotation;
+            if (_tinaSign != null && Camera.main != null) _tinaSign.rotation = Camera.main.transform.rotation;
             UpdateGuests(day);
         }
 
@@ -123,6 +126,9 @@ namespace Cafe.Unity
                 string say = g.Bubble ?? "";
                 if (a.Bubble.text != say) a.Bubble.text = say;
                 if (cam != null) a.Bubble.transform.rotation = cam.transform.rotation;
+                string tag = g.IsCritic ? "Food critic · " + Catalog.Critic(Catalog.CriticFestival).Name : "";
+                if (a.Tag.text != tag) a.Tag.text = tag;
+                if (cam != null) a.Tag.transform.rotation = cam.transform.rotation;
             }
 
             _gone.Clear();
@@ -152,10 +158,11 @@ namespace Cafe.Unity
             }
             Actor a = new Actor { Model = look.Model, Rig = CharacterRig.Create("Truck guest", _scene.transform, look) };
             a.Bubble = Text("Bubble", a.Rig.transform, new Vector3(0f, 2.5f, 0f), 0.07f, new Color(0.15f, 0.12f, 0.1f));
+            a.Tag = Text("Tag", a.Rig.transform, new Vector3(0f, 2.9f, 0f), 0.07f, new Color(0.55f, 0.18f, 0.24f));
             return a;
         }
 
-        private static TextMesh Text(string name, Transform parent, Vector3 localPos, float size, Color color)
+        internal static TextMesh Text(string name, Transform parent, Vector3 localPos, float size, Color color)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -297,9 +304,23 @@ namespace Cafe.Unity
                     break;
             }
             BuildTruck(day);
+            if (day.TinaHere) BuildTina();
 
             _sign = PlaceholderFactory.Group("Sign", _root, new Vector3(0f, 4.0f, 0.5f));
             Text("Sign text", _sign, Vector3.zero, 0.12f, Color.white).text = day.Event.Name;
+        }
+
+        /// <summary>Step 4.4: Taco Tina's small orange truck at the edge of the event.</summary>
+        private void BuildTina()
+        {
+            float x = (float)TruckLayout.TinaSpot.X + 1.0f, z = (float)TruckLayout.TinaSpot.Z - 0.8f;
+            Box("Tina body", x, 1.0f, z, 2.0f, 1.3f, 1.2f, Rgb(0xE8791F));
+            Box("Tina cab", x + 1.35f, 0.85f, z, 0.7f, 1.0f, 1.1f, Rgb(0xD9601A));
+            Box("Tina hatch", x, 1.15f, z + 0.62f, 1.2f, 0.5f, 0.04f, Rgb(0x3A2A20));
+            Box("Tina wheel L", x - 0.6f, 0.25f, z + 0.6f, 0.45f, 0.45f, 0.15f, Rgb(0x2A2A2E));
+            Box("Tina wheel R", x + 1.2f, 0.25f, z + 0.6f, 0.45f, 0.45f, 0.15f, Rgb(0x2A2A2E));
+            _tinaSign = PlaceholderFactory.Group("Tina sign", _root, new Vector3(x, 2.2f, z));
+            Text("Tina sign text", _tinaSign, Vector3.zero, 0.09f, Color.white).text = "Taco Tina";
         }
 
         /// <summary>Body, cab, hatch, awning and wheels; the crew stand inside the hatch.</summary>

@@ -55,12 +55,13 @@ namespace CoreCheck
         private static void CheckDeliveryOffUnchanged()
         {
             // served / cash / main dice of three restaurant days with a waiter and window 2, recorded on the code before step 4.3
+            // step 4.4: the last day(s) were re-recorded: Marco no longer follows you to a restaurant (and a street critic may visit from the 3rd night)
             uint[] seeds = { 7, 42, 20261208 };
             string[] expect =
             {
-                "39/5749.97/1320404942 51/6153.97/2637661379 51/6301.94/3035585771",
-                "50/5817.97/922937910 25/6043.97/1981208415 45/6185.94/1862362884",
-                "47/5803.97/3298633089 56/6191.97/2403287087 36/6277.94/1727655809"
+                "39/5749.97/1320404942 51/6153.97/2637661379 45/6285.94/2683229583",
+                "50/5817.97/922937910 25/6043.97/1981208415 49/6205.94/3346724229",
+                "47/5803.97/3298633089 56/6191.97/2403287087 30/6255.94/3429785321"
             };
             for (int i = 0; i < seeds.Length; i++)
             {

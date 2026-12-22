@@ -639,6 +639,67 @@ namespace Cafe.Core
         };
 
         /// <summary>A neighbourhood by its id, or null.</summary>
+        // ---------- step 4.4: rivals and critics per street ----------
+
+        public const string RivalBigBun = "bigbun", RivalTina = "tina", RivalAurelie = "aurelie";
+        public const string CriticFestival = "crit_fest";
+
+        public static readonly RivalDef[] StreetRivals =
+        {
+            new RivalDef
+            {
+                Id = RivalBigBun, Shop = "Big Bun Burgers", Owner = "Dale", Style = "Burger chain: cheap, fast", Item = Burger, ItemPlural = "Burgers",
+                StartLevel = 0.85, MinLevel = 0.75, MaxLevel = 1.00, Home = 3.5, Fast = true,
+                Spots = new[] { new RivalSpot { Street = "office", From = 0, To = 24 * 60, PeakFrom = 11 * 60 + 30, PeakTo = 14 * 60, Peak = 1.6 } },
+                Dishes = new[] { "Double stack", "Bacon BBQ burger", "Chicken crunch", "Loaded fries" },
+                AnnounceHeadline = "A burger chain is coming to the Office block",
+                AnnounceText = "Big Bun Burgers opens a branch tomorrow. \"Fast, cheap and everywhere,\" says store manager Dale."
+            },
+            new RivalDef
+            {
+                Id = RivalTina, Shop = "Taco Tina", Owner = "Tina", Style = "Taco truck: moves around", Item = Tacos, ItemPlural = "Tacos",
+                StartLevel = 1.00, MinLevel = 0.85, MaxLevel = 1.15, Home = 4.0, Events = true,
+                Spots = new[]
+                {
+                    new RivalSpot { Street = "lowrent", From = 10 * 60, To = 19 * 60, PeakFrom = 11 * 60 + 30, PeakTo = 14 * 60, Peak = 1.4 },
+                    new RivalSpot { Street = "nightlife", From = 20 * 60, To = 24 * 60, PeakFrom = 22 * 60, PeakTo = 24 * 60, Peak = 1.4 }
+                },
+                Dishes = new[] { "Birria tacos", "Elote cup", "Fish tacos", "Churro bites" },
+                AnnounceHeadline = "A taco truck rolls into town",
+                AnnounceText = "Taco Tina parks on the Lower-rent block by day and the Nightlife street at night. \"Follow the smell of birria,\" she says."
+            },
+            new RivalDef
+            {
+                Id = RivalAurelie, Shop = "Maison Aurélie", Owner = "Aurélie", Style = "Fancy café: premium", Item = Coffee, ItemPlural = "Coffee",
+                StartLevel = 1.40, MinLevel = 1.20, MaxLevel = 1.60, Home = 4.3, Premium = true,
+                Spots = new[] { new RivalSpot { Street = "park", From = 0, To = 24 * 60, Peak = 1.4, PeakWeekends = true } },
+                Dishes = new[] { "Lemon tart", "Croque monsieur", "Matcha latte", "Almond croissant" },
+                AnnounceHeadline = "A fancy café opens by the park",
+                AnnounceText = "Maison Aurélie serves pastries and coffee at prices to match. \"Quality takes time,\" says Aurélie."
+            }
+        };
+
+        public static readonly CriticDef[] Critics =
+        {
+            new CriticDef { Id = "crit_office", Name = "Grace Lin", Outlet = "The Daily Bite", Column = "Lunch Hour", Street = "office", FromMinute = 11 * 60 },
+            new CriticDef { Id = "crit_lowrent", Name = "Benny Lark", Outlet = "the \"Cheap Eats\" guide", Column = "Cheap Eats", Street = "lowrent", FromMinute = 11 * 60 },
+            new CriticDef { Id = "crit_nightlife", Name = "Vic Moreau", Outlet = "the \"Late Plate\" blog", Column = "Late Plate", Street = "nightlife", FromMinute = 20 * 60 },
+            new CriticDef { Id = "crit_park", Name = "Hattie Bloom", Outlet = "The Daily Bite", Column = "Weekend Out", Street = "park", FromMinute = 11 * 60 },
+            new CriticDef { Id = CriticFestival, Name = "Juno Park", Outlet = "Festival Fare", Column = "Festival Fare", Street = "", FromMinute = 0 }
+        };
+
+        public static CriticDef Critic(string id)
+        {
+            for (int i = 0; i < Critics.Length; i++) if (Critics[i].Id == id) return Critics[i];
+            return null;
+        }
+
+        public static CriticDef StreetCritic(string street)
+        {
+            for (int i = 0; i < Critics.Length; i++) if (Critics[i].Street == street) return Critics[i];
+            return null;
+        }
+
         public static PlaceDef Place(string id)
         {
             if (id == null) return null;

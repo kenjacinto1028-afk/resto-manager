@@ -292,11 +292,12 @@ namespace CoreCheck
         private static void CheckWaitersOffUnchanged()
         {
             // the restaurant before any waiter works plays exactly as in 3.3 (served / cash / passersby of three days, measured at step 3.3)
+            // step 4.4: the last day(s) were re-recorded: Marco no longer follows you to a restaurant (and a street critic may visit from the 3rd night)
             string[] expect =
             {
-                "38/6188.00/242 34/6368.00/141 35/6550.00/290",
-                "37/6214.00/299 36/6402.00/233 23/6526.00/149",
-                "40/6202.00/243 39/6404.00/237 33/6588.00/292"
+                "38/6188.00/242 34/6368.00/141 44/6588.00/294",
+                "37/6214.00/299 36/6402.00/233 38/6600.00/155",
+                "40/6202.00/243 39/6404.00/237 38/6612.00/299"
             };
             uint[] seeds = { 7, 42, 20261208 };
             bool same = true;

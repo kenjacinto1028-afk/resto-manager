@@ -17,9 +17,15 @@ namespace Cafe.Core
         public CriticState State { get; internal set; }
         public int Rating { get; internal set; }
         public string Why { get; internal set; }
+        /// <summary>Step 4.4: the street critic visiting today, or null (the day-1 critic).</summary>
+        public CriticDef Def { get; private set; }
+        public int FromMinute { get { return Def == null ? Balance.Critic.FromMinute : Def.FromMinute; } }
+
+        internal void Visit(CriticDef def) { Def = def; Active = true; }
 
         internal void Reset(int day)
         {
+            Def = null;
             Active = day == 1;
             State = CriticState.Waiting;
             Rating = 0;
@@ -84,7 +90,7 @@ namespace Cafe.Core
                     Text = Rival.Owner + ", who ran a food truck for ten years, opens " + Rival.ShopName + " across the street. \"I'll be cheaper and I have a few tricks,\" he says."
                 });
             }
-            else if (rv.Active && rv.HasLast)
+            else if (r.MarcoToday && rv.HasLast)
             {
                 string text = (rv.LastWon ? "Your stand edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
                     + (rv.Signature != null ? " and are talking up their " + rv.Signature : "") + ". "
@@ -92,6 +98,9 @@ namespace Cafe.Core
                     + (rv.PactDays > 0 ? " The shared lunch special continues tomorrow." : "");
                 paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your stand" : Rival.ShopName + " wins the lunch crowd", Text = text });
             }
+
+            AddStreetRivalStories(sim, r, paper);   // step 4.4
+            AddReviewStories(sim, r, paper);
 
             // day 1: grand opening and the critic
             if (r.Day == 1)
@@ -165,6 +174,66 @@ namespace Cafe.Core
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);
             return paper;
+        }
+
+        /// <summary>Step 4.4: opening announcements, and the story of the street rival you competed with today.</summary>
+        private static void AddStreetRivalStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            for (int i = 0; i < r.StreetAnnounced.Count; i++)
+            {
+                RivalDef d = sim.State.StreetRivals.Get(r.StreetAnnounced[i]).Def;
+                paper.Add(new NewsStory { Section = "Across the street", Headline = d.AnnounceHeadline, Text = d.AnnounceText });
+            }
+            StreetRival rv = sim.State.StreetRivals.Get(r.StreetRivalId);
+            if (rv == null) return;
+            string shop = rv.Def.Shop;
+            TruckDay t = sim.TruckToday;
+            if (t != null && rv.LastWhere == t.Event.Id && sim.AtYourEvent(rv))
+            {
+                paper.Add(new NewsStory
+                {
+                    Section = "At the event", Headline = rv.LastWon ? "Your truck drew the bigger smiles" : shop + " wins the event",
+                    Text = shop + " parked next to your truck at the " + t.Event.Name + ": " + rv.LastLost + (rv.LastLost == 1 ? " person" : " people") + " went to her."
+                });
+                return;
+            }
+            paper.Add(new NewsStory
+            {
+                Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your place" : shop + " wins the day",
+                Text = (rv.LastWon ? "Your place edged out " : "People lined up at ") + shop + (rv.LastWon ? " today. " : " today. ") + rv.Def.ItemPlural + " " + Wallet.Money(rv.Price) + " there"
+                    + (rv.Signature != null ? ", and they are talking up the " + rv.Signature : "") + ". "
+                    + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
+            });
+        }
+
+        private static readonly string[] ReviewTexts =
+        {
+            "",
+            "A disappointing visit to {0}. Our critic hopes things pick up.",
+            "Our critic waited too long for a so-so meal on {0}. There is promise, but it must tighten up.",
+            "A fair meal at a fair price on {0}. Not yet a destination, but a decent stop.",
+            "A tidy spot on {0} that gets the basics right. A few rough edges, but plenty to like.",
+            "Good food and a friendly face on {0}: this reviewer will be back. Go before the lines get long."
+        };
+
+        /// <summary>Step 4.4: one "Critic's corner" story per street or festival review.</summary>
+        private static void AddReviewStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            for (int i = 0; i < r.Reviews.Count; i++)
+            {
+                ReviewEffect e = r.Reviews[i];
+                CriticDef c = Catalog.Critic(e.CriticId);
+                bool fest = c.Street.Length == 0;
+                TruckDay t = sim.TruckToday;
+                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : "the " + Catalog.Place(c.Street).Name;
+                string why = fest ? (t != null ? t.CriticWhy : "") : sim.Critic.Why;
+                string body = e.Stars > 0
+                    ? string.Format(ReviewTexts[e.Stars], where) + " Verdict: " + e.Stars + " of 5 stars."
+                    : c.Name + " visited " + where + " but " + (string.IsNullOrEmpty(why) ? "never made it to the window" : why) + ".";
+                string head = e.Stars > 0 ? CriticHeadlines[e.Stars].Replace("on the corner", "in town") : "\"Couldn't get a bite\"";
+                string effect = e.Delta == 0 ? "Reputation unchanged." : "Reputation " + Simulation.SignedRep(e.Delta) + " for " + Balance.StreetCritic.ReviewDays + " days.";
+                paper.Add(new NewsStory { Section = "Critic's corner", Headline = c.Column + ": " + head, Text = "By " + c.Name + ", " + c.Outlet + ". " + body + " " + effect });
+            }
         }
 
         /// <summary>Step 2.5: one story per health inspection (clipped into the scrapbook with the other Milestones).</summary>

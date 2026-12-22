@@ -14,6 +14,9 @@ namespace Cafe.Core
         public const double EdgeX = 9.0, EdgeZMin = 4.5, EdgeZMax = 6.5;
         public const double RingMin = 4.0, RingMax = 6.0;
 
+        /// <summary>Step 4.4: where Taco Tina's truck stands when she turns up.</summary>
+        public static readonly Vec2 TinaSpot = new Vec2(7.0, 1.0);
+
         public static Vec2 LineSpot(int i) { return new Vec2(LineX + i * LineSpacing, LineZ); }
     }
 
@@ -32,6 +35,10 @@ namespace Cafe.Core
         internal Vec2 Target;
         internal string Food, Drink;
         internal bool SecondChoice;
+        /// <summary>Step 4.4: the festival critic.</summary>
+        public bool IsCritic { get; internal set; }
+        /// <summary>Step 4.4: walking over to Taco Tina's.</summary>
+        public bool ToTina { get; internal set; }
     }
 
     /// <summary>
@@ -59,6 +66,52 @@ namespace Cafe.Core
         public int Loaded { get; internal set; }
         /// <summary>True after midnight: the truck is home again.</summary>
         public bool Finished { get; internal set; }
+
+        // ---------- step 4.4: Taco Tina and the festival critic ----------
+
+        public bool TinaHere { get; internal set; }
+        public int LostToTina { get; internal set; }
+        internal double TinaLevel, TinaAppeal;
+        public bool CriticToday { get; internal set; }
+        /// <summary>The critic's verdict: 0 until they are served (or if they never are).</summary>
+        public int CriticStars { get; private set; }
+        public string CriticWhy { get; private set; }
+        private bool _criticCame;
+
+        /// <summary>The average price of the truck's menu against the fair prices.</summary>
+        public double PriceLevel
+        {
+            get
+            {
+                if (MenuList.Count == 0) return 1.0;
+                double s = 0;
+                for (int i = 0; i < MenuList.Count; i++) s += PriceOf(MenuList[i]) / Pricing.Fair(MenuList[i]);
+                return s / MenuList.Count;
+            }
+        }
+
+        /// <summary>Your appeal against Tina: today's stars (reputation before 5 are served) minus 1.2 x the difference in price level.</summary>
+        public double AppealVsTina
+        {
+            get { return (Served >= Balance.Rival.MyTodayMinRatings ? Stars : Reputation) - Balance.Rival.PricePenalty * (PriceLevel - TinaLevel); }
+        }
+
+        /// <summary>The share of arrivals who go to Tina right now (0 when she is not there).</summary>
+        public double TinaStealChance
+        {
+            get
+            {
+                if (!TinaHere) return 0.0;
+                double p = Balance.Rival.StealBase + Balance.Rival.StealSlope * (TinaAppeal - AppealVsTina);
+                return Math.Max(Balance.Rival.StealMin, Math.Min(Balance.Rival.StealMax, p));
+            }
+        }
+
+        private void CriticMissed(string why)
+        {
+            if (CriticStars > 0 || !string.IsNullOrEmpty(CriticWhy)) return;
+            CriticWhy = why;
+        }
 
         public double Profit { get { return Sales - Fee - Upkeep - CrewPay - FoodCost; } }
         public double Stars
@@ -132,6 +185,8 @@ namespace Cafe.Core
         /// <summary>Midnight: everybody goes home (no rating for the line).</summary>
         internal void SendEveryoneHome()
         {
+            // step 4.4: the critic never got served
+            if (CriticToday) CriticMissed(_criticCame ? "never made it to the window" : "found the truck sold out");
             Line.Clear();
             GuestList.Clear();
             _ordering = null;
@@ -166,7 +221,7 @@ namespace Cafe.Core
                         if (g == _ordering) break;
                         g.Waited += dt;
                         g.Patience -= dt;
-                        if (g.Patience <= 0) { LeftInLine++; Drop(g, "Too slow..."); }
+                        if (g.Patience <= 0) { LeftInLine++; if (g.IsCritic) CriticMissed("left the line after waiting too long"); Drop(g, "Too slow..."); }
                         break;
                     case TruckGuestState.Order:
                         g.Waited += dt;
@@ -268,12 +323,30 @@ namespace Cafe.Core
             g.Heading = new Vec2(left ? 1 : -1, 0);
             GuestList.Add(g);
 
-            if (Line.Count >= Balance.Truck.LineMax) { LineTooLong++; Say(g, "Line too long"); WalkPast(g, left); return; }
+            // step 4.4: the first arrival an hour after opening is the festival critic
+            if (CriticToday && !_criticCame && Minute >= OpenMinute + Balance.StreetCritic.FestivalAfterMinutes)
+            {
+                _criticCame = true;
+                g.IsCritic = true;
+                g.Patience *= Balance.Critic.PatienceMultiplier;
+            }
+            // step 4.4: some go to Tina instead (dice only while she is here)
+            if (TinaHere && !g.IsCritic && Rng.Chance(TinaStealChance))
+            {
+                LostToTina++;
+                g.ToTina = true;
+                g.State = TruckGuestState.Leave;
+                g.Target = TruckLayout.TinaSpot;
+                Say(g, "Taco Tina's!");
+                return;
+            }
+
+            if (Line.Count >= Balance.Truck.LineMax) { LineTooLong++; if (g.IsCritic) CriticMissed("gave up on the long line"); Say(g, "Line too long"); WalkPast(g, left); return; }
 
             string food = Pick(InStock(false));
             if (food != null)
             {
-                if (!Rng.Chance(Math.Min(Balance.Truck.BuyMax, Balance.Truck.BuyBase * PriceFactor(food)))) { WalkPast(g, left); return; }
+                if (!g.IsCritic && !Rng.Chance(Math.Min(Balance.Truck.BuyMax, Balance.Truck.BuyBase * PriceFactor(food)))) { WalkPast(g, left); return; }
                 g.Food = food;
                 string drink = Pick(InStock(true));
                 if (drink != null && Rng.Chance(Balance.Truck.DrinkAddOnChance * PriceFactor(drink) * (IsLiked(drink) ? Balance.Truck.DrinkLikedBoost : 1.0))) g.Drink = drink;
@@ -281,7 +354,7 @@ namespace Cafe.Core
             else
             {
                 string drink = Pick(InStock(true));
-                if (drink == null || !Rng.Chance(Balance.Truck.DrinkOnlyChance)) { SoldOut++; Say(g, "Sold out"); WalkPast(g, left); return; }
+                if (drink == null || (!g.IsCritic && !Rng.Chance(Balance.Truck.DrinkOnlyChance))) { SoldOut++; if (g.IsCritic) CriticMissed("found the truck sold out"); Say(g, "Sold out"); WalkPast(g, left); return; }
                 g.Drink = drink;
             }
             Line.Add(g);
@@ -318,7 +391,7 @@ namespace Cafe.Core
                 g.SecondChoice = true;
             }
             if (g.Drink != null && Left(g.Drink) <= 0) g.Drink = Pick(InStock(true));
-            if (g.Food == null && g.Drink == null) { SoldOut++; Drop(g, "Sold out"); return; }
+            if (g.Food == null && g.Drink == null) { SoldOut++; if (g.IsCritic) CriticMissed("found the truck sold out"); Drop(g, "Sold out"); return; }
 
             double secs = CrewList.Count >= Balance.Truck.CrewMax ? Balance.Truck.OrderSecondsThree : Balance.Truck.OrderSecondsTwo;
             if (IsNew) secs *= Balance.Truck.NewOrderFactor;
@@ -369,7 +442,9 @@ namespace Cafe.Core
             if (liked) extra += Balance.Truck.LikedRatingBonus;
             if (Event.GoodFood) extra += Balance.Truck.GoodFoodPerStar * (quality - Balance.Truck.GoodFoodBaseline);
             Served++;
-            Ratings.Add(Rating.Stars(Rating.Raw(g.Waited, quality, ratio, Lead, g.SecondChoice, false, Rng, extra)));
+            int stars = Rating.Stars(Rating.Raw(g.Waited, quality, ratio, Lead, g.SecondChoice, false, Rng, extra));
+            Ratings.Add(stars);
+            if (g.IsCritic) CriticStars = stars;
 
             double a = Rng.Range(0.12, 0.88) * Math.PI;
             double r = Rng.Range(TruckLayout.RingMin, TruckLayout.RingMax);

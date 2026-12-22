@@ -532,6 +532,34 @@ namespace Cafe.Core
             public const double AtRivalMinSeconds = 4.0, AtRivalMaxSeconds = 7.0;
         }
 
+        /// <summary>Step 4.4 street rivals (spec docs/specs/4.4-rivals-critics.md). The rest of the numbers are <see cref="Rival"/>'s.</summary>
+        public static class StreetRival
+        {
+            public const double LevelStep = 0.05;                // price level step at midnight
+            public const double RatingSpread = 0.7;              // rating stays within home +-0.7 (and 1-5)
+            public const int OpenAfterNights = 3;                // nights in their street before they are announced
+            public const int FastLine = 4;                       // Big Bun: with this many in your line...
+            public const double FastBonus = 0.10;                // ...their steal chance +0.10 (before the cap)
+            public const int MinMinutes = 60;                    // open this long in your hours = they competed
+            public const double EventChance = 0.40;              // Taco Tina at your truck's event
+        }
+
+        /// <summary>Step 4.4 street and festival critics.</summary>
+        public static class StreetCritic
+        {
+            public const int FirstMin = 3, FirstMax = 6;         // nights after moving in
+            public const int GapMin = 12, GapMax = 16;           // days between visits
+            public const double SpecialistGap = 0.7;             // a Specialist is reviewed sooner
+            public const double FestivalChance = 0.35;           // per truck event day
+            public const int FestivalAfterMinutes = 60;          // first arrival after opening + 1 h
+            public const int ReviewDays = 7;
+            public const double StarDelta = 0.1;                 // per star above or below 3
+            public const double MissedDelta = -0.1;
+            public const double MaxDelta = 0.2;
+            public const double SumCap = 0.3;
+            public const int ReviewsKept = 30;
+        }
+
         /// <summary>RULES §10 Staff and hiring (Phase 0.2).</summary>
         public static class Staff
         {
