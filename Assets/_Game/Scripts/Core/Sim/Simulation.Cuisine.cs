@@ -83,7 +83,7 @@ namespace Cafe.Core
             for (int i = Catalog.Items.Length - 1; i >= 0 && count > MenuSlots; i--)
             {
                 string id = Catalog.Items[i].Id;
-                if (before.Contains(id) || !CanSwitchOff(id) || !Sellable(id)) continue;
+                if (before.Contains(id) || !CanSwitchOff(id) || IsClassic(id) || !Sellable(id)) continue;   // step 4.2: never auto-switch the classic food off
                 State.MenuMix.Off.Add(id);
                 names.Insert(0, Catalog.Items[i].Name);
                 count--;

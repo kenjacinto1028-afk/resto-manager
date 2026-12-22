@@ -50,7 +50,7 @@ namespace Cafe.Unity
                 BoldText = true,
                 SortKey = r => r.Met ? r.Name : "~",
                 Text = r => r.Met ? r.Name : "???",
-                Sub = r => r.Met ? "Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer) : "Not met yet",
+                Sub = r => r.Met ? "Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer && !c.Sim.SwitchedOff(Catalog.Fries)) : "Not met yet",
                 Tip = "A regular's name shows once you have met them."
             });
             t.Col(new Column<Regular>("Hearts", 86)
@@ -88,7 +88,7 @@ namespace Cafe.Unity
                 Tip = "What they are doing today."
             });
             t.RowTip = r => r.Met
-                ? r.Name + ". Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + c.Sim.FavSeatText(r.Def)
+                ? r.Name + ". Usual: " + RegularRules.UsualText(r.Def, c.Sim.HasFryer && !c.Sim.SwitchedOff(Catalog.Fries)) + ". Cares about: " + RegularCatalog.CaresText(r.Def.Cares) + ". " + c.Sim.FavSeatText(r.Def)
                 : "Comes about " + GameClock.Format(r.Def.ArriveMinute) + ". Serve them or greet them to get to know them.";
             root.Add(t.Build(c, () => c.Sim.State.Regulars.All));
 
