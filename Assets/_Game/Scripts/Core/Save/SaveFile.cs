@@ -635,6 +635,9 @@ namespace Cafe.Core
         /// <summary>Step 4.7: the stock pot. Null while it is empty and "keep it going" is on (and in older saves).</summary>
         [JsonProperty("broth", NullValueHandling = NullValueHandling.Ignore)] public BrothSave Broth;
 
+        /// <summary>Menu pack 6: spicy dish id to "mild" or "hot". Left out when every dish is Medium.</summary>
+        [JsonProperty("spice", NullValueHandling = NullValueHandling.Ignore)] public SortedDictionary<string, string> Spice;
+
         /// <summary>Step 4.8: the trivia night weekday (1-7). Missing while it is off.</summary>
         [JsonProperty("triviaDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TriviaDay;
 

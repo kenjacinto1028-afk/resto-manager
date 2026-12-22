@@ -1164,6 +1164,15 @@ namespace Cafe.Core
             public const double AlcoholEveningHour = 17.0;
             public const double AlcoholFromHour = 12.0;
             public const double WingsFactor = 1.2, FishChipsFactor = 1.4, PubFriesFactor = 0.7;
+            // menu pack 6: Thai (docs/specs/pack-6-thai.md)
+            public const double AppealThai = 0.9;
+            public static readonly double[] CraveThai = { 0.2, 1.2, 0.7, 1.3, 1.1 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double ThaiSummerWeight = 1.15;        // cold tea weather
+            public const double ThaiDeliveryWeight = 1.5;       // a delivery order weighs Thai this much more
+            public const double ThaiDeliveryRate = 1.15;        // with a Thai main to sell, the app brings this many more orders
+            public const double ThaiIcedTeaChance = 0.45;       // a Thai order's drink
+            public const double ThaiIcedTeaAnyChance = 0.05;    // any other order
+            public const double PadThaiFactor = 1.2, GreenCurryFactor = 1.4, TomYumFactor = 1.2, MassamanFactor = 1.7, SatayFactor = 0.8;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
@@ -1189,6 +1198,18 @@ namespace Cafe.Core
             public const double TriviaKitPrice = 150.0;
             public const double TriviaFromHour = 18.0, TriviaToHour = 22.0;
             public const double TriviaWalkers = 1.3;
+        }
+
+        /// <summary>Menu pack 6 spice levels (docs/specs/pack-6-thai.md §4).</summary>
+        public static class Spice
+        {
+            public const double MildWeight = 0.9;        // a Mild dish among the mains (or sides)
+            public const double HotDrinkBonus = 0.15;    // Hot food: wants a drink more often (still under DrinkCap)
+            public const double TooHotChance = 0.2;      // 1 in 5 guests with Hot food
+            public const double TooHotRating = -0.5;
+            public const double LoveHotRating = 0.1;     // everybody else
+            public const double TooHotStars = 0.5;       // taken off an app review
+            public const double RangeWeight = 1.1;       // a Mild and a Hot Thai main: Thai wanted more
         }
 
         /// <summary>Step 4.7 ramen broth (docs/specs/4.7-japanese.md §4).</summary>

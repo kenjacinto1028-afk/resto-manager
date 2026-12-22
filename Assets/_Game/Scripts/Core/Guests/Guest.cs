@@ -201,6 +201,8 @@ namespace Cafe.Core
         internal Employee Server;
         /// <summary>Step 2.1: a burned-out person got this order wrong (rating -1).</summary>
         internal bool WrongOrder;
+        /// <summary>Menu pack 6: the order holds a Hot dish, and this guest finds it too hot.</summary>
+        internal bool HotFood, TooHot;
         /// <summary>Step 2.2: the combo this guest bought (null = none), the price taken for it, and a free meal on the stamp card.</summary>
         internal Combo Combo;
         internal double ComboPrice;

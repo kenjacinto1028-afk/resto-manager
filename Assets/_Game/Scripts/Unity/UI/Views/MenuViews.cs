@@ -24,6 +24,57 @@ namespace Cafe.Unity
             return out_ != null ? " · " + out_.ToLowerInvariant() + " (not sold now)" : " · in season, " + Calendar.Name(d.OnlyIn.Value).ToLowerInvariant() + " only";
         }
 
+        /// <summary>Menu pack 6: " · mild" or " · hot" for a spicy dish that is not Medium.</summary>
+        private static string SpiceNote(Simulation sim, MenuItemDef d)
+        {
+            if (!d.Spicy || sim.SpiceOf(d.Id) == SpiceLevel.Medium) return "";
+            return sim.SpiceOf(d.Id) == SpiceLevel.Mild ? " · mild" : " · hot";
+        }
+
+        /// <summary>Menu pack 6: one row per spicy dish you own with Mild, Medium and Hot. Hidden while you own none.</summary>
+        private static void BuildSpiceLevels(UiCtx c, VisualElement root)
+        {
+            VisualElement card = Ui.Card("card-sunken");
+            card.Add(Ui.BoldText("Spice levels", "t"));
+            card.Add(Ui.Text("Choose how hot each dish is made. Changing it is free.", "t-small", "t-soft", "t-wrap"));
+            SpiceLevel[] levels = { SpiceLevel.Mild, SpiceLevel.Medium, SpiceLevel.Hot };
+            string[] names = { "Mild", "Medium", "Hot" };
+            string[] tips =
+            {
+                "Nobody finds it too hot, but guests pick it a little less often.",
+                "The usual heat. Nothing special happens.",
+                "Guests want a drink more often. 1 in " + (int)System.Math.Round(1.0 / Balance.Spice.TooHotChance) + " find it too hot (rating "
+                    + Balance.Spice.TooHotRating.ToString("0.0") + "), the others love it (rating +" + Balance.Spice.LoveHotRating.ToString("0.0") + "). A Thai iced tea with the order stops anyone finding it too hot."
+            };
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (!d.Spicy) continue;
+                string id = d.Id;
+                VisualElement row = Ui.Row();
+                Label name = Ui.Text(d.Name, "t-small");
+                name.style.width = 130;
+                row.Add(name);
+                VisualElement seg = Ui.Segmented(c, names, k => c.Sim.SpiceOf(id) == levels[k], k => c.Sim.SetSpice(id, levels[k]), true);
+                int at = 0;
+                foreach (VisualElement button in seg.Children()) Tooltip.Add(button, tips[at++]);
+                row.Add(seg);
+                c.Visible(row, () => c.Sim.OwnsItem(id));
+                card.Add(row);
+            }
+            Label range = Ui.Text("", "t-small", "t-wrap");
+            c.Text(range, () => c.Sim.SpiceRangeOn
+                ? "One mild and one hot main: Thai is wanted " + Ui.Pct(Balance.Spice.RangeWeight - 1.0) + " more"
+                : "Tip: offer one mild and one hot main, so there is something for everyone.");
+            card.Add(range);
+            c.Visible(card, () =>
+            {
+                for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Spicy && c.Sim.OwnsItem(Catalog.Items[i].Id)) return true;
+                return false;
+            });
+            root.Add(card);
+        }
+
         private static double PortionCost(Simulation sim, MenuItemDef d)
         {
             if (d.Uses == null) return sim.State.Stock.AvgCost(d.Id);
@@ -86,7 +137,7 @@ namespace Cafe.Unity
             root.Add(veg);
 
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
-            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + (d.Vegetarian ? " · vegetarian" : "") + SeasonNote(c.Sim, d), Grow = 1.4f });
+            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + (d.Vegetarian ? " · vegetarian" : "") + SpiceNote(c.Sim, d) + SeasonNote(c.Sim, d), Grow = 1.4f });
             t.Filter("All", d => true);   // step 3.7
             for (int i = 0; i < Catalog.Cuisines.Length; i++)
             {
@@ -139,6 +190,7 @@ namespace Cafe.Unity
             });
             t.Col(new Column<MenuItemDef>("Stock", 64) { Right = true, DescFirst = true, SortKey = d => Portions(c.Sim, d), Text = d => Portions(c.Sim, d).ToString(), Tip = "Portions on hand (for a dish: how many the ingredients make)." });
             root.Add(t.Build(c, OwnedItems));
+            BuildSpiceLevels(c, root);   // menu pack 6
             BuildKnownAs(c, root);   // step 3.7
 
             VisualElement label = Ui.Card("card-sunken");

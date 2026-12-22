@@ -12,6 +12,8 @@ namespace Cafe.Core
         public int TilesWalked;          // step 3.3: tiles staff walked in the restaurant kitchen today (there and back)
         public double WalkSeconds;       // step 3.3: the seconds those walks added to orders
         public int Window2Served;        // step 3.4: guests served at window 2
+        public int HotGuests;            // menu pack 6: guests whose order held a Hot dish...
+        public int TooHotGuests;         // ...and those who found it too hot
         public bool TriviaRan;           // step 4.8: trivia night was on today...
         public int TriviaServed;         // ...and the guests served while it ran
         public int TableGroups;          // step 3.4: groups seated at a table
@@ -279,6 +281,7 @@ namespace Cafe.Core
         /// <summary>"Deals: 12 combos, 3 free meals ($14.25 given away)." ("" when nothing happened.)</summary>
         public string DealsLine = "";
         public string TriviaLine = "";   // step 4.8
+        public string SpiceLine = "";    // menu pack 6
         /// <summary>"3 free meals on stamp cards, $14.25 given away" ("" when none).</summary>
         public string FreeMealsLine = "";
         /// <summary>Step 2.3: "Suppliers: Rosa's Bakery is now Valued. Bad batch from Bulk Foods sent back." ("" when nothing happened).</summary>

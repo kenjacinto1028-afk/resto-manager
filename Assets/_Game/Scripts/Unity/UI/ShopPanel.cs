@@ -407,7 +407,7 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone and Bruschetta with their recipes.";
             if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara and Minestrone with their recipes.";
             if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas and Elote with their recipes.";
-            if (role == FurnitureDef.MachineWok) return "Chicken adobo, Pancit, Lumpia and Garlic rice. Lechon kawali, Sisig, Sinigang and Tapsilog with their recipes. Chinese and Korean wok dishes with theirs.";   // menu packs 2-4
+            if (role == FurnitureDef.MachineWok) return "Chicken adobo, Pancit, Lumpia and Garlic rice. Lechon kawali, Sisig, Sinigang and Tapsilog with their recipes. Chinese, Korean and Thai wok dishes with theirs.";   // menu packs 2-4, 6
             if (role == FurnitureDef.MachineBamboo) return "Dumplings. Char siu bao and Dim sum basket with their recipes. The Chinese wok dishes need the wok burner.";   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return "Bibimbap. Tteokbokki, Bulgogi and Korean BBQ with their recipes. Kimchi fried rice and Japchae need the wok burner, Korean fried chicken the fryer.";   // menu pack 4
             if (role == FurnitureDef.MachineTandoor) return "Butter chicken. Dal, Naan, Biryani, Paneer tikka and Thali with their recipes. Samosas need the fryer.";   // menu pack 5

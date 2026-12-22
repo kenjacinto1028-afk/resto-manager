@@ -710,6 +710,7 @@ namespace Cafe.Core
             r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
             r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
             r.TriviaLine = TriviaReportLine();   // step 4.8
+            r.SpiceLine = SpiceReportLine();   // menu pack 6
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];

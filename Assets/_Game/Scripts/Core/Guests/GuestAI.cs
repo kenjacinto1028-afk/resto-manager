@@ -456,6 +456,7 @@ namespace Cafe.Core
             if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
             if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
             extra += _sim.LabelRatingBonus;   // step 3.7: what you are known as
+            extra += _sim.SpiceRatingBonus(g);   // menu pack 6
             extra += _sim.Moments2RatingBonus(g);   // step 4.5
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);

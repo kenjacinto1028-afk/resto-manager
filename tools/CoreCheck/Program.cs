@@ -226,6 +226,10 @@ namespace CoreCheck
             CheckPub();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 6: Thai ===");
+            CheckPack6();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

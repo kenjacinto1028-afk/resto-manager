@@ -250,6 +250,7 @@
 /* ---------- tables ---------- */
 .tbl { margin: 4px 0 6px 0; }
 .tbl-tools { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.tbl-tools > .seg { flex-shrink: 1; max-width: 100%; }
 .tbl-search { width: 170px; margin: 0; }
 .tbl-search > .unity-base-text-field__input, .tbl-search > .unity-text-field__input { background-color: #FFFFFF; border-radius: 10px; border-width: 1px; border-color: var(--line); color: var(--ink); padding: 3px 8px; }
 .tbl-head { flex-direction: row; align-items: center; min-height: 30px; padding: 0 6px; border-radius: 10px; background-color: var(--cream-2); }
