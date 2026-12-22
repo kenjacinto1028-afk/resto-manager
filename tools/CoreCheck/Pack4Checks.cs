@@ -215,9 +215,9 @@ namespace CoreCheck
             w.Big["wok"] = 0.4;
             w.Big["kgrill"] = 0.3;
             double a = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "bibimbap", Side = "tteokbokki", Dessert = "bingsu" }, c, w);
-            Check("Bibimbap 1.4 and tteokbokki 0.9 x grill, a Korean grill walk each; bingsu is 0.35 s of plating", Near(a, 1.4 * grill + 0.3 + 0.9 * grill + 0.3 + 0.35, 1e-9), F(a));
+            Check("Bibimbap 1.6 and tteokbokki 0.9 x grill, a Korean grill walk each; bingsu is 0.35 s of plating", Near(a, 1.6 * grill + 0.3 + 0.9 * grill + 0.3 + 0.35, 1e-9), F(a));
             double j = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "japchae", Side = "kimchi_plate" }, c, w);
-            Check("Japchae 1.3 x grill on the wok; a kimchi plate is only plated", Near(j, 1.3 * grill + 0.4 + 0.35, 1e-9), F(j));
+            Check("Japchae 1.5 x grill on the wok; a kimchi plate is only plated", Near(j, 1.5 * grill + 0.4 + 0.35, 1e-9), F(j));
             double b = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "korean_bbq" }, c, w);
             Check("Korean BBQ is quick for the kitchen (0.6 x grill): the guests cook it", Near(b, 0.6 * grill + 0.3, 1e-9), F(b));
             double f = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "korean_chicken" }, c, new WalkExtras());

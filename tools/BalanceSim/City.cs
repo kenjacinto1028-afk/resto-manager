@@ -31,6 +31,7 @@ namespace BalanceSim
             // step 4.3: delivery
             public double WalkIn, Orders, DSales, DFees, DFood, Late, Missed, Cancelled, Rating;
             public int RatingN;
+            public double Wins, Losses, Crossed;   // step 4.9: against the street's rival
             public double PerDay(double v) { return N == 0 ? 0 : v / N / PlayDays; }
         }
 
@@ -152,6 +153,9 @@ namespace BalanceSim
             for (int w = 0; w < Windows.Length; w++)
                 Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => (cells[p][w].PerDay(cells[p][w].Profit + cells[p][w].Capex).ToString("0.0") + "/" + cells[p][w].PerDay(cells[p][w].Served).ToString("0")).PadLeft(12))));
             PrintDelivery(cells, places);
+            foreach (string p in places.Where(x => x != "corner"))
+                for (int w = 0; w < Windows.Length; w++)
+                    Console.WriteLine("rival " + p.PadRight(10) + (Windows[w][0] + "-" + Windows[w][1]).PadRight(6) + " days won-lost " + cells[p][w].Wins + "-" + cells[p][w].Losses + ", guests who crossed the road/day " + cells[p][w].PerDay(cells[p][w].Crossed).ToString("0.0"));
             PrintCuisine();
             foreach (KeyValuePair<string, int> kv in Labels.OrderByDescending(k => k.Value).Take(6)) Console.WriteLine("label at the end: " + kv.Key + " x" + kv.Value);
             Console.WriteLine();
@@ -252,13 +256,14 @@ namespace BalanceSim
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
-                    Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0"));
+                    Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0") + RivalTrace(sim, place));
                 if (Environment.GetEnvironmentVariable("SCHEDTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24) && d == PreDays + 4) Console.WriteLine(string.Join("\n", Stations.Every.Select(st => st.PadRight(10) + string.Join("", Enumerable.Range(0, Schedule.Hours).Select(h => sim.State.Staff.Schedule.At(st, h) == "" ? "." : "#")))) + " wages " + r.Wages + " team " + sim.TeamCount);
                 if (d > PreDays + 1)
                 {
                     cell.Served += r.Served; cell.Sales += r.Sales; cell.Wages += r.Wages; cell.Cogs += r.StockUsedAtCost; cell.Rent += r.Rent;
                     cell.WalkIn += r.Served - r.DeliveryOrders; cell.Orders += r.DeliveryOrders; cell.DSales += r.DeliverySales; cell.DFees += r.AppFees;
                     cell.DFood += r.Sales > 0 ? r.DeliverySales * r.StockUsedAtCost / r.Sales : 0;
+                    cell.Crossed += r.WentToRival;
                     cell.Late += r.DeliveryLate; cell.Missed += r.DeliveryMissed; cell.Cancelled += r.DeliveryCancelled;
                 }
                 if (sim.IsGameOver) { cell.Bankrupt++; return; }
@@ -277,9 +282,16 @@ namespace BalanceSim
                 if (d == PreDays + 1 + PlayDays) break;
                 if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
             }
-            if (rented) { cell.Rating += sim.AppRating; cell.RatingN++; }
+            if (rented) { cell.Rating += sim.AppRating; cell.RatingN++; StreetRival rv = sim.StreetRivals.OnStreet(place); if (rv != null) { cell.Wins += rv.Wins; cell.Losses += rv.Losses; } }
             cell.Profit += sim.Cash + (rented ? sim.City.Deposit : 0) - cashBefore;
             if (rented) { string k = (sim.KnownAsName ?? "none") + " " + sim.CuisineShareText(); int lc; Labels.TryGetValue(k, out lc); Labels[k] = lc + 1; }
+        }
+
+        /// <summary>Step 4.9: why the day was won or lost against the street's rival.</summary>
+        private static string RivalTrace(Simulation sim, string place)
+        {
+            StreetRival r = sim.StreetRivals.OnStreet(place);
+            return r == null || !r.HasLast ? "" : " | rival " + (r.LastWon ? "won" : "lost") + " mine " + r.LastMine.ToString("0.00") + " theirs " + r.LastTheirs.ToString("0.00") + " my price level " + sim.MyPriceLevel.ToString("0.00") + " theirs " + r.LastLevel.ToString("0.00");
         }
 
         private static readonly Dictionary<string, int> Labels = new Dictionary<string, int>();

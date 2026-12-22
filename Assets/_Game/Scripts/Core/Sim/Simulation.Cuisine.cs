@@ -136,6 +136,34 @@ namespace Cafe.Core
 
         public bool IsFanCuisine(string cuisine) { return Array.IndexOf(HerePlace.Fans, cuisine) >= 0; }
 
+        /// <summary>Your price for this item compared with its fair price (1 = fair).</summary>
+        private double PriceRatio(string itemId) { return State.Prices.Get(itemId) / Pricing.Fair(itemId); }
+
+        /// <summary>Step 4.9: the hot dog price guests judge the classic food by. With the hot dog off the menu it is the burger's price level (or the fries'), written as a hot dog price.</summary>
+        private double ClassicPrice()
+        {
+            if (!SwitchedOff(Catalog.HotDog)) return State.Prices.Get(Catalog.HotDog);
+            string stand = OnSale(Catalog.Burger) ? Catalog.Burger : OnSale(Catalog.Fries) ? Catalog.Fries : null;
+            return stand == null ? Pricing.Fair(Catalog.HotDog) : Pricing.Fair(Catalog.HotDog) * PriceRatio(stand);
+        }
+
+        /// <summary>Step 4.9: the hot dog price passersby judge the whole place by. With the hot dog off the menu it is the average price level of the mains you do sell (burger and restaurant mains; fries if there is no main), written as a hot dog price.</summary>
+        internal double PriceSenseDog()
+        {
+            if (!SwitchedOff(Catalog.HotDog)) return State.Prices.Get(Catalog.HotDog);
+            double sum = 0;
+            int n = 0;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Id != Catalog.Burger && (d.Uses == null || d.Kind != "main")) continue;
+                if (!OnSale(d.Id)) continue;
+                sum += PriceRatio(d.Id);
+                n++;
+            }
+            return n == 0 ? ClassicPrice() : Pricing.Fair(Catalog.HotDog) * sum / n;
+        }
+
         /// <summary>How likely a guest is to want this cuisine now (0 when it has no main to sell).</summary>
         public double CuisineWeight(string cuisine)
         {
@@ -144,7 +172,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.American)
             {
                 if (!ClassicFoodLeft()) return 0.0;
-                w = Balance.Cuisine.AppealAmerican * CuisinePriceFactor(Pricing.Fair(Catalog.HotDog), State.Prices.Get(Catalog.HotDog));
+                w = Balance.Cuisine.AppealAmerican * CuisinePriceFactor(Pricing.Fair(Catalog.HotDog), ClassicPrice());   // step 4.9: the hot dog only while it is on the menu
             }
             else
             {

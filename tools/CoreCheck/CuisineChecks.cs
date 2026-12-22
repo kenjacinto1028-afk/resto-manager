@@ -171,9 +171,10 @@ namespace CoreCheck
             string[] resto =
             {
                 // step 4.5: re-recorded: a restaurant game is at Chapter 4, so the new events and manager moments now happen in it (with them locked the old numbers come out unchanged)
-                "9/5405.00 39/5387.00 40/5473.00 37/5563.00",
-                "9/5456.50 34/5402.00 38/5507.00 38/5598.00",
-                "8/5393.00 39/5368.50 39/5468.00 39/5527.00"
+                // step 4.9: last day re-recorded: the street rival (open from day 4) got new numbers; with the old ones the old values come out
+                "9/5405.00 39/5387.00 40/5473.00 38/5551.00",
+                "9/5456.50 34/5402.00 38/5507.00 38/5608.00",
+                "8/5393.00 39/5368.50 39/5468.00 39/5548.00"
             };
             for (int i = 0; i < seeds.Length; i++)
             {
@@ -310,12 +311,12 @@ namespace CoreCheck
             WalkExtras w = new WalkExtras();
             w.Big["oven"] = 0.6; w.Big["plancha"] = 0.3;
             double pizza = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "margherita", Side = "garlic_bread" }, c, w);
-            Check("Cook time: factor x grill time + the walk to the oven", Near(pizza, 2.0 * grill + 0.6 + 0.8 * grill + 0.6, 1e-9), F(pizza));
+            Check("Cook time: factor x grill time + the walk to the oven", Near(pizza, 1.8 * grill + 0.6 + 0.8 * grill + 0.6, 1e-9), F(pizza));
             double tacos = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "tacos", DishCount = 3, Dessert = "tiramisu" }, c, w);
             Check("Tacos are 0.5 per taco, tiramisu is 0.35 s of plating", Near(tacos, 1.5 * grill + 0.3 + 0.35, 1e-9), F(tacos));
             w.CookPenalty = 1.16;
             double slow = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "margherita" }, c, w);
-            Check("Food court: the cook step takes longer", Near(slow, (2.0 * grill + 0.6) * 1.16, 1e-9), F(slow));
+            Check("Food court: the cook step takes longer", Near(slow, (1.8 * grill + 0.6) * 1.16, 1e-9), F(slow));
 
             Simulation s = IResto(9805);
             IMachines(s, "oven", "pasta", "plancha", "steamer");

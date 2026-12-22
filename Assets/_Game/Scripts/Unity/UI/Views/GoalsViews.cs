@@ -314,7 +314,7 @@ namespace Cafe.Unity
             mine.Add(Ui.BoldText("Your place", "t-big"));
             c.Text(Ui.KeyValue(mine, "Price level", "", "Your prices compared with the fair price, averaged over your menu."), () => Mathf.RoundToInt((float)(c.Sim.MyPriceLevel * 100)) + "%");
             c.Text(Ui.KeyValue(mine, "Rating (last 3 days)", "", "Your reputation."), () => c.Sim.Reputation.ToString("0.0") + " stars");
-            c.Text(Ui.KeyValue(mine, "Appeal", "", "Mostly your rating, minus a penalty if your prices are higher than theirs."), () => c.Sim.MyAppealVs(R(), false).ToString("0.00"));
+            c.Text(Ui.KeyValue(mine, "Appeal", "", "Mostly your rating, plus a little for every dish on your menu, minus a penalty if your prices are higher than theirs."), () => c.Sim.MyAppealVs(R(), false).ToString("0.00"));
             cols.Add(mine);
 
             VisualElement theirs = Ui.Card();

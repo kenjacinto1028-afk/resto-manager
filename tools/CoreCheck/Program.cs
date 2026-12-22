@@ -246,6 +246,10 @@ namespace CoreCheck
             CheckStyle();
 
             Console.WriteLine();
+            Console.WriteLine("=== Phase 4 balance (step 4.9) ===");
+            CheckBalance49();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

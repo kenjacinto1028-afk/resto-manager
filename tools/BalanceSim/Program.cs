@@ -36,6 +36,7 @@ namespace BalanceSim
         private static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "city") return CityMain(args.Length > 1 ? int.Parse(args[1]) : 3);   // step 3.2: restaurant arms
+            if (args.Length > 0 && args[0] == "truck") return TruckMain(args.Length > 1 ? int.Parse(args[1]) : 20);   // step 4.9: truck trips
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })

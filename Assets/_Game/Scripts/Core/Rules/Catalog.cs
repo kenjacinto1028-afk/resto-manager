@@ -590,10 +590,10 @@ namespace Cafe.Core
             new MenuItemDef { Id = Tteokbokki, Name = "Tteokbokki", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTteokbokki, RushLabel = "tteokbokki", Cuisine = Korean, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineKoreanGrill, Uses = new[] { RiceCakes, Gochujang } },
             new MenuItemDef { Id = KimchiPlate, Name = "Kimchi plate", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 8.0, IsDrink = false, RequiresUpgrade = UpKimchiPlate, RushLabel = "kimchi", Cuisine = Korean, Kind = "side", RestaurantOnly = true, Uses = new[] { Kimchi } },
             new MenuItemDef { Id = KoreanChicken, Name = "Korean fried chicken", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 26.0, IsDrink = false, RequiresUpgrade = UpKoreanChicken, RushLabel = "Korean fried chicken", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, Gochujang } },
-            new MenuItemDef { Id = Bulgogi, Name = "Bulgogi", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = UpBulgogi, RushLabel = "bulgogi", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineKoreanGrill, Uses = new[] { BulgogiBeef, JasmineRice } },
+            new MenuItemDef { Id = Bulgogi, Name = "Bulgogi", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = UpBulgogi, RushLabel = "bulgogi", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineKoreanGrill, Uses = new[] { BulgogiBeef, JasmineRice } },
             new MenuItemDef { Id = Japchae, Name = "Japchae", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.0, IsDrink = false, RequiresUpgrade = UpJapchae, RushLabel = "japchae", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { GlassNoodles, Namul }, Vegetarian = true },
-            new MenuItemDef { Id = KoreanBbq, Name = "Korean BBQ", DefaultPrice = 20.0, MinPrice = 6.0, MaxPrice = 44.0, IsDrink = false, RequiresUpgrade = UpKoreanBbq, RushLabel = "Korean BBQ", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineKoreanGrill, Uses = new[] { BulgogiBeef, PorkBelly, Kimchi }, TableOnly = true },
-            new MenuItemDef { Id = Bingsu, Name = "Bingsu", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBingsu, RushLabel = "bingsu", Cuisine = Korean, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BingsuMix } },
+            new MenuItemDef { Id = KoreanBbq, Name = "Korean BBQ", DefaultPrice = 18.0, MinPrice = 6.0, MaxPrice = 44.0, IsDrink = false, RequiresUpgrade = UpKoreanBbq, RushLabel = "Korean BBQ", Cuisine = Korean, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineKoreanGrill, Uses = new[] { BulgogiBeef, PorkBelly, Kimchi }, TableOnly = true },
+            new MenuItemDef { Id = Bingsu, Name = "Bingsu", DefaultPrice = 5.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBingsu, RushLabel = "bingsu", Cuisine = Korean, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BingsuMix } },
             new MenuItemDef { Id = BarleyTea, Name = "Barley tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpBarleyTea, RushLabel = "barley tea", Cuisine = Korean, Kind = "drink", RestaurantOnly = true },
             // menu pack 5: Indian (docs/specs/pack-5-indian.md). Butter chicken comes with the tandoor; the rest are recipes (the samosas in the fryer).
             new MenuItemDef { Id = ButterChicken, Name = "Butter chicken", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 26.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "butter chicken", Cuisine = Indian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { Chicken, CurrySpices, Basmati } },
@@ -607,8 +607,8 @@ namespace Cafe.Core
             new MenuItemDef { Id = MangoLassi, Name = "Mango lassi", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = true, RequiresUpgrade = UpMangoLassi, RushLabel = "mango lassi", Cuisine = Indian, Kind = "drink", RestaurantOnly = true },
             new MenuItemDef { Id = MasalaChai, Name = "Masala chai", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMasalaChai, RushLabel = "masala chai", Cuisine = Indian, Kind = "drink", RestaurantOnly = true },
             // step 4.7: Japanese (docs/specs/4.7-japanese.md). Shoyu ramen and gyoza come with the machines (ramen needs both); the rest are recipes.
-            new MenuItemDef { Id = ShoyuRamen, Name = "Shoyu ramen",      DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null,        RushLabel = "shoyu ramen",      Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Eggs } },
-            new MenuItemDef { Id = MisoRamen,  Name = "Spicy miso ramen", DefaultPrice = 14.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpMisoRamen, RushLabel = "spicy miso ramen", Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Miso } },
+            new MenuItemDef { Id = ShoyuRamen, Name = "Shoyu ramen",      DefaultPrice = 10.0, MinPrice = 4.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null,        RushLabel = "shoyu ramen",      Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Eggs } },
+            new MenuItemDef { Id = MisoRamen,  Name = "Spicy miso ramen", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpMisoRamen, RushLabel = "spicy miso ramen", Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Miso } },
             new MenuItemDef { Id = Karaage,    Name = "Karaage",          DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpKaraage,   RushLabel = "karaage",          Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, JasmineRice } },
             new MenuItemDef { Id = Gyoza,      Name = "Gyoza",            DefaultPrice = 6.0,  MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = null,        RushLabel = "gyoza",            Cuisine = Japanese, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, Uses = new[] { GyozaBox } },
             new MenuItemDef { Id = Mochi,      Name = "Mochi",            DefaultPrice = 4.0,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpMochi,     RushLabel = "mochi",            Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Uses = new[] { MochiBox } },
@@ -833,7 +833,7 @@ namespace Cafe.Core
             new ProductDef { Id = "spice_chai", Short = "masala chai", ItemId = MasalaChai, Name = "Masala chai blend", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 30, PackPrice = 10, Quality = 4 },
             new ProductDef { Id = "spice_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 20, PackPrice = 16, Quality = 4 },
             // step 4.7: Japanese groceries (broth has no product: it is made in the stock pot)
-            new ProductDef { Id = "asian_ramen", Short = "ramen noodles", ItemId = RamenNoodles, Name = "Fresh ramen noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 8, Quality = 4 },
+            new ProductDef { Id = "asian_ramen", Short = "ramen noodles", ItemId = RamenNoodles, Name = "Fresh ramen noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 12, Quality = 4 },
             new ProductDef { Id = "butcher_bones", Short = "pork bones", ItemId = PorkBones, Name = "Pork bones", Supplier = "Local butcher", SupplierId = "butcher", Portions = 30, PackPrice = 9, Quality = 4, RestaurantOnly = true },
             new ProductDef { Id = "farm_eggs", Short = "eggs", ItemId = Eggs, Name = "Farm eggs", Supplier = "Farm stand", SupplierId = "farm", Portions = 30, PackPrice = 9, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "asian_miso", Short = "miso paste", ItemId = Miso, Name = "Miso paste", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 40, PackPrice = 10, Quality = 4 },
@@ -1063,8 +1063,8 @@ namespace Cafe.Core
             new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American, Korean, Pub }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
             new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian, Indian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 },
             // step 4.6: two streets that open with Chapter 5
-            new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino, Thai }, Name = "Station square", RentPerNight = 85, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
-            new PlaceDef { Id = "theatre", NoThe = true, UnlockChapters = 4, Fans = new[] { Italian, Chinese, Korean }, Name = "Theatre row", RentPerNight = 105, Traffic = 2.4, Lunch = 0.7, Evening = 1.7, Late = 1.1, Night = 0.15, AfterBars = 0.5, Commute = 0.3, Weekend = 1.4, PriceSense = 0.75, Crowd = "Evenings before and after the show", GoodFor = "Dinner, tables, higher prices", MapX = 3, MapY = 1 }
+            new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino, Thai }, Name = "Station square", RentPerNight = 70, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
+            new PlaceDef { Id = "theatre", NoThe = true, UnlockChapters = 4, Fans = new[] { Italian, Chinese, Korean }, Name = "Theatre row", RentPerNight = 90, Traffic = 2.4, Lunch = 0.7, Evening = 1.7, Late = 1.1, Night = 0.15, AfterBars = 0.5, Commute = 0.3, Weekend = 1.4, PriceSense = 0.75, Crowd = "Evenings before and after the show", GoodFor = "Dinner, tables, higher prices", MapX = 3, MapY = 1 }
         };
 
         /// <summary>A neighbourhood by its id, or null.</summary>
@@ -1087,7 +1087,7 @@ namespace Cafe.Core
             new RivalDef
             {
                 Id = RivalTina, Shop = "Taco Tina", Owner = "Tina", Style = "Taco truck: moves around", Item = Tacos, ItemPlural = "Tacos",
-                StartLevel = 1.00, MinLevel = 0.85, MaxLevel = 1.15, Home = 4.0, Events = true,
+                StartLevel = 1.00, MinLevel = 0.85, MaxLevel = 1.15, Home = 3.8, Events = true,
                 Spots = new[]
                 {
                     new RivalSpot { Street = "lowrent", From = 10 * 60, To = 19 * 60, PeakFrom = 11 * 60 + 30, PeakTo = 14 * 60, Peak = 1.4 },
@@ -1100,7 +1100,7 @@ namespace Cafe.Core
             new RivalDef
             {
                 Id = RivalAurelie, Shop = "Maison Aurélie", Owner = "Aurélie", Style = "Fancy café: premium", Item = Coffee, ItemPlural = "Coffee",
-                StartLevel = 1.40, MinLevel = 1.20, MaxLevel = 1.60, Home = 4.3, Premium = true,
+                StartLevel = 1.40, MinLevel = 1.20, MaxLevel = 1.60, Home = 4.1, Premium = true,
                 Spots = new[] { new RivalSpot { Street = "park", From = 0, To = 24 * 60, Peak = 1.4, PeakWeekends = true } },
                 Dishes = new[] { "Lemon tart", "Croque monsieur", "Matcha latte", "Almond croissant" },
                 AnnounceHeadline = "A fancy café opens by the park",
@@ -1118,7 +1118,7 @@ namespace Cafe.Core
             new RivalDef
             {
                 Id = RivalVelvet, Shop = "The Velvet Fork", Owner = "Laurent", Style = "Bistro: dinner before the show", Item = Spaghetti, ItemPlural = "Spaghetti",
-                StartLevel = 1.30, MinLevel = 1.15, MaxLevel = 1.50, Home = 4.2, Premium = true,
+                StartLevel = 1.30, MinLevel = 1.15, MaxLevel = 1.50, Home = 4.0, Premium = true,
                 Spots = new[] { new RivalSpot { Street = "theatre", From = 0, To = 24 * 60, PeakFrom = 17 * 60 + 30, PeakTo = 20 * 60, Peak = 1.5 } },
                 Dishes = new[] { "Steak frites", "Onion soup", "Cr\u00e8me br\u00fbl\u00e9e", "Curtain-call platter" },
                 AnnounceHeadline = "A bistro opens on Theatre row",
