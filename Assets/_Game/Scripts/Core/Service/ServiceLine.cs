@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>Step 3.3 (for the looks): the order being made has a dog or burger cooked to order (the cook walks to the grill).</summary>
         public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)); } }
         /// <summary>Step 3.3 (for the looks): the order being made has fries cooked to order (somebody walks to the fryer).</summary>
-        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && ((Current.Order.Fries && !Current.Order.FriesPre) || Current.Order.Dessert == Catalog.Churros); } }
+        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && ((Current.Order.Fries && !Current.Order.FriesPre) || Current.Order.DishMachines().Contains(FurnitureDef.MachineFryer)); } }
         /// <summary>Step 3.7 (for the looks): the big machine the order's first new dish is made on, or null.</summary>
         public string CurrentBigMachine
         {
@@ -164,6 +164,13 @@ namespace Cafe.Core
                 case Catalog.PekingDuck: return Balance.Cuisine.PekingDuckFactor;
                 case Catalog.CharSiuBao: return Balance.Cuisine.CharSiuBaoFactor;
                 case Catalog.DimSum: return Balance.Cuisine.DimSumFactor;
+                case Catalog.Bibimbap: return Balance.Cuisine.BibimbapFactor;       // menu pack 4
+                case Catalog.KimchiFriedRice: return Balance.Cuisine.KimchiFriedRiceFactor;
+                case Catalog.Tteokbokki: return Balance.Cuisine.TteokbokkiFactor;
+                case Catalog.KoreanChicken: return Balance.Cuisine.KoreanChickenFactor;
+                case Catalog.Bulgogi: return Balance.Cuisine.BulgogiFactor;
+                case Catalog.Japchae: return Balance.Cuisine.JapchaeFactor;
+                case Catalog.KoreanBbq: return Balance.Cuisine.KoreanBbqFactor;
                 default: return 0.0;
             }
         }
@@ -557,6 +564,7 @@ namespace Cafe.Core
                 if (cuisine == Catalog.Mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;
                 else if (cuisine == Catalog.Filipino && _sim.Sellable(Catalog.Calamansi) && stock.Qty(Catalog.Calamansi) > 0 && rng.Chance(Balance.Cuisine.CalamansiChance)) fancy = Catalog.Calamansi;   // menu pack 2
                 else if (cuisine == Catalog.Chinese && _sim.Sellable(Catalog.JasmineTea) && stock.Qty(Catalog.JasmineTea) > 0 && rng.Chance(Balance.Cuisine.JasmineTeaChance)) fancy = Catalog.JasmineTea;   // menu pack 3
+                else if (cuisine == Catalog.Korean && _sim.Sellable(Catalog.BarleyTea) && stock.Qty(Catalog.BarleyTea) > 0 && rng.Chance(Balance.Cuisine.BarleyTeaChance)) fancy = Catalog.BarleyTea;   // menu pack 4
                 else if (reg == null && !comboSoda) fancy = PickNewDrink();   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
@@ -633,7 +641,7 @@ namespace Cafe.Core
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese };   // menu packs 2-3: new cuisines last, so without them the die is the same
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean };   // menu packs 2-4: new cuisines last, so without them the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 double x = _sim.CuisineWeight(all[i]);
@@ -656,9 +664,10 @@ namespace Cafe.Core
         {
             Rng rng = _sim.State.Rng;
             List<MenuItemDef> mains = _sim.AvailableMains(cuisine);
+            if (f.GroupSize >= Balance.Cuisine.KoreanBbqMinGroup) mains.AddRange(_sim.AvailableTableMains(cuisine));   // menu pack 4: Korean BBQ, only for company at a table
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].TableOnly ? Balance.Cuisine.KoreanBbqWeight : 1.0); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -722,6 +731,7 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.Horchata) && rng.Chance(Balance.Cuisine.HorchataAnyChance)) return Catalog.Horchata;   // step 3.7
             if (_sim.Sellable(Catalog.Calamansi) && rng.Chance(Balance.Cuisine.CalamansiAnyChance)) return Catalog.Calamansi;   // menu pack 2
             if (_sim.Sellable(Catalog.JasmineTea) && rng.Chance(Balance.Cuisine.JasmineTeaAnyChance)) return Catalog.JasmineTea;   // menu pack 3
+            if (_sim.Sellable(Catalog.BarleyTea) && rng.Chance(Balance.Cuisine.BarleyTeaAnyChance)) return Catalog.BarleyTea;   // menu pack 4
             string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {

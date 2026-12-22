@@ -195,6 +195,7 @@ namespace Cafe.Core
         public static string RoleWord(string role)
         {
             FurnitureDef d = Catalog.MachineFor(role);
+            if (role == FurnitureDef.MachineKoreanGrill) return d.Name;   // menu pack 4: keeps its capital
             return d == null ? role : d.Name.ToLowerInvariant();
         }
     }

@@ -15,6 +15,7 @@ namespace Cafe.Core
         public const string ItalianCafe = "pair_italiancafe";
         public const string PinoyDiner = "pair_pinoydiner";   // menu pack 2: American + Filipino
         public const string TeaHouse = "pair_teahouse";       // menu pack 3: Café + Chinese
+        public const string KTown = "pair_ktown";             // menu pack 4: American + Korean
         public const string FoodCourt = "food_court";
         public const string Mixed = "mixed";
         public const string MixedPoor = "mixed_poor";
@@ -30,7 +31,7 @@ namespace Cafe.Core
             get { return Label.StartsWith(SpecialistPrefix, StringComparison.Ordinal) || IsGoodPair(Label); }
         }
 
-        public static bool IsGoodPair(string label) { return label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner || label == TeaHouse; }
+        public static bool IsGoodPair(string label) { return label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner || label == TeaHouse || label == KTown; }
 
         /// <summary>"a Tex-Mex Grill", "an Italian Café".</summary>
         public static string WithArticle(string name)

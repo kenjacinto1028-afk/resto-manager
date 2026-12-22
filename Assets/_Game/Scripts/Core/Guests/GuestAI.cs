@@ -350,7 +350,8 @@ namespace Cafe.Core
         internal void StartEating(Guest g)
         {
             g.State = GuestState.EatingAtSeat;
-            g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax) * _sim.StayFactor;   // step 4.5: music
+            g.EatTimer = Rng.Range(Balance.Guests.EatSeatMin, Balance.Guests.EatSeatMax) * _sim.StayFactor   // step 4.5: music
+                * (g.Order != null && g.Order.Dish == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqStay : 1.0);   // menu pack 4: they grill at the table
             if (g.SeatIndex >= 0) g.Heading = _sim.SeatFacing(g.SeatIndex);
             _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
         }
