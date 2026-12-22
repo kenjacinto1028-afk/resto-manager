@@ -46,7 +46,7 @@ namespace Cafe.Core
         }
 
         /// <summary>The cooler after tomorrow's delivery: what is in the fridge now, minus what spoils tonight, plus the order.</summary>
-        public int CoolerAfterDelivery() { return State.Stock.CoolerUsed(2) + OrderCoolerPortions(); }
+        public int CoolerAfterDelivery() { return State.Stock.CoolerUsed(2) + OrderCoolerPortions() + State.Broth.Bowls; }   // step 4.7: simmering bowls need room too
 
         public string CoolerFullText(int after) { return "Not enough cooler space (" + after + " / " + CoolerSize + "). Order less or sell some first."; }
 

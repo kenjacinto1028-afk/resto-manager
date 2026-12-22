@@ -178,6 +178,10 @@ namespace Cafe.Core
                 case Catalog.Biryani: return Balance.Cuisine.BiryaniFactor;
                 case Catalog.PaneerTikka: return Balance.Cuisine.PaneerTikkaFactor;
                 case Catalog.Thali: return Balance.Cuisine.ThaliFactor;
+                case Catalog.ShoyuRamen: return Balance.Cuisine.ShoyuRamenFactor;   // step 4.7
+                case Catalog.MisoRamen: return Balance.Cuisine.MisoRamenFactor;
+                case Catalog.Karaage: return Balance.Cuisine.KaraageFactor;
+                case Catalog.Gyoza: return Balance.Cuisine.GyozaFactor;
                 default: return 0.0;
             }
         }
@@ -573,6 +577,7 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.Chinese && _sim.Sellable(Catalog.JasmineTea) && stock.Qty(Catalog.JasmineTea) > 0 && rng.Chance(Balance.Cuisine.JasmineTeaChance)) fancy = Catalog.JasmineTea;   // menu pack 3
                 else if (cuisine == Catalog.Korean && _sim.Sellable(Catalog.BarleyTea) && stock.Qty(Catalog.BarleyTea) > 0 && rng.Chance(Balance.Cuisine.BarleyTeaChance)) fancy = Catalog.BarleyTea;   // menu pack 4
                 else if (cuisine == Catalog.Indian && IndianDrinkOnHand() != null && rng.Chance(Balance.Cuisine.IndianDrinkChance)) fancy = IndianDrinkOnHand();   // menu pack 5
+                else if (cuisine == Catalog.Japanese && _sim.Sellable(Catalog.GreenTea) && stock.Qty(Catalog.GreenTea) > 0 && rng.Chance(Balance.Cuisine.GreenTeaChance)) fancy = Catalog.GreenTea;   // step 4.7
                 else if (reg == null && !comboSoda) fancy = PickNewDrink();   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
@@ -649,7 +654,7 @@ namespace Cafe.Core
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian };   // menu packs 2-5: new cuisines last, so without them the die is the same
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian, Catalog.Japanese };   // menu packs 2-5 and step 4.7: new cuisines last, so without them the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 double x = _sim.CuisineWeight(all[i]);
@@ -752,6 +757,7 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.JasmineTea) && rng.Chance(Balance.Cuisine.JasmineTeaAnyChance)) return Catalog.JasmineTea;   // menu pack 3
             if (_sim.Sellable(Catalog.BarleyTea) && rng.Chance(Balance.Cuisine.BarleyTeaAnyChance)) return Catalog.BarleyTea;   // menu pack 4
             if (_sim.Sellable(SeasonDrink) && rng.Chance(Balance.Cuisine.IndianDrinkAnyChance)) return SeasonDrink;   // menu pack 5
+            if (_sim.Sellable(Catalog.GreenTea) && rng.Chance(Balance.Cuisine.GreenTeaAnyChance)) return Catalog.GreenTea;   // step 4.7
             string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {

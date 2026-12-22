@@ -92,12 +92,12 @@ namespace CoreCheck
                 foreach (string u in d.Uses ?? new[] { d.Id })
                 {
                     if (!Catalog.HasGroup(u)) bad += u + " group ";
-                    if (!Array.Exists(Catalog.Products, p => p.ItemId == u)) bad += u + " product ";
+                    if (u != Catalog.Broth && !Array.Exists(Catalog.Products, p => p.ItemId == u)) bad += u + " product ";   // step 4.7: broth is made in the stock pot, never ordered
                 }
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-5 dishes (61): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 61 && bad == "" && Catalog.Ingredients.Length == 45, added + " " + bad);
+            Check("3.7 and menu packs 1-5 and step 4.7 dishes (67): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 67 && bad == "" && Catalog.Ingredients.Length == 52, added + " " + bad);
         }
 
         // ------------------------------------------------------------------ plays as before
@@ -433,7 +433,7 @@ namespace CoreCheck
                 foreach (string ing in m.Uses ?? new[] { m.Id })
                 {
                     double best = double.MaxValue;
-                    foreach (ProductDef p in Catalog.Products) if (p.ItemId == ing) best = Math.Min(best, p.PackPrice / p.Portions);
+                    foreach (ProductDef p in Catalog.Products) if (p.ItemId == (ing == Catalog.Broth ? Catalog.PorkBones : ing)) best = Math.Min(best, p.PackPrice / p.Portions);   // step 4.7: a bowl of broth costs a bone
                     cost += best;
                 }
                 double share = cost / m.DefaultPrice;

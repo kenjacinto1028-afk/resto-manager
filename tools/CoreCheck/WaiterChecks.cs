@@ -66,7 +66,7 @@ namespace CoreCheck
             FurnitureDef t = Catalog.FurnitureItem("m_till2");
             Check("Second till: id m_till2, $350, one cell, fixed, a machine with the role till, restaurant only",
                 t != null && t == Catalog.Till2 && t.Kind == "machine" && t.Machine == "till" && t.Price == 350 && t.W == 1 && t.D == 1 && t.Fixed && t.SoldAt("restaurant") && !t.SoldAt("stand") && Catalog.MachineFor("till") == t, "");
-            Check("Second till: the kitchen's own three machines and the 18 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 18, "");
+            Check("Second till: the kitchen's own three machines and the 19 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 19, "");
             Check("Second grill $500 and second fryer $400, at most 2 grills and 2 fryers, one drinks station and one till",
                 Catalog.CopyPrice("grill") == 500 && Catalog.CopyPrice("fryer") == 400 && Catalog.CopyPrice("till") == 350 && Catalog.MaxCopies("grill") == 2 && Catalog.MaxCopies("fryer") == 2 && Catalog.MaxCopies("drinks") == 1 && Catalog.MaxCopies("till") == 1, "");
             Check("Second till: it stands at x -2.0 to -1.5 on the counter strip (z 2.0 to 2.5), window 2's pass is the aisle cell behind it",

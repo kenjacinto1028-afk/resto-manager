@@ -365,6 +365,7 @@ namespace Cafe.Core
             if (p.Def.IsMachine)
             {
                 if (p.Def.Machine == FurnitureDef.MachineWalkIn) return PhaseReason() ?? WalkInSellReason();   // step 3.6
+                if (p.Def.Machine == FurnitureDef.MachineStockPot && PotSimmering) return PhaseReason() ?? PotSellReason();   // step 4.7
                 if (p.Def.Fixed)
                 {
                     // step 3.4: the second till goes last: the second grill and fryer need it
@@ -466,6 +467,7 @@ namespace Cafe.Core
                 if (gone == null) return "That item is gone.";
                 r = OccupiedReason(gone);
                 if (r == null && gone.Def.Machine == FurnitureDef.MachineWalkIn) r = WalkInSellReason();   // step 3.6
+                if (r == null && gone.Def.Machine == FurnitureDef.MachineStockPot) r = PotSellReason();   // step 4.7
                 if (r != null) return r;
             }
             else if (op.Kind == OpChange)

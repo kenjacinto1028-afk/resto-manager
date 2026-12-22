@@ -229,7 +229,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (p.SupplierId != supplierId || !CanOrderProduct(p)) continue;
+                if (p.SupplierId != supplierId || !CanOrderProduct(p) || IdleGrocery(p)) continue;   // step 4.7
                 if (best == null || p.PackPrice < best.PackPrice) best = p;
             }
             return best;

@@ -158,6 +158,7 @@ namespace Cafe.Core
             if (d == null) return false;
             if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
             if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
+            if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
             // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
             for (string up = d.RequiresUpgrade; up != null; )
             {
@@ -389,6 +390,7 @@ namespace Cafe.Core
                 Events.RaiseClosingTime();
             }
 
+            if (!clock.Closed) TickBroth(minutesAdded);   // step 4.7: the pot only simmers while you are open
             TickCozy(dt);
             TickClean(dt);
             _spawnTimer -= dt;
@@ -800,6 +802,7 @@ namespace Cafe.Core
             Stats = new DayStats();
             _kitchenToday.Clear();   // step 3.3: the heat map starts again every morning (it is kept through the night)
             FoldMorningSpoil();   // step 2.4
+            BrothMorning();   // step 4.7
             Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();
             State.Progress.NewMorning();

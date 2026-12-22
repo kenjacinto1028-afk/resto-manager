@@ -33,6 +33,8 @@ namespace Cafe.Core
         public const string MachineBamboo = "bamboo";     // menu pack 3: the bamboo steamer (Chinese dim sum)
         public const string MachineKoreanGrill = "kgrill"; // menu pack 4: the Korean grill (hot stone bowls, bulgogi and the little table grills)
         public const string MachineTandoor = "tandoor";   // menu pack 5: the clay oven (Indian food)
+        public const string MachineStockPot = "stockpot"; // step 4.7: the broth pot (ramen)
+        public const string MachineNoodle = "noodle";     // step 4.7: the noodle boiler (ramen, gyoza, green tea)
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
