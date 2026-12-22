@@ -15,6 +15,7 @@ namespace BalanceSim
         private static readonly string Menu = Environment.GetEnvironmentVariable("CITYMENU") ?? "american";
         private static readonly bool Focus = Environment.GetEnvironmentVariable("FOCUS") == "1";   // stop buying hot dogs, burgers and fries once the new cuisine is in
         private static readonly bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
+        private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
         private static bool Italian { get { return Menu == "italian" || Menu == "both"; } }
         private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
 
@@ -24,7 +25,8 @@ namespace BalanceSim
             { Catalog.Dough, "deli_dough" }, { Catalog.Mozzarella, "deli_mozzarella" }, { Catalog.TomatoSauce, "deli_sauce" }, { Catalog.Pepperoni, "deli_pepperoni" },
             { Catalog.Pasta, "deli_pasta" }, { Catalog.Mascarpone, "deli_mascarpone" }, { Catalog.Tortillas, "mercado_tortillas" }, { Catalog.TacoMeat, "mercado_pork" },
             { Catalog.Avocados, "mercado_avocados" }, { Catalog.RiceBeans, "mercado_rice_beans" }, { Catalog.ChurroMix, "mercado_churro" }, { Catalog.Horchata, "mercado_horchata" },
-            { Catalog.Cheese, "dairy_cheese" }
+            { Catalog.Cheese, "dairy_cheese" },
+            { Catalog.Pancetta, "deli_pancetta" }, { Catalog.Cream, "deli_cream" }, { Catalog.Masa, "mercado_masa" }, { Catalog.Corn, "mercado_corn" }, { Catalog.TresLechesCake, "mercado_tres_leches" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -37,9 +39,11 @@ namespace BalanceSim
             List<string> roles = new List<string>(), recipes = new List<string>();
             if (Italian) { roles.Add(FurnitureDef.MachineOven); roles.Add(FurnitureDef.MachinePasta); recipes.Add(Catalog.UpCalzone); recipes.Add(Catalog.UpTiramisu); }
             if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
+            if (Pack1 && Italian) recipes.AddRange(new[] { Catalog.UpCarbonara, Catalog.UpMinestrone, Catalog.UpBruschetta, Catalog.UpPannaCotta });
+            if (Pack1 && Mexican) recipes.AddRange(new[] { Catalog.UpEnchiladas, Catalog.UpTamales, Catalog.UpElote, Catalog.UpGuacamole, Catalog.UpTresLeches });
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
-            recipes = recipes.Where(u => !sim.Owns(u)).ToList();
+            recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
             if (roles.Count == 0 && recipes.Count == 0) return 0;
             double before = sim.Cash;
             if (sim.Cash < 5000) { double g = 5000 - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }

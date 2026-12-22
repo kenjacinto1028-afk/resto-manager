@@ -177,6 +177,10 @@ namespace CoreCheck
             CheckChapters42();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 1: Italian and Mexican extras ===");
+            CheckPack1();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

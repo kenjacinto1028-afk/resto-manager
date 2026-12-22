@@ -140,6 +140,12 @@ namespace Cafe.Core
                 case Catalog.Quesadilla: return Balance.Cuisine.QuesadillaFactor;
                 case Catalog.Burrito: return Balance.Cuisine.BurritoFactor;
                 case Catalog.Churros: return Balance.Cuisine.ChurrosFactor;
+                case Catalog.Carbonara: return Balance.Cuisine.CarbonaraFactor;     // menu pack 1
+                case Catalog.Minestrone: return Balance.Cuisine.MinestroneFactor;
+                case Catalog.Bruschetta: return Balance.Cuisine.BruschettaFactor;
+                case Catalog.Enchiladas: return Balance.Cuisine.EnchiladasFactor;
+                case Catalog.Tamales: return Balance.Cuisine.TamalesFactor;
+                case Catalog.Elote: return Balance.Cuisine.EloteFactor;
                 default: return 0.0;
             }
         }
@@ -147,8 +153,8 @@ namespace Cafe.Core
         private static void AddDish(string id, int count, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
         {
             if (id == null) return;
-            if (id == Catalog.Tiramisu) { dT += Balance.Cuisine.TiramisuSeconds; return; }
             MenuItemDef d = Catalog.Item(id);
+            if (d.Machine == null) { dT += Balance.Cuisine.TiramisuSeconds; return; }   // no machine (tiramisu, panna cotta, guacamole, tres leches): only plated
             bool onFryer = d.Machine == FurnitureDef.MachineFryer;
             Employee who = onFryer ? fryer : lead;
             double t = CookFactor(id) * count * GrillSeconds(who.Cook) * who.CookMult + (walk != null ? walk.Of(d.Machine) : 0.0);
@@ -587,18 +593,31 @@ namespace Cafe.Core
             Order od = new Order { Dish = main.Id };
             if (main.Id == Catalog.Tacos) od.DishCount = Math.Min(_sim.Avail(main.Id), rng.Chance(Balance.Cuisine.TacoTwoChance) ? Balance.Cuisine.TacosFew : Balance.Cuisine.TacosMany);
             double qSum = TakeDish(main, od.DishCount);
-            bool italian = cuisine == Catalog.Italian;
 
-            MenuItemDef side = Catalog.Item(italian ? Catalog.GarlicBread : Catalog.Nachos);
-            if (_sim.Sellable(side.Id) && _sim.Avail(side.Id) > 0 && rng.Chance(Balance.Cuisine.SideChance)) { od.Side = side.Id; qSum += TakeDish(side, 1); }
-            MenuItemDef dessert = Catalog.Item(italian ? Catalog.Tiramisu : Catalog.Churros);
-            if (_sim.Sellable(dessert.Id) && _sim.Avail(dessert.Id) > 0 && rng.Chance(Balance.Cuisine.DessertChance)) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
+            // menu pack 1: a cuisine can have several sides and desserts. One die for "wants a side" as before; a second die picks
+            // which one only when there are two or more, so with one side the dice are exactly the 3.7 dice.
+            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance);
+            if (side != null) { od.Side = side.Id; qSum += TakeDish(side, 1); }
+            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance);
+            if (dessert != null) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
 
             double quality = qSum / od.FoodCount;
             f.Stale = false;
             PourDrink(f, od, null, null, cuisine == Catalog.Mexican);
             FinishOrder(f, od, null, null, null, quality, server, lead);
             return true;
+        }
+
+        /// <summary>Menu pack 1: maybe a side (or dessert) of this cuisine: one chance die, then a pick weighted by price when there is more than one.</summary>
+        private MenuItemDef PickExtra(string cuisine, string kind, double chance)
+        {
+            List<MenuItemDef> l = _sim.AvailableDishes(cuisine, kind);
+            if (l.Count == 0 || !_sim.State.Rng.Chance(chance)) return null;
+            if (l.Count == 1) return l[0];
+            List<double> w = new List<double>();
+            double total = 0;
+            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]); w.Add(x); total += x; }
+            return l[WeightedIndex(w, total)];
         }
 
         /// <summary>Take the ingredients for this many of a dish. Returns their average quality; their cost joins the day's stock cost.</summary>

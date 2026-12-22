@@ -95,13 +95,16 @@ namespace Cafe.Core
         // ---------- what guests choose between ----------
 
         /// <summary>Italian or Mexican mains that are on the menu and whose ingredients are all in stock.</summary>
-        internal List<MenuItemDef> AvailableMains(string cuisine)
+        internal List<MenuItemDef> AvailableMains(string cuisine) { return AvailableDishes(cuisine, "main"); }
+
+        /// <summary>Menu pack 1: dishes of this cuisine and kind ("main", "side", "dessert") that are on the menu and whose ingredients are all in stock, in table order.</summary>
+        internal List<MenuItemDef> AvailableDishes(string cuisine, string kind)
         {
             List<MenuItemDef> l = new List<MenuItemDef>();
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Uses != null && d.Kind == "main" && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
+                if (d.Uses != null && d.Kind == kind && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
             }
             return l;
         }

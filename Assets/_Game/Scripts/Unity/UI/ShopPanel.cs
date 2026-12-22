@@ -387,10 +387,10 @@ namespace Cafe.Unity
         /// <summary>Step 3.7: what a big machine adds to the menu.</summary>
         private static string BigPitch(string role)
         {
-            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone with its recipe.";
-            if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro.";
-            if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla with its recipe.";
-            return "Burrito.";
+            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone and Bruschetta with their recipes.";
+            if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara and Minestrone with their recipes.";
+            if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas and Elote with their recipes.";
+            return "Burrito. Tamales with its recipe.";
         }
 
         private static readonly string WalkInPitch = "+" + Balance.Storage.WalkInPortions + " cooler space, fresh food keeps longer";

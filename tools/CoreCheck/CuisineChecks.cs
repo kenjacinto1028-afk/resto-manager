@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("Twelve new dishes: cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 12 && bad == "" && Catalog.Ingredients.Length == 11, added + " " + bad);
+            Check("3.7 and menu pack 1 dishes (21): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 21 && bad == "" && Catalog.Ingredients.Length == 16, added + " " + bad);
         }
 
         // ------------------------------------------------------------------ plays as before
