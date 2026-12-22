@@ -68,6 +68,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 - **Saves:** old saves load, no version change. A building without inside walls, windows, room looks or paint saves the same as before.
 - **Tested:** CoreCheck: all 3,184 checks pass (was 3,105; new ones in `tools/CoreCheck/LotChecks.cs`), among them a full day with walls, three rooms and 5 waiters where nobody crosses a wall. Paths of the largest lot with 120 seats and walls take under 1 ms. Unity type check 0 errors. **Not run in real Unity:** nobody has seen the walls, doors or room names on screen.
 - **Known:** a guest told to leave while still walking to a seat, and a waiter already walking when you build in the first half hour, may take one straight line.
+- **Review:** fixed: a typed room name could be put back to the old one while typing; a long name could be cut in the middle of an emoji; the coloured line was hard to see on a standing wall.
 - **Models:** Opus checked the plan against the code, Sonnet built, Haiku reviewed.
 
 ## 2026-12-22 · Step 5.4a Your own building (branch `claude/project-thread-dansm8`, on top of 5.3)

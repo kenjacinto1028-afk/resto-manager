@@ -414,7 +414,7 @@ namespace Cafe.Unity
                 Sim.RenameRoom(index, ev.newValue);
                 UiRoot.MarkDirty();
             });
-            _kctx.Add(() => { DiningRoom r = RoomNo(index); if (r != null && name.value != r.Name) name.SetValueWithoutNotify(r.Name); });
+            _kctx.Add(() => { DiningRoom r = RoomNo(index); if (r != null && !_ui.TextFocused && name.value != r.Name) name.SetValueWithoutNotify(r.Name); });
             // Enter (or Esc) also leaves the box, so the game gets its keys back
             name.RegisterCallback<KeyDownEvent>(ev =>
             {
