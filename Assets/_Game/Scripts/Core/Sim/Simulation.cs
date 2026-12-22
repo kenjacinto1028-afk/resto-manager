@@ -156,6 +156,8 @@ namespace Cafe.Core
         {
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
+            if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
+            if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
             // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
             for (string up = d.RequiresUpgrade; up != null; )
             {
@@ -169,12 +171,25 @@ namespace Cafe.Core
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>
         public bool FoodLeft()
         {
+            return ClassicFoodLeft() || NewMainLeft();
+        }
+
+        /// <summary>The food of the stand is left: a hot dog, fries or a burger.</summary>
+        internal bool ClassicFoodLeft()
+        {
             return Avail(Catalog.HotDog) > 0 || (HasFryer && Avail(Catalog.Fries) > 0) || (HasBurger && Avail(Catalog.Burger) > 0);
         }
 
         /// <summary>Portions that can be served right now: on the shelf plus waiting in the warmer.</summary>
         public int Avail(string itemId)
         {
+            MenuItemDef d = Catalog.Item(itemId);
+            if (d != null && d.Uses != null)   // step 3.7: a dish can be made while all its ingredients are in stock
+            {
+                int n = int.MaxValue;
+                for (int i = 0; i < d.Uses.Length; i++) n = Math.Min(n, State.Stock.Qty(d.Uses[i]));
+                return n;
+            }
             Tray t = State.Warmer.Get(itemId);
             return State.Stock.Qty(itemId) + (t == null ? 0 : t.Count);
         }
@@ -190,7 +205,8 @@ namespace Cafe.Core
                 * CleanStopMultiplier()   // step 1.3: x0.8 when the stand is a mess (under 40)
                 * InspectorStopMultiplier()   // step 2.5: the health grade sticker
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
-                * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
+                * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
+                * LabelStopMultiplier();     // step 3.7: what you are known as
         }
 
         /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
@@ -208,6 +224,7 @@ namespace Cafe.Core
             if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
+            f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
             return f;
         }
 
@@ -522,6 +539,7 @@ namespace Cafe.Core
             CleanMidnight();   // step 1.3: closing score and the spotless streak
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
+            string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
             LoyaltyMidnight();   // step 2.3: fading points and level-ups
             InspectorChapterCheck();   // step 2.5: Chapter 2 just done? plan the first visit
@@ -544,6 +562,9 @@ namespace Cafe.Core
             LastReport.InspectionLine = Stats.Inspection != null ? Stats.Inspection.ReportLine : "";
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
+            LastReport.KnownAsLine = KnownAsReportLine();   // step 3.7
+            LastReport.CuisineLine = CuisineSoldLine();
+            LastReport.NewKnownAs = newName;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
             RescuePaper();   // step 1.6
             ClipPaper(LastReport);   // step 1.4: cuttings for the scrapbook
@@ -653,6 +674,7 @@ namespace Cafe.Core
             r.NextEventText = State.NextEvent.Text;
             foreach (KeyValuePair<string, int> kv in Stats.SoldByItem) r.SoldByItem[kv.Key] = kv.Value;
             for (int i = 0; i < Catalog.Items.Length; i++) r.StockLeft[Catalog.Items[i].Id] = State.Stock.Qty(Catalog.Items[i].Id);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) r.StockLeft[Catalog.Ingredients[i].Id] = State.Stock.Qty(Catalog.Ingredients[i].Id);
             for (int i = 0; i < Catalog.Extras.Length; i++) r.StockLeft[Catalog.Extras[i].Id] = State.Stock.Qty(Catalog.Extras[i].Id);
             foreach (KeyValuePair<string, int> kv in Stats.ExtrasUsed) r.ExtrasUsed[kv.Key] = kv.Value;
             return r;

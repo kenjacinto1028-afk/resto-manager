@@ -966,6 +966,45 @@ namespace Cafe.Core
             public const int MaxAheadDays = 20;                  // silly saved values are pulled back to this
         }
 
+        /// <summary>Step 3.7 Italian and Mexican food, menu slots and "known as" labels (spec docs/specs/3.7-italian-mexican.md). Playtest starting points.</summary>
+        public static class Cuisine
+        {
+            public const int RestaurantSlots = 16;               // the restaurant menu holds 16 items (§5)
+            // the big machines (§4)
+            public const double OvenPrice = 1500.0, PastaPrice = 500.0, PlanchaPrice = 600.0, SteamerPrice = 300.0;
+            // cuisine pick (§6): weight = appeal x craving x fans x price factor
+            public const double AppealAmerican = 1.0, AppealItalian = 0.9, AppealMexican = 0.9;
+            public static readonly double[] CraveItalian = { 0.2, 1.0, 0.7, 1.3, 0.6 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public static readonly double[] CraveMexican = { 0.3, 1.0, 0.8, 1.1, 1.4 };
+            public const double FanWeight = 1.3;
+            public const double PriceExponent = 1.5;             // (fair / price) ^ (1.5 x the place's price sense)
+            public const double PriceFactorMin = 0.2, PriceFactorMax = 1.5;
+            public const double SideChance = 0.30;               // garlic bread / nachos
+            public const double DessertChance = 0.20;            // tiramisu / churros
+            public const double TacoTwoChance = 0.60;            // 2 tacos, else 3
+            public const int TacosFew = 2, TacosMany = 3;
+            public const double HorchataChance = 0.35;           // a Mexican order
+            public const double HorchataAnyChance = 0.08;        // any other order
+            // cooking (§7): x grill seconds of the lead cook
+            public const double MargheritaFactor = 2.0, PepperoniFactor = 2.0, CalzoneFactor = 2.2, GarlicBreadFactor = 0.8, SpaghettiFactor = 1.5;
+            public const double TacoFactor = 0.5, NachosFactor = 0.7, QuesadillaFactor = 0.9, BurritoFactor = 1.2, ChurrosFactor = 1.0;
+            public const double TiramisuSeconds = 0.35;          // plating, no machine
+            public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
+            // "known as" (§8)
+            public const int LabelChapter = 3;                   // labels start once this chapter is done
+            public const int MixDays = 7;
+            public const int MinSales = 30;
+            public const double SpecialistShare = 0.75;
+            public const double PairShare = 0.80;
+            public const double CountShare = 0.10;               // a cuisine "counts" from this share
+            public const int FoodCourtCuisines = 4;
+            public const double SpecialistStop = 1.15, PairStop = 1.10, FoodCourtStop = 0.9;
+            public const double SpecialistRating = 0.2, PairRating = 0.1, PoorPairRating = -0.1, FoodCourtRating = -0.2;
+            public const double SpecialistWalkers = 1.05;
+            public const double SpecialistFanStop = 1.05;        // on top, when the neighbourhood likes that cuisine
+            public const int FoodCourtCommentEvery = 3;          // every 3rd rating mentions the muddled menu
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

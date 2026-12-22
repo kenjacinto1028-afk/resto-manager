@@ -53,6 +53,7 @@ namespace Cafe.Core
         public int FreeMeals;            // free meals on the stamp card today (step 2.2)
         public double FreeWorth;         // what they would have cost
         public readonly Dictionary<string, int> CombosSold = new Dictionary<string, int>();   // combo name to number sold
+        public readonly Dictionary<string, int> CuisineSold = new Dictionary<string, int>();   // step 3.7: cuisine to sales
         public InspectionResult Inspection;   // today's health inspection, or null (step 2.5)
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
@@ -85,6 +86,15 @@ namespace Cafe.Core
             int n;
             CombosSold.TryGetValue(name, out n);
             CombosSold[name] = n + 1;
+        }
+
+        public void CountCuisine(string itemId)
+        {
+            string c = Catalog.CuisineOf(itemId);
+            if (c.Length == 0) return;
+            int n;
+            CuisineSold.TryGetValue(c, out n);
+            CuisineSold[c] = n + 1;
         }
 
         public void CountItem(string itemId)
@@ -127,6 +137,10 @@ namespace Cafe.Core
         public double Rent;
         public double StandSales;
         public string StandLine = "";
+        /// <summary>Step 3.7: "Known as: Tex-Mex Grill (American 52%, ...)." and "Italian: 23 sold. ..." ("" when nothing); the label's new name when it changed tonight.</summary>
+        public string KnownAsLine = "";
+        public string CuisineLine = "";
+        public string NewKnownAs = "";
         /// <summary>Step 3.6: "Standing orders: 2 lines delivered ($88.20)." ("" when the morning's delivery had none).</summary>
         public string StandingLine = "";
         /// <summary>Step 3.3: tiles staff walked in the kitchen today, the seconds that added, and the report line ("" at the stand).</summary>

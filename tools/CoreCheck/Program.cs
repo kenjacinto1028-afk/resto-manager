@@ -165,6 +165,10 @@ namespace CoreCheck
             CheckCooler36();
 
             Console.WriteLine();
+            Console.WriteLine("=== Italian and Mexican food, big machines and \"known as\" (step 3.7) ===");
+            CheckCuisine37();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

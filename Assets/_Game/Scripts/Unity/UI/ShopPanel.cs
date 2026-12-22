@@ -283,11 +283,13 @@ namespace Cafe.Unity
 
         private void RebuildKitchen()
         {
-            for (int i = 0; i < Simulation.KitchenRoles.Length; i++) _cards.Add(MakeMachineCard(Simulation.KitchenRoles[i]));
+            for (int i = 0; i < Simulation.KitchenRoles.Length; i++)
+                if (!Catalog.MachineFor(Simulation.KitchenRoles[i]).Big) _cards.Add(MakeMachineCard(Simulation.KitchenRoles[i]));
             _cards.Add(MakeCopyCard(FurnitureDef.MachineTill, "Second till"));   // step 3.4
             _cards.Add(MakeCopyCard(FurnitureDef.MachineGrill, "Second grill"));
             _cards.Add(MakeCopyCard(FurnitureDef.MachineFryer, "Second fryer"));
             _cards.Add(MakeCopyCard(FurnitureDef.MachineWalkIn, "Walk-in cooler"));   // step 3.6
+            for (int i = 0; i < Catalog.BigMachines.Length; i++) _cards.Add(MakeCopyCard(Catalog.BigMachines[i].Machine, Catalog.BigMachines[i].Name));   // step 3.7
 
             VisualElement right = Ui.Col();
             right.style.marginLeft = 8;
@@ -368,7 +370,7 @@ namespace Cafe.Unity
             status.pickingMode = PickingMode.Ignore;
             card.Add(status);
             string r = role;
-            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : r == FurnitureDef.MachineWalkIn ? WalkInPitch : "Click to buy")));
+            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : r == FurnitureDef.MachineWalkIn ? WalkInPitch : Catalog.MachineFor(r).Big ? BigPitch(r) : "Click to buy")));
             card.clicked += () =>
             {
                 Ui.Click();
@@ -378,8 +380,17 @@ namespace Cafe.Unity
                 UiRoot.MarkDirty();
             };
             _kctx.Class(card, "poor", () => Sim == null || Sim.CopyBlockReason(r) != null);
-            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : r == FurnitureDef.MachineWalkIn ? "Walk-in cooler, $1,200: " + WalkInPitch + ". It goes behind the kitchen's back wall." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
+            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : r == FurnitureDef.MachineWalkIn ? "Walk-in cooler, $1,200: " + WalkInPitch + ". It goes behind the kitchen's back wall." : Catalog.MachineFor(r).Big ? BigPitch(r) + " Bought at the best free spot in the kitchen." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
             return card;
+        }
+
+        /// <summary>Step 3.7: what a big machine adds to the menu.</summary>
+        private static string BigPitch(string role)
+        {
+            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone with its recipe.";
+            if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro.";
+            if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla with its recipe.";
+            return "Burrito.";
         }
 
         private static readonly string WalkInPitch = "+" + Balance.Storage.WalkInPortions + " cooler space, fresh food keeps longer";

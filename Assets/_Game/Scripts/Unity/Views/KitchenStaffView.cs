@@ -91,6 +91,8 @@ namespace Cafe.Unity
                 if (line.Phase == ServicePhase.Cook)
                 {
                     if (line.CurrentNeedsGrill) lead.Wanted = FurnitureDef.MachineGrill;
+                    string big = line.CurrentBigMachine;   // step 3.7
+                    if (big != null && lead.Wanted == "") lead.Wanted = big;
                     if (line.CurrentNeedsFryer)
                     {
                         if (crew.Fry != null) fry.Wanted = FurnitureDef.MachineFryer;

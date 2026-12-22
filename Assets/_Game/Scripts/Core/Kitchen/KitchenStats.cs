@@ -84,5 +84,19 @@ namespace Cafe.Core
     public sealed class WalkExtras
     {
         public double Grill, Fryer, Drinks;
+        /// <summary>Step 3.7: the big machines, by role.</summary>
+        public readonly Dictionary<string, double> Big = new Dictionary<string, double>();
+        /// <summary>Step 3.7: the cook step is this many times longer (a muddled "Food Court" menu).</summary>
+        public double CookPenalty = 1.0;
+
+        /// <summary>The walk to the machine with this role (0 when there is none).</summary>
+        public double Of(string role)
+        {
+            if (role == FurnitureDef.MachineGrill) return Grill;
+            if (role == FurnitureDef.MachineFryer) return Fryer;
+            if (role == FurnitureDef.MachineDrinks) return Drinks;
+            double s;
+            return role != null && Big.TryGetValue(role, out s) ? s : 0.0;
+        }
     }
 }

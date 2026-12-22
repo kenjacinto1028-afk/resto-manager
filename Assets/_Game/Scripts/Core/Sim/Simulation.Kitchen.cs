@@ -133,7 +133,7 @@ namespace Cafe.Core
             if (fry != null)
             {
                 Order o = serving ? Service.Current.Order : null;
-                bool fryingOrder = serving && Service.Phase == ServicePhase.Cook && o != null && o.Fries && !o.FriesPre;
+                bool fryingOrder = serving && Service.Phase == ServicePhase.Cook && o != null && ((o.Fries && !o.FriesPre) || o.Dessert == Catalog.Churros);
                 if (wantF && !fryingOrder) PrepStep(fr, fry, dt);
                 else if (!wantF) fr.CookTimer = 0;
             }

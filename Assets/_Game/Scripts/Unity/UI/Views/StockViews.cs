@@ -17,6 +17,7 @@ namespace Cafe.Unity
             public string Id;
             public string Name;
             public bool IsExtra;
+            public bool IsIngredient;   // step 3.7
         }
 
         private static List<StockRow> _stockRows;
@@ -26,14 +27,16 @@ namespace Cafe.Unity
             if (_stockRows == null)
             {
                 _stockRows = new List<StockRow>();
-                for (int i = 0; i < Catalog.Items.Length; i++) _stockRows.Add(new StockRow { Id = Catalog.Items[i].Id, Name = Catalog.Items[i].Name });
+                for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses == null) _stockRows.Add(new StockRow { Id = Catalog.Items[i].Id, Name = Catalog.Items[i].Name });
+                for (int i = 0; i < Catalog.Ingredients.Length; i++) _stockRows.Add(new StockRow { Id = Catalog.Ingredients[i].Id, Name = Catalog.Ingredients[i].Name, IsIngredient = true });
                 for (int i = 0; i < Catalog.Extras.Length; i++) _stockRows.Add(new StockRow { Id = Catalog.Extras[i].Id, Name = Catalog.Extras[i].Name, IsExtra = true });
             }
             Simulation sim = Sim;
             for (int i = 0; i < _stockRows.Count; i++)
             {
                 StockRow r = _stockRows[i];
-                if (!r.IsExtra) { if (sim.OwnsItem(r.Id)) yield return r; }
+                if (r.IsIngredient) { if (ShowIngredient(sim, r.Id)) yield return r; }
+                else if (!r.IsExtra) { if (sim.OwnsItem(r.Id)) yield return r; }
                 else
                 {
                     // an extra shows once its supplier is open (or while some is left)
@@ -42,6 +45,21 @@ namespace Cafe.Unity
                 }
             }
         }
+
+        /// <summary>Step 3.7: an ingredient shows while some is left, or at a restaurant once you own a dish that uses it.</summary>
+        private static bool ShowIngredient(Simulation sim, string id)
+        {
+            if (sim.State.Stock.Qty(id) > 0) return true;
+            if (!sim.AtRestaurant) return false;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Uses != null && Array.IndexOf(d.Uses, id) >= 0 && sim.OwnsItem(d.Id)) return true;
+            }
+            return false;
+        }
+
+        private static string StockSub(StockRow d) { return d.IsExtra ? Catalog.Extra(d.Id).Hint : d.IsIngredient ? Catalog.UsedByText(d.Id) : ""; }
 
         private static void BuildOnHand(UiCtx c, VisualElement root)
         {
@@ -53,7 +71,7 @@ namespace Cafe.Unity
                 BoldText = true,
                 SortKey = d => d.Name,
                 Text = d => d.Name,
-                Sub = d => d.IsExtra ? Catalog.Extra(d.Id).Hint : "",
+                Sub = d => StockSub(d),
                 Grow = 1.2f
             });
             t.Col(new Column<StockRow>("Portions", 80)
@@ -80,7 +98,7 @@ namespace Cafe.Unity
                 Tip = "Average price you paid for one portion."
             });
             t.RowTip = d => Ui.StarsText(c.Sim.State.Stock.AvgQuality(d.Id)) + " quality, " + Ui.Money(c.Sim.State.Stock.AvgCost(d.Id)) + " per portion."
-                + (d.IsExtra ? " " + Catalog.Extra(d.Id).Hint + " while in stock." : "");
+                + (d.IsExtra ? " " + Catalog.Extra(d.Id).Hint + " while in stock." : d.IsIngredient ? " " + Catalog.UsedByText(d.Id) + "." : "");
             root.Add(t.Build(c, StockRows));
             BuildBatchChips(c, root);
             root.Add(Ui.Note("Overnight orders are placed when the day ends (at midnight): choose 0-10 packs of each product and they arrive next morning. Need something now? Use Rush delivery (about 40 seconds)."));
@@ -217,7 +235,7 @@ namespace Cafe.Unity
             t.Filter("Locked", p => LockReason(c.Sim, p) != null);
             t.Search = p => p.Name + " " + p.Supplier;
             t.Dim = p => LockReason(c.Sim, p) != null;
-            t.RowTip = p => LockReason(c.Sim, p) ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + " while in stock." : p.Name);
+            t.RowTip = p => LockReason(c.Sim, p) ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + " while in stock." : Catalog.IsIngredient(p.ItemId) ? Catalog.UsedByText(p.ItemId) + "." : p.Name);
             t.Col(new Column<ProductDef>("Supplier", 118)
             {
                 SortKey = p => SupplierOrder(p.SupplierId),
@@ -242,10 +260,16 @@ namespace Cafe.Unity
                         Tooltip.Add(tag, "You have a standing order for this. A Partner supplier takes 2% more off the packs it covers.");
                         head.Add(tag);
                     }
+                    if (Catalog.IsIngredient(p.ItemId))   // step 3.7: the "New" tag until you first have some
+                    {
+                        VisualElement fresh = Ui.Chip("New", null, "warm");
+                        cx.Visible(fresh, () => cx.Sim.NeverBought(p.ItemId));
+                        head.Add(fresh);
+                    }
                     box.Add(head);
                     Label sub = Ui.Text("", "tbl-sub");
                     cx.Text(sub, () => LockReason(cx.Sim, p)
-                        ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + ", " : "") + p.Portions + " portions, pack " + PackPriceText(cx.Sim, p)
+                        ?? (Catalog.IsExtra(p.ItemId) ? Catalog.Extra(p.ItemId).Hint + ", " : Catalog.IsIngredient(p.ItemId) ? Catalog.UsedByText(p.ItemId) + ", " : "") + p.Portions + " portions, pack " + PackPriceText(cx.Sim, p)
                             + (cx.Sim.StandingBonusApplies(p.Id) ? " (standing -2%)" : ""));
                     box.Add(sub);
                     return box;
@@ -366,7 +390,12 @@ namespace Cafe.Unity
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (c.Sim.OwnsItem(d.Id)) sb.Append(c.Sim.State.Stock.Qty(d.Id)).Append(' ').Append(d.Name.ToLowerInvariant()).Append("   ");
+                    if (d.Uses == null && c.Sim.OwnsItem(d.Id)) sb.Append(c.Sim.State.Stock.Qty(d.Id)).Append(' ').Append(d.Name.ToLowerInvariant()).Append("   ");
+                }
+                for (int i = 0; i < Catalog.Ingredients.Length; i++)
+                {
+                    IngredientDef d = Catalog.Ingredients[i];
+                    if (ShowIngredient(c.Sim, d.Id)) sb.Append(c.Sim.State.Stock.Qty(d.Id)).Append(' ').Append(d.Name.ToLowerInvariant()).Append("   ");
                 }
                 for (int i = 0; i < Catalog.Extras.Length; i++)
                 {

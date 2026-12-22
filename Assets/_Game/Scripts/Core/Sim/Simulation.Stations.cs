@@ -70,7 +70,13 @@ namespace Cafe.Core
         {
             if (!AtRestaurant) return role == FurnitureDef.MachineWalkIn ? "Only in a rented restaurant." : "Only at a restaurant.";
             FurnitureState f = State.Furniture;
-            if (role == FurnitureDef.MachineWalkIn)   // step 3.6
+            string sup = Catalog.SupplierForMachine(role);
+            if (sup != null)   // step 3.7: the big machines
+            {
+                if (!SupplierUnlocked(sup)) { SupplierDef d = Catalog.Supplier(sup); return "Needs the " + d.Name + " (Chapter " + d.UnlockChapters + " done)."; }
+                if (f.MachineCount(role) > 0) return "You already have one.";
+            }
+            else if (role == FurnitureDef.MachineWalkIn)   // step 3.6
             {
                 if (f.MachineCount(role) > 0) return "You already have the walk-in cooler.";
             }

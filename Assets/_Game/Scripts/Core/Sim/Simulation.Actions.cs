@@ -237,6 +237,7 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7
             if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
             {
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
@@ -260,6 +261,7 @@ namespace Cafe.Core
             UpgradeDef u = Catalog.Upgrade(upgradeId);
             State.Wallet.Spend(u.Price);
             State.Ledger.Equipment += u.Price;
+            HashSet<string> before = SellableSet();   // step 3.7: new dishes may not fit on the menu
             State.Owned.Add(upgradeId);
             switch (upgradeId)
             {
@@ -284,6 +286,7 @@ namespace Cafe.Core
                     break;
             }
             Events.RaiseNotice(u.Name + " bought.");
+            FitNewItems(before);
             return true;
         }
 
@@ -339,9 +342,30 @@ namespace Cafe.Core
         /// <summary>Can this product be ordered? Its supplier must be open, and it must be for a menu item you own or for an extra (buns, cheese).</summary>
         public bool CanOrderProduct(ProductDef p)
         {
-            return p != null && SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId))
+            return p != null && SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && OnOffer(p)
                 && Catalog.InSeason(p.OnlyIn, DeliverySeason);   // step 1.2: seasonal stock only for a delivery in its season
         }
+
+        /// <summary>Is this product for something you stock: a menu item you own, an extra, or (at a restaurant) an ingredient? Step 3.7: restaurant-only packs need the restaurant.</summary>
+        private bool OnOffer(ProductDef p)
+        {
+            if (p.RestaurantOnly && !AtRestaurant) return false;
+            if (Catalog.IsIngredient(p.ItemId)) return AtRestaurant;
+            return OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId);
+        }
+
+        /// <summary>Step 3.7: the lease is over: the restaurant's groceries come out of tonight's order.</summary>
+        private void DropRestaurantPacks()
+        {
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                ProductDef p = Catalog.Products[i];
+                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+            }
+        }
+
+        /// <summary>Step 3.7: an ingredient you have never had ("New" in Restock).</summary>
+        public bool NeverBought(string itemId) { return Catalog.IsIngredient(itemId) && State.Stock.Qty(itemId) == 0 && State.Stock.AvgCost(itemId) <= 0; }
 
         /// <summary>Step 3.6: Cash &amp; Carry's cooler packs are too big without the walk-in cooler.</summary>
         public string WalkInNeededReason(ProductDef p)
@@ -377,7 +401,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) continue;
+                if (!OnOffer(p)) continue;
                 string locked = SupplierLockedReason(p.SupplierId) ?? WalkInNeededReason(p);
                 if (locked == null && !Catalog.InSeason(p.OnlyIn, DeliverySeason)) locked = "Only for " + Calendar.Name(p.OnlyIn.Value).ToLowerInvariant() + " deliveries";
                 l.Add(new RestockRow { Product = p, Locked = locked });

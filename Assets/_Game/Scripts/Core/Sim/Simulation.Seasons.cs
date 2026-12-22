@@ -38,13 +38,13 @@ namespace Cafe.Core
         public YearTotals YearTotals { get { return State.Year; } }
 
         /// <summary>
-        /// Can this item be sold today? You must own it, and seasonal items only in their season. Hot dog and
-        /// soda always; everything else after its upgrade.
+        /// Can this item be sold today? You must own it, seasonal items only in their season, and it must not be
+        /// switched off the menu. Hot dog and soda always; everything else after its upgrade (or machine).
         /// </summary>
         public bool Sellable(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season);
+            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId);   // step 3.7: not switched off
         }
 
         /// <summary>"Back in Winter" for a seasonal item out of season, null otherwise.</summary>

@@ -147,6 +147,7 @@ namespace Cafe.Core
             r.SpoiledLine = SpoiledText(all);
             for (int i = 0; i < Catalog.Items.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Items[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
             for (int i = 0; i < Catalog.Extras.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Extras[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Ingredients[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
         }
 
         /// <summary>"Spoiled overnight: 6 hot dogs, 4 buns ($7.80)." or "" when nothing.</summary>
@@ -171,6 +172,7 @@ namespace Cafe.Core
             List<KeyValuePair<string, int>> l = new List<KeyValuePair<string, int>>();
             for (int i = 0; i < Catalog.Items.Length; i++) AddUse(l, Catalog.Items[i].Id);
             for (int i = 0; i < Catalog.Extras.Length; i++) AddUse(l, Catalog.Extras[i].Id);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) AddUse(l, Catalog.Ingredients[i].Id);
             return l;
         }
 

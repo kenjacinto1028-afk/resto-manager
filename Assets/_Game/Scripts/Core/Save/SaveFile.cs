@@ -304,6 +304,14 @@ namespace Cafe.Core
         [JsonProperty("deliveredCost")] public double DeliveredCost;
     }
 
+    /// <summary>Step 3.7: the sales of the last 7 days per cuisine, and what you are known as.</summary>
+    public sealed class MenuMixSave
+    {
+        [JsonProperty("days")] public List<SortedDictionary<string, int>> Days = new List<SortedDictionary<string, int>>();
+        [JsonProperty("label")] public string Label = "";
+        [JsonProperty("name")] public string Name = "";
+    }
+
     /// <summary>Step 2.5: the health inspector's plan and the grade sticker.</summary>
     public sealed class InspectorSave
     {
@@ -461,6 +469,10 @@ namespace Cafe.Core
 
         /// <summary>Step 3.6: standing orders. Null in older saves: none.</summary>
         [JsonProperty("standing", NullValueHandling = NullValueHandling.Ignore)] public StandingSave Standing;
+
+        /// <summary>Step 3.7: dishes switched off the menu, and the "known as" mix. Null in older saves: all on, no label.</summary>
+        [JsonProperty("menuOff", NullValueHandling = NullValueHandling.Ignore)] public List<string> MenuOff;
+        [JsonProperty("menuMix", NullValueHandling = NullValueHandling.Ignore)] public MenuMixSave MenuMix;
 
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;

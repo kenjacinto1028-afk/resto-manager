@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+
+namespace Cafe.Core
+{
+    /// <summary>
+    /// Step 3.7 Italian and Mexican food (spec docs/specs/3.7-italian-mexican.md): which dishes can be sold, the 16-slot restaurant menu,
+    /// how guests weigh the cuisines, and the "known as" label. The order itself is rolled in ServiceLine.
+    /// </summary>
+    public sealed partial class Simulation
+    {
+        // ---------- the menu ----------
+
+        /// <summary>Only Italian and Mexican items can be switched off the menu.</summary>
+        public static bool CanSwitchOff(string itemId)
+        {
+            MenuItemDef d = Catalog.Item(itemId);
+            return d != null && (d.Cuisine == Catalog.Italian || d.Cuisine == Catalog.Mexican);
+        }
+
+        public bool SwitchedOff(string itemId) { return State.MenuMix.Off.Contains(itemId); }
+
+        /// <summary>Items on sale right now (food and drinks).</summary>
+        public int MenuCount
+        {
+            get { int n = 0; for (int i = 0; i < Catalog.Items.Length; i++) if (Sellable(Catalog.Items[i].Id)) n++; return n; }
+        }
+
+        /// <summary>The restaurant menu's size (the stand has no limit in this step).</summary>
+        public int MenuSlots { get { return Balance.Cuisine.RestaurantSlots; } }
+
+        /// <summary>Why this item cannot be switched on or off (null = it can).</summary>
+        public string OnMenuBlockReason(string itemId, bool on)
+        {
+            if (Phase == DayPhase.GameOver) return "The game is over.";
+            if (!CanSwitchOff(itemId)) return "This item is always on the menu.";
+            if (on && SwitchedOff(itemId) && AtRestaurant && OwnsItem(itemId) && MenuCount >= MenuSlots)
+                return "Menu is full (" + MenuCount + " / " + MenuSlots + "). Take something off first.";
+            return null;
+        }
+
+        public bool SetOnMenu(string itemId, bool on)
+        {
+            if (OnMenuBlockReason(itemId, on) != null) return false;
+            if (on) State.MenuMix.Off.Remove(itemId);
+            else if (!SwitchedOff(itemId)) State.MenuMix.Off.Add(itemId);
+            return true;
+        }
+
+        private HashSet<string> SellableSet()
+        {
+            HashSet<string> s = new HashSet<string>();
+            for (int i = 0; i < Catalog.Items.Length; i++) if (Sellable(Catalog.Items[i].Id)) s.Add(Catalog.Items[i].Id);
+            return s;
+        }
+
+        /// <summary>A machine or recipe added dishes: the ones that do not fit on a full menu start off (the last in table order first).</summary>
+        private void FitNewItems(HashSet<string> before)
+        {
+            if (!AtRestaurant) return;
+            List<string> names = new List<string>();
+            int count = MenuCount;
+            for (int i = Catalog.Items.Length - 1; i >= 0 && count > MenuSlots; i--)
+            {
+                string id = Catalog.Items[i].Id;
+                if (before.Contains(id) || !CanSwitchOff(id) || !Sellable(id)) continue;
+                State.MenuMix.Off.Add(id);
+                names.Insert(0, Catalog.Items[i].Name);
+                count--;
+            }
+            if (names.Count > 0)
+                Events.RaiseNotice("Menu is full: " + string.Join(", ", names.ToArray()) + (names.Count == 1 ? " starts" : " start") + " off the menu. Switch " + (names.Count == 1 ? "it" : "them") + " on in Menu.");
+        }
+
+        // ---------- what guests choose between ----------
+
+        /// <summary>Italian or Mexican mains that are on the menu and whose ingredients are all in stock.</summary>
+        internal List<MenuItemDef> AvailableMains(string cuisine)
+        {
+            List<MenuItemDef> l = new List<MenuItemDef>();
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Uses != null && d.Kind == "main" && d.Cuisine == cuisine && Sellable(d.Id) && Avail(d.Id) > 0) l.Add(d);
+            }
+            return l;
+        }
+
+        /// <summary>Is there an Italian or Mexican main to sell right now? (Never at the stand.)</summary>
+        public bool NewMainLeft()
+        {
+            if (!AtRestaurant) return false;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Uses != null && d.Kind == "main" && Sellable(d.Id) && Avail(d.Id) > 0) return true;
+            }
+            return false;
+        }
+
+        private double CuisinePriceFactor(double fair, double price)
+        {
+            double f = Math.Pow(fair / price, Balance.Cuisine.PriceExponent * HerePlace.PriceSense);
+            return Math.Max(Balance.Cuisine.PriceFactorMin, Math.Min(Balance.Cuisine.PriceFactorMax, f));
+        }
+
+        internal double DishPriceFactor(MenuItemDef d) { return CuisinePriceFactor(Pricing.Fair(d.Id), State.Prices.Get(d.Id)); }
+
+        public bool IsFanCuisine(string cuisine) { return Array.IndexOf(HerePlace.Fans, cuisine) >= 0; }
+
+        /// <summary>How likely a guest is to want this cuisine now (0 when it has no main to sell).</summary>
+        public double CuisineWeight(string cuisine)
+        {
+            int band = Demand.CraveIndex(State.Clock.Hour);
+            double w;
+            if (cuisine == Catalog.American)
+            {
+                if (!ClassicFoodLeft()) return 0.0;
+                w = Balance.Cuisine.AppealAmerican * CuisinePriceFactor(Pricing.Fair(Catalog.HotDog), State.Prices.Get(Catalog.HotDog));
+            }
+            else
+            {
+                List<MenuItemDef> mains = AvailableMains(cuisine);
+                if (mains.Count == 0) return 0.0;
+                double fair = 0, price = 0;
+                for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += State.Prices.Get(mains[i].Id); }
+                bool italian = cuisine == Catalog.Italian;
+                w = (italian ? Balance.Cuisine.AppealItalian : Balance.Cuisine.AppealMexican)
+                    * (italian ? Balance.Cuisine.CraveItalian : Balance.Cuisine.CraveMexican)[band]
+                    * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+            }
+            return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
+        }
+
+        // ---------- known as ----------
+
+        public string KnownAsLabel { get { return State.MenuMix.Label; } }
+        /// <summary>"Tex-Mex Grill", or "" while you are not known for anything.</summary>
+        public string KnownAsName { get { return State.MenuMix.Name; } }
+
+        /// <summary>Share (0-1) of the last 7 days' counted sales that were this cuisine.</summary>
+        public double CuisineShare(string cuisine)
+        {
+            int[] t = State.MenuMix.Totals();
+            int total = 0;
+            for (int i = 0; i < t.Length; i++) total += t[i];
+            int c = Catalog.CuisineIndex(cuisine);
+            return total == 0 || c < 0 ? 0.0 : (double)t[c] / total;
+        }
+
+        public int CountedSales { get { int n = 0; foreach (int x in State.MenuMix.Totals()) n += x; return n; } }
+
+        /// <summary>Cuisine indexes, the best seller first (ties keep the table order).</summary>
+        private static List<int> Ranked(int[] totals)
+        {
+            List<int> order = new List<int>();
+            for (int i = 0; i < totals.Length; i++)
+            {
+                int at = 0;
+                while (at < order.Count && totals[order[at]] >= totals[i]) at++;
+                order.Insert(at, i);
+            }
+            return order;
+        }
+
+        private static string PairLabel(string a, string b, out string name)
+        {
+            Func<string, string, bool> is2 = (x, y) => (a == x && b == y) || (a == y && b == x);
+            if (is2(Catalog.American, Catalog.Cafe)) { name = "Diner"; return MenuMixState.Diner; }
+            if (is2(Catalog.American, Catalog.Mexican)) { name = "Tex-Mex Grill"; return MenuMixState.TexMex; }
+            if (is2(Catalog.Cafe, Catalog.Italian)) { name = "Italian Caf\u00e9"; return MenuMixState.ItalianCafe; }
+            name = "";
+            return null;
+        }
+
+        /// <summary>The label these 7-day totals give ("" with fewer than 30 sales).</summary>
+        private static string LabelFor(int[] t, out string name)
+        {
+            name = "";
+            int total = 0;
+            for (int i = 0; i < t.Length; i++) total += t[i];
+            if (total < Balance.Cuisine.MinSales) return "";
+            List<int> order = Ranked(t);
+            string first = Catalog.Cuisines[order[0]], second = Catalog.Cuisines[order[1]];
+            double a = (double)t[order[0]] / total, b = (double)t[order[1]] / total;
+            const double e = 1e-9;
+            if (a >= Balance.Cuisine.SpecialistShare - e) { name = Catalog.CuisineName(first) + " Specialist"; return MenuMixState.SpecialistPrefix + first; }
+            if (a + b >= Balance.Cuisine.PairShare - e)
+            {
+                string pair = PairLabel(first, second, out name);
+                if (pair != null) return pair;
+            }
+            int counting = 0;
+            for (int i = 0; i < t.Length; i++) if ((double)t[i] / total >= Balance.Cuisine.CountShare - e) counting++;
+            if (counting >= Balance.Cuisine.FoodCourtCuisines) { name = "Food Court"; return MenuMixState.FoodCourt; }
+            name = "Neighbourhood Eatery";
+            bool poor = b >= Balance.Cuisine.CountShare - e
+                && ((first == Catalog.Italian && second == Catalog.Mexican) || (first == Catalog.Mexican && second == Catalog.Italian));
+            return poor ? MenuMixState.MixedPoor : MenuMixState.Mixed;
+        }
+
+        /// <summary>Midnight: today's counts join the 7-day ring and the label is worked out. Returns the new name when it changed, else "".</summary>
+        private string CuisineMidnight()
+        {
+            MenuMixState m = State.MenuMix;
+            m.Days.Add(new Dictionary<string, int>(Stats.CuisineSold));
+            while (m.Days.Count > Balance.Cuisine.MixDays) m.Days.RemoveAt(0);
+            string old = m.Name, name = "", label = "";
+            if (State.ChaptersCompleted >= Balance.Cuisine.LabelChapter) label = LabelFor(m.Totals(), out name);
+            m.Label = label;
+            m.Name = name;
+            return name != old ? name : "";
+        }
+
+        private bool IsSpecialist { get { return State.MenuMix.Label.StartsWith(MenuMixState.SpecialistPrefix, StringComparison.Ordinal); } }
+        private bool IsGoodPair { get { string l = State.MenuMix.Label; return l == MenuMixState.Diner || l == MenuMixState.TexMex || l == MenuMixState.ItalianCafe; } }
+
+        internal double LabelStopMultiplier()
+        {
+            if (IsSpecialist)
+                return Balance.Cuisine.SpecialistStop * (IsFanCuisine(State.MenuMix.Label.Substring(MenuMixState.SpecialistPrefix.Length)) ? Balance.Cuisine.SpecialistFanStop : 1.0);
+            if (IsGoodPair) return Balance.Cuisine.PairStop;
+            return State.MenuMix.Label == MenuMixState.FoodCourt ? Balance.Cuisine.FoodCourtStop : 1.0;
+        }
+
+        internal double LabelWalkerMultiplier() { return IsSpecialist ? Balance.Cuisine.SpecialistWalkers : 1.0; }
+
+        internal double LabelRatingBonus
+        {
+            get
+            {
+                if (IsSpecialist) return Balance.Cuisine.SpecialistRating;
+                if (IsGoodPair) return Balance.Cuisine.PairRating;
+                if (State.MenuMix.Label == MenuMixState.MixedPoor) return Balance.Cuisine.PoorPairRating;
+                return State.MenuMix.Label == MenuMixState.FoodCourt ? Balance.Cuisine.FoodCourtRating : 0.0;
+            }
+        }
+
+        /// <summary>The cook step is this many times longer while you are a "Food Court" (1 otherwise).</summary>
+        public double FoodCourtPenalty
+        {
+            get
+            {
+                if (State.MenuMix.Label != MenuMixState.FoodCourt) return 1.0;
+                int n = 0;
+                for (int i = 0; i < Catalog.Cuisines.Length; i++) if (CuisineShare(Catalog.Cuisines[i]) >= Balance.Cuisine.CountShare - 1e-9) n++;
+                return 1.0 + Balance.Cuisine.FoodCourtCookPenalty * Math.Max(0, n - 2);
+            }
+        }
+
+        // ---------- texts ----------
+
+        /// <summary>"American 52%, Mexican 41%, Café 7%", the best seller first; "" with no sales.</summary>
+        public string CuisineShareText()
+        {
+            int[] t = State.MenuMix.Totals();
+            List<string> parts = new List<string>();
+            foreach (int i in Ranked(t)) if (t[i] > 0) parts.Add(Catalog.CuisineNames[i] + " " + Percent(CuisineShare(Catalog.Cuisines[i])) + "%");
+            return string.Join(", ", parts.ToArray());
+        }
+
+        private static int Percent(double share) { return (int)Math.Round(share * 100.0, MidpointRounding.AwayFromZero); }
+
+        /// <summary>What the current label does, for the top bar tooltip and the Menu window.</summary>
+        public string KnownAsEffectText()
+        {
+            if (IsSpecialist) return "More passersby stop and walk by, ratings +" + Stars(Balance.Cuisine.SpecialistRating) + ".";
+            if (IsGoodPair) return "More passersby stop, ratings +" + Stars(Balance.Cuisine.PairRating) + ".";
+            if (State.MenuMix.Label == MenuMixState.FoodCourt) return "Fewer passersby stop, ratings " + Stars(Balance.Cuisine.FoodCourtRating) + ", cooking is slower.";
+            if (State.MenuMix.Label == MenuMixState.MixedPoor) return "Italian and Mexican clash: ratings " + Stars(Balance.Cuisine.PoorPairRating) + ".";
+            return State.MenuMix.Label == MenuMixState.Mixed ? "No bonus and no penalty." : "";
+        }
+
+        private static string Stars(double v) { return v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); }
+
+        /// <summary>One line on what would change the label.</summary>
+        public string KnownAsHint()
+        {
+            if (State.ChaptersCompleted < Balance.Cuisine.LabelChapter) return "Labels start once Chapter " + Balance.Cuisine.LabelChapter + " is done.";
+            int total = CountedSales;
+            if (total < Balance.Cuisine.MinSales) return "Too new to be known for anything (" + total + " / " + Balance.Cuisine.MinSales + " sales).";
+            if (State.MenuMix.Label.Length == 0) return "Your label is worked out at midnight.";
+            List<int> order = Ranked(State.MenuMix.Totals());
+            string first = Catalog.Cuisines[order[0]];
+            if (IsSpecialist) return "Keep " + Catalog.CuisineName(first) + " at " + Percent(Balance.Cuisine.SpecialistShare) + "% of sales or more to stay a specialist.";
+            // the good pair that is closest to 80%
+            string bestName = null, lag = null;
+            double best = 0;
+            for (int i = 0; i < Catalog.Cuisines.Length; i++)
+                for (int k = i + 1; k < Catalog.Cuisines.Length; k++)
+                {
+                    string name, a = Catalog.Cuisines[i], b = Catalog.Cuisines[k];
+                    double sa = CuisineShare(a), sb = CuisineShare(b);
+                    if (PairLabel(a, b, out name) == null || sa + sb <= best) continue;
+                    best = sa + sb; bestName = name; lag = sa <= sb ? a : b;
+                }
+            if (!IsGoodPair && bestName != null && best < Balance.Cuisine.PairShare)
+                return "Sell " + Math.Max(1, (int)Math.Ceiling((Balance.Cuisine.PairShare - best) * 100.0 - 1e-6)) + "% more " + Catalog.CuisineName(lag) + " to become " + MenuMixState.WithArticle(bestName) + ".";
+            return "Sell " + Math.Max(1, (int)Math.Ceiling((Balance.Cuisine.SpecialistShare - CuisineShare(first)) * 100.0 - 1e-6)) + "% more " + Catalog.CuisineName(first) + " to become " + MenuMixState.WithArticle(Catalog.CuisineName(first) + " Specialist") + ".";
+        }
+
+        private string KnownAsReportLine()
+        {
+            return State.MenuMix.Name.Length == 0 ? "" : "Known as: " + State.MenuMix.Name + " (" + CuisineShareText() + ").";
+        }
+
+        private string CuisineSoldLine()
+        {
+            string[] ids = { Catalog.Italian, Catalog.Mexican };
+            List<string> parts = new List<string>();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                int n;
+                if (Stats.CuisineSold.TryGetValue(ids[i], out n) && n > 0) parts.Add(Catalog.CuisineName(ids[i]) + ": " + n + " sold.");
+            }
+            return string.Join(" ", parts.ToArray());
+        }
+    }
+}

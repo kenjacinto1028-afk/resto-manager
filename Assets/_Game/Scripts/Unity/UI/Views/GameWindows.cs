@@ -172,7 +172,7 @@ namespace Cafe.Unity
             Simulation sim = Sim;
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
             for (int i = 0; i < Catalog.Items.Length; i++) if (sim.OwnsItem(Catalog.Items[i].Id)) sb.Append(Catalog.Items[i].Id).Append(',');
-            sb.Append(sim.Phase);
+            sb.Append(sim.Phase).Append(sim.AtRestaurant);
             return sb.ToString();
         }
     }

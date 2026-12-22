@@ -205,6 +205,7 @@ namespace Cafe.Core
             int old = 0;
             for (int i = 0; i < Catalog.Items.Length; i++) if (UsesCooler(Catalog.Items[i].Id)) old += State.Stock.Get(Catalog.Items[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
             for (int i = 0; i < Catalog.Extras.Length; i++) if (UsesCooler(Catalog.Extras[i].Id)) old += State.Stock.Get(Catalog.Extras[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) if (UsesCooler(Catalog.Ingredients[i].Id)) old += State.Stock.Get(Catalog.Ingredients[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
             r.OldStock = old > Balance.Inspector.OldStockPortions;
             double oldPen = r.OldStock ? Balance.Inspector.OldStockPenalty : 0.0;
 
