@@ -86,7 +86,7 @@ namespace Cafe.Unity
             c.Text(cash, () => Ui.Money(c.Sim.Cash));
             Label status = Ui.Text("", "t-wrap");
             status.style.marginTop = 6;
-            c.Text(status, () => c.Sim.VenueStatusText());
+            c.Text(status, () => c.Sim.City.HasLease ? "You rent " + Plural(c.Sim.SiteCount, "restaurant", "restaurants") + ". See City, Your places." : c.Sim.VenueStatusText());
             card.Add(status);
             Tooltip.Add(status, "What is still missing before you can rent.");
             card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "truck"));

@@ -228,6 +228,8 @@ namespace Cafe.Core
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Your relative stays with you.";
             if (RunsStand(e)) return e.Name + " runs the stand.";
+            if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
+            if (e.MovesTo.Length > 0 && !Truck.Crew.Contains(empId)) return e.Name + " already moves tonight.";
             if (!Truck.Crew.Contains(empId) && TruckCrewPeople().Count >= Balance.Truck.CrewMax) return "Pick 2 or 3 people.";
             return null;
         }
@@ -260,6 +262,7 @@ namespace Cafe.Core
             List<Employee> crew = TruckCrewPeople();
             if (crew.Count < Balance.Truck.CrewMin || crew.Count > Balance.Truck.CrewMax) return "Pick 2 or 3 people.";
             for (int i = 0; i < crew.Count; i++) if (RunsStand(crew[i])) return crew[i].Name + " runs the stand.";
+            for (int i = 0; i < crew.Count; i++) if (crew[i].SiteId.Length > 0) return crew[i].Name + " works at " + Catalog.PlaceName(crew[i].SiteId) + ".";   // step 5.1
             if (TruckLead(crew) == null) return "Someone in the crew must be a Shift lead or higher.";
             return null;
         }

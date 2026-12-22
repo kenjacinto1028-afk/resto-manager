@@ -34,7 +34,7 @@ namespace Cafe.Core
             if (contract == Contracts.Part && e.OnTruck) return e.Name + " is on the truck today.";
             if (contract == Contracts.Part && (e.AtStand || City.StandStaff.Contains(e.Id))) return e.Name + " runs the stand, which needs full days.";
             double more = Contracts.PlaceOf(contract) - Contracts.Places(e);
-            if (more > 0 && TeamCount + more > TeamMax + 1e-9) return "Team is full (" + TeamMax + "): a " + Contracts.Name(contract) + " contract takes a whole place.";
+            if (more > 0 && e.SiteId.Length == 0 && TeamCount + more > TeamMax + 1e-9) return "Team is full (" + TeamMax + "): a " + Contracts.Name(contract) + " contract takes a whole place.";
             return null;
         }
 

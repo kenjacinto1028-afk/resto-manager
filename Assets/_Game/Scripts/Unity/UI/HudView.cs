@@ -62,7 +62,7 @@ namespace Cafe.Unity
             clock.Add(Ui.Icon("clock", "icon-teal"));
             clock.Add(time);
             clock.Add(dayCol);
-            _ctx.Text(day, () => Calendar.Name(Sim.Season).ToUpperInvariant() + " · DAY " + Sim.Day);
+            _ctx.Text(day, () => Calendar.Name(Sim.Season).ToUpperInvariant() + " · DAY " + Sim.Day + (Sim.SiteCount >= 2 ? " · " + Sim.HerePlace.Name : ""));
             _ctx.Text(time, () => Sim.Clock.Text);
             _ctx.Text(status, StatusText);
             Tooltip.Add(clock, () => "Opens " + GameClock.Format(Sim.Clock.OpenMinute) + ", closes " + GameClock.Format(Sim.Clock.CloseMinute) + ".\nAfter closing the line is still served, then the clock fast-forwards to midnight.\n\n" + SeasonTip());
@@ -191,6 +191,8 @@ namespace Cafe.Unity
             Tooltip.Add(spell, () => Sim.TodayEvent.Text);
             row.Add(spell);
 
+            AddSiteChips(row);   // step 5.1
+
             AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
                 "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");
             AddChip(row, "rain", "cool", () => Sim.Snowing ? "Snowing" : null, "Snow day: fewer people out, but guests sit and stay longer, and hot drinks sell twice as well.");
@@ -210,6 +212,21 @@ namespace Cafe.Unity
             AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
             AddTruckChips(row);   // step 4.1
             return row;
+        }
+
+        /// <summary>Step 5.1: what is planned for tonight, and what your other restaurants need.</summary>
+        private void AddSiteChips(VisualElement row)
+        {
+            AddChip(row, "clock", "cool", () => Sim.PlannedText.Length > 0 ? Sim.PlannedText : null, "Happens at the end of tonight. Press C, Your places, to change your mind.");
+            VisualElement chip = Ui.Chip("", "info", "bad");
+            _ctx.Add(() =>
+            {
+                List<string> l = Sim.SiteToDoLines();
+                Ui.Show(chip, l.Count > 0);
+                if (l.Count > 0) Ui.SetChipText(chip, l[0] + (l.Count > 1 ? " (+" + (l.Count - 1) + " more)" : ""));
+            });
+            Tooltip.Add(chip, () => string.Join("\n", Sim.SiteToDoLines().ToArray()) + "\nPress C, Your places.");
+            row.Add(chip);
         }
 
         /// <summary>Step 4.1: on a trip day, the truck with its live profit (click to watch it), and a way back while watching.</summary>

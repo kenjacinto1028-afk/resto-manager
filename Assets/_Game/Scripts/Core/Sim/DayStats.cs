@@ -100,6 +100,9 @@ namespace Cafe.Core
             CombosSold[name] = n + 1;
         }
 
+        /// <summary>Step 5.1: what the parked restaurants did tonight.</summary>
+        public readonly List<SiteRow> SiteRows = new List<SiteRow>();
+
         public void CountCuisine(string itemId)
         {
             string c = Catalog.CuisineOf(itemId);
@@ -290,5 +293,9 @@ namespace Cafe.Core
         /// <summary>Step 2.5: today's health inspection (null = no visit) and its Day summary line ("" = no visit).</summary>
         public InspectionResult Inspection;
         public string InspectionLine = "";
+        /// <summary>Step 5.1: one row and one line for each restaurant you are not in, and their money together (food = paid in cash).</summary>
+        public List<SiteRow> Sites = new List<SiteRow>();
+        public List<string> SiteLines = new List<string>();
+        public double SiteSales, SiteFood, SiteWages, SiteRent;
     }
 }

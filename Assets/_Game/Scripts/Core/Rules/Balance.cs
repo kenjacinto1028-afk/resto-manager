@@ -816,6 +816,37 @@ namespace Cafe.Core
             public const string ModeStaff = "staff";
         }
 
+        /// <summary>Step 5.1 second location, the Manager and Chapter 6 (spec docs/specs/5.1-second-location.md).</summary>
+        public static class Sites
+        {
+            public const int UnlockChapters = 5;          // Chapter 5 done: a second restaurant
+            public const int ThirdChapters = 6;           // Chapter 6 done: a third
+            public const int MaxSecond = 2;               // restaurants you can rent at once...
+            public const int MaxThird = 3;                // ...and after Chapter 6
+            public const int MaxParked = 2;               // the ones you are not in
+            public const int MinHistoryDays = 3;          // days you must have run a place before it runs without you
+            public const int HistoryMax = 7;
+            public const double AwayShare = 0.80;         // your own presence is worth something (0.90 in the plan; the bot then made 69% of what you make yourself, the goal is 35-60%)
+            public const double NoManagerFactor = 0.9;
+            public const double NoManagerStars = 0.3;
+            public const int MinCrew = 2;
+            public const double Hours = 8.0;              // a day's work at a parked place (part-timers: their contract's hours)
+            public const double RainFactor = 0.8;         // rain or snow
+            public const double WeekendFactor = 1.25;
+            public const double Swing = 0.05;             // sales x 0.95 to 1.05
+            public const double CleanManaged = 80.0;      // cleanliness moves toward this with a manager...
+            public const double CleanUnmanaged = 55.0;    // ...and toward this without
+            public const double CleanStep = 5.0;
+            public const double CookXpShare = 0.5;        // the day's XP: half Cook, half Service
+            public const int ManagerSkill = 4;            // Service and Charm
+            public const double ManagerHours = 150.0;
+            public const double ChapterCash = 3000.0;     // Chapter 6
+            public const int GoalNights = 14;
+            public const double GoalCash = 15000.0;
+            public const string ModeRun = "run";
+            public const string ModeClosed = "closed";
+        }
+
         /// <summary>Step 4.6 changing neighbourhoods (spec docs/specs/4.6-changing-neighbourhoods.md).</summary>
         public static class StreetChange
         {

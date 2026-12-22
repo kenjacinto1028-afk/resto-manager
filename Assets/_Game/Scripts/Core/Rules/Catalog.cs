@@ -1149,6 +1149,9 @@ namespace Cafe.Core
             return null;
         }
 
+        /// <summary>Step 5.1: the name of a place, or the id when there is no such place.</summary>
+        public static string PlaceName(string id) { PlaceDef p = Place(id); return p == null ? id : p.Name; }
+
         public static PlaceDef Place(string id)
         {
             if (id == null) return null;

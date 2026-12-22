@@ -628,6 +628,7 @@ namespace Cafe.Core
             State.PendingTiers.Clear();
             ClearStandingResult();
             ClearTruckCrewFlags();   // step 4.1: the crew are back for tomorrow's plans
+            if (!over) SitesEndOfNight();   // step 5.1: tonight's planned staff moves and move to another restaurant, before the order is filled
             if (!over) FillStandingOrders();   // step 3.6: tonight's order starts with the standing lines
             Events.RaiseDayEnded(LastReport);
             if (over) Events.RaiseGameOver();
@@ -710,6 +711,9 @@ namespace Cafe.Core
             r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
             r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
             r.TriviaLine = TriviaReportLine();   // step 4.8
+            r.Sites.AddRange(Stats.SiteRows);   // step 5.1
+            for (int i = 0; i < Stats.SiteRows.Count; i++) r.SiteLines.Add(Stats.SiteRows[i].Line);
+            r.SiteSales = l.SiteSales; r.SiteFood = l.SiteFood; r.SiteWages = l.SiteWages; r.SiteRent = l.SiteRent;
             r.SpiceLine = SpiceReportLine();   // menu pack 6
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
@@ -767,6 +771,7 @@ namespace Cafe.Core
 
             if (any) State.Tutorial.Note(Tutorial.FlagRestock);
             State.Day++;
+            State.Sites.MovedTonight = false;   // step 5.1
             CityMorning();   // step 3.2: move into the restaurant, or back to the stand
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);

@@ -87,6 +87,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 6. **One seeded `Rng` owned by `GameState`.** No `System.Random` or `UnityEngine.Random` anywhere else. This makes bot sims and bug reports repeatable.
 7. **Core talks to Unity only through `GameEvents`** (plain C# events) and by Unity reading public state. Core never holds references to Unity objects.
 8. **Each system has a `Save(SaveState)` / `Load(SaveState)` pair**, mirroring the demo's `saveHooks`, so a new system adds itself without editing the save code.
+9. **Second restaurant (step 5.1):** `GameState` is always the place you are in. Every other restaurant is a `Site` in `GameState.Sites` that holds saved data only (never live objects) and is estimated once at midnight with its own dice (seed + day + place), never the main `Rng`. People there carry `siteId`. The optional `sites` save block is left out while there is none.
 
 ## 4. Save format (decided once)
 

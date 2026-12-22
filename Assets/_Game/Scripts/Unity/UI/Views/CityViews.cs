@@ -23,7 +23,7 @@ namespace Cafe.Unity
         private static void RegisterCity(WindowManager wm)
         {
             WindowDef w = new WindowDef { Id = City, Title = "City", Icon = "truck", Wide = true, Help = "City: the neighbourhoods you can rent a restaurant in. Rent is $0 for the first 7 nights, then every night. Press C to open this." };
-            w.Subtitle = () => Sim.AtRestaurant ? "You work in " + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
+            w.Subtitle = () => Sim.AtRestaurant ? (TwoPlaces(Sim) ? "You run " + Sim.SiteCount + " restaurants. You are in " : "You work in ") + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
             w.Tab("changes", "Changes", BuildCityChanges, SigCity);
@@ -43,6 +43,7 @@ namespace Cafe.Unity
             sb.Append('|');
             for (int i = 0; i < _cityStandPick.Count; i++) sb.Append(_cityStandPick[i]).Append(',');
             sb.Append('|').Append(sim.State.ChaptersCompleted).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
+            SigSites(sb);   // step 5.1
             return sb.ToString();
         }
 
@@ -106,12 +107,14 @@ namespace Cafe.Unity
             VisualElement chips = Ui.Row();
             if (c.Sim.City.Here == id) chips.Add(Ui.Chip("You are here", "check", "good"));
             else if (c.Sim.City.Rented == id) chips.Add(Ui.Chip("Rented", "check", "warm"));
+            else if (c.Sim.ParkedSite(id) != null) chips.Add(Ui.Chip("Yours", "check", "warm"));   // step 5.1
+            if (c.Sim.State.Sites.NewLease == id || c.Sim.State.Sites.SwitchTo == id) chips.Add(Ui.Chip("You move here tonight", "clock", "cool"));
             if (c.Sim.State.ChaptersCompleted < p.UnlockChapters) chips.Add(Ui.Chip("Opens with Chapter " + (p.UnlockChapters + 1), "clock", ""));
             card.Add(chips);
             string change = c.Sim.StreetChangeText(id);
             if (change.Length > 0) card.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
             c.Class(card, "card-tip", () => _cityPick == id);
-            card.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _cityPick = id; _cityConfirm = false; UiRoot.MarkDirty(); });
+            card.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _cityPick = id; _cityConfirm = false; if (_leaveNew) OpenLeaveCard("", false); UiRoot.MarkDirty(); });
             Tooltip.Add(card, "Click to see the details.");
             return card;
         }
@@ -149,13 +152,27 @@ namespace Cafe.Unity
             axis.Add(Ui.Text("24:00", "t-small", "t-soft"));
             card.Add(axis);
 
-            if (!_cityConfirm || sim.City.HasLease)
+            if (sim.City.Rented == p.Id || sim.ParkedSite(p.Id) != null)
             {
-                string why = sim.CityRentReason(p.Id);
-                Button rent = ReasonBtn(c, "Rent this restaurant", () => { _cityConfirm = true; _cityKeep = false; _cityRentStaff.Clear(); }, () => sim.CityRentReason(p.Id), "primary", "Opens the rent card. Nothing is paid yet.");
+                card.Add(Ui.Text("You rent a restaurant here.", "t-wrap"));
+                Button mine = Ui.Btn("See it in Your places", () => c.Root.Windows.Open(City, "mine"), "primary");
+                mine.style.marginTop = 8;
+                card.Add(mine);
+            }
+            else if (sim.City.HasLease && _leaveNew && _leaveFor == p.Id) card.Add(BuildLeaveCard(c, p.Id, true));   // step 5.1
+            else if (!_cityConfirm || sim.City.HasLease)
+            {
+                string label = !sim.City.HasLease ? "Rent this restaurant" : sim.SiteCount < 2 ? "Rent a second restaurant here" : "Rent another restaurant here";
+                Button rent = ReasonBtn(c, label, () =>
+                {
+                    if (c.Sim.City.HasLease) OpenLeaveCard(p.Id, true);
+                    else { _cityConfirm = true; _cityKeep = false; _cityRentStaff.Clear(); }
+                }, () => c.Sim.CityRentReason(p.Id), "primary", "Opens the rent card. Nothing is paid yet.");
                 rent.style.marginTop = 8;
                 card.Add(rent);
-                if (why != null) card.Add(Ui.Text(why, "t-small", "t-bad", "t-wrap"));
+                Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
+                c.Text(why, () => c.Sim.CityRentReason(p.Id) ?? "");
+                card.Add(why);
             }
             else card.Add(RentCard(c, p));
             return card;
@@ -197,7 +214,7 @@ namespace Cafe.Unity
             card.Add(Ui.Segmented(c, new[] { "Close it", "Let staff run it" }, i => (i == 1) == _cityKeep, i => { _cityKeep = i == 1; if (!_cityKeep) _cityRentStaff.Clear(); }));
             if (_cityKeep)
             {
-                card.Add(Ui.Text("Pick one or two people. They work at the stand all day: they cannot work at the restaurant, and they are paid 8 hours. The stand earns " + Ui.Pct(Balance.City.StandOnePerson) + " (one person) or " + Ui.Pct(Balance.City.StandTwoPeople) + " (two) of a usual day.", "t-small", "t-soft", "t-wrap"));
+                card.Add(Ui.Text("Pick one or two people. They work at the stand all day: they cannot work at a restaurant, and they are paid 8 hours. The stand earns " + Ui.Pct(Balance.City.StandOnePerson) + " (one person) or " + Ui.Pct(Balance.City.StandTwoPeople) + " (two) of a usual day.", "t-small", "t-soft", "t-wrap"));
                 card.Add(StaffPicker(c, _cityRentStaff));
             }
             else card.Add(Ui.Text("A closed stand earns nothing, and your hot dog stand stays as it is.", "t-small", "t-soft", "t-wrap"));
@@ -226,6 +243,14 @@ namespace Cafe.Unity
                 if (e.IsRelative) continue;
                 any = true;
                 string id = e.Id;
+                if (e.SiteId.Length > 0)   // step 5.1: works at another of your restaurants
+                {
+                    Button away = Ui.Btn(e.Name + " works at " + Catalog.PlaceName(e.SiteId), () => { }, "");
+                    away.style.marginTop = 2;
+                    away.SetEnabled(false);
+                    col.Add(away);
+                    continue;
+                }
                 bool on = picked.Contains(id);
                 Button b = Ui.Btn((on ? "Runs the stand: " : "") + e.Name + " (" + e.Role + ")", () => { if (picked.Contains(id)) picked.Remove(id); else picked.Add(id); }, on ? "primary" : "", on ? "check" : null);
                 b.style.marginTop = 2;
@@ -262,7 +287,7 @@ namespace Cafe.Unity
             {
                 Cell = (cx, p) =>
                 {
-                    Button b = Ui.Btn(cx.Sim.City.Here == p.Id ? "Here" : "See", () => { _cityPick = p.Id; _cityConfirm = false; cx.Root.Windows.Open(City, "map"); }, "", null);
+                    Button b = Ui.Btn(cx.Sim.City.Here == p.Id ? "Here" : cx.Sim.City.Rented == p.Id || cx.Sim.ParkedSite(p.Id) != null ? "Yours" : "See", () => { _cityPick = p.Id; _cityConfirm = false; cx.Root.Windows.Open(City, "map"); }, "", null);
                     b.AddToClassList("btn-small");
                     return b;
                 }
@@ -292,7 +317,7 @@ namespace Cafe.Unity
             t.Filter("All", ch => true);
             t.Filter("Now", ch => ch.Running(sim.Day));
             t.Filter("Coming", ch => ch.From > sim.Day);
-            t.Filter("Your street", ch => sim.City.Rented == ch.Street);
+            t.Filter("Your streets", ch => sim.City.Rented == ch.Street || sim.ParkedSite(ch.Street) != null);
             t.Col(new Column<StreetChange>("Street") { Grow = 1.2f, SortKey = ch => Catalog.Place(ch.Street).Name, Text = ch => Catalog.Place(ch.Street).Name });
             t.Col(new Column<StreetChange>("What") { Grow = 1.4f, SortKey = ch => ch.Def.Name, Text = ch => ch.Def.Name, Sub = ch => ch.Def.Good ? "Good news" : "Bad news" });
             t.Col(new Column<StreetChange>("Effect") { Grow = 1.4f, Text = ch => ch.Def.Effect });
@@ -301,55 +326,7 @@ namespace Cafe.Unity
             root.Add(t.Build(c, () => sim.StreetChanges.All.ToArray()));
         }
 
-        // ------------------------------------------------------------------ Your places
-
-        private static void BuildCityMine(UiCtx c, VisualElement root)
-        {
-            Simulation sim = c.Sim;
-            CityState city = sim.City;
-            root.Add(Ui.SectionTitle("Your places"));
-
-            VisualElement stand = Ui.Card();
-            stand.Add(Ui.BoldText("The stand on the corner street"));
-            if (!city.HasLease) stand.Add(Ui.Text("You run it yourself. Rent a restaurant to open a second place.", "t-wrap"));
-            else
-            {
-                stand.Add(Ui.Text(city.AtRestaurant ? "You are at the restaurant now." : "You work here until you move in tomorrow.", "t-wrap"));
-                if (city.AtRestaurant) BuildStandControls(c, stand);
-                else stand.Add(Ui.Text("You can choose who minds the stand once you have moved in.", "t-small", "t-soft", "t-wrap"));
-            }
-            root.Add(stand);
-
-            VisualElement resto = Ui.Card();
-            resto.style.marginTop = 8;
-            if (!city.HasLease)
-            {
-                resto.Add(Ui.BoldText("No restaurant yet"));
-                resto.Add(Ui.Text(sim.CityRentReason("office") == null || sim.State.ChaptersCompleted >= Balance.City.ChaptersNeeded ? "Open the Map tab and pick a neighbourhood." : "Finish Chapter 3 first. Then you can rent a restaurant.", "t-wrap"));
-                resto.Add(Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), "primary"));
-            }
-            else
-            {
-                PlaceDef p = sim.PlaceNow(city.Rented);
-                resto.Add(Ui.BoldText("Restaurant: " + p.Name));
-                Ui.KeyValue(resto, "Status", city.AtRestaurant ? "You work here" : "Moving in tomorrow");
-                Label nights = Ui.KeyValue(resto, "Nights here", city.NightsRented.ToString());
-                c.Text(nights, () => city.NightsRented.ToString());
-                Ui.KeyValue(resto, "Rent", Simulation.RentSplitText(p));
-                Ui.KeyValue(resto, "Deposit", Simulation.Dollars(city.Deposit) + " (comes back)");
-                Label tonight = Ui.KeyValue(resto, "Rent tonight", Ui.Money(sim.RentTonight));
-                c.Text(tonight, () => Ui.Money(c.Sim.RentTonight));
-                resto.Add(Ui.Text(sim.RentRuleText(p), "t-small", "t-soft", "t-wrap"));
-                Button end = ConfirmBtn(c, "End the lease", "Sure? Sells the furniture", "danger", () => { c.Sim.EndLease(); }, null, "Ends the lease at midnight. The deposit comes back and the restaurant's furniture sells for half. You move back to the stand next morning.");
-                c.Enabled(end, () => c.Sim.EndLeaseReason() == null);
-                resto.Add(end);
-                Label why = Ui.Text("", "t-small", "t-soft", "t-wrap");
-                c.Text(why, () => c.Sim.EndLeaseReason() ?? "");
-                c.Visible(why, () => c.Sim.EndLeaseReason() != null);
-                resto.Add(why);
-            }
-            root.Add(resto);
-        }
+        // ------------------------------------------------------------------ Your places: the stand (the rest is in SiteViews.cs)
 
         private static void BuildStandControls(UiCtx c, VisualElement stand)
         {

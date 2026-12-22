@@ -33,7 +33,7 @@ namespace Cafe.Unity
             cols.style.marginTop = 6;
 
             VisualElement money = Ui.Card();
-            money.Add(Ui.BoldText("Money", "t-big"));
+            money.Add(Ui.BoldText(r.Sites.Count > 0 ? "Money, all your places" : "Money", "t-big"));
             Kv(money, "Opening cash", Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
@@ -43,6 +43,11 @@ namespace Cafe.Unity
             if (r.TruckSold > 0) Kv(money, "Truck sold", "+" + Ui.Money(r.TruckSold), "Money back from selling the food truck.");
             if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours.");
             if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
+            // step 5.1: the restaurants you were not in
+            if (r.SiteSales > 0) Kv(money, "Other places: sales", "+" + Ui.Money(r.SiteSales), "What your other restaurants sold without you. One line per place below.");
+            if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
+            if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned.");
+            if (r.SiteRent > 0) Kv(money, "Other places: rent", "-" + Ui.Money(r.SiteRent), "Rent of your other restaurants, taken at midnight.");
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
             if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments and the rival's hot dog.");
             if (r.ExtraIncome > 0) Kv(money, "Tips and fees", "+" + Ui.Money(r.ExtraIncome), "Money a manager moment brought in.");   // step 4.5
@@ -59,7 +64,7 @@ namespace Cafe.Unity
             cols.Add(money);
 
             VisualElement guests = Ui.Card();
-            guests.Add(Ui.BoldText("Guests", "t-big"));
+            guests.Add(Ui.BoldText(r.Sites.Count > 0 ? "Guests in " + r.PlaceName : "Guests", "t-big"));
             Kv(guests, "Served", r.Served + " of " + r.Passersby + " passersby", "Guests you served out of everyone who walked by.");
             Kv(guests, "Left the line", r.LeftInLine.ToString(), "Guests who got tired of waiting and left.");
             Kv(guests, "Line too long", r.LineTooLong.ToString(), "Passersby who saw a long line and walked on.");
@@ -79,6 +84,8 @@ namespace Cafe.Unity
             guests.Add(Small("Best day so far: " + r.BestDayServed + " served"));
             cols.Add(guests);
             root.Add(cols);
+
+            BuildReportPlaces(c, root, r);   // step 5.1
 
             BuildTruckBlock(c, root, r);   // step 4.1
 

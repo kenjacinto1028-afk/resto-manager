@@ -541,6 +541,23 @@ namespace Cafe.Core
             }
         }
 
+        /// <summary>Step 5.1: swap the dining room you are in for another restaurant's (the patio stays put away), with the same clean-up as a load.</summary>
+        internal void LoadRoom(List<FurnitureItemSave> saved, string areaId, ICollection<string> owned)
+        {
+            Items.Clear();
+            AreaId = areaId;
+            LoadRefund = 0;
+            HashSet<int> uids = new HashSet<int>();
+            for (int i = 0; i < Other.Count; i++) uids.Add(Other[i].Uid);
+            int maxUid = 0;
+            List<PlacedItem> room = Sanitize(saved, BuildArea.ById(areaId), false, uids, ref maxUid);
+            NextUid = Math.Max(NextUid, maxUid + 1);
+            for (int i = 0; i < room.Count; i++) if (room[i].Uid == 0) room[i].Uid = NextUid++;
+            Items.AddRange(room);
+            LoadRefund += DropFryerMachine(owned);
+            EnsureMachines(owned);
+        }
+
         /// <summary>A fryer machine without the Fryer upgrade is not a real thing: it goes. A bought second fryer is sold back for half; that cash is returned.</summary>
         internal double DropFryerMachine(ICollection<string> owned)
         {

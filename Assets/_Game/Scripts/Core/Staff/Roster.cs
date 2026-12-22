@@ -30,7 +30,7 @@ namespace Cafe.Core
         }
 
         /// <summary>RULES §2: the relative works the grill 09:00-17:00.</summary>
-        private void DefaultSchedule()
+        internal void DefaultSchedule()
         {
             Schedule.ClearAll();
             for (int h = Balance.Staff.FamilyFromHour; h < Balance.Staff.FamilyToHour; h++) Schedule.Put(Stations.Grill, h, RelativeId);
@@ -159,7 +159,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee e = People[i];
-                if (e.AtStand || e.OnTruck)   // step 4.1: the truck too; step 3.2: at the stand all day, so nowhere on the restaurant's grid and nobody covers them
+                if (e.OffGrid)   // step 5.1: another restaurant too; step 4.1: the truck too; step 3.2: at the stand all day, so nowhere on the restaurant's grid and nobody covers them
                 {
                     for (int h = 0; h < Schedule.Hours; h++) { string st0 = Schedule.StationOf(e.Id, h); if (st0 != "") _today.Put(st0, h, ""); }
                     continue;
@@ -203,7 +203,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee c = People[i];
-                if (c.Resting || c.AtStand || c.OnTruck || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
+                if (c.Resting || c.OffGrid || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
                 int worked = _today.HoursOf(c.Id);
                 if (worked >= Math.Min(Balance.Growth.CoverMaxHours, Contracts.MaxHours(c))) continue;   // step 3.5: part-timers cover 4 hours at most
                 bool idle = worked == 0;
@@ -384,6 +384,7 @@ namespace Cafe.Core
             if (e == null) return "Unknown person.";
             if (e.AtStand) return e.Name + " runs the stand.";   // step 3.2
             if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
+            if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
             if (Schedule.At(station, hour) == empId) return null;
             if (!e.CanWorkAt(hour)) return e.Name + " only works 09:00-17:00.";
             if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
@@ -463,7 +464,7 @@ namespace Cafe.Core
             get
             {
                 double n = 0;
-                for (int i = 0; i < People.Count; i++) n += Contracts.Places(People[i]);
+                for (int i = 0; i < People.Count; i++) if (People[i].SiteId.Length == 0) n += Contracts.Places(People[i]);   // step 5.1: the limit is per place
                 return n;
             }
         }

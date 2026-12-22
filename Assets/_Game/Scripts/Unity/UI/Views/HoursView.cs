@@ -19,6 +19,7 @@ namespace Cafe.Unity
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
             sb.Append(Sim.HasFryer).Append(string.Join(",", Sim.HoursRows()));
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w").Append(p[i].Contract);
+            SigPeoplePlaces(sb);   // step 5.1
             return sb.ToString();
         }
 
@@ -87,12 +88,20 @@ namespace Cafe.Unity
                 Button b = Ui.Btn(nm, () => { _brush = _brush == id ? "" : id; }, "");
                 b.style.marginLeft = 0;
                 b.style.borderBottomColor = PersonColor(id);
+                if (e.SiteId.Length > 0)   // step 5.1: only people who are here can be put on the grid
+                {
+                    Ui.SetBtnText(b, e.Name + " at " + Catalog.PlaceName(e.SiteId));
+                    b.SetEnabled(false);
+                    Tooltip.Add(b, e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ". Move them here in Staff, Team.");
+                    people.Add(b);
+                    continue;
+                }
                 c.BtnText(b, () => c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).AtStand ? nm + " at the stand" : c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).OnTruck ? nm + " on the truck" : nm + " " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
                 c.Class(b, "btn-on", () => _brush == id);
                 Tooltip.Add(b, "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
                 people.Add(b);
             }
-            c.Add(() => { if (_brush != "" && c.Sim.Staff.Find(_brush) == null) _brush = ""; });
+            c.Add(() => { if (_brush != "" && (c.Sim.Staff.Find(_brush) == null || c.Sim.Staff.Find(_brush).SiteId.Length > 0)) _brush = ""; });
             root.Add(people);
 
             VisualElement actions = Ui.Row();
@@ -112,7 +121,7 @@ namespace Cafe.Unity
             c.Text(todayNote, () =>
             {
                 string who = "";
-                foreach (Employee pe in c.Sim.Staff.People) if (pe.Resting) who += (who == "" ? "" : ", ") + pe.Name;
+                foreach (Employee pe in c.Sim.Staff.People) if (pe.Resting && pe.SiteId.Length == 0) who += (who == "" ? "" : ", ") + pe.Name;
                 return who == "" ? "" : "Today: " + who + (who.Contains(",") ? " are" : " is") + " resting. Grey hours show who covers; red ! means nobody can. The schedule you paint stays the same.";
             });
             root.Add(todayNote);

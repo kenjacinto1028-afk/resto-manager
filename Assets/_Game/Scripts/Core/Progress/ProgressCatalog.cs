@@ -108,6 +108,18 @@ namespace Cafe.Core
                     new GoalDef { Id = "served5000", Text = "Serve 5,000 guests in total", Target = 5000, Value = s => s.State.LifetimeServed },
                     new GoalDef { Id = "cash5000", Text = "Have $5,000 cash (not counting loans)", Target = 5000, Money = true, Value = s => s.CashNotCountingLoans }
                 }
+            },
+            // step 5.1 (docs/specs/5.1-second-location.md): two restaurants
+            new ChapterDef
+            {
+                Name = "Two addresses", RewardText = "+$3,000 and a third location", Cash = Balance.Sites.ChapterCash,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "second14", Text = "Keep a second restaurant open for 14 nights", Target = Balance.Sites.GoalNights, Value = s => s.State.Progress.SecondNights },
+                    new GoalDef { Id = "manager1", Text = "Have a Manager run a place without you", Target = 1, Value = s => s.State.Progress.ManagerRan ? 1 : 0 },
+                    new GoalDef { Id = "bothprofit", Text = "Make a profit in two restaurants on the same day", Target = 1, Value = s => s.State.Progress.BothProfit ? 1 : 0 },
+                    new GoalDef { Id = "cash15000", Text = "Have $15,000 cash (not counting loans)", Target = Balance.Sites.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
+                }
             }
         };
 

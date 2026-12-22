@@ -265,6 +265,8 @@ namespace Cafe.Unity
                     Windows.ClearHistory();
                 }
             }
+            // step 5.1: the City window can be opened from the day report; closing it at midnight brings the report back
+            if (sim.Phase == DayPhase.Midnight && !Windows.AnyOpen && !ShopMode.Active && !PhotoMode.Active) Windows.Open(GameWindows.EndOfDay);
             if (_runner.GoalsRequested)
             {
                 _runner.GoalsRequested = false;   // the tutorial just finished: show the goals (RULES §16)
