@@ -39,6 +39,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - **Tested:** CoreCheck 1958 passed, 0 failed (14 new checks: tortillas out of the cooler, spaghetti price, every Italian and Mexican dish's food cost 10-40%). Unity type check 0 errors. The stand and an American-only restaurant are unchanged (no stand item was touched).
 - **Left for later:** an Italian or Mexican Specialist label needs the classic food to run out (it cannot be switched off); quesadillas barely sell when the cooler is tight; the bot does not play Cash & Carry, standing orders or HR yet.
 - **Not checked yet:** everything rests on bot runs (3 seeds, 14 days); none of Phase 3 has been played in real Unity.
+- **Review (Haiku):** no game bugs. Two notes on the bot, no change: churros need the Fryer, which the bot already owns from the stand (no purchase failed in any run); a failed bot purchase would be retried each morning.
 - **Models:** Opus ran the balance pass and made the changes (a numbers-only step, so no separate build).
 
 ## 2026-12-22 · Step 3.7 Italian and Mexican food, big machines and "known as" labels (branch `claude/project-thread-b77ofx`, on top of 3.6)
