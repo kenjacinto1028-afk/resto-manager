@@ -79,6 +79,13 @@ namespace Cafe.Unity
             return card;
         }
 
+        private static string FansText(PlaceDef p)
+        {
+            string[] names = new string[p.Fans.Length];
+            for (int i = 0; i < names.Length; i++) names[i] = Catalog.CuisineName(p.Fans[i]);
+            return "Fans: " + string.Join(", ", names);
+        }
+
         private static VisualElement MapCard(UiCtx c, string id)
         {
             PlaceDef p = Catalog.Place(id);
@@ -87,6 +94,7 @@ namespace Cafe.Unity
             card.style.marginLeft = 4; card.style.marginRight = 4;
             card.Add(Ui.BoldText(p.Name));
             card.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
+            if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
             card.Add(Ui.Text(Simulation.Dollars(p.RentPerNight) + " a night", "t-small"));
             VisualElement chips = Ui.Row();
             if (c.Sim.City.Here == id) chips.Add(Ui.Chip("You are here", "check", "good"));
@@ -107,6 +115,7 @@ namespace Cafe.Unity
             card.style.marginTop = 8;
             card.Add(Ui.SectionTitle(p.Name));
             card.Add(Ui.Text(p.Crowd + ". Good for: " + p.GoodFor + ".", "t-wrap"));
+            if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-wrap"));   // step 3.7
             Ui.KeyValue(card, "Rent", Simulation.RentSplitText(p), "Rent is not taken for your first 7 nights. From the 8th night it is taken at midnight.");
             Ui.KeyValue(card, "Deposit", Simulation.Dollars(p.DepositAmount) + " of the " + Simulation.Dollars(Balance.City.SignCost) + " comes back", "You pay " + Simulation.Dollars(Balance.City.SignCost) + " to sign. The deposit comes back when you end the lease.");
             Ui.KeyValue(card, "Walkers", p.Traffic.ToString("0.0#") + " x the corner street", "How many people walk by compared with your corner street.");

@@ -618,6 +618,7 @@ namespace Cafe.Core
                 if (!_sim.Sellable(sid)) continue;
                 if (rng.Chance(_sim.SeasonalDrinkChance(sid))) return sid;
             }
+            if (_sim.Sellable(Catalog.Horchata) && rng.Chance(Balance.Cuisine.HorchataAnyChance)) return Catalog.Horchata;   // step 3.7
             string[] ids = { Catalog.Coffee, Catalog.IcedCoffee, Catalog.Cocoa };
             for (int i = 0; i < ids.Length; i++)
             {

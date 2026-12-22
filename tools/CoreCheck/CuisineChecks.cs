@@ -286,6 +286,11 @@ namespace CoreCheck
             bool regularAmerican = true;
             for (int i = 0; i < 20; i++) { Employee e = r.State.Staff.People[0]; if (!r.Service.RollOrder(reg, e, e) || reg.Order.Dish != null) regularAmerican = false; }
             Check("Regulars always take their American usual", regularAmerican, "");
+            r.BuyUpgrade("horchata_recipe");
+            r.State.Stock.Receive(Catalog.Horchata, 100, 4, 40);
+            bool anyOrder = false;
+            for (int i = 0; i < 200 && !anyOrder; i++) { Guest g = IOrder(r); anyOrder = g != null && g.Order.Drink == "horchata"; }
+            Check("Horchata is also picked by guests who did not order Mexican", anyOrder, "");
             Check("Office block: no Italian fans, park side: Italian and caf\u00e9", !r.IsFanCuisine("italian") && Catalog.Place("park").Fans.Length == 2, "");
         }
 

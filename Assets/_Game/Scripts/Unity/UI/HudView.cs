@@ -103,6 +103,11 @@ namespace Cafe.Unity
             Tooltip.Add(price, () => "How guests see your prices compared with fair prices (ratio " + Sim.State.Prices.LabelRatio(Sim.HasFryer).ToString("0.00") + "). Cheaper brings more guests; pricier earns more per sale. Change prices in Menu.");
             bar.Add(price);
 
+            VisualElement known = Stat("menu", "icon-teal", "KNOWN AS", () => Sim.KnownAsName, out Label knownVal);   // step 3.7
+            _ctx.Visible(known, () => Sim.KnownAsName.Length > 0);
+            Tooltip.Add(known, () => Sim.CuisineShareText() + ". " + Sim.KnownAsEffectText());
+            bar.Add(known);
+
             bar.Add(Ui.Spacer());
 
             // speed
