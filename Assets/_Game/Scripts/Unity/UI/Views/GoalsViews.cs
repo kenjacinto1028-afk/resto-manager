@@ -7,7 +7,7 @@ using Cafe.Unity.UI;
 
 namespace Cafe.Unity
 {
-    // Goals window: chapters, achievements, and the rival.
+    // Goals window: chapters, achievements, the rivals and the critics' reviews.
     public static partial class GameWindows
     {
         private static string SigChapters()
@@ -27,9 +27,16 @@ namespace Cafe.Unity
 
         private static string SigRival()
         {
-            Rival rv = Sim.State.Rival;
-            return rv.Active + "|" + rv.Announced;
+            Simulation sim = Sim;
+            Rival rv = sim.State.Rival;
+            StringBuilder sb = new StringBuilder();
+            sb.Append(rv.Active).Append('|').Append(rv.Announced).Append('|').Append(sim.AtRestaurant).Append(sim.Phase).Append(sim.Day);
+            sb.Append('|').Append(_rivalPick).Append('|');
+            for (int i = 0; i < sim.State.StreetRivals.All.Count; i++) sb.Append(RivalStatus(sim, sim.State.StreetRivals.All[i].Id)).Append(',');
+            return sb.ToString();
         }
+
+        private static string SigReviews() { return Sim.State.Critics.Reviews.Count + "|" + Sim.Day + Sim.Phase; }
 
         private static void BuildChapters(UiCtx c, VisualElement root)
         {
@@ -132,7 +139,7 @@ namespace Cafe.Unity
             root.Add(t.Build(c, () => ProgressCatalog.Achievements));
         }
 
-        private static void BuildRival(UiCtx c, VisualElement root)
+        private static void BuildMarco(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
             Rival first = sim.State.Rival;
@@ -171,14 +178,14 @@ namespace Cafe.Unity
             VisualElement steal = Ui.Bar(0f, "peach");
             steal.style.marginTop = 4;
             steal.style.height = 12;
-            c.BarValue(steal, () => (float)Math.Min(1.0, c.Sim.RivalStealChance / 0.56));
+            c.BarValue(steal, () => (float)Math.Min(1.0, MarcoSteal(c.Sim) / 0.56));
             card2.Add(steal);
             Tooltip.Add(card2, "Of the guests who are interested in a hot dog, this share walks to Marco's instead of your stand right now.");
             root.Add(card2);
 
             VisualElement stats = Ui.Card();
             stats.style.marginTop = 6;
-            c.Text(Ui.KeyValue(stats, "Interested guests who go to him right now", "", "Changes with both appeals and the time of day (the lunch rush is where he hurts most)."), () => Mathf.RoundToInt((float)(c.Sim.RivalStealChance * 100)) + "%");
+            c.Text(Ui.KeyValue(stats, "Interested guests who go to him right now", "", "Changes with both appeals and the time of day (the lunch rush is where he hurts most)."), () => Mathf.RoundToInt((float)(MarcoSteal(c.Sim) * 100)) + "%");
             c.Text(Ui.KeyValue(stats, "Went to " + Rival.ShopName + " today", "", "Guests who chose him over you today."),
                 () => (c.Sim.Phase == DayPhase.Midnight && c.Sim.LastReport != null ? c.Sim.LastReport.WentToRival : c.Sim.Stats.WentToRival).ToString());
             c.Text(Ui.KeyValue(stats, "Days won / lost, streak", "", "Each night the stand with the higher appeal wins the day."),
@@ -191,6 +198,168 @@ namespace Cafe.Unity
             root.Add(stats);
 
             root.Add(Ui.Note("Each night the stand with the higher appeal wins the day. Your appeal is your rating (today's counts once you have 5 ratings), minus a penalty when your hot dog costs more than his, plus a little for a bigger menu and for specials. His signature dish adds 0.25 on the days it is on. The lunch rush is where he hurts most. Regulars stay loyal unless their friendship drops to 1 heart or less. When you beat him he cuts prices or tries a new dish; when he wins he gets greedy."));
+        }
+
+        // ------------------------------------------------------------------ step 4.4: all four rivals
+
+        private const string MarcoId = "marco";
+        private static string _rivalPick = MarcoId;
+        private static readonly string[] RivalRows = { MarcoId, Catalog.RivalBigBun, Catalog.RivalTina, Catalog.RivalAurelie };
+
+        private static double MarcoSteal(Simulation sim) { return sim.MarcoHere ? sim.RivalStealChance : 0.0; }
+
+        private static StreetRival Street(Simulation sim, string id) { return sim.State.StreetRivals.Get(id); }
+
+        private static string RivalStatus(Simulation sim, string id)
+        {
+            if (id == MarcoId)
+            {
+                Rival m = sim.State.Rival;
+                return sim.MarcoHere ? "On your street now" : m.Active ? "Open" : m.Announced ? "Opens tomorrow" : "Not here yet";
+            }
+            StreetRival r = Street(sim, id);
+            if (sim.AtYourEvent(r)) return "At events";
+            if (sim.StreetRivalNow == r) return "On your street now";
+            return r.Active ? "Open" : r.Announced ? "Opens tomorrow" : r.Known ? "At events" : "Not here yet";
+        }
+
+        private static bool RivalIsOpen(Simulation sim, string id) { string s = RivalStatus(sim, id); return s != "Not here yet" && s != "Opens tomorrow"; }
+
+        private static string RivalShop(string id) { return id == MarcoId ? Rival.ShopName : Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Shop; }
+
+        private static string RivalWhere(string id)
+        {
+            if (id == MarcoId) return "Corner street";
+            if (id == Catalog.RivalTina) return "Lower-rent 10-19, Nightlife 20-close, events";
+            return Catalog.Place(Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Spots[0].Street).Name;
+        }
+
+        private static string RivalPrice(Simulation sim, string id)
+        {
+            if (id == MarcoId) return "Hot dog " + Ui.Money(sim.State.Rival.Price);
+            StreetRival r = Street(sim, id);
+            return Catalog.Item(r.Def.Item).Name.Replace(" (each)", "") + " " + Ui.Money(r.Price);
+        }
+
+        private static double RivalShownRating(Simulation sim, string id) { return id == MarcoId ? sim.State.Rival.ShownRating : Street(sim, id).ShownRating; }
+
+        private static string RivalRating(Simulation sim, string id)
+        {
+            bool known = id == MarcoId ? sim.State.Rival.Known : Street(sim, id).Known;
+            return (known ? "" : "about ") + RivalShownRating(sim, id).ToString("0.0");
+        }
+
+        private static int RivalWins(Simulation sim, string id) { return id == MarcoId ? sim.State.Rival.Wins : Street(sim, id).Wins; }
+        private static int RivalLosses(Simulation sim, string id) { return id == MarcoId ? sim.State.Rival.Losses : Street(sim, id).Losses; }
+
+        /// <summary>Goals > Rivals: a table of all four, and the card of the one you clicked.</summary>
+        private static void BuildRivals(UiCtx c, VisualElement root)
+        {
+            DataTable<string> t = new DataTable<string>("goals.rivals") { Empty = "No rivals." };
+            t.Filter("All", id => true);
+            t.Filter("Open", id => RivalIsOpen(c.Sim, id));
+            t.Filter("Not yet", id => !RivalIsOpen(c.Sim, id));
+            t.Highlight = id => id == _rivalPick;
+            t.RowClick = id => _rivalPick = id;
+            t.RowTip = id => "Click to see " + RivalShop(id) + ".";
+            t.Col(new Column<string>("Shop", 120) { BoldText = true, SortKey = id => RivalShop(id), Text = id => RivalShop(id) });
+            t.Col(new Column<string>("Where") { SortKey = id => RivalWhere(id), Text = id => RivalWhere(id) });
+            t.Col(new Column<string>("Style", 130) { SortKey = id => RivalStyle(id), Text = id => RivalStyle(id) });
+            t.Col(new Column<string>("Price", 96) { Right = true, SortKey = id => id == MarcoId ? c.Sim.State.Rival.Price : Street(c.Sim, id).Price, Text = id => RivalPrice(c.Sim, id) });
+            t.Col(new Column<string>("Rating", 66) { Right = true, DescFirst = true, SortKey = id => RivalShownRating(c.Sim, id), Text = id => RivalRating(c.Sim, id), Tip = "Exact once you have seen them (Marco: once you have tasted his food)." });
+            t.Col(new Column<string>("Record W-L", 76) { Right = true, DescFirst = true, SortKey = id => RivalWins(c.Sim, id), Text = id => RivalWins(c.Sim, id) + "-" + RivalLosses(c.Sim, id), Tip = "Days you won and lost against them." });
+            t.Col(new Column<string>("Status", 112) { SortKey = id => RivalStatus(c.Sim, id), Text = id => RivalStatus(c.Sim, id) });
+            root.Add(t.Build(c, () => RivalRows));
+
+            if (_rivalPick == MarcoId) BuildMarco(c, root);
+            else BuildStreetRival(c, root, _rivalPick);
+        }
+
+        private static string RivalStyle(string id) { return id == MarcoId ? "Hot dog stand" : Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Style; }
+
+        /// <summary>End of day: the rival you competed with today, or Marco at the corner.</summary>
+        private static void BuildRivalToday(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            DayReport r = sim.LastReport;
+            string street = r != null ? r.StreetRivalId : "";
+            if (!sim.AtRestaurant) BuildMarco(c, root);
+            if (street.Length > 0) BuildStreetRival(c, root, street);
+            else if (sim.AtRestaurant)
+            {
+                VisualElement card = Ui.Card("card-sunken");
+                card.Add(Ui.Text("No rival today.", "t-wrap"));
+                root.Add(card);
+            }
+        }
+
+        private static void BuildStreetRival(UiCtx c, VisualElement root, string id)
+        {
+            Simulation sim = c.Sim;
+            StreetRival first = Street(sim, id);
+            root.Add(Ui.SectionTitle(first.Def.Shop));
+            if (!first.Active && !first.Known)
+            {
+                VisualElement card = Ui.Card("card-sunken");
+                card.Add(Ui.Text(first.Announced
+                    ? first.Def.Shop + " opens on day " + first.OpensDay + "."
+                    : "Not here yet. A rival opens after your third night in their street.", "t-wrap"));
+                root.Add(card);
+                return;
+            }
+
+            Func<StreetRival> R = () => Street(c.Sim, id);
+            VisualElement cols = Ui.El("two-col");
+            VisualElement mine = Ui.Card();
+            mine.Add(Ui.BoldText("Your place", "t-big"));
+            c.Text(Ui.KeyValue(mine, "Price level", "", "Your prices compared with the fair price, averaged over your menu."), () => Mathf.RoundToInt((float)(c.Sim.MyPriceLevel * 100)) + "%");
+            c.Text(Ui.KeyValue(mine, "Rating (last 3 days)", "", "Your reputation."), () => c.Sim.Reputation.ToString("0.0") + " stars");
+            c.Text(Ui.KeyValue(mine, "Appeal", "", "Mostly your rating, minus a penalty if your prices are higher than theirs."), () => c.Sim.MyAppealVs(R(), false).ToString("0.00"));
+            cols.Add(mine);
+
+            VisualElement theirs = Ui.Card();
+            theirs.Add(Ui.BoldText(first.Def.Shop, "t-big"));
+            c.Text(Ui.KeyValue(theirs, "Price level", "", "Their prices compared with the fair price."), () => Mathf.RoundToInt((float)(R().Level * 100)) + "% (" + RivalPrice(c.Sim, id) + ")");
+            c.Text(Ui.KeyValue(theirs, "Rating", "", "Their rating."), () => RivalRating(c.Sim, id) + " stars");
+            c.Text(Ui.KeyValue(theirs, "Signature dish", "", "Adds 0.25 to their appeal on the days it is on."), () => R().Signature == null ? "none yet" : R().Signature + (R().SignatureToday ? " (on today)" : " (not today)"));
+            c.Text(Ui.KeyValue(theirs, "Appeal", "", "How attractive they are to passersby."), () => R().Appeal.ToString("0.00"));
+            cols.Add(theirs);
+            root.Add(cols);
+
+            VisualElement stats = Ui.Card();
+            stats.style.marginTop = 6;
+            c.Text(Ui.KeyValue(stats, "Interested guests who go to them right now", "", "0% while they are not on your street."), () => Mathf.RoundToInt((float)(c.Sim.StreetStealChance(R()) * 100)) + "%");
+            c.Text(Ui.KeyValue(stats, "Days won / lost, streak", "", "Each night with them around, the higher appeal wins the day."),
+                () => R().Wins + " / " + R().Losses + ", " + R().Streak + " in a row (best " + R().BestStreak + ")");
+            root.Add(stats);
+            root.Add(Ui.Note(first.Def.Style + ". Run by " + first.Def.Owner + ". They only compete on days they are open in your street (or at your truck's event)."));
+        }
+
+        // ------------------------------------------------------------------ step 4.4: reviews
+
+        private static void BuildReviews(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            int day = sim.Day + (sim.Phase == DayPhase.Midnight ? 1 : 0);
+            root.Add(Ui.SectionTitle("Critics' reviews"));
+            DataTable<ReviewEffect> t = new DataTable<ReviewEffect>("goals.reviews") { Empty = "No reviews yet. Critics visit each street a few days after you move in.", DefaultSort = 0, DefaultDesc = true };
+            t.Filter("All", e => true);
+            t.Filter("Running", e => e.DaysLeft(day) > 0);
+            t.Filter("Ended", e => e.DaysLeft(day) == 0);
+            t.Col(new Column<ReviewEffect>("Day", 46) { Right = true, DescFirst = true, SortKey = e => e.Day, Text = e => e.Day.ToString() });
+            t.Col(new Column<ReviewEffect>("Critic") { BoldText = true, SortKey = e => Catalog.Critic(e.CriticId).Name, Text = e => Catalog.Critic(e.CriticId).Name });
+            t.Col(new Column<ReviewEffect>("Where") { SortKey = e => CriticWhere(e), Text = e => CriticWhere(e) });
+            t.Col(new Column<ReviewEffect>("Stars", 70) { Right = true, DescFirst = true, SortKey = e => e.Stars, Text = e => e.Stars > 0 ? e.Stars + " of 5" : "No bite" });
+            t.Col(new Column<ReviewEffect>("Effect", 64) { Right = true, DescFirst = true, SortKey = e => e.Delta, Text = e => Simulation.SignedRep(e.Delta), Tip = "Change to your reputation. All running reviews together stay within 0.3." });
+            t.Col(new Column<ReviewEffect>("Days left", 70) { Right = true, DescFirst = true, SortKey = e => e.DaysLeft(day), Text = e => e.DaysLeft(day).ToString() });
+            t.Dim = e => e.DaysLeft(day) == 0;
+            root.Add(t.Build(c, () => c.Sim.State.Critics.Reviews));
+        }
+
+        private static string CriticWhere(ReviewEffect e)
+        {
+            string street = Catalog.Critic(e.CriticId).Street;
+            return street.Length == 0 ? "Truck events" : Catalog.Place(street).Name;
         }
     }
 }

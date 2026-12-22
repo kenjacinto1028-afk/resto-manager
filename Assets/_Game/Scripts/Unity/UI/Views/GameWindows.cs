@@ -13,7 +13,7 @@ namespace Cafe.Unity
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
     ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · City (Map, Listings, Your places; key C) ·
     ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
-    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rival, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
+    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rivals, Reviews, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
     public static partial class GameWindows
@@ -91,11 +91,12 @@ namespace Cafe.Unity
             regs.Tab("people", "Regulars", (c, r) => BuildRegulars(c, r, false), SigRegulars);
             wm.Register(regs);
 
-            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Help = "Goals: chapters with rewards, achievements, how you are doing against the rival, and the calendar of seasons and holidays." };
+            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Wide = true, Help = "Goals: chapters with rewards, achievements, how you are doing against the rivals, the critics' reviews, and the calendar of seasons and holidays." };
             goals.Subtitle = () => "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
             goals.Tab("chapters", "Chapters", BuildChapters, SigChapters);
             goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
-            goals.Tab("rival", "Rival", BuildRival, SigRival);
+            goals.Tab("rival", "Rivals", BuildRivals, SigRival);
+            goals.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4
             goals.Tab("calendar", "Calendar", BuildCalendar, SigCalendar);
             wm.Register(goals);
 
@@ -121,7 +122,7 @@ namespace Cafe.Unity
             eod.Tab("hours", "Hours", BuildHours, SigHours);
             eod.Tab("bank", "Bank", BuildBank, SigBank);
             eod.Tab("regulars", "Regulars", (c, r) => BuildRegulars(c, r, true), SigRegulars);
-            eod.Tab("rival", "Rival", BuildRival, SigRival);
+            eod.Tab("rival", "Rival", BuildRivalToday, SigRival);
             eod.Footer = BuildEndOfDayFooter;
             wm.Register(eod);
         }

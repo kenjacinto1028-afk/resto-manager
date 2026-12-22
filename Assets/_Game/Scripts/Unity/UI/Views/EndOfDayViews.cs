@@ -63,7 +63,12 @@ namespace Cafe.Unity
             Kv(guests, "Left the line", r.LeftInLine.ToString(), "Guests who got tired of waiting and left.");
             Kv(guests, "Line too long", r.LineTooLong.ToString(), "Passersby who saw a long line and walked on.");
             Kv(guests, "Sold out", r.SoldOut.ToString(), "Guests who wanted something you had run out of.");
-            if (r.RivalActive) Kv(guests, "Went to " + Rival.ShopName, r.WentToRival.ToString(), "Guests who chose the rival today.");
+            if (r.RivalActive)
+            {
+                // step 4.4: a street rival's count also covers Taco Tina at your truck's event
+                StreetRival sr = r.MarcoToday ? null : sim.State.StreetRivals.Get(r.StreetRivalId);
+                Kv(guests, "Went to " + r.RivalName, (sr != null ? sr.LastLost : r.WentToRival).ToString(), "Guests who chose the rival today.");
+            }
             if (sim.HasSign) Kv(guests, "Noticed the sign", r.SignNoticed.ToString(), "Guests who stopped because of your street sign.");
             Kv(guests, "Rating today", r.AverageRating > 0 ? Ui.StarsText(r.AverageRating) : "no ratings", "The average of the stars guests gave today.");
             Kv(guests, "Reputation", r.Reputation.ToString("0.0") + " (last 3 days)", "Your average rating over the last 3 days. It decides who applies for jobs.");

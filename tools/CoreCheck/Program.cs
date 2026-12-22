@@ -177,6 +177,10 @@ namespace CoreCheck
             CheckDelivery43();
 
             Console.WriteLine();
+            Console.WriteLine("=== Rivals and critics per street (step 4.4) ===");
+            CheckStreets44();
+
+            Console.WriteLine();
             Console.WriteLine("=== Chapters 4 and 5, menu switches for the classic food (step 4.2) ===");
             CheckChapters42();
 

@@ -223,7 +223,7 @@ namespace Cafe.Core
         public double WalkerFactor()
         {
             double f = Demand.Walkers(State.Clock.Hour, HerePlace, State.Known, State.TodayEvent, State.Day);   // step 3.2: this street's traffic, weekends
-            if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
+            if (State.Rival.PactDays > 0 && !AtRestaurant && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
             f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
@@ -238,17 +238,27 @@ namespace Cafe.Core
         /// </summary>
         public double MyAppeal(bool useToday)
         {
-            int n = Stats.Ratings.Count;
-            double today = n > 0 ? Stats.AverageRating : Reputation;
-            double r = useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
-            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0) + (HasCocoaPot ? 1 : 0) + (HasEspresso ? 1 : 0);
             double ratio = State.Prices.Get(Catalog.HotDog) / State.Rival.Price;
-            return r - Balance.Rival.PricePenalty * (ratio - 1.0) + Balance.Rival.ExtraItemBonus * variety
-                + (State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0);
+            return AppealRating(useToday) - Balance.Rival.PricePenalty * (ratio - 1.0) + AppealVariety() + AppealSpecials();
         }
 
-        /// <summary>Share of interested passersby who go to Marco's right now (0 before he opens).</summary>
-        public double RivalStealChance { get { return State.Rival.StealChance(MyAppeal(false), State.Clock.Minute); } }
+        private double AppealRating(bool useToday)
+        {
+            int n = Stats.Ratings.Count;
+            double today = n > 0 ? Stats.AverageRating : Reputation;
+            return useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
+        }
+
+        private double AppealVariety()
+        {
+            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0) + (HasCocoaPot ? 1 : 0) + (HasEspresso ? 1 : 0);
+            return Balance.Rival.ExtraItemBonus * variety;
+        }
+
+        private double AppealSpecials() { return State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0; }
+
+        /// <summary>Share of interested passersby who go across the road right now (Marco at the corner, the street's rival at a restaurant).</summary>
+        public double RivalStealChance { get { double p; return RivalOpenHere(out p) ? p : 0.0; } }
 
         public PriceLabel PriceLabel { get { return State.Prices.Label(HasFryer); } }
 
@@ -262,12 +272,13 @@ namespace Cafe.Core
 
         internal int NextGuestId() { return _nextGuestId++; }
 
-        /// <summary>On day 1 the first non-regular passerby after 11:00 is the food critic (RULES §14).</summary>
+        /// <summary>On day 1 the first non-regular passerby after 11:00 is the food critic (RULES §14); step 4.4 street critics work the same way.</summary>
         internal bool TryMakeCritic(Guest g)
         {
-            if (!Critic.Active || Critic.State != CriticState.Waiting || State.Clock.Closed || State.Clock.Minute < Balance.Critic.FromMinute) return false;
+            if (!Critic.Active || Critic.State != CriticState.Waiting || State.Clock.Closed || State.Clock.Minute < Critic.FromMinute) return false;
             Critic.State = CriticState.Sent;
             g.IsCritic = true;
+            if (Critic.Def != null) g.CriticName = Critic.Def.Name;
             g.PatienceLeft *= Balance.Critic.PatienceMultiplier;
             return true;
         }
@@ -537,16 +548,21 @@ namespace Cafe.Core
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
             bool rivalWon = false;
-            if (State.Rival.Active)
+            bool marco = MarcoHere;   // step 4.4: he only competes at the corner
+            if (marco)
             {
                 State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
                 rivalWon = State.Rival.LastWon;
             }
-            bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
+            bool rivalAnnounced = !AtRestaurant && State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
+            List<StreetRival> streetAnnounced = new List<StreetRival>();
+            StreetRival competed = StreetRivalsMidnight(streetAnnounced);   // step 4.4
+            if (competed != null) rivalWon = competed.LastWon;
             CleanMidnight();   // step 1.3: closing score and the spotless streak
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
+            List<ReviewEffect> reviews = CriticsMidnight();   // step 4.4: after the label (a Specialist is reviewed sooner)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
             LoyaltyMidnight();   // step 2.3: fading points and level-ups
             InspectorChapterCheck();   // step 2.5: Chapter 2 just done? plan the first visit
@@ -571,6 +587,12 @@ namespace Cafe.Core
             LastReport.TruckLine = _truckReport != null ? _truckReport.Line : "";
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
+            LastReport.MarcoToday = marco;   // step 4.4
+            LastReport.StreetRivalId = competed != null ? competed.Id : "";
+            LastReport.RivalActive = marco || competed != null;
+            LastReport.RivalName = marco ? Rival.ShopName : competed != null ? competed.Def.Shop : "";
+            for (int i = 0; i < streetAnnounced.Count; i++) LastReport.StreetAnnounced.Add(streetAnnounced[i].Id);
+            LastReport.Reviews.AddRange(reviews);
             LastReport.KnownAsLine = KnownAsReportLine();   // step 3.7
             LastReport.CuisineLine = CuisineSoldLine();
             LastReport.NewKnownAs = newName;
@@ -643,7 +665,6 @@ namespace Cafe.Core
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);
             r.Achievements.AddRange(State.Progress.AchievementsToday);
             r.WentToRival = Stats.WentToRival;
-            r.RivalActive = State.Rival.Active;
             r.Greetings = Stats.Greetings;
             r.UsualReady = Stats.UsualReady;
             r.Lingered = Stats.Lingered;
@@ -773,6 +794,8 @@ namespace Cafe.Core
             Critic.Reset(State.Day);
             State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
+            if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
+            StreetMorning();   // step 4.4: street rivals and this street's critic
             PlanMoments();
             if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
             CozyMorning();

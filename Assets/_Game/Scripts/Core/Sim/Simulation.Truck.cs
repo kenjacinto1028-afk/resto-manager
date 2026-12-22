@@ -371,7 +371,25 @@ namespace Cafe.Core
                 t.Loaded += n;
             }
             TruckToday = t;
+            TruckRivals(t);   // step 4.4: does Tina turn up, does the festival critic visit
             Events.RaiseNotice("The food truck left for the " + ev.Name + " (" + ev.HoursText + ") with " + t.Loaded + " portions.");
+        }
+
+        /// <summary>Step 4.4: own dice (seed + day), so the truck's own dice are untouched.</summary>
+        private void TruckRivals(TruckDay t)
+        {
+            unchecked
+            {
+                Rng rng = new Rng(_tasteSeed ^ ((uint)State.Day * 0x85EBCA77u) ^ 0x5BE0CD19u);
+                t.TinaHere = rng.Chance(Balance.StreetRival.EventChance);
+                t.CriticToday = rng.Chance(Balance.StreetCritic.FestivalChance);
+            }
+            if (!t.TinaHere) return;
+            StreetRival tina = State.StreetRivals.Get(Catalog.RivalTina);
+            tina.Known = true;
+            t.TinaLevel = tina.Level;
+            t.TinaAppeal = tina.Appeal;
+            Events.RaiseNotice(tina.Def.Shop + " parked next to your truck today.");
         }
 
         // ---------- the day ----------

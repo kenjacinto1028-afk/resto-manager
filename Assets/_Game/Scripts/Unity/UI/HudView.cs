@@ -83,7 +83,8 @@ namespace Cafe.Unity
 
             // rating
             VisualElement rep = Stat("star", "icon-mustard", "RATING", () => Sim.Reputation.ToString("0.0"), out Label repVal);
-            Tooltip.Add(rep, "Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants.");
+            Tooltip.Add(rep, () => "Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants."
+                + (Sim.ReviewsText.Length > 0 ? "\n" + Sim.ReviewsText : ""));   // step 4.4
             bar.Add(rep);
 
             // step 1.3: cleanliness

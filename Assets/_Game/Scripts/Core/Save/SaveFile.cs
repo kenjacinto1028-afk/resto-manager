@@ -446,6 +446,48 @@ namespace Cafe.Core
         [JsonProperty("history")] public List<TruckTripSave> History = new List<TruckTripSave>();
     }
 
+    /// <summary>Step 4.4: one street rival.</summary>
+    public sealed class StreetRivalSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("announced")] public bool Announced;
+        [JsonProperty("active")] public bool Active;
+        [JsonProperty("opensDay")] public int OpensDay;
+        [JsonProperty("daysSeen")] public int DaysSeen;
+        [JsonProperty("level")] public double Level;
+        [JsonProperty("rating")] public double Rating;
+        [JsonProperty("signature")] public string Signature = "";
+        [JsonProperty("known")] public bool Known;
+        [JsonProperty("wins")] public int Wins;
+        [JsonProperty("losses")] public int Losses;
+        [JsonProperty("streak")] public int Streak;
+        [JsonProperty("bestStreak")] public int BestStreak;
+        [JsonProperty("hasLast")] public bool HasLast;
+        [JsonProperty("lastWon")] public bool LastWon;
+        [JsonProperty("lastMine")] public double LastMine;
+        [JsonProperty("lastTheirs")] public double LastTheirs;
+        [JsonProperty("lastLost")] public int LastLost;
+        [JsonProperty("lastLevel")] public double LastLevel;
+        [JsonProperty("lastWhere")] public string LastWhere = "";
+    }
+
+    /// <summary>Step 4.4: one critic's review.</summary>
+    public sealed class ReviewSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("critic")] public string Critic = "";
+        [JsonProperty("stars")] public int Stars;
+        [JsonProperty("delta")] public double Delta;
+        [JsonProperty("until")] public int Until;
+    }
+
+    /// <summary>Step 4.4: planned critic visits and the reviews.</summary>
+    public sealed class CriticsSave
+    {
+        [JsonProperty("next")] public SortedDictionary<string, int> Next = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("reviews")] public List<ReviewSave> Reviews = new List<ReviewSave>();
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -490,6 +532,11 @@ namespace Cafe.Core
 
         /// <summary>The rival stand (Phase 0.3). Null in older saves: no rival yet.</summary>
         [JsonProperty("rival")] public RivalSave Rival;
+
+        /// <summary>Step 4.4: the rivals of the rented streets. Null while all of them are untouched.</summary>
+        [JsonProperty("streetRivals", NullValueHandling = NullValueHandling.Ignore)] public List<StreetRivalSave> StreetRivals;
+        /// <summary>Step 4.4: critic visits and reviews. Null while there are none.</summary>
+        [JsonProperty("critics", NullValueHandling = NullValueHandling.Ignore)] public CriticsSave Critics;
 
         /// <summary>Goals and achievements (Phase 0.3). Null in older saves: nothing ticked.</summary>
         [JsonProperty("progress")] public ProgressSave Progress;

@@ -321,7 +321,7 @@ namespace Cafe.Core
             c.Stars = g.RatingGiven;
             if (!g.IsInspector && !string.IsNullOrEmpty(g.Taste)) c.Taste = "Likes " + g.Taste + " decor";   // step 3.1
             if (g.Regular != null && g.Regular.Met) c.Note = g.Regular.Def.Blurb + ". " + g.Regular.Hearts + " of 5 hearts.";
-            else if (g.IsCritic) c.Note = "Writes for The Daily Bite. Serve them fast and well.";
+            else if (g.IsCritic) c.Note = "Writes for " + (Critic.Def == null ? "The Daily Bite" : Critic.Def.Outlet) + ". Serve them fast and well.";
             else if (g.DuckedIn) c.Note = "Ducked in out of the rain.";
             return c;
         }
@@ -340,7 +340,7 @@ namespace Cafe.Core
                 case GuestState.EatingStanding: return "Eating standing up";
                 case GuestState.Lingering: return g.LingerText ?? "Lingering at the table";
                 case GuestState.ToRival:
-                case GuestState.AtRival: return "Trying " + Rival.ShopName;
+                case GuestState.AtRival: return "Trying " + (RivalShopNow.Length > 0 ? RivalShopNow : "the place across the street");
                 default: return g.Order != null ? "Heading off" : "Walking on";
             }
         }

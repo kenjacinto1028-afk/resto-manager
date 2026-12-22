@@ -430,6 +430,8 @@ namespace CoreCheck
             int days = 0, renewed = 0;
             for (int d = 1; d <= 28 && s.Phase != DayPhase.GameOver; d++)
             {
+                // step 4.4: without Marco the restaurant is busier and the night worker quit from stress; this check is about contracts, so keep them rested
+                foreach (Employee e in s.Staff.People) { e.Morale = Balance.Growth.MoraleStart; e.Stress = 0; }
                 RunDay(s, null);
                 days++;
                 renewed += s.LastReport.StaffLines.Count(x => x.Contains("contract renewed"));

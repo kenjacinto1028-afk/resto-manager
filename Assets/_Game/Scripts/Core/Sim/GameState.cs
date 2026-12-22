@@ -33,6 +33,9 @@ namespace Cafe.Core
         public readonly Specials Specials = new Specials();
         public RegularBook Regulars = RegularBook.NewGame();
         public readonly Rival Rival = new Rival();
+        /// <summary>The rivals of the rented streets, and the critics' visits and reviews (step 4.4).</summary>
+        public readonly StreetRivalBook StreetRivals = new StreetRivalBook();
+        public readonly CriticBook Critics = new CriticBook();
         public readonly Progress Progress = new Progress();
         /// <summary>Today's rain (saved with the morning).</summary>
         public readonly Weather Weather = new Weather();
@@ -97,10 +100,11 @@ namespace Cafe.Core
             get
             {
                 int n = Math.Min(Balance.Rating.ReputationDays, RepHistory.Count);
-                if (n == 0) return Balance.Start.StartReputation;
                 double s = 0;
                 for (int i = RepHistory.Count - n; i < RepHistory.Count; i++) s += RepHistory[i];
-                return s / n;
+                double rep = n == 0 ? Balance.Start.StartReputation : s / n;
+                double reviews = Critics.DeltaOn(Day);   // step 4.4: critics' reviews move it for a week
+                return reviews == 0 ? rep : Math.Max(1.0, Math.Min(5.0, rep + reviews));
             }
         }
 
@@ -134,6 +138,8 @@ namespace Cafe.Core
             Specials.Save(s);
             Regulars.Save(s);
             Rival.Save(s);
+            StreetRivals.Save(s);
+            Critics.Save(s);
             Progress.Save(s);
             Weather.Save(s);
             Tutorial.Save(s);
@@ -185,6 +191,8 @@ namespace Cafe.Core
             g.Specials.Load(s);
             g.Regulars.Load(s);
             g.Rival.Load(s);
+            g.StreetRivals.Load(s);
+            g.Critics.Load(s);
             g.Progress.Load(s);
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
