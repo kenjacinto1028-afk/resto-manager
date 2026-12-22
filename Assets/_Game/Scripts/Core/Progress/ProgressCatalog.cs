@@ -42,10 +42,14 @@ namespace Cafe.Core
         public const string TownTitle = "Talk of the Town";
         public const int LegendChapter = 3;
         public const int TownChapter = 5;
+        /// <summary>Step 5.5: the title for finishing Chapter 8.</summary>
+        public const string BrandTitle = "Household Name";
+        public const int BrandChapter = 8;
 
         /// <summary>The title earned so far ("" before Chapter 3 is done).</summary>
         public static string TitleFor(int chaptersDone)
         {
+            if (chaptersDone >= BrandChapter) return BrandTitle;
             if (chaptersDone >= TownChapter) return TownTitle;
             if (chaptersDone >= LegendChapter) return LegendTitle;
             return "";
@@ -124,13 +128,25 @@ namespace Cafe.Core
             // step 5.4 (docs/specs/5.4-own-building.md): your own building
             new ChapterDef
             {
-                Name = "Builder", RewardText = "+$5,000", Cash = Balance.Lot.ChapterCash,
+                Name = "Builder", RewardText = "+$5,000 and franchising", Cash = Balance.Lot.ChapterCash,
                 Goals = new[]
                 {
                     new GoalDef { Id = "own14", Text = "Keep your own building open for 14 nights", Target = Balance.Lot.GoalNights, Value = s => s.State.Progress.OwnNights },
                     new GoalDef { Id = "seats50", Text = "Have 50 seats in your own building", Target = Balance.Lot.GoalSeats, Value = s => s.OwnSeats },
                     new GoalDef { Id = "day180", Text = "Serve " + Balance.Lot.GoalServed + " guests in one day", Target = Balance.Lot.GoalServed, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
                     new GoalDef { Id = "profit1000", Text = "Make $1,000 profit in one day, all places together", Target = Balance.Lot.GoalProfit, Money = true, Value = s => Math.Max(s.State.Progress.BestTotalProfit, s.TotalProfitToday) }
+                }
+            },
+            // step 5.5 (docs/specs/5.5-franchising.md): your name on other doors
+            new ChapterDef
+            {
+                Name = "Brand", RewardText = "+$10,000 and the Household Name title", Cash = Balance.Franchise.ChapterCash,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "franchise3", Text = "Have 3 franchises open", Target = Balance.Franchise.GoalCount, Value = s => s.FranchisesOpen },
+                    new GoalDef { Id = "franchisegood", Text = "All franchises at 4 stars or better on the same day (3 or more)", Target = 1, Value = s => s.State.Progress.FranchiseGood ? 1 : 0 },
+                    new GoalDef { Id = "served25000", Text = "Serve 25,000 guests in total", Target = Balance.Franchise.GoalServed, Value = s => s.State.LifetimeServed },
+                    new GoalDef { Id = "cash50000", Text = "Have $50,000 cash (not counting loans)", Target = Balance.Franchise.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
                 }
             }
         };

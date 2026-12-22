@@ -228,6 +228,7 @@ namespace Cafe.Core
                 double shortBy = CrewNeed(s.Place) - CrewCount(s.Place);
                 if (shortBy > 1e-9) l.Add(Catalog.PlaceName(s.Place) + " is short of " + People((int)Math.Ceiling(shortBy - 1e-9)));
             }
+            AddFranchiseToDo(l);   // step 5.5
             return l;
         }
 
@@ -716,8 +717,9 @@ namespace Cafe.Core
                 State.Wallet.Spend(row.Food);
                 l.SiteSales += sales;
                 l.SiteFood += row.Food;
-                row.Rating = Math.Max(1.0, AverageRatingOf(s.History) - (manager != null ? 0.0 : Balance.Sites.NoManagerStars));
-                if (sales > 0) s.Room.RepHistory.Add(row.Rating);
+                double plain = Math.Max(1.0, AverageRatingOf(s.History) - (manager != null ? 0.0 : Balance.Sites.NoManagerStars));
+                row.Rating = Math.Max(1.0, plain + State.Franchise.DeltaOn(State.Day));   // step 5.5: a bad patch counts here too
+                if (sales > 0) s.Room.RepHistory.Add(plain);   // ...but not in the history, or it would count twice when you go back
                 MoveClean(s.Room, manager != null ? Balance.Sites.CleanManaged : Balance.Sites.CleanUnmanaged);
                 for (int i = 0; i < working.Count; i++)
                 {

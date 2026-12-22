@@ -24,6 +24,7 @@ namespace Cafe.Unity
             sb.Tab("regulars", "Regulars", BuildScrapbookRegulars, SigScrapbookRegulars);
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
+            sb.Tab("franchises", "Franchises", BuildScrapbookFranchises, SigScrapbookFranchises).Available = () => Sim.State.Franchise.List.Count > 0;   // step 5.5
             wm.Register(sb);
         }
 

@@ -78,6 +78,8 @@ namespace Cafe.Core
         public readonly CityState City = new CityState();
         /// <summary>Step 5.1: the restaurants you rent but are not in, and the history of the one you are in.</summary>
         public readonly SiteBook Sites = new SiteBook();
+        /// <summary>Step 5.5: your brand and the franchises.</summary>
+        public readonly FranchiseState Franchise = new FranchiseState();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
         public readonly TruckState Truck = new TruckState();
         /// <summary>The delivery app: on or off, its reviews and the orders delivered (step 4.3).</summary>
@@ -118,7 +120,7 @@ namespace Cafe.Core
                 double s = 0;
                 for (int i = RepHistory.Count - n; i < RepHistory.Count; i++) s += RepHistory[i];
                 double rep = n == 0 ? Balance.Start.StartReputation : s / n;
-                double reviews = Critics.DeltaOn(Day);   // step 4.4: critics' reviews move it for a week
+                double reviews = Critics.DeltaOn(Day) + Franchise.DeltaOn(Day);   // step 4.4: critics' reviews move it for a week; step 5.5: a franchise's bad patch too
                 return reviews == 0 ? rep : Math.Max(1.0, Math.Min(5.0, rep + reviews));
             }
         }
@@ -178,6 +180,7 @@ namespace Cafe.Core
             City.Save(s);
             if (s.City != null && City.LotPaid > 0) s.City.Lot = LotSave.Of(City.LotPaid, Furniture.Plan);   // step 5.4
             Sites.Save(s);   // step 5.1
+            Franchise.Save(s);   // step 5.5
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -221,6 +224,7 @@ namespace Cafe.Core
             g.StreetChanges.Load(s, g.Day);   // step 4.6
             g.Moments2.Load(s);
             g.Progress.Load(s);
+            g.Franchise.Load(s, g.Day, g.Owned);   // step 5.5 (after the upgrades)
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
             if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);

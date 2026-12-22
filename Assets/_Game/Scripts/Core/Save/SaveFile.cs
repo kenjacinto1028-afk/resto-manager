@@ -230,6 +230,9 @@ namespace Cafe.Core
         // step 5.4, Chapter 7: left out while zero
         [JsonProperty("ownNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int OwnNights;
         [JsonProperty("bestTotalProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public double BestTotalProfit;
+        // step 5.5: left out while empty
+        [JsonProperty("rating14", NullValueHandling = NullValueHandling.Ignore)] public List<double> Rating14;
+        [JsonProperty("franchiseGood", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool FranchiseGood;
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>
@@ -686,6 +689,9 @@ namespace Cafe.Core
 
         /// <summary>Goals and achievements (Phase 0.3). Null in older saves: nothing ticked.</summary>
         [JsonProperty("progress")] public ProgressSave Progress;
+
+        /// <summary>Step 5.5: brand and franchises. Null without any.</summary>
+        [JsonProperty("franchise", NullValueHandling = NullValueHandling.Ignore)] public FranchiseSave Franchise;
 
         /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
         [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;

@@ -48,6 +48,8 @@ namespace Cafe.Unity
                 tip.Add(Ui.BoldText("Title: " + title, "t-big"));
                 root.Add(tip);
             }
+            if (sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length)   // step 5.5
+                root.Add(Ui.Note("You have finished every chapter. The city is yours."));
             for (int ci = 0; ci < ProgressCatalog.Chapters.Length; ci++)
             {
                 int idx = ci;

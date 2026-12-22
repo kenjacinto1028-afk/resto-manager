@@ -550,6 +550,7 @@ namespace Cafe.Core
             State.Bank.PayNight(State.Wallet, State.Ledger);
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
+            FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -724,6 +725,8 @@ namespace Cafe.Core
             for (int i = 0; i < Stats.SiteRows.Count; i++) r.SiteLines.Add(Stats.SiteRows[i].Line);
             r.SiteSales = l.SiteSales; r.SiteFood = l.SiteFood; r.SiteWages = l.SiteWages; r.SiteRent = l.SiteRent;
             r.SpiceLine = SpiceReportLine();   // menu pack 6
+            r.FranchiseFees = l.FranchiseFees; r.FranchiseSigned = l.FranchiseSigned;   // step 5.5
+            r.FranchiseLine = Stats.FranchiseCount > 0 ? "Franchises (" + Stats.FranchiseCount + "): +" + Dollars(l.FranchiseFees) + " fees" : "";
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];

@@ -272,6 +272,9 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Make it yours: walls, rooms, windows and paint (step 5.4b) ===");
             CheckLot54b();
+            Console.WriteLine();
+            Console.WriteLine("=== Franchising (step 5.5) ===");
+            CheckFranchise55();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
