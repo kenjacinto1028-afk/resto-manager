@@ -223,6 +223,7 @@ namespace Cafe.Core
         /// <summary>Why this person cannot be in the truck's crew (null = they can, or they are in it).</summary>
         public string TruckCrewPersonReason(string empId)
         {
+            if (TruckToday != null && Phase == DayPhase.Open) return "The truck is out today.";
             Employee e = State.Staff.Find(empId);
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Your relative stays with you.";
@@ -233,6 +234,7 @@ namespace Cafe.Core
 
         public bool TruckSetCrew(string empId, bool on)
         {
+            if (TruckToday != null && Phase == DayPhase.Open) return false;   // review fix: the crew is fixed while the trip day runs
             if (!on) return Truck.Crew.Remove(empId);
             if (Phase == DayPhase.GameOver || TruckCrewPersonReason(empId) != null) return false;
             Truck.Crew.RemoveAll(id => State.Staff.Find(id) == null);

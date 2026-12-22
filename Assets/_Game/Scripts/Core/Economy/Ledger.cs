@@ -41,7 +41,7 @@ namespace Cafe.Core
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), and the food truck's trip (step 4.1).</summary>
         public double ProfitToday(double cashNow)
         {
-            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards - (TruckSales - TruckCosts - TruckWages);
+            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards - TruckSold - (TruckSales - TruckCosts - TruckWages);   // review fix: selling the truck is not profit
         }
     }
 }
