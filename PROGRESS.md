@@ -33,6 +33,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans, Sonnet builds, Ha
 - Phase 6 now also covers the UI: game feel (6.6), UI audit (6.7), UI 2.0 (6.8). Kenneth decided the UI audit and worst UI fixes start at the play-test Checkpoint.
 - Phase 6 is now a full visual overhaul: every model is graded and any that is not good enough (placeholder shapes included) is remade in Blender, still free only. Models for this plan and later: Opus 5.6 medium where it helps, Sonnet 5.6 to build, Haiku to review. This now also covers the current build steps.
 - UI 2.0 (6.8) is now a full UI overhaul aimed at easy to understand and easy to navigate, with a first-time player test in the UI audit (6.7).
+- Seven ideas Kenneth picked (2026-12-22) are placed: own brand 6.10, follow a guest 6.11, layout helpers 6.12, trends 6.13, cook-offs 8.7, café pet 8.8, and create your own dish in the food track.
 
 ## 2026-12-17 · Step 3.4 Several machines and waiters (branch `claude/project-thread-bezsxd`, on top of 3.3)
 - **Why:** a rented restaurant can grow past one window. Spec: `docs/specs/3.4-machines-waiters.md`.
