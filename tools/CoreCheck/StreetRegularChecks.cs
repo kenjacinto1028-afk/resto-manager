@@ -21,13 +21,13 @@ namespace CoreCheck
             CheckStreetRegularSaves();
         }
 
-        private static readonly string[] SrStreets = { "office", "lowrent", "nightlife", "park" };
+        private static readonly string[] SrStreets = { "office", "lowrent", "nightlife", "park", "station", "theatre" };
 
         private static void CheckStreetRegularData()
         {
             RegularDef[] all = RegularCatalog.All;
-            Check("4.5b: 25 regulars with unique ids, the corner five first in their old order",
-                all.Length == 25 && all.Select(d => d.Id).Distinct().Count() == 25 && string.Join(",", all.Take(5).Select(d => d.Id).ToArray()) == "okafor,dev,pip,sal,nina"
+            Check("4.5b: 35 regulars with unique ids, the corner five first in their old order",
+                all.Length == 35 && all.Select(d => d.Id).Distinct().Count() == 35 && string.Join(",", all.Take(5).Select(d => d.Id).ToArray()) == "okafor,dev,pip,sal,nina"
                 && all.Take(5).All(d => d.Street == null) && all.Skip(5).All(d => d.Street != null), "");
             Check("4.5b: each rented street has exactly 5", SrStreets.All(p => Catalog.Place(p) != null && all.Count(d => d.Street == p) == 5), "");
             bool items = all.Skip(5).All(d => d.Dishes.Length > 0 && d.Drinks.Length > 0
@@ -36,7 +36,7 @@ namespace CoreCheck
             Check("4.5b: 3 hello lines, 3 story lines and a wish each; only Jade and the Novaks are weekends only",
                 all.Skip(5).All(d => d.Hello.Length == 3 && d.Story.Length == 3 && !string.IsNullOrEmpty(d.Wish) && (d.FavSeat == RegularDef.ToGo || d.FavSeat == RegularDef.AnySeat))
                 && string.Join(",", all.Where(d => d.WeekendsOnly).Select(d => d.Id).ToArray()) == "jade,novak", "");
-            Check("4.5b: their looks differ", all.Skip(5).Select(d => d.Look).Distinct().Count() == 20 && all.All(d => d.Look >= 0 && d.Look <= 1), "");
+            Check("4.5b: their looks differ", all.Skip(5).Select(d => d.Look).Distinct().Count() == 30 && all.All(d => d.Look >= 0 && d.Look <= 1), "");
         }
 
         private static void CheckStreetRegularPlans()

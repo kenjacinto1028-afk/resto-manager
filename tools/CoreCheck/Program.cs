@@ -214,6 +214,10 @@ namespace CoreCheck
             CheckPack4();
 
             Console.WriteLine();
+            Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
+            CheckStreetChanges();
+
+            Console.WriteLine();
             Console.WriteLine("=== Moments, events and upgrades (step 4.5) ===");
             CheckStep45();
 

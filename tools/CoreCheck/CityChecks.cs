@@ -111,12 +111,12 @@ namespace CoreCheck
                 bool m = p.Traffic > 0 && p.Lunch > 0 && p.Evening > 0 && p.Late > 0 && p.Night > 0 && p.AfterBars > 0 && p.Commute > 0 && p.Weekend > 0 && p.PriceSense > 0;
                 if (!m) { mult = false; bad += p.Id + " "; }
                 if (string.IsNullOrEmpty(p.Name) || string.IsNullOrEmpty(p.Crowd) || string.IsNullOrEmpty(p.GoodFor)) text = false;
-                if (p.MapX < 0 || p.MapX > 2 || p.MapY < 0 || p.MapY > 1 || !cells.Add(p.MapX + "," + p.MapY)) map = false;
+                if (p.MapX < 0 || p.MapX > 3 || p.MapY < 0 || p.MapY > 1 || !cells.Add(p.MapX + "," + p.MapY)) map = false;
             }
-            Check("City: five neighbourhoods with unique string ids (corner, office, lowrent, nightlife, park)",
-                n.Length == 5 && ids.Count == 5 && ids.Contains("corner") && ids.Contains("office") && ids.Contains("lowrent") && ids.Contains("nightlife") && ids.Contains("park") && n[0].Id == "corner", n.Length.ToString());
+            Check("City: seven neighbourhoods with unique string ids (the five of 3.2, station, theatre)",
+                n.Length == 7 && ids.Count == 7 && ids.Contains("corner") && ids.Contains("office") && ids.Contains("lowrent") && ids.Contains("nightlife") && ids.Contains("park") && n[0].Id == "corner", n.Length.ToString());
             Check("City: every multiplier and level is above 0", mult, bad);
-            Check("City: every place has a name, a crowd text, a good-for text, and its own cell on the 3 x 2 map", text && map, "");
+            Check("City: every place has a name, a crowd text, a good-for text, and its own cell on the 4 x 2 map", text && map, "");
             Check("City: the corner street is the stand: rent $0 and every new number 1.0, the old three unchanged",
                 Catalog.CornerStreet == Catalog.Place("corner") && Catalog.CornerStreet.RentPerNight == 0 && Catalog.CornerStreet.Traffic == 1.0 && Catalog.CornerStreet.Lunch == 1.0 && Catalog.CornerStreet.Evening == 1.0
                 && Catalog.CornerStreet.Late == 1.0 && Catalog.CornerStreet.Weekend == 1.0 && Catalog.CornerStreet.PriceSense == 1.0

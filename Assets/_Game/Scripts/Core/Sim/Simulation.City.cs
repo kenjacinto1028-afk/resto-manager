@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Cafe.Core
 {
     /// <summary>
-    /// Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md): five neighbourhoods, renting a finished restaurant, rent each midnight,
+    /// Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md): the neighbourhoods, renting a finished restaurant, rent each midnight,
     /// ending the lease, and the stand while you work at the restaurant (closed, or run by one or two of your team). Every action has a reason
     /// text that says why it is refused (null = allowed). The numbers live in <see cref="Balance.City"/> and <see cref="Catalog.Neighbourhoods"/>.
     /// </summary>
@@ -13,7 +13,7 @@ namespace Cafe.Core
     {
         public CityState City { get { return State.City; } }
         /// <summary>The neighbourhood you work in now (the corner street at the stand).</summary>
-        public PlaceDef HerePlace { get { return State.City.HerePlace; } }
+        public PlaceDef HerePlace { get { return PlaceNow(State.City.Here) ?? Catalog.CornerStreet; } }   // step 4.6: with any street change
         public bool AtRestaurant { get { return State.City.AtRestaurant; } }
         /// <summary>People who may wait in the line: 4 at the stand, 6 at a restaurant.</summary>
         public int MaxQueue { get { return AtRestaurant ? Balance.City.RestaurantMaxQueue : Balance.Guests.MaxQueue; } }
@@ -42,7 +42,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (City.HasLease) return "You already rent a restaurant.";
             if (RescueOpen) return "Sort out the money trouble first.";
-            if (State.ChaptersCompleted < Balance.City.ChaptersNeeded) return "Finish Chapter " + Balance.City.ChaptersNeeded + " first.";
+            if (State.ChaptersCompleted < p.UnlockChapters) return "Finish Chapter " + p.UnlockChapters + " first.";
             if (State.Day <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
             if (CashNotCountingLoans < Balance.City.SignCost - 1e-9) return "You need " + Dollars(Balance.City.SignCost) + " not counting loans.";
             if (keepStand) return StandStaffReason(staff);
@@ -53,7 +53,7 @@ namespace Cafe.Core
         public bool RentRestaurant(string id, bool keepStand, IList<string> staff = null)
         {
             if (CityRentReason(id, keepStand, staff) != null) return false;
-            PlaceDef p = Catalog.Place(id);
+            PlaceDef p = PlaceNow(id);
             State.Wallet.Spend(Balance.City.SignCost);
             State.Ledger.Equipment += Balance.City.SignCost;   // "Ads and equipment": the rent and deposit are not a loss of profit twice
             CityState c = City;
@@ -64,7 +64,7 @@ namespace Cafe.Core
             c.StandMode = keepStand ? Balance.City.ModeStaff : Balance.City.ModeClosed;
             c.StandStaff.Clear();
             if (keepStand) AddStaffIds(staff);
-            Events.RaiseNotice("You rented a restaurant in the " + p.Name + ". You move in tomorrow morning.");
+            Events.RaiseNotice("You rented a restaurant in " + p.TheName + ". You move in tomorrow morning.");
             return true;
         }
 
@@ -108,10 +108,10 @@ namespace Cafe.Core
             }
             DropRestaurantPacks();   // step 3.7
             State.Wallet.Add(back + furniture);
-            string place = HerePlace.Name;
+            string place = HerePlace.TheName;
             City.ClearLease();
             SyncStand();
-            Events.RaiseNotice("The lease in the " + place + " is over. You get " + Dollars(back) + " back" + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ". You move back to the stand tomorrow.");
+            Events.RaiseNotice("The lease in " + place + " is over. You get " + Dollars(back) + " back" + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ". You move back to the stand tomorrow.");
             return true;
         }
 
@@ -224,7 +224,7 @@ namespace Cafe.Core
                 c.NightsRented = 0;
                 ResetKnown();
                 State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned);
-                Events.RaiseNotice("You moved into your restaurant in the " + p.Name + ".");
+                Events.RaiseNotice("You moved into your restaurant in " + p.TheName + ".");
             }
             else if (!c.HasLease && c.AtRestaurant)
             {

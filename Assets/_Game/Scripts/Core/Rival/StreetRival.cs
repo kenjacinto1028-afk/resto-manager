@@ -13,7 +13,7 @@ namespace Cafe.Core
         public bool PeakWeekends;            // the peak is every weekend, all day
     }
 
-    /// <summary>One of the three rivals of the rented streets (step 4.4). The data is in <see cref="Catalog.StreetRivals"/>.</summary>
+    /// <summary>One of the rivals of the rented streets (step 4.4). The data is in <see cref="Catalog.StreetRivals"/>.</summary>
     public sealed class RivalDef
     {
         public string Id, Shop, Owner, Style;
@@ -164,7 +164,7 @@ namespace Cafe.Core
         private double Step(double level) { return Math.Max(Def.MinLevel, Math.Min(Def.MaxLevel, Math.Round(level, 2))); }
     }
 
-    /// <summary>The three street rivals of a game (step 4.4), saved in the optional "streetRivals" block.</summary>
+    /// <summary>The street rivals of a game (step 4.4), saved in the optional "streetRivals" block.</summary>
     public sealed class StreetRivalBook
     {
         public readonly List<StreetRival> All = new List<StreetRival>();

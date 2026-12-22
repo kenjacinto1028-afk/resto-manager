@@ -482,6 +482,15 @@ namespace Cafe.Core
         [JsonProperty("untilDay")] public int UntilDay;
     }
 
+    /// <summary>Step 4.6: one change on one street, days both included.</summary>
+    public sealed class StreetChangeSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("street")] public string Street = "";
+        [JsonProperty("from")] public int From;
+        [JsonProperty("until")] public int Until;
+    }
+
     /// <summary>Step 4.5: what manager moments leave behind.</summary>
     public sealed class Moments2Save
     {
@@ -608,6 +617,8 @@ namespace Cafe.Core
         [JsonProperty("spell", NullValueHandling = NullValueHandling.Ignore)] public SpellSave Spell;
         /// <summary>Step 4.5: tomorrow's passerby boost, the cat and the road works sign. Null while all are zero.</summary>
         [JsonProperty("moments2", NullValueHandling = NullValueHandling.Ignore)] public Moments2Save Moments2;
+        /// <summary>Step 4.6: street changes, planned or running. Null while there are none.</summary>
+        [JsonProperty("streetChanges", NullValueHandling = NullValueHandling.Ignore)] public List<StreetChangeSave> StreetChanges;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

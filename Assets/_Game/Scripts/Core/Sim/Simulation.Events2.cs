@@ -43,6 +43,8 @@ namespace Cafe.Core
                 if (e.Seasons == null || Array.IndexOf(e.Seasons, s) >= 0) allowed.Add(e);
             }
             EventDef pick = rng.Pick(allowed);
+            StreetChange dug = State.StreetChanges.Running(City.Here, day);   // step 4.6: your main road is dug up already
+            if (pick.Id == Catalog.EventRoadWorks && dug != null && dug.Def.Id == StreetChangeBook.RoadDugUp) return rolled;
             if (pick.Days > 1)
             {
                 State.Spell.Set(pick.Id, day, day + pick.Days - 1);

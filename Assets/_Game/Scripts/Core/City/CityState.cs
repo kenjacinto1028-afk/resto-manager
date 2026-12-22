@@ -28,7 +28,6 @@ namespace Cafe.Core
 
         public bool AtRestaurant { get { return Here != Balance.City.CornerId; } }
         public bool HasLease { get { return Rented.Length > 0; } }
-        public PlaceDef HerePlace { get { return Catalog.Place(Here) ?? Catalog.CornerStreet; } }
 
         public bool IsDefault
         {

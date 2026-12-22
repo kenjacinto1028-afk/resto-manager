@@ -48,6 +48,8 @@ namespace Cafe.Unity
                 case "lowrent": return new Color(0.66f, 0.5f, 0.36f);
                 case "nightlife": return new Color(0.52f, 0.38f, 0.62f);
                 case "park": return new Color(0.42f, 0.64f, 0.4f);
+                case "station": return new Color(0.36f, 0.58f, 0.62f);
+                case "theatre": return new Color(0.64f, 0.3f, 0.36f);
                 default: return new Color(0.7f, 0.7f, 0.7f);
             }
         }

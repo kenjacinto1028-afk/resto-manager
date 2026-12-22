@@ -200,11 +200,11 @@ namespace Cafe.Unity
             root.Add(Ui.Note("Each night the stand with the higher appeal wins the day. Your appeal is your rating (today's counts once you have 5 ratings), minus a penalty when your hot dog costs more than his, plus a little for a bigger menu and for specials. His signature dish adds 0.25 on the days it is on. The lunch rush is where he hurts most. Regulars stay loyal unless their friendship drops to 1 heart or less. When you beat him he cuts prices or tries a new dish; when he wins he gets greedy."));
         }
 
-        // ------------------------------------------------------------------ step 4.4: all four rivals
+        // ------------------------------------------------------------------ step 4.4: all the rivals
 
         private const string MarcoId = "marco";
         private static string _rivalPick = MarcoId;
-        private static readonly string[] RivalRows = { MarcoId, Catalog.RivalBigBun, Catalog.RivalTina, Catalog.RivalAurelie };
+        private static readonly string[] RivalRows = { MarcoId, Catalog.RivalBigBun, Catalog.RivalTina, Catalog.RivalAurelie, Catalog.RivalQuickTrack, Catalog.RivalVelvet };
 
         private static double MarcoSteal(Simulation sim) { return sim.MarcoHere ? sim.RivalStealChance : 0.0; }
 

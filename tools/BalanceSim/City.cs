@@ -131,7 +131,8 @@ namespace BalanceSim
 
         private static int CityMain(int seeds)
         {
-            string[] places = { "corner", "office", "lowrent", "nightlife", "park" };
+            string only = Environment.GetEnvironmentVariable("CITYPLACES");   // e.g. "station,theatre": only these streets
+            string[] places = only != null ? only.Split(',') : Catalog.Neighbourhoods.Select(p => p.Id).ToArray();
             string tweak = Environment.GetEnvironmentVariable("CITYTRAFFIC");   // e.g. "office=1.6,park=1.4": try other Traffic numbers without editing the catalogue
             if (tweak != null) foreach (string kv in tweak.Split(',')) { string[] a = kv.Split('='); Catalog.Place(a[0]).Traffic = double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture); }
             Dictionary<string, Cell[]> cells = new Dictionary<string, Cell[]>();
@@ -265,7 +266,7 @@ namespace BalanceSim
                 if (Pricing_) AdjustPrices(sim, r);
                 if (d == PreDays + 1)
                 {
-                    sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, 3);
+                    sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, rented ? Catalog.Place(place).UnlockChapters : 3);
                     if (sim.CashNotCountingLoans < Balance.City.SignCost + 200) sim.State.Wallet.Cash += Balance.City.SignCost + 200 - sim.CashNotCountingLoans;   // make sure they can sign
                     cashBefore = sim.Cash;
                     if (rented && !sim.RentRestaurant(place, false)) throw new Exception("rent refused: " + sim.CityRentReason(place));

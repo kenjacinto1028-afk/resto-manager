@@ -39,6 +39,8 @@ namespace Cafe.Core
         public readonly Progress Progress = new Progress();
         /// <summary>Step 4.5: the running multi-day event, and what manager moments leave behind.</summary>
         public readonly Spell Spell = new Spell();
+        /// <summary>Changing neighbourhoods (step 4.6).</summary>
+        public readonly StreetChangeBook StreetChanges = new StreetChangeBook();
         public readonly Moments2State Moments2 = new Moments2State();
         /// <summary>Today's rain (saved with the morning).</summary>
         public readonly Weather Weather = new Weather();
@@ -144,6 +146,7 @@ namespace Cafe.Core
             StreetRivals.Save(s);
             Critics.Save(s);
             Spell.Save(s);
+            StreetChanges.Save(s);
             Moments2.Save(s);
             Progress.Save(s);
             Weather.Save(s);
@@ -199,6 +202,7 @@ namespace Cafe.Core
             g.StreetRivals.Load(s);
             g.Critics.Load(s);
             g.Spell.Load(s, g.Day);   // step 4.5
+            g.StreetChanges.Load(s, g.Day);   // step 4.6
             g.Moments2.Load(s);
             g.Progress.Load(s);
             g.Weather.Load(s);
