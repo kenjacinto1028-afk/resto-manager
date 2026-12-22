@@ -412,3 +412,4 @@
 .heat-legend-row { flex-direction: row; align-items: center; margin-top: 3px; }
 .heat-swatch { width: 18px; height: 14px; }
 .build-cursor { position: absolute; color: #FFFFFF; background-color: rgba(176,60,52,0.92); border-radius: 8px; padding: 3px 9px; font-size: 14px; }
+.build-cursor.build-price { background-color: var(--cream); color: var(--ink); border-width: 2px 2px 4px 2px; border-color: var(--line); }

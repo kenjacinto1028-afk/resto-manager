@@ -43,6 +43,7 @@ namespace Cafe.Unity
             if (r.TruckSold > 0) Kv(money, "Truck sold", "+" + Ui.Money(r.TruckSold), "Money back from selling the food truck.");
             if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours.");
             if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
+            if (r.Upkeep > 0) Kv(money, "Building upkeep", "-" + Ui.Money(r.Upkeep), "Your own buildings, taken at midnight instead of rent.");   // step 5.4
             // step 5.1: the restaurants you were not in
             if (r.SiteSales > 0) Kv(money, "Other places: sales", "+" + Ui.Money(r.SiteSales), "What your other restaurants sold without you. One line per place below.");
             if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
@@ -56,6 +57,7 @@ namespace Cafe.Unity
             if (r.AppFees > 0) Kv(money, "App fee", "-" + Ui.Money(r.AppFees), "What the delivery app kept of its orders (their price is in Sales).");   // step 4.3
             if (r.Borrowed > 0) Kv(money, "Borrowed", "+" + Ui.Money(r.Borrowed), "Money you took from the bank today.");
             if (r.LoanPayment > 0) Kv(money, "Loan payment", "-" + Ui.Money(r.LoanPayment), "Tonight's loan payment, taken at midnight.");
+            if (r.Property != 0) Kv(money, "Building", (r.Property > 0 ? "-" : "+") + Ui.Money(System.Math.Abs(r.Property)), "Lots and floor you bought, minus refunds and sales. It is property, so it is not counted in the day's profit.");
             Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
@@ -267,6 +269,11 @@ namespace Cafe.Unity
             hint.style.flexShrink = 1;
             foot.Add(hint);
             foot.Add(Ui.Spacer());
+            // step 5.4: your own building can be changed now; this window comes back when the Shop closes
+            Button build = Ui.Btn("Change the building", () => { if (ShopMode.Instance != null) ShopMode.Instance.EnterBuild(); }, "", "plus");
+            c.Visible(build, () => c.Sim.OwnsHere);
+            Tooltip.Add(build, "Add or remove floor before you open tomorrow. You come back here when you press Done.");
+            foot.Add(build);
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
             c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
             Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));

@@ -22,7 +22,7 @@ namespace Cafe.Unity
         private GameRunner _runner;
         private int _generation = -1;
         private int _styleVersion = -1;
-        private readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();   // by waiter place (1 to 3)
+        private readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();   // by waiter place (1 to 3, up to 5 in your own building)
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private const float FloorY = 0.08f;

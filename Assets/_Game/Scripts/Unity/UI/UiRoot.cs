@@ -283,7 +283,7 @@ namespace Cafe.Unity
             _heatLegend.Tick();
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
-            Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight);
+            Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight && !ShopMode.Active);   // step 5.4: not dimmed while you build
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }
