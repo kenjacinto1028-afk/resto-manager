@@ -242,7 +242,7 @@ namespace Cafe.Unity
 
             // second line: event + what the window is doing
             EventDef ev = sim.TodayEvent;
-            string line2 = "Today: " + ev.Headline;
+            string line2 = "Today: " + ev.TodayTitle;
             if (sim.Phase == DayPhase.Open)
             {
                 ServiceLine sl = sim.ServiceLine;
@@ -1181,6 +1181,7 @@ namespace Cafe.Unity
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);
+            if (r.ExtraIncome > 0) ly = Row(lx, ly, colW, "Tips and fees (moments)", "+" + M(r.ExtraIncome), false);
             if (r.Rewards > 0) ly = Row(lx, ly, colW, "Rewards (chapters, tutorial)", "+" + M(r.Rewards), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);

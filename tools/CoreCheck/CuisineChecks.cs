@@ -166,9 +166,10 @@ namespace CoreCheck
             // step 4.4: the last day(s) were re-recorded: Marco no longer follows you to a restaurant (and a street critic may visit from the 3rd night)
             string[] resto =
             {
-                "15/5432.00 38/5405.00 40/5491.00 39/5601.00",
-                "16/5441.00 29/5398.00 30/5479.00 31/5506.00",
-                "9/5413.00 36/5392.00 39/5488.00 37/5560.00"
+                // step 4.5: re-recorded: a restaurant game is at Chapter 4, so the new events and manager moments now happen in it (with them locked the old numbers come out unchanged)
+                "9/5405.00 39/5387.00 40/5473.00 37/5563.00",
+                "9/5456.50 34/5402.00 38/5507.00 38/5598.00",
+                "8/5393.00 39/5368.50 39/5468.00 39/5527.00"
             };
             for (int i = 0; i < seeds.Length; i++)
             {

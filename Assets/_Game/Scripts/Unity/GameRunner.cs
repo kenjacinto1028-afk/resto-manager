@@ -159,7 +159,7 @@ namespace Cafe.Unity
             Saves.Save(Balance.Save.AutoSlot, Sim); // autosave each morning
             Saves.SaveDaily(Sim);                   // step 1.6: and into the rolling daily ring (last 7 mornings)
             EventDef ev = Sim.TodayEvent;
-            AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.Headline + "."));
+            AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.TodayTitle + "."));   // step 4.5: the short name
         }
 
         public void AddToast(string text)

@@ -31,7 +31,7 @@ namespace Cafe.Core
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Id == exceptId || !(IsClassic(d.Id) || (d.Uses != null && d.Kind == "main"))) continue;
-                if (Sellable(d.Id)) return true;
+                if (OnSale(d.Id)) return true;
             }
             return false;
         }
@@ -39,7 +39,7 @@ namespace Cafe.Core
         /// <summary>Items on sale right now (food and drinks).</summary>
         public int MenuCount
         {
-            get { int n = 0; for (int i = 0; i < Catalog.Items.Length; i++) if (Sellable(Catalog.Items[i].Id)) n++; return n; }
+            get { int n = 0; for (int i = 0; i < Catalog.Items.Length; i++) if (OnSale(Catalog.Items[i].Id)) n++; return n; }
         }
 
         /// <summary>The restaurant menu's size (the stand has no limit in this step).</summary>
@@ -53,7 +53,7 @@ namespace Cafe.Core
             if (IsClassic(itemId) && !AtRestaurant) return "Only at a restaurant. The stand always sells its hot dogs, burgers and fries.";   // step 4.2
             MenuItemDef fd = Catalog.Item(itemId);
             bool food = IsClassic(itemId) || (fd.Uses != null && fd.Kind == "main");
-            if (!on && food && Sellable(itemId) && !OtherFoodOnMenu(itemId)) return "Keep at least one food on the menu.";
+            if (!on && food && OnSale(itemId) && !OtherFoodOnMenu(itemId)) return "Keep at least one food on the menu.";
             if (on && SwitchedOff(itemId) && AtRestaurant && OwnsItem(itemId) && MenuCount >= MenuSlots)
                 return "Menu is full (" + MenuCount + " / " + MenuSlots + "). Take something off first.";
             return null;
@@ -70,7 +70,7 @@ namespace Cafe.Core
         private HashSet<string> SellableSet()
         {
             HashSet<string> s = new HashSet<string>();
-            for (int i = 0; i < Catalog.Items.Length; i++) if (Sellable(Catalog.Items[i].Id)) s.Add(Catalog.Items[i].Id);
+            for (int i = 0; i < Catalog.Items.Length; i++) if (OnSale(Catalog.Items[i].Id)) s.Add(Catalog.Items[i].Id);
             return s;
         }
 
@@ -83,7 +83,7 @@ namespace Cafe.Core
             for (int i = Catalog.Items.Length - 1; i >= 0 && count > MenuSlots; i--)
             {
                 string id = Catalog.Items[i].Id;
-                if (before.Contains(id) || !CanSwitchOff(id) || IsClassic(id) || !Sellable(id)) continue;   // step 4.2: never auto-switch the classic food off
+                if (before.Contains(id) || !CanSwitchOff(id) || IsClassic(id) || !OnSale(id)) continue;   // step 4.2: never auto-switch the classic food off
                 State.MenuMix.Off.Add(id);
                 names.Insert(0, Catalog.Items[i].Name);
                 count--;
@@ -151,6 +151,7 @@ namespace Cafe.Core
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
             }
+            if (State.TodayEvent.CuisineBoostId == cuisine) w *= State.TodayEvent.CuisineBoost;   // step 4.5: Lunar New Year
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
         }
 

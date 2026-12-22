@@ -45,6 +45,7 @@ namespace Cafe.Unity
             if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
             if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments and the rival's hot dog.");
+            if (r.ExtraIncome > 0) Kv(money, "Tips and fees", "+" + Ui.Money(r.ExtraIncome), "Money a manager moment brought in.");   // step 4.5
             if (r.Rewards > 0) Kv(money, "Rewards", "+" + Ui.Money(r.Rewards), "Chapter and tutorial rewards.");
             if (r.AdsAndEquipment > 0) Kv(money, "Ads and equipment", "-" + Ui.Money(r.AdsAndEquipment), "Job ads, upgrades and recipes you bought today.");
             if (r.AppFees > 0) Kv(money, "App fee", "-" + Ui.Money(r.AppFees), "What the delivery app kept of its orders (their price is in Sales).");   // step 4.3

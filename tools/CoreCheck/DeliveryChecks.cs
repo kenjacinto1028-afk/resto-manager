@@ -59,7 +59,8 @@ namespace CoreCheck
             uint[] seeds = { 7, 42, 20261208 };
             string[] expect =
             {
-                "39/5749.97/1320404942 51/6153.97/2637661379 45/6285.94/2683229583",
+                // step 4.5: re-recorded: seed 7 only: a restaurant game is at Chapter 4, so the new events and manager moments now happen in it (with them locked the old numbers come out unchanged)
+                "34/5723.97/3689177563 47/6143.97/1770481825 45/6275.94/569837071",
                 "50/5817.97/922937910 25/6043.97/1981208415 49/6205.94/3346724229",
                 "47/5803.97/3298633089 56/6191.97/2403287087 30/6255.94/3429785321"
             };

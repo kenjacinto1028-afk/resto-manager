@@ -369,7 +369,7 @@ namespace Cafe.Core
         /// </summary>
         internal bool RollOrder(Guest f, Employee server, Employee lead)
         {
-            int Av(string id) { return _sim.SwitchedOff(id) ? 0 : _sim.Avail(id); }   // step 4.2: off the menu = none to sell
+            int Av(string id) { return _sim.SwitchedOff(id) || _sim.PowerOff(id) ? 0 : _sim.Avail(id); }   // step 4.2: off the menu = none to sell
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
             Inventory stock = _sim.State.Stock;
@@ -382,7 +382,7 @@ namespace Cafe.Core
             else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
             // step 4.2: at a restaurant the hot dog, burger and fries can be off the menu; an item that is off is treated as not owned and never served
             bool dogOn = !_sim.SwitchedOff(Catalog.HotDog);
-            bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
+            bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries) && !_sim.PowerOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
             double dogP = pr.Get(Catalog.HotDog);
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
 
@@ -450,6 +450,7 @@ namespace Cafe.Core
             {
                 if (Av(Catalog.HotDog) > 0) dog = true;
                 else if (bo && Av(Catalog.Burger) > 0) bur = true;
+                else if (_sim.PowerOff(Catalog.Fries)) return false;   // step 4.5: no fries without power
                 else fr = true;
             }
 

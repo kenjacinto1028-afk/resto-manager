@@ -24,6 +24,7 @@ namespace Cafe.Core
             if (_buskUntil <= State.Clock.Minute && State.Clock.Minute < State.Clock.CloseMinute - Balance.Cozy.MusicianNeedsMinutesLeft) ok.Add(MomentIds.Musician);
             if (!TablesTidy) ok.Add(MomentIds.Sweep);
             if (IdeaCandidates().Count > 0) ok.Add(MomentIds.Idea);
+            AddNewMoments(ok);   // step 4.5
             ok.Remove(_lastMomentId);
             return ok;
         }
@@ -80,6 +81,7 @@ namespace Cafe.Core
         {
             double cash = State.Wallet.Cash;
             if (id == MomentIds.TrickOrTreat || id == MomentIds.Gifts) return BuildHolidayMoment(id);
+            if (IsNewMoment(id)) return BuildNewMoment(id);   // step 4.5
             switch (id)
             {
                 case MomentIds.RivalVisit:
@@ -163,6 +165,7 @@ namespace Cafe.Core
             GameState st = State;
             if (m.Id == MomentIds.BadBatch) { ApplyBadBatch(index); return; }   // step 2.3
             if (ApplyHolidayMoment(m, index)) return;
+            if (IsNewMoment(m.Id)) { ApplyNewMoment(m, index); return; }   // step 4.5
             switch (m.Id)
             {
                 case MomentIds.StaffLate:

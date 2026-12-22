@@ -41,7 +41,10 @@ namespace Cafe.Core
         /// Can this item be sold today? You must own it, seasonal items only in their season, and it must not be
         /// switched off the menu. Hot dog and soda always; everything else after its upgrade (or machine).
         /// </summary>
-        public bool Sellable(string itemId)
+        public bool Sellable(string itemId) { return OnSale(itemId) && !PowerOff(itemId); }   // step 4.5: not while the power is cut
+
+        /// <summary>On the menu and in season (a power cut does not change what is on the menu).</summary>
+        private bool OnSale(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
             return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId);   // step 3.7: not switched off
@@ -81,7 +84,7 @@ namespace Cafe.Core
             double h = State.Clock.Hour;
             double m = Balance.Seasons.Walkers[s];
             if (h >= Balance.Seasons.EveningFromHour && h < Balance.Seasons.EveningToHour) m *= Balance.Seasons.EveningWalkers[s];
-            if (h >= 20.0) m *= State.TodayEvent.LateMultiplier;
+            if (h >= 20.0) m *= LateMultiplierHere;
             return m;
         }
 
@@ -183,9 +186,9 @@ namespace Cafe.Core
             if (_holidayMomentDone) return false;
             EventDef h = Holiday;
             if (h == null) return false;
-            if (h.Id == Catalog.HolHarvest || (h.Id == Catalog.HolWinter && MetRegulars().Count > 0))
+            if (h.Id == Catalog.HolHarvest || (h.Id == Catalog.HolWinter && MetRegulars().Count > 0) || (h.Id == Catalog.HolLunar && NewContentUnlocked))
             {
-                bool shown = OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : MomentIds.Gifts);
+                bool shown = OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : h.Id == Catalog.HolLunar ? MomentIds.LionDance : MomentIds.Gifts);
                 if (shown) _holidayMomentDone = true;
                 return shown;
             }

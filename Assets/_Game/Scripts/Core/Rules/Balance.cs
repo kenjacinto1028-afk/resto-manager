@@ -715,6 +715,70 @@ namespace Cafe.Core
             public const double QuietDayChance = 0.25;            // RULES §11: 25% chance of "Quiet day"
         }
 
+        /// <summary>Step 4.5 manager moments (spec docs/specs/4.5-moments-events-upgrades.md).</summary>
+        public static class Moments2
+        {
+            public const int UnlockChapters = 3;                  // everything new starts with Chapter 4
+            public const int RaiseAfterDaysWorked = 7;
+            public const int RaiseAskGapDays = 14;
+            public const double RaiseBig = 1.0, RaiseSmall = 0.5;
+            public const int RaiseBigMorale = 15, RaiseSmallMorale = 5, RaiseNoMorale = -10;
+            public const int InfluencerAfterServed = 20;
+            public const double InfluencerFreeChance = 0.70, InfluencerFreeStop = 1.15;
+            public const double InfluencerHalfChance = 0.50, InfluencerHalfStop = 1.10;
+            public const double BoostStopMax = 1.2;
+            public const int NoiseAfterMinute = 21 * 60, NoiseCloseFromMinute = 23 * 60;
+            public const double NoiseSlotChance = 0.25;           // a late second moment slot, so the neighbour can knock at all
+            public const double NoiseSlotSpreadMinutes = 60.0;    // ...between 21:00 and 22:00
+            public const double NoiseDessertCost = 6.0, NoiseFineChance = 0.35, NoiseFine = 40.0;
+            public const int WalletAfterServed = 10;
+            public const int WalletBackMin = 60, WalletBackMax = 180;
+            public const double WalletTip = 10.0;
+            public const double CharityCost = 20.0, CharityStop = 1.08;
+            public const int FilmFromMinute = 10 * 60, FilmToMinute = 16 * 60;
+            public const double FilmFee = 60.0, FilmWalkers = 0.7, FilmMinutes = 120.0;
+            public const int TourFromMinute = 11 * 60, TourToMinute = 15 * 60;
+            public const int TourGuests = 8;
+            public const double RestStress = 10.0, WashCleanliness = 10.0, WashStress = 15.0;
+            public const int BirthdayAfterServed = 5;
+            public const double BirthdayRegularChance = 0.5;
+            public const int SampleBeforeMinute = 12 * 60;
+            public const int SamplePortions = 6, SampleQuality = 5;
+            public const double RegularTreatCost = 5.0;
+            public const double UmbrellaCost = 15.0, UmbrellaRating = 0.2, UmbrellaStop = 1.1;
+            public const double CatRating = 0.1;
+            public const int CatLivesHereAfter = 3;
+            public const int OfficeFromMinute = 10 * 60, OfficeToMinute = 12 * 60;
+            public const int OfficePortions = 10;
+            public const double OfficeDiscount = 0.8, OfficeFullPriceChance = 0.5;
+            public const double TipCleanliness = 85.0, TipCost = 25.0, TipClean = 20.0;
+            public const double SignCost = 25.0;
+            public const double GeneratorCost = 60.0;
+            public const double LionCost = 30.0, LionStop = 1.2, LionRating = 0.2;
+        }
+
+        /// <summary>Step 4.5 new events (the numbers of each one are in Catalog.NewEvents).</summary>
+        public static class Events2
+        {
+            public const double NewEventChance = 0.15;
+            public const double AfternoonFromHour = 13.0, AfternoonToHour = 17.0;
+            public const double OfficeLunchFromHour = 11.0, OfficeLunchToHour = 14.0;
+            public const double RoadWorksWalkers = 0.7;           // also the GuestMultiplier of the event
+            public const double RoadWorksSignWalkers = 0.8;
+            public const string OfficePlace = "office", NightlifePlace = "nightlife";
+        }
+
+        /// <summary>Step 4.5 upgrades: the awning, patio heater, neon sign and music speaker. Each works once per area.</summary>
+        public static class Upgrades2
+        {
+            public const int UnlockChapters = Moments2.UnlockChapters;
+            public const double AwningPrice = 180, HeaterPrice = 150, NeonPrice = 220, SpeakerPrice = 140;
+            public const double ShadeWalkers = 1.1, ShadeRating = 0.2, ShelterWalkers = 1.1;
+            public const double HeaterWalkers = 1.1, HeaterRating = 0.2, HeaterGas = 3.0;
+            public const double NeonFromHour = 20.0, NeonWalkers = 1.2;
+            public const double SpeakerStay = 1.15, SpeakerRating = 0.15;
+        }
+
         /// <summary>Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md). Playtest starting points; 3.8 does the balance pass.</summary>
         public static class City
         {

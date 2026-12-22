@@ -39,5 +39,11 @@ namespace Cafe.Core
         public const string TrickOrTreat = "trick_or_treat";   // step 1.2: Harvest & Halloween
         public const string Gifts = "holiday_gifts";           // step 1.2: Winter holidays
         public const string BadBatch = "bad_batch";            // step 2.3: a delivery line looks off (morning, before the first guest)
+        // step 4.5: random ones (from Chapter 4)
+        public const string Raise = "raise", Influencer = "influencer", Noise = "noise", LostWallet = "lost_wallet", Charity = "charity";
+        public const string FilmCrew = "film_crew", TourGroup = "tour_group", SickStaff = "sick_staff", Birthday = "birthday", SupplierSample = "supplier_sample";
+        public const string RegularNews = "regular_news", Umbrellas = "umbrellas", StreetCat = "street_cat", OfficeOrder = "office_order", InspectorTip = "inspector_tip";
+        // step 4.5: tied to an event (the first moment slot)
+        public const string RoadSign = "road_sign", Generator = "generator", LionDance = "lion_dance";
     }
 }

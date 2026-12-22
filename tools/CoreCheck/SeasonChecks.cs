@@ -518,7 +518,7 @@ namespace CoreCheck
             Check("Seasonal items only ever sold in their own season", !wrongSeason, "");
             Check("Every season sold its seasonal item", seasonalSold[0] > 0 && seasonalSold[1] > 0 && seasonalSold[2] > 0 && seasonalSold[3] > 0,
                 seasonalSold[0] + " / " + seasonalSold[1] + " / " + seasonalSold[2] + " / " + seasonalSold[3]);
-            Check("10 holidays in 120 days (5 a year), and some snow days", holidays == 10 && snowDays > 0, holidays + " holidays, " + snowDays + " snow days");
+            Check("12 holidays in 120 days (6 a year, step 4.5 added Lunar New Year), and some snow days", holidays == 12 && snowDays > 0, holidays + " holidays, " + snowDays + " snow days");
             Console.WriteLine("  Season bot guests served (spring / summer / autumn / winter, 2+ years): " + served[0] + " / " + served[1] + " / " + served[2] + " / " + served[3]);
         }
     }

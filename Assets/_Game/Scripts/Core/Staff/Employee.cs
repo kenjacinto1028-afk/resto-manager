@@ -87,6 +87,10 @@ namespace Cafe.Core
         public bool OnTruck;
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
+        /// <summary>Step 4.5: went home ill today (not at the station, still paid). Never saved.</summary>
+        public bool SentHome;
+        /// <summary>Step 4.5: days this person has worked, and the last day they asked for a raise in a moment (0 = never).</summary>
+        public int DaysWorked, LastRaiseAskDay;
 
         // ---- step 2.1 staff growth (saved, see EmployeeSave) ----
         /// <summary>XP (in hours) towards the next level of each skill.</summary>
@@ -154,6 +158,7 @@ namespace Cafe.Core
             s.Morale = Morale; s.Stress = Stress; s.Streak = Streak;
             s.Hours7 = new List<double>(Hours7);
             s.TotalHours = TotalHours; s.Title = Title; s.Rest = RestSetting; s.OffTomorrow = OffTomorrow;
+            s.DaysWorked = DaysWorked; s.LastRaiseAskDay = LastRaiseAskDay;   // step 4.5
             s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
             s.Contract = Contract; s.ContractDays = ContractDays; s.Renew = Renew; s.TrainSkill = TrainSkill; s.LevelsPending = LevelsPending;
             return s;
@@ -172,6 +177,8 @@ namespace Cafe.Core
             e.ContractDays = Math.Max(1, Math.Min(Balance.Hr.ContractDays, s.ContractDays));
             e.Renew = s.Renew;
             e.TrainSkill = Skills.Index(s.TrainSkill) >= 0 && !e.IsRelative ? s.TrainSkill : "";
+            e.DaysWorked = e.IsRelative ? 0 : Math.Max(0, s.DaysWorked);   // step 4.5
+            e.LastRaiseAskDay = e.IsRelative ? 0 : Math.Max(0, s.LastRaiseAskDay);
             e.LevelsPending = e.IsRelative ? 0 : Math.Max(0, Math.Min(8, s.LevelsPending));
             if (s.GrowthV < 1) return e;   // old save: XP 0, morale 70, stress 0, rest after 5 days
             e.XpCook = ClampXp(s.XpCook, e.Cook); e.XpService = ClampXp(s.XpService, e.Service); e.XpCharm = ClampXp(s.XpCharm, e.Charm);

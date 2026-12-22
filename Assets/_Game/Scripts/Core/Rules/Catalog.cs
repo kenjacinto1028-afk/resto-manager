@@ -146,6 +146,18 @@ namespace Cafe.Core
         public double CocoaMultiplier = 1.0;    // holidays: hot cocoa and peppermint cocoa
         public double PumpkinMultiplier = 1.0;  // holidays: pumpkin lemonade
         public bool IsHoliday { get { return HolidayDay > 0; } }
+        // step 4.5: all optional, 1.0 (or off) for every older event
+        /// <summary>Step 4.5 events: the short name for "Today: ..." (null = the headline).</summary>
+        public string Name;
+        public string TodayTitle { get { return Name ?? Headline; } }
+        public int Days = 1;                        // step 4.5: more than 1 = a multi-day spell
+        public Season[] Seasons;                    // step 4.5: the seasons it can be rolled in (null = all)
+        public double AfternoonMultiplier = 1.0;    // step 4.5: extra walkers 13:00-17:00
+        public double OfficeLunchMultiplier = 1.0;  // step 4.5: walkers at lunch at the Office block
+        public double NightlifeLateMultiplier;      // step 4.5: replaces LateMultiplier on the Nightlife street (0 = same)
+        public bool PowerCut;                       // step 4.5: nothing made on the fryer can be sold
+        public double CuisineBoost = 1.0;           // step 4.5: this cuisine is wanted more...
+        public string CuisineBoostId;               // ...this one
     }
 
     /// <summary>
@@ -362,6 +374,8 @@ namespace Cafe.Core
         public const string HolSummerNight = "hol_summer_night";
         public const string HolHarvest = "hol_harvest";
         public const string HolWinter = "hol_winter";
+        public const string HolLunar = "hol_lunar";   // step 4.5
+        public const string EventConcert = "concert", EventSchoolHolidays = "school_holidays", EventPowerCut = "power_cut", EventRoadWorks = "road_works";   // step 4.5
         public const string HolNewYear = "hol_new_year";
 
         public const string LoanSmall = "loan_small";
@@ -668,9 +682,36 @@ namespace Cafe.Core
             new EventDef { Id = HolSpringFair,  HolidayDay = 9,  HolidayName = "Spring street fair",  Headline = "Holiday: Spring street fair",  Text = "Stalls, music and blossoms all along Main Street. Big crowds all day.", GuestMultiplier = 1.5, SodaMultiplier = 1.0 },
             new EventDef { Id = HolSummerNight, HolidayDay = 23, HolidayName = "Summer night",        Headline = "Holiday: Summer night",        Text = "The longest evening of the year. The whole town is out late: stay open past 20:00 for the night crowd.", GuestMultiplier = 1.1, SodaMultiplier = 1.2, LateMultiplier = 2.0 },
             new EventDef { Id = HolHarvest,     HolidayDay = 40, HolidayName = "Harvest & Halloween", Headline = "Holiday: Harvest & Halloween", Text = "Pumpkins on every step and kids in costumes. Have some candy ready.", GuestMultiplier = 1.2, SodaMultiplier = 1.0, PumpkinMultiplier = 1.5 },
+            new EventDef { Id = HolLunar,       HolidayDay = 47, HolidayName = "Lunar New Year",      Headline = "Holiday: Lunar New Year",      Text = "Red lanterns down every street and a lion dance in the afternoon. Dumplings and noodles bring luck, and the whole town wants some.", GuestMultiplier = 1.3, SodaMultiplier = 1.0, LateMultiplier = 1.3, CuisineBoost = 1.5, CuisineBoostId = Chinese },
             new EventDef { Id = HolWinter,      HolidayDay = 52, HolidayName = "Winter holidays",     Headline = "Holiday: Winter holidays",     Text = "Lights on every window and shoppers everywhere. Cocoa weather, and a good day to thank your regulars.", GuestMultiplier = 1.3, SodaMultiplier = 0.9, CocoaMultiplier = 2.0 },
             new EventDef { Id = HolNewYear,     HolidayDay = 56, HolidayName = "New Year's Eve",      Headline = "Holiday: New Year's Eve",      Text = "The last day of the year. Crowds build all evening for the midnight countdown.", GuestMultiplier = 1.1, SodaMultiplier = 1.2, LateMultiplier = 1.8 }
         };
+
+        /// <summary>Step 4.5: events rolled for tomorrow after the old roll (15%, from Chapter 4). They never stack.</summary>
+        public static readonly EventDef[] NewEvents =
+        {
+            new EventDef { Id = EventConcert, Name = "Concert nearby", Headline = "Big concert in the park tomorrow night", Text = "Gates open at 18:00 and the crowd will want food and drinks on the way home. Stay open late.",
+                GuestMultiplier = 1.1, SodaMultiplier = 1.3, LateMultiplier = 1.6, NightlifeLateMultiplier = 1.9 },
+            new EventDef { Id = EventSchoolHolidays, Name = "School holidays", Headline = "School's out for a week", Text = "Kids and parents fill the streets in the afternoon. Treats and cold drinks will sell.",
+                GuestMultiplier = 1.15, SodaMultiplier = 1.0, AfternoonMultiplier = 1.2, OfficeLunchMultiplier = 0.9, Days = 5, Seasons = new[] { Season.Spring, Season.Summer } },
+            new EventDef { Id = EventPowerCut, Name = "Power cut", Headline = "Power works on your street tomorrow", Text = "The grid company is cutting power to fryers and big appliances for the day. Grills on gas are fine.",
+                GuestMultiplier = 1.0, SodaMultiplier = 1.0, PowerCut = true },
+            new EventDef { Id = EventRoadWorks, Name = "Road works", Headline = "Road works start tomorrow", Text = "The street outside will be dug up for three days. Expect fewer people walking by.",
+                GuestMultiplier = Balance.Events2.RoadWorksWalkers, SodaMultiplier = 1.0, Days = 3 }
+        };
+
+        public static EventDef NewEvent(string id)
+        {
+            for (int i = 0; i < NewEvents.Length; i++) if (NewEvents[i].Id == id) return NewEvents[i];
+            return null;
+        }
+
+        /// <summary>Step 4.5: is this item made on the fryer (fries, herb fries, churros)? A power cut stops it.</summary>
+        public static bool IsFryerItem(string itemId)
+        {
+            MenuItemDef d = Item(itemId);
+            return d != null && (d.Id == Fries || d.Id == HerbFries || d.Machine == FurnitureDef.MachineFryer);
+        }
 
         /// <summary>The random events a season can roll (25% quiet is rolled before this): summer has two heat waves, winter has snow days instead.</summary>
         public static EventDef[] EventPool(Season s)
@@ -953,6 +994,10 @@ namespace Cafe.Core
         public const string FurnBench = "bench";
         public const string FurnTableSquare = "table_square";
         public const string FurnBooth = "booth";
+        public const string FurnAwning = "awning";           // step 4.5: the four upgrades
+        public const string FurnHeater = "patio_heater";
+        public const string FurnNeon = "neon_sign";
+        public const string FurnSpeaker = "music_speaker";
         public const string FurnGrill = "m_grill";           // step 3.3: the kitchen's machines
         public const string FurnFryer = "m_fryer";
         public const string FurnDrinks = "m_drinks";
@@ -988,7 +1033,16 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnTableSquare,  Name = "Square table",  Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleModern, Price = 220, W = 4, D = 4, SeatSpots = SquareSeats(), Cozy = 0.5, ColorNames = TableColors, Venues = RestaurantOnly },
             new FurnitureDef { Id = FurnBooth,        Name = "Booth",         Kind = FurnitureDef.KindTable,   Style = FurnitureDef.StyleRustic, Price = 340, W = 4, D = 3, SeatSpots = BoothSeats(), Cozy = 1.5, ColorNames = TableColors, Venues = RestaurantOnly },
             new FurnitureDef { Id = "floor_lamp",     Name = "Floor lamp",    Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleModern, Price = 65,  W = 1, D = 1, Cozy = 1.5, Venues = RestaurantOnly },
-            new FurnitureDef { Id = "wall_art",       Name = "Framed print",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 55,  W = 2, D = 1, Cozy = 1.5, Venues = RestaurantOnly }
+            new FurnitureDef { Id = "wall_art",       Name = "Framed print",  Kind = FurnitureDef.KindDecor,   Style = FurnitureDef.StyleCute,   Price = 55,  W = 2, D = 1, Cozy = 1.5, Venues = RestaurantOnly },
+            // step 4.5: upgrades with an effect (once per area), in the Shop from Chapter 4
+            new FurnitureDef { Id = FurnAwning,  Name = "Awning",        Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleRustic, Price = Balance.Upgrades2.AwningPrice,  W = 4, D = 1, Cozy = 1,   Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
+                Effect = "Shade: summer days and heat waves, passersby x1.1 and seated guests +0.2. Shelter: passersby x1.1 while it rains." },
+            new FurnitureDef { Id = FurnHeater,  Name = "Patio heater",  Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleModern, Price = Balance.Upgrades2.HeaterPrice,  W = 1, D = 1, Cozy = 1,   Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
+                Effect = "Winter and snow days: passersby x1.1 and seated guests +0.2. Gas: $3 a day in winter." },
+            new FurnitureDef { Id = FurnNeon,    Name = "Neon sign",     Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleModern, Price = Balance.Upgrades2.NeonPrice,    W = 2, D = 1, Cozy = 0.5, Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
+                Effect = "From 20:00: passersby x1.2." },
+            new FurnitureDef { Id = FurnSpeaker, Name = "Music speaker", Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleCute,   Price = Balance.Upgrades2.SpeakerPrice, W = 1, D = 1, Cozy = 1,   Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
+                Effect = "Seated guests stay 15% longer and rate +0.15." }
         };
 
         /// <summary>
@@ -1098,7 +1152,7 @@ namespace Cafe.Core
             for (int i = 0; i < Events.Length; i++) if (Events[i].Id == id) return Events[i];
             if (id == EventSnow) return SnowDay;
             for (int i = 0; i < Holidays.Length; i++) if (Holidays[i].Id == id) return Holidays[i];
-            return Events[0];
+            return NewEvent(id) ?? Events[0];
         }
 
         /// <summary>True when this item or product is sold in this season (all-year ones always).</summary>

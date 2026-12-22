@@ -197,6 +197,10 @@ namespace CoreCheck
             CheckPack3();
 
             Console.WriteLine();
+            Console.WriteLine("=== Moments, events and upgrades (step 4.5) ===");
+            CheckStep45();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

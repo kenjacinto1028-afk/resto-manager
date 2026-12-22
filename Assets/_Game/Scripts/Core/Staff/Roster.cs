@@ -283,7 +283,7 @@ namespace Cafe.Core
         }
 
         /// <summary>The person, or null while they are running late (RULES §15).</summary>
-        private static Employee Here(Employee e) { return e != null && !e.Away ? e : null; }
+        private static Employee Here(Employee e) { return e != null && !e.Away && !e.SentHome ? e : null; }
 
         /// <summary>Mark who is still on their way in (running late) at this game minute.</summary>
         internal void UpdateLate(double minute)
@@ -297,7 +297,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee e = People[i];
-                e.Away = false; e.LateUntil = 0; e.HappyToday = false;
+                e.Away = false; e.LateUntil = 0; e.HappyToday = false; e.SentHome = false;
                 e.WorkedMinutes = 0; e.NightMinutes = 0; e.BusyMinutes = 0;   // LevelsPending is cleared by the midnight that asks for the raise (step 3.5)
             }
             MarkTodayDirty();
@@ -332,6 +332,16 @@ namespace Cafe.Core
             double sum = 0;
             List<Employee> duty = OnDuty(hour, hasFryer);
             for (int i = 0; i < duty.Count; i++) sum += duty[i].Wage;
+            // step 4.5: someone sent home ill is still paid for the hours they were scheduled
+            string[] act = ActiveStations(hasFryer);
+            List<Employee> home = null;
+            for (int i = 0; i < act.Length; i++)
+            {
+                Employee e = Find(Today.At(act[i], hour));
+                if (e == null || !e.SentHome) continue;
+                if (home == null) home = new List<Employee>();
+                if (!home.Contains(e)) { home.Add(e); sum += e.Wage; }
+            }
             return sum * (hour < Balance.Staff.NightEndHour ? Balance.Staff.NightWageFactor : 1.0);
         }
 

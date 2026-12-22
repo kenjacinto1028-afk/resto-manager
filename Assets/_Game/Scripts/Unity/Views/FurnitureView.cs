@@ -183,6 +183,18 @@ namespace Cafe.Unity
                 case "parasol":
                     Parasol(body, flat);
                     break;
+                case Catalog.FurnAwning:   // step 4.5: the four upgrades, plain coloured shapes (no free model in the KayKit packs)
+                    Awning(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnHeater:
+                    Heater(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnNeon:
+                    Neon(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnSpeaker:
+                    Speaker(body, flat, tintOverride != null);
+                    break;
                 case Catalog.FurnGrill:
                     Grill(body, flat, tintOverride != null);
                     break;
@@ -356,6 +368,50 @@ namespace Cafe.Unity
                 if (flat.r > 0.99f && flat.g < 0.1f) c = flat;   // ghost colours show through
                 PlaceholderFactory.Box("Bulb " + i, t, new Vector3(-0.9f + i * 0.3f, 2.03f, 0f), new Vector3(0.1f, 0.12f, 0.1f), c);
             }
+        }
+
+        // ------------------------------------------------------------------ step 4.5 upgrades (placeholders; a ghost is one colour)
+
+        /// <summary>A striped canopy on two poles, 2.0 x 0.5 m.</summary>
+        private static void Awning(Transform t, Color flat, bool ghost)
+        {
+            Color pole = ghost ? flat : new Color(0.35f, 0.3f, 0.28f);
+            PlaceholderFactory.Cylinder("Awning pole L", t, new Vector3(-0.95f, 1.0f, -0.18f), 0.04f, 2.0f, pole);
+            PlaceholderFactory.Cylinder("Awning pole R", t, new Vector3(0.95f, 1.0f, -0.18f), 0.04f, 2.0f, pole);
+            for (int i = 0; i < 8; i++)
+            {
+                Color c = ghost ? flat : i % 2 == 0 ? new Color(0.90f, 0.32f, 0.28f) : new Color(0.97f, 0.95f, 0.90f);
+                PlaceholderFactory.Box("Awning stripe " + i, t, new Vector3(-0.875f + i * 0.25f, 2.03f, 0f), new Vector3(0.25f, 0.08f, 0.5f), c);
+                PlaceholderFactory.Box("Awning fringe " + i, t, new Vector3(-0.875f + i * 0.25f, 1.93f, 0.23f), new Vector3(0.22f, 0.12f, 0.03f), c);
+            }
+        }
+
+        private static void Heater(Transform t, Color flat, bool ghost)
+        {
+            Color steel = ghost ? flat : new Color(0.62f, 0.64f, 0.68f);
+            PlaceholderFactory.Cylinder("Heater base", t, new Vector3(0f, 0.12f, 0f), 0.2f, 0.24f, steel);
+            PlaceholderFactory.Cylinder("Heater pole", t, new Vector3(0f, 0.95f, 0f), 0.04f, 1.5f, steel);
+            PlaceholderFactory.Cylinder("Heater burner", t, new Vector3(0f, 1.75f, 0f), 0.11f, 0.2f, ghost ? flat : new Color(1f, 0.55f, 0.2f));
+            PlaceholderFactory.Cylinder("Heater hood", t, new Vector3(0f, 1.92f, 0f), 0.23f, 0.08f, steel);
+        }
+
+        private static void Neon(Transform t, Color flat, bool ghost)
+        {
+            Color dark = ghost ? flat : new Color(0.18f, 0.18f, 0.22f), pink = ghost ? flat : new Color(1f, 0.3f, 0.7f), cyan = ghost ? flat : new Color(0.25f, 0.95f, 1f);
+            PlaceholderFactory.Cylinder("Neon post", t, new Vector3(0f, 0.6f, 0f), 0.05f, 1.2f, dark);
+            PlaceholderFactory.Box("Neon board", t, new Vector3(0f, 1.45f, 0f), new Vector3(0.95f, 0.5f, 0.08f), dark);
+            PlaceholderFactory.Box("Neon top tube", t, new Vector3(0f, 1.63f, 0.05f), new Vector3(0.8f, 0.05f, 0.03f), pink);
+            PlaceholderFactory.Box("Neon bottom tube", t, new Vector3(0f, 1.27f, 0.05f), new Vector3(0.8f, 0.05f, 0.03f), pink);
+            for (int i = 0; i < 4; i++) PlaceholderFactory.Box("Neon letter " + i, t, new Vector3(-0.27f + i * 0.18f, 1.45f, 0.05f), new Vector3(0.1f, 0.2f, 0.03f), cyan);
+        }
+
+        private static void Speaker(Transform t, Color flat, bool ghost)
+        {
+            Color cabinet = ghost ? flat : new Color(0.45f, 0.3f, 0.42f), cone = ghost ? flat : new Color(0.12f, 0.12f, 0.14f);
+            PlaceholderFactory.Box("Speaker stand", t, new Vector3(0f, 0.25f, 0f), new Vector3(0.1f, 0.5f, 0.1f), cone);
+            PlaceholderFactory.Box("Speaker box", t, new Vector3(0f, 0.8f, 0f), new Vector3(0.36f, 0.6f, 0.3f), cabinet);
+            PlaceholderFactory.Box("Speaker tweeter", t, new Vector3(0f, 0.98f, 0.16f), new Vector3(0.12f, 0.12f, 0.02f), cone);
+            PlaceholderFactory.Box("Speaker woofer", t, new Vector3(0f, 0.72f, 0.16f), new Vector3(0.24f, 0.24f, 0.02f), cone);
         }
 
         private static void Parasol(Transform t, Color flat)

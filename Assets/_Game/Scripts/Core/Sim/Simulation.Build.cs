@@ -200,10 +200,18 @@ namespace Cafe.Core
                 if (cr != null) return cr;
             }
             if (!Area.Allows(d)) return "That does not fit here.";
+            string locked = FurnitureLockedReason(d);   // step 4.5
+            if (locked != null) return locked;
             rot = ((rot % 4) + 4) % 4;
             if (d.Fixed) rot = 0;
             Vec2 c = d.Fixed ? FurnitureState.FixedSpot(d) : Area.Snap(d, rot, x, z);
             return PlaceCheck(d, rot, c.X, c.Z, PriceOf(d), true);
+        }
+
+        /// <summary>Step 4.5: "Unlocks with Chapter 4" while the item is not in the Shop yet, else null.</summary>
+        public string FurnitureLockedReason(FurnitureDef d)
+        {
+            return State.ChaptersCompleted >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
         }
 
         /// <summary>What buying this item costs: its price, or for a second till, grill or fryer the price of the copy.</summary>

@@ -37,6 +37,9 @@ namespace Cafe.Core
         public readonly StreetRivalBook StreetRivals = new StreetRivalBook();
         public readonly CriticBook Critics = new CriticBook();
         public readonly Progress Progress = new Progress();
+        /// <summary>Step 4.5: the running multi-day event, and what manager moments leave behind.</summary>
+        public readonly Spell Spell = new Spell();
+        public readonly Moments2State Moments2 = new Moments2State();
         /// <summary>Today's rain (saved with the morning).</summary>
         public readonly Weather Weather = new Weather();
         /// <summary>Tomorrow's rain, planned at midnight with tomorrow's event (the paper hints at a shower).</summary>
@@ -140,6 +143,8 @@ namespace Cafe.Core
             Rival.Save(s);
             StreetRivals.Save(s);
             Critics.Save(s);
+            Spell.Save(s);
+            Moments2.Save(s);
             Progress.Save(s);
             Weather.Save(s);
             Tutorial.Save(s);
@@ -193,6 +198,8 @@ namespace Cafe.Core
             g.Rival.Load(s);
             g.StreetRivals.Load(s);
             g.Critics.Load(s);
+            g.Spell.Load(s, g.Day);   // step 4.5
+            g.Moments2.Load(s);
             g.Progress.Load(s);
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)

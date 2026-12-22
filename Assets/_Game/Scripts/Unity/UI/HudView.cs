@@ -180,9 +180,16 @@ namespace Cafe.Unity
             row.pickingMode = PickingMode.Ignore;
 
             VisualElement ev = Ui.Chip("", "news");
-            _ctx.Add(() => Ui.SetChipText(ev, "Today: " + Sim.TodayEvent.Headline));
+            _ctx.Add(() => Ui.SetChipText(ev, "Today: " + Sim.TodayEvent.TodayTitle));
             Tooltip.Add(ev, () => Sim.TodayEvent.Text);
             row.Add(ev);
+
+            // step 4.5: a multi-day event counts down (its tooltip is the paper's text)
+            VisualElement spell = Ui.Chip("", "news", "warm");
+            _ctx.Visible(spell, () => Sim.SpellText.Length > 0);
+            _ctx.Add(() => Ui.SetChipText(spell, Sim.SpellText));
+            Tooltip.Add(spell, () => Sim.TodayEvent.Text);
+            row.Add(spell);
 
             AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
                 "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");

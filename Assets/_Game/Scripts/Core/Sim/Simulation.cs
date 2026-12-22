@@ -178,7 +178,7 @@ namespace Cafe.Core
         internal bool ClassicFoodLeft()
         {
             // step 4.2: an item switched off the menu does not count
-            return (Avail(Catalog.HotDog) > 0 && !SwitchedOff(Catalog.HotDog)) || (HasFryer && Avail(Catalog.Fries) > 0 && !SwitchedOff(Catalog.Fries))
+            return (Avail(Catalog.HotDog) > 0 && !SwitchedOff(Catalog.HotDog)) || (HasFryer && Avail(Catalog.Fries) > 0 && !SwitchedOff(Catalog.Fries) && !PowerOff(Catalog.Fries))
                 || (HasBurger && Avail(Catalog.Burger) > 0 && !SwitchedOff(Catalog.Burger));
         }
 
@@ -199,7 +199,7 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer && !SwitchedOff(Catalog.Fries), HasBurger && !SwitchedOff(Catalog.Burger), BurgerCrave, HerePlace.PriceSense)   // step 4.2: items off the menu do not draw people
+            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer && !SwitchedOff(Catalog.Fries) && !PowerOff(Catalog.Fries), HasBurger && !SwitchedOff(Catalog.Burger), BurgerCrave, HerePlace.PriceSense)   // step 4.2: items off the menu do not draw people
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
@@ -208,7 +208,8 @@ namespace Cafe.Core
                 * InspectorStopMultiplier()   // step 2.5: the health grade sticker
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
                 * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
-                * LabelStopMultiplier();     // step 3.7: what you are known as
+                * LabelStopMultiplier()      // step 3.7: what you are known as
+                * Moments2StopMultiplier();  // step 4.5: moment boosts
         }
 
         /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
@@ -228,6 +229,7 @@ namespace Cafe.Core
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
             f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
+            f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             return f;
         }
 
@@ -399,6 +401,7 @@ namespace Cafe.Core
             TickInspector();   // step 2.5
             TickMoments();
             TickSeasons();
+            TickMoments2();   // step 4.5
             _progressTimer -= dt;
             if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60, HasFryer);
@@ -439,6 +442,7 @@ namespace Cafe.Core
                 _momentTimes[0] = (Balance.Cozy.FirstMomentHour + rng.Range(0, Balance.Cozy.FirstMomentSpread)) * 60.0;
                 _momentTimes[1] = (Balance.Cozy.SecondMomentHour + rng.Range(0, Balance.Cozy.SecondMomentSpread)) * 60.0;
             }
+            PlanNoiseSlot();   // step 4.5
             _momentNext = 0;
             PendingMoment = null;
             // Marco comes by in the morning, before the lunch rush (RULES §13)
@@ -455,6 +459,7 @@ namespace Cafe.Core
             if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || !ServiceIdle()) return;
             _momentNext++;
             if (TryHolidayMoment()) return;   // step 1.2: trick-or-treat / gifts take the first free slot
+            if (TryEventMoment()) return;     // step 4.5: the road works sign and the generator
             if (rv.Active && rv.StopsByToday) OfferMoment(MomentIds.RivalVisit);
             else OfferRandomMoment();
         }
@@ -524,6 +529,7 @@ namespace Cafe.Core
 
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
+            Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -561,6 +567,7 @@ namespace Cafe.Core
             if (competed != null) rivalWon = competed.LastWon;
             CleanMidnight();   // step 1.3: closing score and the spotless streak
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
+            Moments2Staff();    // step 4.5: days worked, and a rest after going home ill
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
             List<ReviewEffect> reviews = CriticsMidnight();   // step 4.4: after the label (a Specialist is reviewed sooner)
@@ -575,6 +582,7 @@ namespace Cafe.Core
             if (!over)
             {
                 State.NextEventId = RollEvent(State.Day + 1);   // step 1.2: the season's list; holidays replace it
+                State.NextEventId = NewEventFor(State.Day + 1, State.NextEventId);   // step 4.5: a running spell or a new event replaces it
                 PlanTomorrowWeather();
             }
 
@@ -616,7 +624,7 @@ namespace Cafe.Core
             Ledger l = State.Ledger;
             DayReport r = new DayReport();
             r.Day = State.Day;
-            r.TodayEventHeadline = State.TodayEvent.Headline;
+            r.TodayEventHeadline = State.TodayEvent.TodayTitle;
             r.Season = Season;
             r.Holiday = Holiday != null ? Holiday.HolidayName : null;
             r.OpenCash = l.OpenCash;
@@ -661,6 +669,7 @@ namespace Cafe.Core
             r.TossedCost = Stats.TossedCost;
             r.SavedForTomorrow = Stats.SavedForTomorrow;
             r.OtherSpending = l.Other;
+            r.ExtraIncome = l.Extra;   // step 4.5
             r.Rewards = l.Rewards;
             r.GoalsReached.AddRange(State.Progress.GoalsToday);
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);
@@ -704,7 +713,7 @@ namespace Cafe.Core
             {
                 r.RedWarning = "Day " + State.Day + " ended " + Wallet.Money(-State.Wallet.Cash) + " in the red, the second night in a row. The bank has closed the stand.";
             }
-            r.NextEventHeadline = State.NextEvent.Headline;
+            r.NextEventHeadline = NextHeadline();   // step 4.5: "Road works, day 2 of 3"
             r.NextEventText = State.NextEvent.Text;
             foreach (KeyValuePair<string, int> kv in Stats.SoldByItem) r.SoldByItem[kv.Key] = kv.Value;
             for (int i = 0; i < Catalog.Items.Length; i++) r.StockLeft[Catalog.Items[i].Id] = State.Stock.Qty(Catalog.Items[i].Id);
@@ -801,6 +810,7 @@ namespace Cafe.Core
             if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
             CozyMorning();
             SeasonMorning();
+            Moments2Morning();   // step 4.5
             CleanMorning();
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
             State.Ledger.Reset(State.Wallet.Cash);
