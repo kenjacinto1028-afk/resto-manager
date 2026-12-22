@@ -106,6 +106,7 @@ namespace Cafe.Core
                 _undo.Clear(); _redo.Clear();
                 FurnitureChanged();
             }
+            DropRestaurantPacks();   // step 3.7
             State.Wallet.Add(back + furniture);
             string place = HerePlace.Name;
             City.ClearLease();

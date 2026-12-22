@@ -28,7 +28,7 @@ namespace CoreCheck
         private static void CheckStorageGroups()
         {
             bool all = true; string missing = "";
-            for (int i = 0; i < Catalog.Items.Length; i++) if (!Catalog.HasGroup(Catalog.Items[i].Id)) { all = false; missing += Catalog.Items[i].Id + " "; }
+            for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses == null && !Catalog.HasGroup(Catalog.Items[i].Id)) { all = false; missing += Catalog.Items[i].Id + " "; }
             for (int i = 0; i < Catalog.Extras.Length; i++) if (!Catalog.HasGroup(Catalog.Extras[i].Id)) { all = false; missing += Catalog.Extras[i].Id + " "; }
             Check("Every menu item and every extra has a spoilage group", all, missing);
             bool prods = true;

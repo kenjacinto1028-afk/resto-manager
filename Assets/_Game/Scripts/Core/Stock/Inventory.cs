@@ -105,7 +105,8 @@ namespace Cafe.Core
 
         public Inventory()
         {
-            for (int i = 0; i < Catalog.Items.Length; i++) _items[Catalog.Items[i].Id] = new StockEntry();
+            for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses == null) _items[Catalog.Items[i].Id] = new StockEntry();   // step 3.7: dishes have no stock of their own
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) _items[Catalog.Ingredients[i].Id] = new StockEntry();
             for (int i = 0; i < Catalog.Extras.Length; i++) _items[Catalog.Extras[i].Id] = new StockEntry();   // buns, cheese (step 1.1)
         }
 

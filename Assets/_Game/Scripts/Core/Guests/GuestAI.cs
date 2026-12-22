@@ -449,13 +449,14 @@ namespace Cafe.Core
             extra += _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
             if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
             if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
+            extra += _sim.LabelRatingBonus;   // step 3.7: what you are known as
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra);
             int stars = Rating.Stars(raw);
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner
             _sim.Say(g, stars.ToString() + "/5", 2.4);
-            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote) });
+            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0) });
             if (reg != null) AfterRegularRating(g, reg, stars);
             if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }

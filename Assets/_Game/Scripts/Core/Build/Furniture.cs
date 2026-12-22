@@ -25,6 +25,10 @@ namespace Cafe.Core
         public const string MachineDrinks = "drinks";
         public const string MachineTill = "till";         // step 3.4: the second till on the counter (fixed, window 2)
         public const string MachineWalkIn = "walkin";     // step 3.6: the walk-in cooler behind the kitchen (fixed)
+        public const string MachineOven = "oven";         // step 3.7: the big machines
+        public const string MachinePasta = "pasta";
+        public const string MachinePlancha = "plancha";
+        public const string MachineSteamer = "steamer";
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
@@ -42,6 +46,8 @@ namespace Cafe.Core
         public string[] Venues = { Balance.Build.StandVenue };
         /// <summary>Step 3.4: stands in one fixed place (the second till): no move, no turn, not placed with the mouse.</summary>
         public bool Fixed;
+        /// <summary>Step 3.7: a big machine (bought, one of each; not one of the kitchen's free ones or a second copy).</summary>
+        public bool Big;
 
         public int Seats { get { return SeatSpots.Length; } }
         public bool IsMachine { get { return Kind == KindMachine; } }
@@ -312,7 +318,7 @@ namespace Cafe.Core
         public bool HasTill2 { get { return MachineCount(FurnitureDef.MachineTill) > 0; } }
 
         /// <summary>Step 3.4: the machine copies you bought (grill or fryer with Paid above 0, not the free first copies).</summary>
-        public int PaidMachines { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && !Items[i].Def.Fixed && Items[i].Paid > 0) n++; return n; } }
+        public int PaidMachines { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && !Items[i].Def.Fixed && !Items[i].Def.Big && Items[i].Paid > 0) n++; return n; } }
 
         /// <summary>The placed machine with this role (the first), or null.</summary>
         public PlacedItem MachineOf(string role)
@@ -599,7 +605,7 @@ namespace Cafe.Core
                     else
                     {
                         // step 3.3: a second free copy of a machine is dropped (first wins); step 3.4: a bought copy (Paid above 0) is the second grill or fryer
-                        bool bought = p.Paid > 0;
+                        bool bought = p.Paid > 0 || p.Def.Big;   // step 3.7: a big machine is always a bought one
                         int free = 0, paid = 0;
                         for (int k = 0; k < kept.Count; k++)
                             if (kept[k].Def.IsMachine && kept[k].Def.Machine == p.Def.Machine) { if (kept[k].Paid > 0) paid++; else free++; }
@@ -624,7 +630,7 @@ namespace Cafe.Core
             for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Machine == FurnitureDef.MachineTill) tillKept = true;
             if (!tillKept)
                 for (int i = kept.Count - 1; i >= 0; i--)
-                    if (kept[i].Def.IsMachine && !kept[i].Def.Fixed && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
+                    if (kept[i].Def.IsMachine && !kept[i].Def.Fixed && !kept[i].Def.Big && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
             return kept;
         }
     }

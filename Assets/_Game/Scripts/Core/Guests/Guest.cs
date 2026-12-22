@@ -64,6 +64,24 @@ namespace Cafe.Core
         public bool DogPre;
         public bool BurgerPre;
         public bool FriesPre;
+        /// <summary>Step 3.7: an Italian or Mexican order: the main dish id (null = the classic order), how many (tacos: 2-3), a side and a dessert.</summary>
+        public string Dish;
+        public int DishCount = 1;
+        public string Side;
+        public string Dessert;
+
+        /// <summary>The machines the new dishes are made on, each once (step 3.7).</summary>
+        public List<string> DishMachines()
+        {
+            List<string> l = new List<string>();
+            string[] ids = { Dish, Side, Dessert };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                MenuItemDef d = ids[i] != null ? Catalog.Item(ids[i]) : null;
+                if (d != null && d.Machine != null && !l.Contains(d.Machine)) l.Add(d.Machine);
+            }
+            return l;
+        }
 
         /// <summary>The lower-case word for a drink in a speech bubble.</summary>
         public static string DrinkWord(string drinkId)
@@ -79,7 +97,7 @@ namespace Cafe.Core
             }
         }
 
-        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0); } }
+        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0) + (Dish != null ? 1 : 0) + (Side != null ? 1 : 0) + (Dessert != null ? 1 : 0); } }
 
         /// <summary>Text for a speech bubble, e.g. "Hot dog + fries + soda".</summary>
         public string Text
@@ -90,6 +108,9 @@ namespace Cafe.Core
                 if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
                 if (Fries) parts.Add(Herb ? (Dog || Burger ? "herb fries" : "Herb fries") : Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
+                if (Dish != null) parts.Add(Dish == Catalog.Tacos ? DishCount + (DishCount == 1 ? " taco" : " tacos") : Catalog.Item(Dish).Name);
+                if (Side != null) parts.Add(Catalog.Item(Side).Name.ToLowerInvariant());
+                if (Dessert != null) parts.Add(Catalog.Item(Dessert).Name.ToLowerInvariant());
                 if (Drink != null) parts.Add(DrinkWord(Drink));
                 return string.Join(" + ", parts.ToArray());
             }

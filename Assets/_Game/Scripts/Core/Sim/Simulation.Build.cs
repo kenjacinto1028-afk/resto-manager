@@ -195,7 +195,7 @@ namespace Cafe.Core
             if (d.IsMachine)
             {
                 // step 3.3: the first copies come with the kitchen; step 3.4: the second till, grill and fryer are bought
-                if (d.Machine != FurnitureDef.MachineWalkIn && (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2))) return "Machines come with the kitchen.";
+                if (d.Machine != FurnitureDef.MachineWalkIn && !d.Big && (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2))) return "Machines come with the kitchen.";
                 string cr = CopyBlockReason(d.Machine);
                 if (cr != null) return cr;
             }
@@ -239,12 +239,14 @@ namespace Cafe.Core
                 Uid = f.NextUid++, Id = d.Id, X = c.X, Z = c.Z, Rot = rot,
                 Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = price, Original = false
             };
+            HashSet<string> before = d.Big ? SellableSet() : null;   // step 3.7
             f.Items.Add(p);
             State.Wallet.Spend(price);
             State.Ledger.Equipment += price;
             FurnitureChanged();
             Record(new BuildOp { Kind = OpAdd, After = p.Copy(), Index = f.Items.Count - 1, Cash = -price, Text = "placing " + d.Name });
             Events.RaiseNotice(d.Name + " placed.");
+            if (before != null) FitNewItems(before);
             return p.Uid;
         }
 

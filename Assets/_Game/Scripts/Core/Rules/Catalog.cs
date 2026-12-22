@@ -16,6 +16,21 @@ namespace Cafe.Core
         public string RushLabel;     // for the Rush delivery list
         /// <summary>Seasonal items (step 1.2) are only sold in this season; null = all year.</summary>
         public Season? OnlyIn;
+        /// <summary>Step 3.7: "american", "cafe", "italian", "mexican", or "" for neutral.</summary>
+        public string Cuisine = "";
+        public bool RestaurantOnly;  // only sold at a rented restaurant
+        public string Machine;       // machine role that makes it, or null
+        public string[] Uses;        // ingredient ids, one portion each; null = the item's own stock
+        public string Kind = "main"; // "main", "side", "dessert", "drink"
+    }
+
+    /// <summary>Step 3.7: an ingredient of Italian or Mexican dishes. Not on the menu; its stock lives in the Inventory keyed by id.</summary>
+    public sealed class IngredientDef
+    {
+        public string Id;
+        public string Name;
+        public string PluralName;
+        public string Group;         // spoilage group
     }
 
     /// <summary>A pack you can order overnight from a supplier (RULES §4).</summary>
@@ -32,6 +47,8 @@ namespace Cafe.Core
         public int Quality;          // stars 1-5
         /// <summary>Seasonal stock (step 1.2) can only be ordered for a delivery in this season; null = all year.</summary>
         public Season? OnlyIn;
+        /// <summary>Step 3.7: only shown and ordered while you are at a rented restaurant (for suppliers that are open earlier).</summary>
+        public bool RestaurantOnly;
 
         public double PerPortion { get { return PackPrice / Portions; } }
     }
@@ -150,6 +167,8 @@ namespace Cafe.Core
         public double RentPerNight;
         public string Crowd = "";        // short text for the map
         public string GoodFor = "";
+        /// <summary>Step 3.7: cuisines the neighbourhood likes ("italian"...).</summary>
+        public string[] Fans = new string[0];
         public int MapX, MapY;           // cell on the 3 x 2 map grid
 
         public bool IsCorner { get { return Id == Balance.City.CornerId; } }
@@ -203,6 +222,48 @@ namespace Cafe.Core
         public const string Buns = "buns";
         public const string Cheese = "cheese";
 
+        /// <summary>Step 3.7: cuisines, dishes, ingredients, suppliers, recipes and machines.</summary>
+        public const string American = "american";
+        public const string Cafe = "cafe";
+        public const string Italian = "italian";
+        public const string Mexican = "mexican";
+        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican };
+        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican" };
+
+        public const string Margherita = "margherita";
+        public const string PepperoniPizza = "pepperoni_pizza";
+        public const string Spaghetti = "spaghetti";
+        public const string GarlicBread = "garlic_bread";
+        public const string Calzone = "calzone";
+        public const string Tiramisu = "tiramisu";
+        public const string Tacos = "tacos";
+        public const string Burrito = "burrito";
+        public const string Nachos = "nachos";
+        public const string Quesadilla = "quesadilla";
+        public const string Churros = "churros";
+        public const string Horchata = "horchata";
+
+        public const string Dough = "dough";
+        public const string Mozzarella = "mozzarella";
+        public const string TomatoSauce = "tomato_sauce";
+        public const string Pepperoni = "pepperoni";
+        public const string Pasta = "pasta";
+        public const string Mascarpone = "mascarpone";
+        public const string Tortillas = "tortillas";
+        public const string TacoMeat = "taco_meat";
+        public const string Avocados = "avocados";
+        public const string RiceBeans = "rice_beans";
+        public const string ChurroMix = "churro_mix";
+
+        public const string SupDeli = "deli";
+        public const string SupMercado = "mercado";
+
+        public const string UpCalzone = "calzone_recipe";
+        public const string UpTiramisu = "tiramisu_recipe";
+        public const string UpQuesadilla = "quesadilla_recipe";
+        public const string UpChurros = "churros_recipe";
+        public const string UpHorchata = "horchata_recipe";
+
         /// <summary>Step 1.2 seasonal menu items, their recipes and the new supplier.</summary>
         public const string HerbFries = "herb_fries";
         public const string BerryTea = "berry_tea";
@@ -229,19 +290,32 @@ namespace Cafe.Core
         /// <summary>RULES §3 menu: default price, limits, how you get it.</summary>
         public static readonly MenuItemDef[] Items =
         {
-            new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs" },
-            new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas" },
-            new MenuItemDef { Id = Fries,    Name = "Fries",        DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFryer,   RushLabel = "fries" },
-            new MenuItemDef { Id = Burger,   Name = "Cheeseburger", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBurger,  RushLabel = "burgers" },
-            new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade" },
-            new MenuItemDef { Id = Cocoa,       Name = "Hot cocoa",   DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpCocoaPot, RushLabel = "cocoa" },
-            new MenuItemDef { Id = Coffee,      Name = "Coffee",      DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "coffee" },
-            new MenuItemDef { Id = IcedCoffee,  Name = "Iced coffee", DefaultPrice = 4.0, MinPrice = 0.5, MaxPrice = 10.0, IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "iced coffee" },
+            new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs", Cuisine = American },
+            new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas", Kind = "drink" },
+            new MenuItemDef { Id = Fries,    Name = "Fries",        DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFryer,   RushLabel = "fries", Cuisine = American, Kind = "side" },
+            new MenuItemDef { Id = Burger,   Name = "Cheeseburger", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBurger,  RushLabel = "burgers", Cuisine = American },
+            new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade", Kind = "drink" },
+            new MenuItemDef { Id = Cocoa,       Name = "Hot cocoa",   DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpCocoaPot, RushLabel = "cocoa", Cuisine = Cafe, Kind = "drink" },
+            new MenuItemDef { Id = Coffee,      Name = "Coffee",      DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "coffee", Cuisine = Cafe, Kind = "drink" },
+            new MenuItemDef { Id = IcedCoffee,  Name = "Iced coffee", DefaultPrice = 4.0, MinPrice = 0.5, MaxPrice = 10.0, IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "iced coffee", Cuisine = Cafe, Kind = "drink" },
             // step 1.2 seasonal menu (only sold in their season; no rush deliveries)
-            new MenuItemDef { Id = HerbFries,       Name = "Spring herb fries", DefaultPrice = 3.5,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpHerbFries,  RushLabel = "herbs",      OnlyIn = Season.Spring },
-            new MenuItemDef { Id = BerryTea,        Name = "Berry iced tea",    DefaultPrice = 2.75, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpBerryTea,   RushLabel = "berry tea",  OnlyIn = Season.Summer },
-            new MenuItemDef { Id = PumpkinLemonade, Name = "Pumpkin lemonade",  DefaultPrice = 3.25, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPumpkin,    RushLabel = "pumpkin lemonade", OnlyIn = Season.Autumn },
-            new MenuItemDef { Id = PeppermintCocoa, Name = "Peppermint cocoa",  DefaultPrice = 3.5,  MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPeppermint, RushLabel = "peppermint cocoa", OnlyIn = Season.Winter }
+            new MenuItemDef { Id = HerbFries,       Name = "Spring herb fries", DefaultPrice = 3.5,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpHerbFries,  RushLabel = "herbs",      OnlyIn = Season.Spring, Cuisine = American, Kind = "side" },
+            new MenuItemDef { Id = BerryTea,        Name = "Berry iced tea",    DefaultPrice = 2.75, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpBerryTea,   RushLabel = "berry tea",  OnlyIn = Season.Summer, Kind = "drink" },
+            new MenuItemDef { Id = PumpkinLemonade, Name = "Pumpkin lemonade",  DefaultPrice = 3.25, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPumpkin,    RushLabel = "pumpkin lemonade", OnlyIn = Season.Autumn, Kind = "drink" },
+            new MenuItemDef { Id = PeppermintCocoa, Name = "Peppermint cocoa",  DefaultPrice = 3.5,  MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpPeppermint, RushLabel = "peppermint cocoa", OnlyIn = Season.Winter, Cuisine = Cafe, Kind = "drink" },
+            // step 3.7: Italian and Mexican (restaurant only)
+            new MenuItemDef { Id = Margherita, Name = "Margherita pizza", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "margherita pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce } },
+            new MenuItemDef { Id = PepperoniPizza, Name = "Pepperoni pizza", DefaultPrice = 12.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "pepperoni pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce, Pepperoni } },
+            new MenuItemDef { Id = Spaghetti, Name = "Spaghetti pomodoro", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "spaghetti", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Pasta, TomatoSauce } },
+            new MenuItemDef { Id = GarlicBread, Name = "Garlic bread", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "garlic bread", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough } },
+            new MenuItemDef { Id = Calzone, Name = "Calzone", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCalzone, RushLabel = "calzones", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, Pepperoni } },
+            new MenuItemDef { Id = Tiramisu, Name = "Tiramisu", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTiramisu, RushLabel = "tiramisu", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Mascarpone } },
+            new MenuItemDef { Id = Tacos, Name = "Tacos (each)", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 8.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "tacos", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, TacoMeat } },
+            new MenuItemDef { Id = Burrito, Name = "Burrito", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "burritos", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Tortillas, TacoMeat, RiceBeans } },
+            new MenuItemDef { Id = Nachos, Name = "Nachos", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "nachos", Cuisine = Mexican, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, Avocados } },
+            new MenuItemDef { Id = Quesadilla, Name = "Quesadilla", DefaultPrice = 7.0, MinPrice = 2.0, MaxPrice = 16.0, IsDrink = false, RequiresUpgrade = UpQuesadilla, RushLabel = "quesadillas", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, Cheese } },
+            new MenuItemDef { Id = Churros, Name = "Churros", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpChurros, RushLabel = "churros", Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { ChurroMix } },
+            new MenuItemDef { Id = Horchata, Name = "Horchata", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpHorchata, RushLabel = "horchata mix", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -255,7 +329,9 @@ namespace Cafe.Core
             new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
             new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
             new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." },
-            new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true }   // step 3.6
+            new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true },   // step 3.6
+            new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
+            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true }
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -263,6 +339,22 @@ namespace Cafe.Core
         {
             new ExtraDef { Id = Buns,   Name = "Brioche buns", SupplierId = "bakery", Boosts = new[] { HotDog, Burger },                   QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on hot dogs and burgers" },
             new ExtraDef { Id = Cheese, Name = "Cheese",       SupplierId = "dairy",  Boosts = new[] { Fries, SpecialDog, SpecialFries },  QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on fries and day-old specials" }
+        };
+
+        /// <summary>Step 3.7: what the Italian and Mexican dishes are made of (one portion of each per dish).</summary>
+        public static readonly IngredientDef[] Ingredients =
+        {
+            new IngredientDef { Id = Dough, Name = "Pizza dough", PluralName = "pizza dough", Group = "C" },
+            new IngredientDef { Id = Mozzarella, Name = "Mozzarella", PluralName = "mozzarella", Group = "E" },
+            new IngredientDef { Id = TomatoSauce, Name = "Tomato sauce", PluralName = "tomato sauce", Group = "G" },
+            new IngredientDef { Id = Pepperoni, Name = "Pepperoni", PluralName = "pepperoni", Group = "G" },
+            new IngredientDef { Id = Pasta, Name = "Dried spaghetti", PluralName = "dried spaghetti", Group = "H" },
+            new IngredientDef { Id = Mascarpone, Name = "Mascarpone + ladyfingers", PluralName = "mascarpone + ladyfingers", Group = "E" },
+            new IngredientDef { Id = Tortillas, Name = "Tortillas", PluralName = "tortillas", Group = "C" },
+            new IngredientDef { Id = TacoMeat, Name = "Taco meat", PluralName = "taco meat", Group = "D" },
+            new IngredientDef { Id = Avocados, Name = "Avocados", PluralName = "avocados", Group = "F" },
+            new IngredientDef { Id = RiceBeans, Name = "Rice and beans", PluralName = "rice and beans", Group = "H" },
+            new IngredientDef { Id = ChurroMix, Name = "Churro dough", PluralName = "churro dough", Group = "G" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -291,7 +383,22 @@ namespace Cafe.Core
             new ProductDef { Id = "cc_hotdog", Short = "hot dogs", ItemId = HotDog, Name = "Big hot-dog pack", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.HotDogPortions, PackPrice = Balance.CashCarry.HotDogPrice, Quality = Balance.CashCarry.Quality },
             new ProductDef { Id = "cc_burger", Short = "patties", ItemId = Burger, Name = "Patties + buns box", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.BurgerPortions, PackPrice = Balance.CashCarry.BurgerPrice, Quality = Balance.CashCarry.Quality },
             new ProductDef { Id = "cc_fries", Short = "frozen fries", ItemId = Fries, Name = "Big fries sack", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.FriesPortions, PackPrice = Balance.CashCarry.FriesPrice, Quality = Balance.CashCarry.Quality },
-            new ProductDef { Id = "cc_soda", Short = "soda", ItemId = Soda, Name = "Big soda case", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.SodaPortions, PackPrice = Balance.CashCarry.SodaPrice, Quality = Balance.CashCarry.Quality }
+            new ProductDef { Id = "cc_soda", Short = "soda", ItemId = Soda, Name = "Big soda case", Supplier = "Cash & Carry", SupplierId = Balance.CashCarry.Supplier, Portions = Balance.CashCarry.SodaPortions, PackPrice = Balance.CashCarry.SodaPrice, Quality = Balance.CashCarry.Quality },
+            // step 3.7: Italian and Mexican ingredients
+            new ProductDef { Id = "deli_dough", Short = "pizza dough", ItemId = Dough, Name = "Pizza dough balls", Supplier = "Italian deli", SupplierId = "deli", Portions = 20, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "deli_mozzarella", Short = "mozzarella", ItemId = Mozzarella, Name = "Mozzarella", Supplier = "Italian deli", SupplierId = "deli", Portions = 20, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "dairy_mozzarella", Short = "mozzarella", ItemId = Mozzarella, Name = "Fresh mozzarella", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 15, PackPrice = 18, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "deli_sauce", Short = "tomato sauce", ItemId = TomatoSauce, Name = "Tomato sauce", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "deli_pepperoni", Short = "pepperoni", ItemId = Pepperoni, Name = "Sliced pepperoni", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 15, Quality = 4 },
+            new ProductDef { Id = "deli_pasta", Short = "dried spaghetti", ItemId = Pasta, Name = "Dried spaghetti", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 15, Quality = 4 },
+            new ProductDef { Id = "deli_mascarpone", Short = "mascarpone", ItemId = Mascarpone, Name = "Mascarpone + ladyfingers", Supplier = "Italian deli", SupplierId = "deli", Portions = 12, PackPrice = 18, Quality = 5 },
+            new ProductDef { Id = "mercado_tortillas", Short = "tortillas", ItemId = Tortillas, Name = "Tortillas", Supplier = "Mercado", SupplierId = "mercado", Portions = 40, PackPrice = 8, Quality = 4 },
+            new ProductDef { Id = "mercado_pork", Short = "taco meat", ItemId = TacoMeat, Name = "Marinated pork", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 22, Quality = 4 },
+            new ProductDef { Id = "butcher_taco_beef", Short = "taco meat", ItemId = TacoMeat, Name = "Taco beef", Supplier = "Local butcher", SupplierId = "butcher", Portions = 16, PackPrice = 20, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "mercado_avocados", Short = "avocados", ItemId = Avocados, Name = "Avocados", Supplier = "Mercado", SupplierId = "mercado", Portions = 20, PackPrice = 14, Quality = 4 },
+            new ProductDef { Id = "mercado_rice_beans", Short = "rice and beans", ItemId = RiceBeans, Name = "Rice and beans", Supplier = "Mercado", SupplierId = "mercado", Portions = 30, PackPrice = 9, Quality = 4 },
+            new ProductDef { Id = "mercado_churro", Short = "churro dough", ItemId = ChurroMix, Name = "Churro dough", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 8, Quality = 4 },
+            new ProductDef { Id = "mercado_horchata", Short = "horchata mix", ItemId = Horchata, Name = "Horchata mix", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 10, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -323,7 +430,13 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpHerbFries,  Name = "Herb fries recipe",       Where = "Recipes",Price = 60, IsRecipe = true, Description = "Spring only. Fresh herbs from the Farm stand on your fries: +0.5 quality, $3.50.", NeedsUpgrade = UpFryer },
             new UpgradeDef { Id = UpBerryTea,   Name = "Berry iced tea recipe",   Where = "Recipes",Price = 40, IsRecipe = true, Description = "Summer only. A cold afternoon favourite, best in a heat wave.", NeedsSupplier = SupMarket },
             new UpgradeDef { Id = UpPumpkin,    Name = "Pumpkin lemonade recipe", Where = "Recipes",Price = 40, IsRecipe = true, Description = "Autumn only. A harvest twist on your lemonade.", NeedsSupplier = SupMarket, NeedsUpgrade = UpLemonade },
-            new UpgradeDef { Id = UpPeppermint, Name = "Peppermint cocoa recipe", Where = "Recipes",Price = 50, IsRecipe = true, Description = "Winter only. Hot cocoa with a candy-cane kick, huge on cold evenings.", NeedsSupplier = "dairy", NeedsUpgrade = UpCocoaPot }
+            new UpgradeDef { Id = UpPeppermint, Name = "Peppermint cocoa recipe", Where = "Recipes",Price = 50, IsRecipe = true, Description = "Winter only. Hot cocoa with a candy-cane kick, huge on cold evenings.", NeedsSupplier = "dairy", NeedsUpgrade = UpCocoaPot },
+            // step 3.7: the signature dishes (the starter dishes come with their machine)
+            new UpgradeDef { Id = UpCalzone,    Name = "Calzone recipe",    Where = "Recipes", Price = 200, IsRecipe = true, Description = "Italian. A folded pizza from the pizza oven, $11.", NeedsSupplier = SupDeli },
+            new UpgradeDef { Id = UpTiramisu,   Name = "Tiramisu recipe",   Where = "Recipes", Price = 150, IsRecipe = true, Description = "Italian dessert, $5. No machine needed.", NeedsSupplier = SupDeli },
+            new UpgradeDef { Id = UpQuesadilla, Name = "Quesadilla recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Tortilla and cheese on the plancha, $7.", NeedsSupplier = SupMercado },
+            new UpgradeDef { Id = UpChurros,    Name = "Churros recipe",    Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican dessert from the fryer, $4.", NeedsSupplier = SupMercado, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpHorchata,   Name = "Horchata recipe",   Where = "Recipes", Price = 40,  IsRecipe = true, Description = "Mexican drink, $3. No machine needed.", NeedsSupplier = SupMercado }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -393,10 +506,10 @@ namespace Cafe.Core
         public static readonly PlaceDef[] Neighbourhoods =
         {
             CornerStreet,
-            new PlaceDef { Id = "office", Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
-            new PlaceDef { Id = "lowrent", Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
-            new PlaceDef { Id = "nightlife", Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
-            new PlaceDef { Id = "park", Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 }
+            new PlaceDef { Id = "office", Fans = new[] { American, Cafe }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
+            new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
+            new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
+            new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 }
         };
 
         /// <summary>A neighbourhood by its id, or null.</summary>
@@ -442,7 +555,8 @@ namespace Cafe.Core
             { Cheese, "E" }, { Cocoa, "E" }, { PeppermintCocoa, "E" },
             { Lemonade, "F" }, { IcedCoffee, "F" }, { PumpkinLemonade, "F" },
             { Coffee, "G" },
-            { Soda, "H" }
+            { Soda, "H" },
+            { Horchata, "H" }   // step 3.7 (ingredients name their group in the Ingredients table)
         };
 
         public static SpoilGroup GroupById(string id)
@@ -455,7 +569,9 @@ namespace Cafe.Core
         public static SpoilGroup GroupOf(string itemId)
         {
             string g;
-            return GroupById(ItemGroups.TryGetValue(itemId, out g) ? g : "H");
+            if (ItemGroups.TryGetValue(itemId, out g)) return GroupById(g);
+            IngredientDef ing = Ingredient(itemId);
+            return GroupById(ing != null ? ing.Group : "H");
         }
 
         /// <summary>Plural words for notices and the report: "hot dogs", "brioche buns".</summary>
@@ -464,10 +580,54 @@ namespace Cafe.Core
             MenuItemDef d = Item(itemId);
             if (d != null) return d.RushLabel != null ? d.RushLabel : d.Name.ToLowerInvariant();
             ExtraDef x = Extra(itemId);
-            return x != null ? x.Name.ToLowerInvariant() : itemId;
+            if (x != null) return x.Name.ToLowerInvariant();
+            IngredientDef ing = Ingredient(itemId);
+            return ing != null ? ing.PluralName : itemId;
         }
 
-        public static bool HasGroup(string itemId) { return ItemGroups.ContainsKey(itemId); }
+        public static bool HasGroup(string itemId) { return ItemGroups.ContainsKey(itemId) || Ingredient(itemId) != null; }
+
+        public static IngredientDef Ingredient(string id)
+        {
+            for (int i = 0; i < Ingredients.Length; i++) if (Ingredients[i].Id == id) return Ingredients[i];
+            return null;
+        }
+
+        public static bool IsIngredient(string id) { return Ingredient(id) != null; }
+
+        /// <summary>Stock that is not on the menu: an extra (buns, cheese) or an ingredient.</summary>
+        public static bool IsSupply(string id) { return IsExtra(id) || IsIngredient(id); }
+
+        /// <summary>The name of a stock item: menu item, extra or ingredient.</summary>
+        public static string StockName(string id)
+        {
+            MenuItemDef d = Item(id);
+            if (d != null) return d.Name;
+            ExtraDef x = Extra(id);
+            if (x != null) return x.Name;
+            IngredientDef ing = Ingredient(id);
+            return ing != null ? ing.Name : id;
+        }
+
+        /// <summary>"Used by: Margherita pizza, Pepperoni pizza, Calzone" for an ingredient or cheese; "" when no dish uses it.</summary>
+        public static string UsedByText(string id)
+        {
+            List<string> l = new List<string>();
+            for (int i = 0; i < Items.Length; i++) if (Items[i].Uses != null && Array.IndexOf(Items[i].Uses, id) >= 0) l.Add(Items[i].Id == Tacos ? "Tacos" : Items[i].Name);
+            return l.Count == 0 ? "" : "Used by: " + string.Join(", ", l.ToArray());
+        }
+
+        /// <summary>Index into <see cref="Cuisines"/>, or -1 for neutral.</summary>
+        public static int CuisineIndex(string cuisine) { return Array.IndexOf(Cuisines, cuisine); }
+        public static string CuisineName(string cuisine) { int i = CuisineIndex(cuisine); return i < 0 ? "Neutral" : CuisineNames[i]; }
+
+        /// <summary>The cuisine a sold item counts for ("" = neutral). Day-old specials are American.</summary>
+        public static string CuisineOf(string itemId)
+        {
+            if (itemId == SpecialDog || itemId == SpecialFries) return American;
+            MenuItemDef d = Item(itemId);
+            return d == null ? "" : d.Cuisine;
+        }
 
         public static MenuItemDef Item(string id)
         {
@@ -595,8 +755,31 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnWalkIn, Name = "Walk-in cooler", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWalkIn, Style = FurnitureDef.StyleModern,
                 Price = Balance.Storage.WalkInPrice, W = 4, D = 3, Cozy = 0, Fixed = true, Venues = RestaurantOnly };
 
+        public const string FurnOven = "m_oven";             // step 3.7: the big machines
+        public const string FurnPasta = "m_pasta";
+        public const string FurnPlancha = "m_plancha";
+        public const string FurnSteamer = "m_steamer";
+
+        /// <summary>Step 3.7: the big machines for Italian and Mexican food: bought in the Shop's Kitchen tab, one of each, restaurant only.</summary>
+        public static readonly FurnitureDef[] BigMachines =
+        {
+            new FurnitureDef { Id = FurnOven,    Name = "Pizza oven",   Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineOven,    Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.OvenPrice,    W = 3, D = 2, Big = true, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnPasta,   Name = "Pasta cooker", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachinePasta,   Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.PastaPrice,   W = 2, D = 2, Big = true, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnPlancha, Name = "Plancha",      Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachinePlancha, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.PlanchaPrice, W = 3, D = 2, Big = true, Venues = RestaurantOnly },
+            new FurnitureDef { Id = FurnSteamer, Name = "Steamer",      Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineSteamer, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.SteamerPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly }
+        };
+
+        /// <summary>The supplier that must be open before this big machine can be bought, or null.</summary>
+        public static string SupplierForMachine(string role)
+        {
+            if (role == FurnitureDef.MachineOven || role == FurnitureDef.MachinePasta) return SupDeli;
+            if (role == FurnitureDef.MachinePlancha || role == FurnitureDef.MachineSteamer) return SupMercado;
+            return null;
+        }
+
         public static FurnitureDef FurnitureItem(string id)
         {
+            for (int i = 0; i < BigMachines.Length; i++) if (BigMachines[i].Id == id) return BigMachines[i];
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];
             if (id == FurnTill2) return Till2;
@@ -611,6 +794,7 @@ namespace Cafe.Core
             if (role == FurnitureDef.MachineGrill) return Balance.Kitchen.Grill2Price;
             if (role == FurnitureDef.MachineFryer) return Balance.Kitchen.Fryer2Price;
             if (role == FurnitureDef.MachineWalkIn) return Balance.Storage.WalkInPrice;
+            for (int i = 0; i < BigMachines.Length; i++) if (BigMachines[i].Machine == role) return BigMachines[i].Price;
             return 0.0;
         }
 
@@ -624,6 +808,7 @@ namespace Cafe.Core
         public static FurnitureDef MachineFor(string role)
         {
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Machine == role) return Machines[i];
+            for (int i = 0; i < BigMachines.Length; i++) if (BigMachines[i].Machine == role) return BigMachines[i];
             if (role == FurnitureDef.MachineTill) return Till2;
             if (role == FurnitureDef.MachineWalkIn) return WalkIn;
             return null;

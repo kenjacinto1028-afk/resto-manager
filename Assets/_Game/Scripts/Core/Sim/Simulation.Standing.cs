@@ -43,7 +43,7 @@ namespace Cafe.Core
         {
             string r = StandingSupplierReason(p.SupplierId) ?? WalkInNeededReason(p);
             if (r != null) return r;
-            if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) return "Not on your menu.";
+            if (!OnOffer(p)) return "Not on your menu.";
             if (!Catalog.InSeason(p.OnlyIn, DeliverySeason)) return "Out of season.";
             return CanOrderProduct(p) ? null : "Not on offer.";
         }

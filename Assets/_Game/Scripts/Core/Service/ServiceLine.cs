@@ -31,7 +31,18 @@ namespace Cafe.Core
         /// <summary>Step 3.3 (for the looks): the order being made has a dog or burger cooked to order (the cook walks to the grill).</summary>
         public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)); } }
         /// <summary>Step 3.3 (for the looks): the order being made has fries cooked to order (somebody walks to the fryer).</summary>
-        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && Current.Order.Fries && !Current.Order.FriesPre; } }
+        public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && ((Current.Order.Fries && !Current.Order.FriesPre) || Current.Order.Dessert == Catalog.Churros); } }
+        /// <summary>Step 3.7 (for the looks): the big machine the order's first new dish is made on, or null.</summary>
+        public string CurrentBigMachine
+        {
+            get
+            {
+                if (Current == null || Current.Order == null) return null;
+                List<string> roles = Current.Order.DishMachines();
+                for (int i = 0; i < roles.Count; i++) if (roles[i] != FurnitureDef.MachineFryer) return roles[i];
+                return null;
+            }
+        }
         /// <summary>Who is serving the current guest.</summary>
         public Employee CurrentServer { get { return Current == null ? null : Current.Server; } }
 
@@ -94,8 +105,12 @@ namespace Cafe.Core
                               + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult + gx) : 0.0);
                     Employee fryer = crew.Fry != null ? crew.Fry : lead;
                     double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult + fx) : 0.0;
+                    // step 3.7: the new dishes: the lead cooks them, churros go in the fryer like fries
+                    AddDish(o.Dish, o.DishCount, lead, fryer, walk, ref dT, ref fT);
+                    AddDish(o.Side, 1, lead, fryer, walk, ref dT, ref fT);
+                    AddDish(o.Dessert, 1, lead, fryer, walk, ref dT, ref fT);
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
-                    return Math.Max(Balance.Service.MinCookSeconds, cook);
+                    return Math.Max(Balance.Service.MinCookSeconds, cook * (walk != null ? walk.CookPenalty : 1.0));
                 }
                 case ServicePhase.Drink:
                     if (o.Coffee)
@@ -108,6 +123,36 @@ namespace Cafe.Core
                 default:
                     return 0.0;
             }
+        }
+
+        /// <summary>Step 3.7: cook factor x the grill time of a new dish (per taco); 0 for tiramisu, which is only plated.</summary>
+        public static double CookFactor(string itemId)
+        {
+            switch (itemId)
+            {
+                case Catalog.Margherita: return Balance.Cuisine.MargheritaFactor;
+                case Catalog.PepperoniPizza: return Balance.Cuisine.PepperoniFactor;
+                case Catalog.Calzone: return Balance.Cuisine.CalzoneFactor;
+                case Catalog.GarlicBread: return Balance.Cuisine.GarlicBreadFactor;
+                case Catalog.Spaghetti: return Balance.Cuisine.SpaghettiFactor;
+                case Catalog.Tacos: return Balance.Cuisine.TacoFactor;
+                case Catalog.Nachos: return Balance.Cuisine.NachosFactor;
+                case Catalog.Quesadilla: return Balance.Cuisine.QuesadillaFactor;
+                case Catalog.Burrito: return Balance.Cuisine.BurritoFactor;
+                case Catalog.Churros: return Balance.Cuisine.ChurrosFactor;
+                default: return 0.0;
+            }
+        }
+
+        private static void AddDish(string id, int count, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
+        {
+            if (id == null) return;
+            if (id == Catalog.Tiramisu) { dT += Balance.Cuisine.TiramisuSeconds; return; }
+            MenuItemDef d = Catalog.Item(id);
+            bool onFryer = d.Machine == FurnitureDef.MachineFryer;
+            Employee who = onFryer ? fryer : lead;
+            double t = CookFactor(id) * count * GrillSeconds(who.Cook) * who.CookMult + (walk != null ? walk.Of(d.Machine) : 0.0);
+            if (onFryer) fT += t; else dT += t;
         }
 
         // ---------- the live process ----------
@@ -291,6 +336,13 @@ namespace Cafe.Core
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
             Inventory stock = _sim.State.Stock;
+            // step 3.7: with an Italian or Mexican main to sell, the guest first picks a cuisine (no new dice without one)
+            if (f.Regular == null && !f.IsCritic && _sim.NewMainLeft())
+            {
+                string cuisine = PickCuisine();
+                if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+            }
+            else if (_sim.AtRestaurant && !_sim.ClassicFoodLeft()) return false;   // only new dishes are left and this guest wants the usual food
             bool fo = _sim.HasFryer, bo = _sim.HasBurger;
             double dogP = pr.Get(Catalog.HotDog);
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
@@ -396,6 +448,19 @@ namespace Cafe.Core
             }
 
             // drink (regulars: their usual soda, always; no dice)
+            combo = PourDrink(f, od, reg, combo, false);
+            if (reg != null && sub == null && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
+            FinishOrder(f, od, reg, combo, sub, quality, server, lead);
+            return true;
+        }
+
+        /// <summary>The drink of an order (one rule for the classic and the new dishes). Returns the combo (null when its drink could not be poured).</summary>
+        private Combo PourDrink(Guest f, Order od, Regular reg, Combo combo, bool mexican)
+        {
+            Rng rng = _sim.State.Rng;
+            Pricing pr = _sim.State.Prices;
+            Inventory stock = _sim.State.Stock;
+            bool fo = _sim.HasFryer;
             bool wantsDrink = reg != null ? RegularRules.Usual(reg.Def, fo).Soda
                 : rng.Chance(Math.Min(Balance.Guests.DrinkCap, Demand.DrinkChanceWithBoost(pr.Get(Catalog.Soda), _sim.TodayEvent, _sim.State.Clock.Hour, _sim.HasEspresso, _sim.Season) + (f.Group != null ? Balance.Waiters.TableDrinkBonus : 0.0)));
             bool comboSoda = combo != null && combo.Drink && !wantsDrink;   // step 2.2: the combo adds a soda, no extra dice
@@ -403,7 +468,9 @@ namespace Cafe.Core
             if (wantsDrink)
             {
                 string pref = Catalog.Soda;
-                string fancy = reg == null && !comboSoda ? PickNewDrink() : null;   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
+                string fancy = null;
+                if (mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;   // step 3.7
+                else if (reg == null && !comboSoda) fancy = PickNewDrink();   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
                 string drink = null;
@@ -438,7 +505,13 @@ namespace Cafe.Core
                 }
                 if (od.Drink == null) combo = null;
             }
-            if (reg != null && sub == null && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
+            return combo;
+        }
+
+        /// <summary>The stamp card, the bonuses and the server: the end of every order.</summary>
+        private void FinishOrder(Guest f, Order od, Regular reg, Combo combo, string sub, double quality, Employee server, Employee lead)
+        {
+            Rng rng = _sim.State.Rng;
 
             // step 2.2: stamp card. A regular's 10th visit is free; a stranger has a card 40% of the time and a card holder eats free 10%. Dice only while the card is on.
             f.Free = false;
@@ -463,7 +536,72 @@ namespace Cafe.Core
             f.Quality = quality;
             f.Server = server;
             f.WrongOrder = _sim.RollWrongOrder(f.Server, lead);   // step 2.1: dice only when someone is burned out
+        }
+
+        // ---------- Italian and Mexican orders (step 3.7) ----------
+
+        /// <summary>One die over the cuisines that have a main to sell: appeal x craving x fans x price.</summary>
+        private string PickCuisine()
+        {
+            List<string> ids = new List<string>();
+            List<double> w = new List<double>();
+            double total = 0;
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican };
+            for (int i = 0; i < all.Length; i++)
+            {
+                double x = _sim.CuisineWeight(all[i]);
+                if (x <= 0) continue;
+                ids.Add(all[i]); w.Add(x); total += x;
+            }
+            return ids[WeightedIndex(w, total)];
+        }
+
+        private int WeightedIndex(List<double> weights, double total)
+        {
+            double r = _sim.State.Rng.Range(0.0, total);
+            for (int i = 0; i < weights.Count; i++) { r -= weights[i]; if (r < 0) return i; }
+            return weights.Count - 1;
+        }
+
+        /// <summary>A main of this cuisine, maybe a side and a dessert, and a drink. No combos, specials or herb fries.</summary>
+        private bool RollDishOrder(Guest f, Employee server, Employee lead, string cuisine)
+        {
+            Rng rng = _sim.State.Rng;
+            List<MenuItemDef> mains = _sim.AvailableMains(cuisine);
+            List<double> w = new List<double>();
+            double total = 0;
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]); w.Add(x); total += x; }
+            MenuItemDef main = mains[WeightedIndex(w, total)];
+
+            Order od = new Order { Dish = main.Id };
+            if (main.Id == Catalog.Tacos) od.DishCount = Math.Min(_sim.Avail(main.Id), rng.Chance(Balance.Cuisine.TacoTwoChance) ? Balance.Cuisine.TacosFew : Balance.Cuisine.TacosMany);
+            double qSum = TakeDish(main, od.DishCount);
+            bool italian = cuisine == Catalog.Italian;
+
+            MenuItemDef side = Catalog.Item(italian ? Catalog.GarlicBread : Catalog.Nachos);
+            if (_sim.Sellable(side.Id) && _sim.Avail(side.Id) > 0 && rng.Chance(Balance.Cuisine.SideChance)) { od.Side = side.Id; qSum += TakeDish(side, 1); }
+            MenuItemDef dessert = Catalog.Item(italian ? Catalog.Tiramisu : Catalog.Churros);
+            if (_sim.Sellable(dessert.Id) && _sim.Avail(dessert.Id) > 0 && rng.Chance(Balance.Cuisine.DessertChance)) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
+
+            double quality = qSum / od.FoodCount;
+            f.Stale = false;
+            PourDrink(f, od, null, null, cuisine == Catalog.Mexican);
+            FinishOrder(f, od, null, null, null, quality, server, lead);
             return true;
+        }
+
+        /// <summary>Take the ingredients for this many of a dish. Returns their average quality; their cost joins the day's stock cost.</summary>
+        private double TakeDish(MenuItemDef d, int count)
+        {
+            double q = 0;
+            for (int n = 0; n < count; n++)
+                for (int i = 0; i < d.Uses.Length; i++)
+                {
+                    double cost;
+                    q += _sim.State.Stock.TakeOne(d.Uses[i], out cost);
+                    _sim.State.Ledger.StockUsedCost += cost;
+                }
+            return q / (count * d.Uses.Length);
         }
 
         /// <summary>
@@ -564,6 +702,11 @@ namespace Cafe.Core
             }
             double drinkP = o.Drink != null ? pr.Get(o.Drink) : 0.0;
             double drinkFair = o.Drink != null ? Pricing.Fair(o.Drink) : 0.0;
+            // step 3.7: the new dishes
+            double dishP = 0, dishFair = 0;
+            if (o.Dish != null) { dishP += pr.Get(o.Dish) * o.DishCount; dishFair += Pricing.Fair(o.Dish) * o.DishCount; }
+            if (o.Side != null) { dishP += pr.Get(o.Side); dishFair += Pricing.Fair(o.Side); }
+            if (o.Dessert != null) { dishP += pr.Get(o.Dessert); dishFair += Pricing.Fair(o.Dessert); }
             double bill;
             Combo cb = g.Combo;
             if (cb != null)
@@ -575,8 +718,8 @@ namespace Cafe.Core
             }
             else
             {
-                food = mainP + friesPaid;
-                fair = mainFair + friesFair;
+                food = mainP + friesPaid + dishP;
+                fair = mainFair + friesFair + dishFair;
                 bill = food + drinkP;
             }
             double wouldCost = bill;
@@ -605,6 +748,14 @@ namespace Cafe.Core
             if (o.Burger) st.CountItem(Catalog.Burger);
             if (o.Fries) st.CountItem(o.Herb ? Catalog.HerbFries : o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
             if (o.Drink != null) st.CountItem(o.Drink);
+            // step 3.7: the new dishes, and one count per cuisine for the "known as" mix (a taco order counts once)
+            if (o.Dish != null) for (int i = 0; i < o.DishCount; i++) st.CountItem(o.Dish);
+            if (o.Side != null) st.CountItem(o.Side);
+            if (o.Dessert != null) st.CountItem(o.Dessert);
+            if (o.Dog) st.CountCuisine(Catalog.HotDog);
+            if (o.Burger) st.CountCuisine(Catalog.Burger);
+            if (o.Fries) st.CountCuisine(Catalog.Fries);
+            st.CountCuisine(o.Dish); st.CountCuisine(o.Side); st.CountCuisine(o.Dessert); st.CountCuisine(o.Drink);
             BandDef band = Catalog.BandAt(_sim.State.Clock.Hour);
             if (band != null)
             {

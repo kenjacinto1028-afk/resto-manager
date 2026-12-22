@@ -308,6 +308,7 @@ namespace CoreCheck
                 for (int d = 0; d < 3; d++)
                 {
                     Restock(s);
+                    s.State.MenuMix.Label = ""; s.State.MenuMix.Name = "";   // step 3.7: without the "known as" label (from Chapter 3 it changes stop chance and ratings)
                     RunDay(s, null);
                     line += (d > 0 ? " " : "") + s.LastReport.Served + "/" + F(s.Cash) + "/" + s.LastReport.Passersby;
                     if (s.LastReport.TableLine != "" || s.Stats.TableGroups != 0 || s.Waiters.Count != 0) same = false;

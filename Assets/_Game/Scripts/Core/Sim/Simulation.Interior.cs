@@ -12,7 +12,8 @@ namespace Cafe.Core
     public sealed partial class Simulation
     {
         /// <summary>The machine roles in the order the Shop lists them.</summary>
-        public static readonly string[] KitchenRoles = { FurnitureDef.MachineGrill, FurnitureDef.MachineFryer, FurnitureDef.MachineDrinks };
+        public static readonly string[] KitchenRoles = { FurnitureDef.MachineGrill, FurnitureDef.MachineFryer, FurnitureDef.MachineDrinks,
+            FurnitureDef.MachineOven, FurnitureDef.MachinePasta, FurnitureDef.MachinePlancha, FurnitureDef.MachineSteamer };
 
         private KitchenLayout _kitchen = new KitchenLayout();
         private readonly KitchenStats _kitchenToday = new KitchenStats();
@@ -63,7 +64,10 @@ namespace Cafe.Core
         /// <summary>What a trip adds right now for the grill, the fryer and the drinks station of a window.</summary>
         internal WalkExtras KitchenWalk(int lane = 1)
         {
-            return new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill, lane), Fryer = KitchenExtra(FurnitureDef.MachineFryer, lane), Drinks = KitchenExtra(FurnitureDef.MachineDrinks, lane) };
+            WalkExtras w = new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill, lane), Fryer = KitchenExtra(FurnitureDef.MachineFryer, lane), Drinks = KitchenExtra(FurnitureDef.MachineDrinks, lane) };
+            for (int i = 0; i < Catalog.BigMachines.Length; i++) w.Big[Catalog.BigMachines[i].Machine] = KitchenExtra(Catalog.BigMachines[i].Machine, lane);
+            w.CookPenalty = FoodCourtPenalty;   // step 3.7
+            return w;
         }
 
         /// <summary>One trip to a machine and back: counted for the heat map and the day's totals.</summary>
@@ -83,6 +87,8 @@ namespace Cafe.Core
             if (o.Dog && !o.DogPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Burger && !o.BurgerPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Fries && !o.FriesPre) KitchenTrip(FurnitureDef.MachineFryer, lane);
+            List<string> roles = o.DishMachines();   // step 3.7: one trip per machine used
+            for (int i = 0; i < roles.Count; i++) KitchenTrip(roles[i], lane);
         }
 
         /// <summary>Which machine makes a menu food (fries: the fryer, everything else on the warmer: the grill).</summary>

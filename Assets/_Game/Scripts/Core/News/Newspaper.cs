@@ -152,7 +152,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Suppliers.Length; i++)
                 {
                     SupplierDef sup = Catalog.Suppliers[i];
-                    if (sup.UnlockChapters <= before || sup.UnlockChapters > now) continue;
+                    if (sup.UnlockChapters <= before || sup.UnlockChapters > now || sup.NeedsRestaurant) continue;   // step 3.7: restaurant suppliers do not deliver to the stand
                     paper.Add(new NewsStory
                     {
                         Section = "Around town", Headline = sup.Name + " starts delivering to the corner",
@@ -160,6 +160,8 @@ namespace Cafe.Core
                     });
                 }
             }
+            if (r.NewKnownAs.Length > 0)   // step 3.7
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Word gets around", Text = "Around town they now call you " + MenuMixState.WithArticle(r.NewKnownAs) + "." });
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);
             return paper;

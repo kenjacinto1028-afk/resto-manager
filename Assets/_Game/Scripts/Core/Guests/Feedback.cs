@@ -15,13 +15,16 @@ namespace Cafe.Core
     /// <summary>Builds the short comment a guest leaves after rating. No dice: the same visit gives the same words.</summary>
     public static class Feedback
     {
-        public static string Build(Guest g, int stars, double priceRatio, string cleanNote = null)
+        public static string Build(Guest g, int stars, double priceRatio, string cleanNote = null, bool muddledMenu = false)
         {
             Order o = g.Order;
             List<string> bits = new List<string>();
             if (g.Waited > 25) bits.Add("Waited a long time.");
             else if (g.Waited < 10) bits.Add("Quick service.");
             if (g.Stale) bits.Add("Tasted like it sat in a warmer.");
+            else if (o.Dish != null && g.Quality >= 4.5) bits.Add("The " + DishWord(o) + " was delicious.");
+            else if (o.Dish != null && g.Quality <= 3.2) bits.Add("The " + DishWord(o) + " was just okay.");
+            else if (o.Dish != null) { }
             else if (g.Quality >= 4.5) bits.Add(o.Dog ? "The sausage was delicious." : o.Burger ? "A properly juicy burger." : "Crispy, golden fries.");
             else if (g.Quality <= 3.2) bits.Add(o.Dog ? "The hot dog was just okay." : o.Burger ? "The burger was just okay." : "The fries were just okay.");
             if (priceRatio > Balance.Rating.PriceHighRatio) bits.Add("A bit pricey.");
@@ -36,10 +39,14 @@ namespace Cafe.Core
             if (cleanNote != null) bits.Insert(0, cleanNote);   // step 1.3
             if (g.WrongOrder) bits.Insert(0, "They got my order wrong.");   // step 2.1
             else if (g.Quick) bits.Insert(0, "Lovely table service.");     // step 3.4
+            if (muddledMenu) bits.Insert(0, "Menu felt all over the place.");   // step 3.7: a Food Court label
+            if (bits.Count == 0 && o.Dish != null) bits.Add("A decent " + DishWord(o) + ".");
             if (bits.Count == 0) bits.Add(o.Dog ? "A decent hot dog." : o.Burger ? "A decent burger." : "Decent fries.");
             string text = bits[0];
             if (bits.Count > 1) text += " " + bits[1];
             return text;
         }
+
+        private static string DishWord(Order o) { return o.Dish == Catalog.Tacos ? "taco plate" : Catalog.Item(o.Dish).Name.ToLowerInvariant(); }
     }
 }
