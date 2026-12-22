@@ -438,6 +438,12 @@ namespace Cafe.Core
         public const string WhiteFish = "white_fish";
         public const string BeerKeg = "beer_keg";             // sealed; tapped kegs are the drinks' own stock
         public const string HouseKeg = "house_keg";
+        public const string Wagyu = "wagyu";                   // step 5.2
+        public const string WagyuBurger = "wagyu_burger";
+        public const string CraftSoda = "craft_soda";
+        public const string UpWagyu = "wagyu_burger_recipe";
+        public const string UpCraftSoda = "craft_soda_recipe";
+        public const string SupImport = "import";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -657,7 +663,10 @@ namespace Cafe.Core
             new MenuItemDef { Id = BunCha, Name = "B\u00fan ch\u1ea3", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 26.0, IsDrink = false, RequiresUpgrade = UpBunCha, RushLabel = "b\u00fan ch\u1ea3", Cuisine = Vietnamese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { RiceNoodles, PorkBelly, VietHerbs } },
             new MenuItemDef { Id = BanhXeo, Name = "B\u00e1nh x\u00e8o", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 24.0, IsDrink = false, RequiresUpgrade = UpBanhXeo, RushLabel = "b\u00e1nh x\u00e8o", Cuisine = Vietnamese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { BanhXeoBatter, PorkBelly, VietHerbs } },
             new MenuItemDef { Id = Che, Name = "Ch\u00e8", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpChe, RushLabel = "ch\u00e8", Cuisine = Vietnamese, Kind = "dessert", RestaurantOnly = true, Uses = new[] { CheMix } },
-            new MenuItemDef { Id = VietCoffee, Name = "Vietnamese iced coffee", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = true, RequiresUpgrade = UpVietCoffee, RushLabel = "Vietnamese iced coffee", Cuisine = Vietnamese, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = VietCoffee, Name = "Vietnamese iced coffee", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = true, RequiresUpgrade = UpVietCoffee, RushLabel = "Vietnamese iced coffee", Cuisine = Vietnamese, Kind = "drink", RestaurantOnly = true },
+            // step 5.2: from the specialty importer (docs/specs/5.2-importer-agency.md)
+            new MenuItemDef { Id = WagyuBurger, Name = "Wagyu burger", DefaultPrice = Balance.Import.BurgerPrice, MinPrice = Balance.Import.BurgerMin, MaxPrice = Balance.Import.BurgerMax, IsDrink = false, RequiresUpgrade = UpWagyu, RushLabel = "wagyu burgers", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Wagyu } },
+            new MenuItemDef { Id = CraftSoda, Name = "Craft soda", DefaultPrice = Balance.Import.SodaPrice, MinPrice = Balance.Import.SodaMin, MaxPrice = Balance.Import.SodaMax, IsDrink = true, RequiresUpgrade = UpCraftSoda, RushLabel = "craft sodas", Cuisine = American, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -679,7 +688,8 @@ namespace Cafe.Core
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
-            new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true }   // step 4.8
+            new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true },   // step 4.8
+            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true }   // step 5.2
         };
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
@@ -770,7 +780,8 @@ namespace Cafe.Core
             new IngredientDef { Id = BanhXeoBatter, Name = "Crispy pancake batter", PluralName = "crispy pancake batter", Group = "H" },
             new IngredientDef { Id = CheMix, Name = "Ch\u00e8 mix", PluralName = "ch\u00e8 mix", Group = "E" },
             new IngredientDef { Id = BeefBrisket, Name = "Beef brisket", PluralName = "beef brisket", Group = "D" },
-            new IngredientDef { Id = Baguette, Name = "Baguettes", PluralName = "baguettes", Group = "C" }
+            new IngredientDef { Id = Baguette, Name = "Baguettes", PluralName = "baguettes", Group = "C" },
+            new IngredientDef { Id = Wagyu, Name = "Wagyu patties", PluralName = "Wagyu patties", Group = "D" }   // step 5.2
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -900,7 +911,10 @@ namespace Cafe.Core
             new ProductDef { Id = "asian_che", Short = "ch\u00e8 mix", ItemId = CheMix, Name = "Ch\u00e8 mix", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 15, PackPrice = 13, Quality = 4 },
             new ProductDef { Id = "butcher_brisket", Short = "brisket", ItemId = BeefBrisket, Name = "Beef brisket", Supplier = "Local butcher", SupplierId = "butcher", Portions = 20, PackPrice = 24, Quality = 4, RestaurantOnly = true },
             new ProductDef { Id = "bakery_baguette", Short = "baguettes", ItemId = Baguette, Name = "Baguettes", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 20, PackPrice = 10, Quality = 5, RestaurantOnly = true },
-            new ProductDef { Id = "asian_viet_coffee", Short = "coffee", ItemId = VietCoffee, Name = "Vietnamese coffee", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 15, Quality = 4 }
+            new ProductDef { Id = "asian_viet_coffee", Short = "coffee", ItemId = VietCoffee, Name = "Vietnamese coffee", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 15, Quality = 4 },
+            // step 5.2: specialty importer (restaurant only)
+            new ProductDef { Id = "import_wagyu", Short = "Wagyu patties", ItemId = Wagyu, Name = "Wagyu patties", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Import.WagyuPortions, PackPrice = Balance.Import.WagyuPackPrice, Quality = Balance.Import.Quality, RestaurantOnly = true },
+            new ProductDef { Id = "import_craft_soda", Short = "craft sodas", ItemId = CraftSoda, Name = "Craft sodas", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Import.CraftSodaPortions, PackPrice = Balance.Import.CraftSodaPackPrice, Quality = Balance.Import.Quality, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1011,7 +1025,10 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpBunCha, Name = "B\u00fan ch\u1ea3 recipe", Where = "Recipes", Price = 160, IsRecipe = true, Description = "Vietnamese. The Asian grocer's family recipe: grilled pork with rice noodles from the grill, $11.", NeedsSupplier = SupAsian, NeedsSupplierLevel = 1 },
             new UpgradeDef { Id = UpBanhXeo, Name = "B\u00e1nh x\u00e8o recipe", Where = "Recipes", Price = 140, IsRecipe = true, Description = "Vietnamese. A crispy pork pancake from the grill, $10.", NeedsSupplier = SupAsian },
             new UpgradeDef { Id = UpChe, Name = "Ch\u00e8 recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Vietnamese dessert: a sweet coconut bowl, $4. No machine needed.", NeedsSupplier = SupAsian },
-            new UpgradeDef { Id = UpVietCoffee, Name = "Vietnamese iced coffee recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Vietnamese drink, $4. No machine needed.", NeedsSupplier = SupAsian }
+            new UpgradeDef { Id = UpVietCoffee, Name = "Vietnamese iced coffee recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Vietnamese drink, $4. No machine needed.", NeedsSupplier = SupAsian },
+            // step 5.2: specialty importer
+            new UpgradeDef { Id = UpWagyu, Name = "Wagyu burger recipe", Where = "Recipes", Price = Balance.Import.BurgerRecipe, IsRecipe = true, Description = "A premium burger from the grill, $16. Guests who want a burger sometimes pick it, and rate it a little higher.", NeedsSupplier = SupImport },
+            new UpgradeDef { Id = UpCraftSoda, Name = "Craft soda recipe", Where = "Recipes", Price = Balance.Import.SodaRecipe, IsRecipe = true, Description = "A premium soda, $5. Some soda drinkers pick it. No machine needed.", NeedsSupplier = SupImport }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1256,6 +1273,7 @@ namespace Cafe.Core
             { GreenTea, "H" },   // step 4.7
             { ThaiIcedTea, "H" },  // menu pack 6
             { VietCoffee, "H" },   // menu pack 7
+            { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8
         };
 

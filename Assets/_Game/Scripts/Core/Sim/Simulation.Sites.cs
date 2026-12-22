@@ -115,7 +115,7 @@ namespace Cafe.Core
             List<Employee> l = PeopleAt(place);
             Employee m = ManagerOf(place);
             double n = 0;
-            for (int i = 0; i < l.Count; i++) if (l[i] != m) n += ShareOfADay(l[i]);
+            for (int i = 0; i < l.Count; i++) if (l[i] != m && !l[i].IsTemp) n += ShareOfADay(l[i]);   // step 5.2
             return n;
         }
 
@@ -151,12 +151,13 @@ namespace Cafe.Core
                 for (int i = 0; i < staffIds.Count; i++)
                 {
                     Employee e = State.Staff.Find(staffIds[i]);
-                    if (e != null && !e.IsRelative && !crew.Contains(e)) crew.Add(e);
+                    if (e != null && !e.IsRelative && !e.IsTemp && !crew.Contains(e)) crew.Add(e);
                 }
             }
             else
             {
                 crew = PeopleAt(place);
+                crew.RemoveAll(e => e.IsTemp);   // step 5.2
                 if (IsHere(place)) crew.RemoveAll(GoesWithYou);
             }
             Employee m = null;
@@ -195,7 +196,7 @@ namespace Cafe.Core
             string name = Catalog.PlaceName(City.Rented);
             List<string> staying = new List<string>();
             foreach (Employee e in PeopleAt(""))
-                if (!GoesWithYou(e) && (coming == null || !coming.Contains(e.Id))) staying.Add(e.Id);
+                if (!e.IsTemp && !GoesWithYou(e) && (coming == null || !coming.Contains(e.Id))) staying.Add(e.Id);
             SiteEstimate est = SiteForecast("", staying);
             if (staying.Count == 0) l.Add("Nobody stays: " + name + " will be closed.");
             else
@@ -291,6 +292,7 @@ namespace Cafe.Core
             {
                 Employee e = State.Staff.Find(coming[i]);
                 if (e == null) return "Unknown person.";
+                if (e.IsTemp) return TempOnlyText;   // step 5.2
                 if (GoesWithYou(e)) continue;
                 if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";
                 if (e.Title != Balance.Growth.TitleManager || target.Length == 0) continue;
@@ -317,7 +319,7 @@ namespace Cafe.Core
             for (int i = 0; coming != null && i < coming.Count; i++)
             {
                 Employee e = State.Staff.Find(coming[i]);
-                if (e != null && !GoesWithYou(e) && !State.Sites.Coming.Contains(e.Id)) State.Sites.Coming.Add(e.Id);
+                if (e != null && !e.IsTemp && !GoesWithYou(e) && !State.Sites.Coming.Contains(e.Id)) State.Sites.Coming.Add(e.Id);
             }
         }
 
@@ -415,7 +417,7 @@ namespace Cafe.Core
             for (int i = 0; coming != null && i < coming.Count; i++) State.Staff.Schedule.Remove(coming[i]);
             State.ParkActive(s);
             foreach (Employee e in PeopleAt(""))
-                if (!GoesWithYou(e) && (coming == null || !coming.Contains(e.Id))) e.SiteId = s.Place;
+                if (!e.IsTemp && !GoesWithYou(e) && (coming == null || !coming.Contains(e.Id))) e.SiteId = s.Place;
             b.Add(s);
         }
 
@@ -478,7 +480,7 @@ namespace Cafe.Core
         {
             List<string> names = new List<string>();
             foreach (Employee e in State.Staff.People)
-                if (!e.IsRelative && !e.OffGrid && !GoesWithYou(e) && State.Staff.Schedule.HoursOf(e.Id) == 0) names.Add(e.Name);
+                if (!e.IsRelative && !e.IsTemp && !e.OffGrid && !GoesWithYou(e) && State.Staff.Schedule.HoursOf(e.Id) == 0) names.Add(e.Name);
             if (names.Count > 0) Events.RaiseNotice(string.Join(", ", names.ToArray()) + (names.Count == 1 ? " has" : " have") + " no hours here yet. See Staff, Hours.");
         }
 
@@ -569,6 +571,7 @@ namespace Cafe.Core
             if (e == null) return "Unknown person.";
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (e.IsRelative) return "Your relative comes with you.";
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (!IsHere(place) && State.Sites.Find(place) == null) return NoSiteText;
             if (e.AtStand || (City.StandMode == Balance.City.ModeStaff && City.StandStaff.Contains(e.Id))) return e.Name + " runs the stand.";
             if (e.OnTruck) return e.Name + " is on the truck today.";

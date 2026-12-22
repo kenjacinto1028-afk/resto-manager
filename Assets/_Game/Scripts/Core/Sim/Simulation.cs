@@ -181,7 +181,7 @@ namespace Cafe.Core
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>
         public bool FoodLeft()
         {
-            return ClassicFoodLeft() || NewMainLeft();
+            return ClassicFoodLeft() || NewMainLeft() || WagyuLeft();   // step 5.2
         }
 
         /// <summary>The food of the stand is left: a hot dog, fries or a burger.</summary>
@@ -545,6 +545,7 @@ namespace Cafe.Core
             State.Bank.PayNight(State.Wallet, State.Ledger);
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
+            TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
 
@@ -593,6 +594,7 @@ namespace Cafe.Core
             RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
             bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
             RescueAfterCheck(over);   // step 1.6: Money trouble after the first red night
+            if (over) State.Staff.ClearTempBookings();   // step 5.2
 
             if (!over)
             {
@@ -780,6 +782,7 @@ namespace Cafe.Core
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
             GrowthMorning();   // step 2.1: who rests today (sick days roll the dice only for unhappy people)
+            TempMorning();   // step 5.2: booked temps join (after the rests, before the opening time is worked out)
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
             Events.RaiseDayStarted(State.Day);

@@ -290,6 +290,7 @@ namespace Cafe.Unity
             List<string> always = new List<string>(), leaving = new List<string>();
             foreach (Employee e in sim.PeopleAt(""))
             {
+                if (e.IsTemp) continue;   // step 5.2
                 if (sim.GoesWithYou(e)) always.Add(e.Name);
                 else if (e.MovesTo.Length > 0) leaving.Add(e.Id);
                 else if (e.Title == Balance.Growth.TitleManager) people.Insert(0, e);   // the manager first

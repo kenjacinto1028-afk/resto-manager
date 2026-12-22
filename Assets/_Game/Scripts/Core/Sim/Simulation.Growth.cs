@@ -24,6 +24,7 @@ namespace Cafe.Core
                 e.WorkedMinutes += minutes;
                 if (hour < Balance.Staff.NightEndHour) e.NightMinutes += minutes;
                 if (busy) e.BusyMinutes += minutes;
+                if (e.IsTemp) continue;   // step 5.2: no XP
                 double hrs = minutes / 60.0 * GrowthRules.PersonalityXp(e.Personality);
                 if (Stations.IsServiceStation(st.Today.StationOf(e.Id, hour)))   // step 3.4: counters and waiters train Service
                 {
@@ -71,7 +72,7 @@ namespace Cafe.Core
             {
                 Employee e = st.People[i];
                 if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
-                if (e.IsRelative || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
+                if (e.IsRelative || e.IsTemp || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
                 if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
                 if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
                 if (e.ForcedRest > 0) e.RestToday = 3;
@@ -260,7 +261,7 @@ namespace Cafe.Core
 
         private void ChangeMorale(Employee e, int delta)
         {
-            if (e.IsRelative) return;
+            if (e.IsRelative || e.IsTemp) return;
             e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + delta));
         }
 
@@ -320,6 +321,7 @@ namespace Cafe.Core
             Employee e = State.Staff.Find(empId);
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Family. Not going anywhere.";
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             return null;
         }
@@ -371,6 +373,7 @@ namespace Cafe.Core
             TitleDef t = GrowthRules.Title(titleId);
             if (e == null || t == null) return "Unknown person or title.";
             if (e.IsRelative) return "Family. Not going anywhere.";
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (State.ChaptersCompleted < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
             if (titleId == Balance.Growth.TitleManager && !City.HasLease && State.Sites.Parked.Count == 0) return "Needs a restaurant";

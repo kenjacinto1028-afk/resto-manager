@@ -87,7 +87,7 @@ namespace CoreCheck
             {
                 if (!d.RestaurantOnly) continue;
                 added++;
-                if (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) < 0) bad += d.Id + " cuisine ";
+                if (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) < 0 && !(d.Cuisine == Catalog.American && (d.Id == Catalog.WagyuBurger || d.Id == Catalog.CraftSoda))) bad += d.Id + " cuisine ";
                 if (d.Machine != null && Catalog.MachineFor(d.Machine) == null) bad += d.Id + " machine ";
                 foreach (string u in d.Uses ?? new[] { KegOf(d.Id) })   // step 4.8: the drafts come out of the sealed kegs
                 {
@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-7 and steps 4.7 and 4.8 dishes (88): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 88 && bad == "" && Catalog.Ingredients.Length == 71, added + " " + bad);
+            Check("3.7 and menu packs 1-7 and steps 4.7, 4.8 and 5.2 dishes (90): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 90 && bad == "" && Catalog.Ingredients.Length == 72, added + " " + bad);
         }
 
         /// <summary>Step 4.8: what is ordered for a drink: the sealed keg for draft beer and house brew, else the item itself.</summary>

@@ -227,6 +227,11 @@ namespace Cafe.Unity
             });
             Tooltip.Add(chip, () => string.Join("\n", Sim.SiteToDoLines().ToArray()) + "\nPress C, Your places.");
             row.Add(chip);
+            // step 5.2: nobody can cover: a link to the agency
+            Button temp = Ui.Btn("Book a temp?", () => _ctx.Root.Windows.Open(GameWindows.Staff, "hire"), "warm", "staff");
+            _ctx.Visible(temp, () => Sim.TempSuggestion().Length > 0);
+            Tooltip.Add(temp, () => Sim.TempSuggestion() + "\nClick to open Staff, Hire.");
+            row.Add(temp);
         }
 
         /// <summary>Step 4.1: on a trip day, the truck with its live profit (click to watch it), and a way back while watching.</summary>

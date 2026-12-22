@@ -98,11 +98,13 @@ namespace Cafe.Unity
                 }
                 c.BtnText(b, () => c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).AtStand ? nm + " at the stand" : c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).OnTruck ? nm + " on the truck" : nm + " " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
                 c.Class(b, "btn-on", () => _brush == id);
-                Tooltip.Add(b, "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
+                Tooltip.Add(b, (e.IsTemp ? "Temp, today only: " + Ui.Money(e.Wage) + " an hour on the grid, paid at midnight. " : "")
+                    + "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
                 people.Add(b);
             }
             c.Add(() => { if (_brush != "" && (c.Sim.Staff.Find(_brush) == null || c.Sim.Staff.Find(_brush).SiteId.Length > 0)) _brush = ""; });
             root.Add(people);
+            if (roster.People.Exists(x => x.IsTemp)) root.Add(Ui.Note("Temps are here for today only. They are not in the wages row below: they are paid at midnight."));   // step 5.2
 
             VisualElement actions = Ui.Row();
             actions.style.marginTop = 6;

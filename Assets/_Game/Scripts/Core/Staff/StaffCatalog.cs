@@ -23,6 +23,10 @@ namespace Cafe.Core
         public double SkillBonus;
         /// <summary>Step 3.5: only after HR unlocks.</summary>
         public bool NeedsHr;
+        /// <summary>Step 5.2: chapters that must be completed (0 = no limit).</summary>
+        public int UnlockChapters;
+        /// <summary>Step 5.2: every applicant has one skill of 4 or more (the hiring agency).</summary>
+        public bool StarSkill;
     }
 
     /// <summary>The data tables of the staff system: quirks, personalities, roles, names and job ads.</summary>
@@ -39,6 +43,7 @@ namespace Cafe.Core
         public const string AdWindow = "window";
         public const string AdPaper = "paper";
         public const string AdFair = "fair";   // step 3.5
+        public const string AdAgency = "agency";   // step 5.2
 
         public static readonly QuirkDef[] Quirks =
         {
@@ -92,6 +97,8 @@ namespace Cafe.Core
                         Description = "$20. 3-5 applicants tomorrow." },
             new AdDef { Id = AdFair, Name = "Job fair", Cost = Balance.Hr.FairCost, Min = Balance.Hr.FairMin, Max = Balance.Hr.FairMax, SkillBonus = Balance.Hr.FairSkill, NeedsHr = true,
                         Description = "$60. 5-8 better applicants tomorrow." },
+            new AdDef { Id = AdAgency, Name = "Hiring agency", Cost = Balance.Agency.AdCost, Min = Balance.Agency.Applicants, Max = Balance.Agency.Applicants, NeedsHr = true, UnlockChapters = Balance.Agency.UnlockChapters, StarSkill = true,
+                        Description = "$150. 3 applicants tomorrow, each with one skill of 4 or more." },   // step 5.2
         };
 
         public static QuirkDef Quirk(string id)

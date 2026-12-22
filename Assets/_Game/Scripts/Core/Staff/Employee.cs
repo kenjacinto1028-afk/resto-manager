@@ -67,6 +67,10 @@ namespace Cafe.Core
         public string Quirk = StaffCatalog.QuirkFamily;
         /// <summary>Dollars per hour on duty (night hours pay more).</summary>
         public double Wage = 0.0;
+        /// <summary>Step 5.2: a one-day temp from the agency (gone after midnight). Saved.</summary>
+        public bool IsTemp;
+        /// <summary>Step 5.2: a cook temp (else a server temp).</summary>
+        public bool TempCook { get { return Cook > Service; } }
         /// <summary>Applicants only: days left before they take another job (RULES §10: 3).</summary>
         public int DaysLeft;
 
@@ -170,6 +174,7 @@ namespace Cafe.Core
             s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
             s.Contract = Contract; s.ContractDays = ContractDays; s.Renew = Renew; s.TrainSkill = TrainSkill; s.LevelsPending = LevelsPending;
             s.SiteId = SiteId.Length > 0 ? SiteId : null;   // step 5.1
+            s.Temp = IsTemp;   // step 5.2
             return s;
         }
 
@@ -181,6 +186,7 @@ namespace Cafe.Core
                 Cook = Clamp(s.Cook), Service = Clamp(s.Service), Charm = Clamp(s.Charm),
                 Quirk = s.Quirk, Wage = s.Wage, DaysLeft = s.DaysLeft
             };
+            e.IsTemp = s.Temp && !e.IsRelative;   // step 5.2
             e.SiteId = e.IsRelative || s.SiteId == null ? "" : s.SiteId;   // step 5.1 (checked against the parked places after loading)
             // step 3.5: old saves have none of these fields, so they load as full-time, 14 days, renew on
             e.Contract = Contracts.IsType(s.Contract) ? s.Contract : Contracts.Full;

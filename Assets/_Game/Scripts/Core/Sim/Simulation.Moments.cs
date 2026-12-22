@@ -39,7 +39,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.LateUntil > State.Clock.Minute) continue;
+                if (e.IsRelative || e.IsTemp || e.LateUntil > State.Clock.Minute) continue;
                 if (st.Today.IsBusy(e.Id, h) && !st.Today.IsBusy(e.Id, h - 1)) res.Add(e);
             }
             return res;

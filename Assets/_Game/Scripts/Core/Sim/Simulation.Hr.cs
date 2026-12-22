@@ -17,6 +17,7 @@ namespace Cafe.Core
         {
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return familyText;
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (!HrUnlocked) return HrLockedText;
             return null;
@@ -70,7 +71,7 @@ namespace Cafe.Core
         public double LetGoFee(string empId)
         {
             Employee e = State.Staff.Find(empId);
-            if (e == null || e.IsRelative || !HrUnlocked || e.ContractDays <= 0 || e.NoticeDays > 0) return 0.0;
+            if (e == null || e.IsRelative || e.IsTemp || !HrUnlocked || e.ContractDays <= 0 || e.NoticeDays > 0) return 0.0;
             return Math.Max(Balance.Hr.MinFee, Contracts.MaxHours(e) * e.Wage);
         }
 

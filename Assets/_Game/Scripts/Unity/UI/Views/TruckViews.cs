@@ -297,7 +297,7 @@ namespace Cafe.Unity
             for (int i = 0; i < sim.Staff.People.Count; i++)
             {
                 Employee e = sim.Staff.People[i];
-                if (e.IsRelative) continue;
+                if (e.IsRelative || e.IsTemp) continue;   // step 5.2
                 string id = e.Id;
                 VisualElement row = Ui.Row();
                 Label name = Ui.Text(e.Name + (e.Title.Length > 0 ? "  (" + GrowthRules.TitleName(e.Title) + ")" : ""));

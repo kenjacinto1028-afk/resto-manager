@@ -256,6 +256,9 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Second location, Manager and Chapter 6 (step 5.1) ===");
             CheckSites51();
+            Console.WriteLine();
+            Console.WriteLine("=== Specialty importer, hiring agency and temps (step 5.2) ===");
+            CheckImportAgency();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

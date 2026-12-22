@@ -115,6 +115,8 @@ namespace Cafe.Core
             if (p.ItemId == Catalog.PorkBones) return !HasStockPot;
             if (p.ItemId == Catalog.ChickenWings || p.ItemId == Catalog.WhiteFish) return !HasBar;   // step 4.8
             if (p.ItemId == Catalog.BeerKeg || p.ItemId == Catalog.HouseKeg) return !HasTaps;
+            if (p.ItemId == Catalog.Wagyu) return !OwnsItem(Catalog.WagyuBurger);   // step 5.2
+            if (p.ItemId == Catalog.CraftSoda) return !OwnsItem(Catalog.CraftSoda);
             if (IdleNewGrocery(p)) return true;   // menu packs 6 and 7
             if (p.ItemId != Catalog.Eggs) return false;
             for (int i = 0; i < Catalog.Items.Length; i++)

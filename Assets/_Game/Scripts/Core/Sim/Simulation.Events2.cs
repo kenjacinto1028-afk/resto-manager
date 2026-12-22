@@ -173,7 +173,7 @@ namespace Cafe.Core
             for (int i = 0; i < State.Staff.People.Count; i++)
             {
                 Employee e = State.Staff.People[i];
-                if (e.IsRelative) continue;
+                if (e.IsRelative || e.IsTemp) continue;
                 if (e.WorkedMinutes >= 1.0) e.DaysWorked++;
                 if (e.SentHome) e.Stress = Math.Max(0, e.Stress - Balance.Moments2.RestStress);
             }

@@ -15,7 +15,8 @@ namespace Cafe.Core
         public static bool CanSwitchOff(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 || IsClassic(itemId));   // menu pack 2: Filipino too
+            return d != null && (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 || IsClassic(itemId)
+                || itemId == Catalog.WagyuBurger || itemId == Catalog.CraftSoda);   // menu pack 2: Filipino too; step 5.2: the imports
         }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
@@ -128,7 +129,8 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.Uses != null && d.Kind == "main" && !d.TableOnly && Sellable(d.Id) && Avail(d.Id) > 0) return true;
+                if (d.Uses != null && d.Kind == "main" && !d.TableOnly && d.Id != Catalog.WagyuBurger   // step 5.2: a burger, not a new main
+                    && Sellable(d.Id) && Avail(d.Id) > 0) return true;
             }
             return false;
         }

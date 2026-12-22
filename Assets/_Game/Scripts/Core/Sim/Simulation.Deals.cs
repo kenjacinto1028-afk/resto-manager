@@ -142,7 +142,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.IsDrink && !d.Alcohol && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;   // step 4.8: never alcohol in a combo
+                if (d.IsDrink && !d.Alcohol && d.Id != Catalog.CraftSoda && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;   // step 4.8: never alcohol in a combo
             }
             return false;
         }

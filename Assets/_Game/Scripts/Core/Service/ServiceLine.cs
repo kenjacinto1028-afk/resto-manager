@@ -194,6 +194,7 @@ namespace Cafe.Core
                 case Catalog.BanhMi: return Balance.Cuisine.BanhMiFactor;
                 case Catalog.BunCha: return Balance.Cuisine.BunChaFactor;
                 case Catalog.BanhXeo: return Balance.Cuisine.BanhXeoFactor;
+                case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 default: return 0.0;
             }
         }
@@ -413,13 +414,16 @@ namespace Cafe.Core
                 f.OffList = true;
                 reg = null;
             }
+            bool wagyu = f.Regular == null && _sim.WagyuLeft();   // step 5.2: strangers only (never a named or street regular)
             // step 3.7: with an Italian or Mexican main to sell, the guest first picks a cuisine (no new dice without one)
             if (reg == null && !f.IsCritic && _sim.NewMainLeft())
             {
                 string cuisine = PickCuisine(f);
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
             }
-            else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
+            else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft() && !wagyu) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
+            // step 5.2: nothing else classic is left, only the wagyu: a stranger takes it, a regular leaves
+            if (!_sim.ClassicFoodLeft() && _sim.WagyuLeft()) return wagyu && RollWagyuOrder(f, server, lead, false);
             // step 4.2: at a restaurant the hot dog, burger and fries can be off the menu; an item that is off is treated as not owned and never served
             bool dogOn = !_sim.SwitchedOff(Catalog.HotDog);
             bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries) && !_sim.PowerOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
@@ -427,13 +431,13 @@ namespace Cafe.Core
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
 
             bool wDog, wBur = false, wFr;
-            if (bo)
+            if (bo || wagyu)   // step 5.2: with the wagyu on sale the wish for a burger is rolled even without the normal one
             {
                 double fOnly = fo ? Balance.Guests.FriesOnlyChanceWithBurger : 0.0;
                 if (rng.Chance(fOnly)) wDog = false;
                 else
                 {
-                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, pr.Get(Catalog.Burger), _sim.BurgerCrave));   // step 1.2: autumn x1.15
+                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, bo ? pr.Get(Catalog.Burger) : Pricing.Fair(Catalog.Burger), _sim.BurgerCrave));   // step 1.2: autumn x1.15
                     wDog = !wBur;
                 }
                 wFr = fo && ((!wDog && !wBur) || rng.Chance(friesP));
@@ -457,6 +461,18 @@ namespace Cafe.Core
             {
                 wDog = false; dogSwap = true;
                 if (bo) wBur = true; else wFr = true;
+            }
+
+            // step 5.2: a burger wish may take the wagyu (own die). No normal burger and no wagyu: they want a hot dog.
+            if (wagyu && wBur)
+            {
+                if (_sim.RollWagyu(f.Id)) return RollWagyuOrder(f, server, lead, wFr && Av(Catalog.Fries) > 0);   // the fries they wanted with the burger stay
+                if (!bo)
+                {
+                    wBur = false;
+                    if (dogOn) wDog = true;
+                    else { wFr = fo; dogSwap = true; }
+                }
             }
 
             // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one. Regulars stick to their usual.
@@ -541,6 +557,20 @@ namespace Cafe.Core
             return true;
         }
 
+        /// <summary>Step 5.2: one wagyu burger (a dish), maybe fries and a drink. Never a combo.</summary>
+        private bool RollWagyuOrder(Guest f, Employee server, Employee lead, bool fries)
+        {
+            Order od = new Order { Dish = Catalog.WagyuBurger };
+            double quality = TakeDish(Catalog.Item(Catalog.WagyuBurger), 1);
+            bool stale = false;
+            if (fries) { od.Fries = true; quality = (quality + TakeFood(Catalog.Fries, out od.FriesPre, ref stale)) / 2.0; }
+            f.Stale = stale;
+            if (stale) _sim.Stats.StaleServed++;
+            PourDrink(f, od, null, null, Catalog.American);
+            FinishOrder(f, od, f.Regular, null, null, quality, server, lead);
+            return true;
+        }
+
         /// <summary>Step 4.5b: take the stock for a street regular's usual (no dice, no specials, no swaps).</summary>
         private void RollStreetUsual(Guest f, Order od, Employee server, Employee lead)
         {
@@ -603,6 +633,9 @@ namespace Cafe.Core
                 else if (reg == null && !comboSoda) fancy = PickNewDrink(pub || chimaek ? null : alc);   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(pr.Get(Catalog.Soda), pr.Get(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
+                // step 5.2: a soda drinker may take the craft one, and always when soda is out (own die, only while it can be sold)
+                if (pref == Catalog.Soda && f.Regular == null && combo == null && _sim.CraftSodaLeft()
+                    && (stock.Qty(Catalog.Soda) <= 0 || _sim.RollCraftSoda(f.Id))) pref = Catalog.CraftSoda;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
                 else if (fancy != null)
@@ -629,7 +662,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length && od.Drink == null; i++)
                 {
                     MenuItemDef di = Catalog.Items[i];
-                    if (!di.IsDrink || di.Alcohol || !_sim.Sellable(di.Id) || stock.Qty(di.Id) <= 0) continue;   // step 4.8: never alcohol
+                    if (!di.IsDrink || di.Alcohol || di.Id == Catalog.CraftSoda || !_sim.Sellable(di.Id) || stock.Qty(di.Id) <= 0) continue;   // step 4.8: never alcohol
                     _sim.State.Ledger.StockUsedCost += stock.TakeOneCost(di.Id);
                     od.Drink = di.Id;
                 }

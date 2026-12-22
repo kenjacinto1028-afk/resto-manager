@@ -89,6 +89,7 @@ namespace Cafe.Core
         {
             AdDef ad = StaffCatalog.Ad(adId);
             if (ad == null) return "Unknown ad.";
+            if (State.ChaptersCompleted < ad.UnlockChapters) return "Unlocks with Chapter " + ad.UnlockChapters;   // step 5.2
             if (ad.NeedsHr && !HrUnlocked) return HrLockedText;   // step 3.5
             if (Phase != DayPhase.Open) return "You can only place an ad during the day.";
             if (State.Staff.PendingAdId != "") return "An ad is already running. Applicants arrive tomorrow morning.";
@@ -146,6 +147,7 @@ namespace Cafe.Core
             if (e.IsRelative) return "Your relative is family: they stay.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             return null;
         }
 
@@ -238,7 +240,7 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5, step 4.8
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5, step 4.8
             if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
                 if (!AtRestaurant) return "Only at a restaurant.";

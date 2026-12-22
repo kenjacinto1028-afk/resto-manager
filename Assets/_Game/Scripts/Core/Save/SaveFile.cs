@@ -109,6 +109,15 @@ namespace Cafe.Core
         [JsonProperty("lastRaiseAskDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastRaiseAskDay;
         // step 5.1: the parked restaurant this person works at; left out for where you are
         [JsonProperty("siteId", NullValueHandling = NullValueHandling.Ignore)] public string SiteId;
+        // step 5.2: a one-day temp; left out for everybody else
+        [JsonProperty("temp", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Temp;
+    }
+
+    /// <summary>Step 5.2: temps booked for tomorrow.</summary>
+    public sealed class AgencySave
+    {
+        [JsonProperty("cooks")] public int Cooks;
+        [JsonProperty("servers")] public int Servers;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
@@ -658,6 +667,9 @@ namespace Cafe.Core
 
         /// <summary>Step 5.1: parked restaurants and the current one's history. Null when there are neither.</summary>
         [JsonProperty("sites", NullValueHandling = NullValueHandling.Ignore)] public SitesSave Sites;
+
+        /// <summary>Step 5.2: booked temps. Null while none are booked.</summary>
+        [JsonProperty("agency", NullValueHandling = NullValueHandling.Ignore)] public AgencySave Agency;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

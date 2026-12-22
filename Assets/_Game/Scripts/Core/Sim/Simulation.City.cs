@@ -165,6 +165,7 @@ namespace Cafe.Core
                 Employee e = State.Staff.Find(staff[i]);
                 if (e == null) return "Unknown person.";
                 if (e.IsRelative) return "Your relative comes with you.";
+                if (e.IsTemp) return TempOnlyText;   // step 5.2
                 if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
                 if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
                 if (e.MovesTo.Length > 0) return e.Name + " already moves tonight.";
