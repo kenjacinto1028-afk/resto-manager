@@ -665,7 +665,7 @@ namespace Cafe.Core
                 m.Waited = Math.Max(0.0, seated + waitedFood - Balance.Waiters.WaitGraceSeconds);   // a table is a slower pace: the first stretch of waiting costs nothing
                 double bill = Service.Charge(m);
                 Ai.StartEating(m);
-                Say(m, m.Free ? "Free with my card!" : "Thanks!", 1.8);
+                Say(m, m.TooHot ? TooHotText : m.Free ? "Free with my card!" : "Thanks!", 1.8);   // menu pack 6
                 Events.RaiseServed(m, bill);
             }
         }

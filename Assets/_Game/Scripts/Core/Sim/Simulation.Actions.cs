@@ -368,7 +368,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai || p.ItemId == Catalog.GreenTea) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai || p.ItemId == Catalog.GreenTea || p.ItemId == Catalog.ThaiIcedTea) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
             }
         }
 

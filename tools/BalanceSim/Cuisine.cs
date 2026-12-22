@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -24,6 +24,15 @@ namespace BalanceSim
         private static bool Indian { get { return Menu == "indian"; } }
         private static bool Japanese { get { return Menu == "japanese"; } }
         private static bool PubMenu { get { return Menu == "pub"; } }
+        private static bool Thai { get { return Menu == "thai"; } }
+        private static readonly string SpiceChoice = Environment.GetEnvironmentVariable("SPICE") ?? "";   // menu pack 6: "" | range | hot
+
+        /// <summary>Menu pack 6: the spice levels SPICE asks for, on the dishes owned by now.</summary>
+        private static void SetSpice(Simulation sim)
+        {
+            if (SpiceChoice == "range") { sim.SetSpice(Catalog.PadThai, SpiceLevel.Mild); sim.SetSpice(Catalog.GreenCurry, SpiceLevel.Hot); }
+            if (SpiceChoice == "hot") foreach (MenuItemDef d in Catalog.Items) if (d.Spicy) sim.SetSpice(d.Id, SpiceLevel.Hot);
+        }
 
         /// <summary>Ingredient (or own-stock item) → the product the bot orders it from (the cheapest pack per portion).</summary>
         private static readonly Dictionary<string, string> IngredientProduct = new Dictionary<string, string>
@@ -42,7 +51,9 @@ namespace BalanceSim
             { Catalog.CurrySpices, "spice_curry" }, { Catalog.Lentils, "spice_lentils" }, { Catalog.Basmati, "spice_basmati" }, { Catalog.Paneer, "spice_paneer" },
             { Catalog.NaanDough, "spice_naan" }, { Catalog.SamosaPastry, "spice_samosa" }, { Catalog.GulabMix, "spice_gulab" }, { Catalog.MangoLassi, "spice_lassi" }, { Catalog.MasalaChai, "spice_chai" },
             { Catalog.RamenNoodles, "asian_ramen" }, { Catalog.PorkBones, "butcher_bones" }, { Catalog.Eggs, "farm_eggs" }, { Catalog.Miso, "asian_miso" }, { Catalog.GyozaBox, "asian_gyoza" }, { Catalog.MochiBox, "asian_mochi" }, { Catalog.GreenTea, "asian_green_tea" },
-            { Catalog.ChickenWings, "butcher_wings" }, { Catalog.WhiteFish, "fish_white" }, { Catalog.Fries, "bulk_fries" }, { Catalog.BeerKeg, "brew_beer" }, { Catalog.HouseKeg, "brew_house" }, { Catalog.Cider, "brew_cider" }
+            { Catalog.ChickenWings, "butcher_wings" }, { Catalog.WhiteFish, "fish_white" }, { Catalog.Fries, "bulk_fries" }, { Catalog.BeerKeg, "brew_beer" }, { Catalog.HouseKeg, "brew_house" }, { Catalog.Cider, "brew_cider" },
+            { Catalog.RiceNoodles, "asian_rice_noodles" }, { Catalog.Shrimp, "asian_shrimp" }, { Catalog.ThaiCurryPaste, "asian_curry_paste" }, { Catalog.CoconutMilk, "asian_coconut_milk" }, { Catalog.StewingBeef, "asian_beef" },
+            { Catalog.PeanutSauce, "asian_peanut_sauce" }, { Catalog.ThaiHerbs, "asian_thai_herbs" }, { Catalog.GreenPapaya, "asian_papaya" }, { Catalog.Mango, "asian_mango" }, { Catalog.ThaiIcedTea, "asian_thai_tea" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -63,10 +74,11 @@ namespace BalanceSim
             if (Indian) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
             if (Japanese) { roles.Add(FurnitureDef.MachineStockPot); roles.Add(FurnitureDef.MachineNoodle); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpMisoRamen, Catalog.UpKaraage, Catalog.UpMochi }); }   // step 4.7
             if (PubMenu) { roles.Add(FurnitureDef.MachineBar); roles.Add(FurnitureDef.MachineTaps); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFishChips, Catalog.UpHouseBrew }); sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, Balance.Pub.LicenceChapters); }   // step 4.8
+            if (Thai) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpPadThai, Catalog.UpGreenCurry, Catalog.UpTomYum, Catalog.UpMassaman, Catalog.UpSatay, Catalog.UpSomTam, Catalog.UpMangoStickyRice, Catalog.UpThaiIcedTea }); }   // menu pack 6
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
-            if (roles.Count == 0 && recipes.Count == 0) return 0;
+            if (roles.Count == 0 && recipes.Count == 0) { SetSpice(sim); return 0; }
             double before = sim.Cash;
             if (sim.Cash < 5000) { double g = 5000 - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
             if (PubMenu && !sim.Owns(Catalog.UpLicence) && !sim.BuyUpgrade(Catalog.UpLicence)) Console.WriteLine("could not buy the licence: " + sim.BuyBlockReason(Catalog.UpLicence));   // step 4.8: before the taps
@@ -75,8 +87,9 @@ namespace BalanceSim
                 int uid = r == FurnitureDef.MachineWalkIn ? sim.BuyWalkIn() : sim.BuyMachineCopy(r);
                 if (uid == 0) Console.WriteLine("could not buy " + r + ": " + (r == FurnitureDef.MachineWalkIn ? "" : sim.CopyBlockReason(r)));
             }
-            if (Chinese || Korean) foreach (string id in new[] { Catalog.Adobo, Catalog.Pancit, Catalog.Lumpia, Catalog.GarlicRice }) sim.SetOnMenu(id, false);   // menu pack 3: the wok burner's Filipino starters go off before the recipes fill the menu
+            if (Chinese || Korean || Thai) foreach (string id in new[] { Catalog.Adobo, Catalog.Pancit, Catalog.Lumpia, Catalog.GarlicRice }) sim.SetOnMenu(id, false);   // menu pack 3: the wok burner's Filipino starters go off before the recipes fill the menu
             foreach (string u in recipes) if (!sim.BuyUpgrade(u)) Console.WriteLine("could not buy " + u);
+            SetSpice(sim);
             return before - sim.Cash;
         }
 

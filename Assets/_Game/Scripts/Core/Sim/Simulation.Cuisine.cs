@@ -156,6 +156,8 @@ namespace Cafe.Core
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
                 if (cuisine == Catalog.Japanese && (Raining || Season == Season.Winter)) w *= Balance.Cuisine.JapaneseWetWinterWeight;   // step 4.7: ramen weather
+                if (cuisine == Catalog.Thai && Season == Season.Summer) w *= Balance.Cuisine.ThaiSummerWeight;       // menu pack 6: cold tea weather
+                if (cuisine == Catalog.Thai && SpiceRangeOn) w *= Balance.Spice.RangeWeight;                        // menu pack 6: something for everyone
             }
             if (State.TodayEvent.CuisineBoostId == cuisine) w *= State.TodayEvent.CuisineBoost;   // step 4.5: Lunar New Year
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
@@ -170,6 +172,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Korean) return Balance.Cuisine.AppealKorean;
             if (cuisine == Catalog.Japanese) return Balance.Cuisine.AppealJapanese;   // step 4.7
             if (cuisine == Catalog.Pub) return Balance.Cuisine.AppealPub;   // step 4.8
+            if (cuisine == Catalog.Thai) return Balance.Cuisine.AppealThai;   // menu pack 6
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -182,6 +185,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Korean) return Balance.Cuisine.CraveKorean;
             if (cuisine == Catalog.Japanese) return Balance.Cuisine.CraveJapanese;   // step 4.7
             if (cuisine == Catalog.Pub) return Balance.Cuisine.CravePub;   // step 4.8
+            if (cuisine == Catalog.Thai) return Balance.Cuisine.CraveThai;   // menu pack 6
             return Balance.Cuisine.CraveIndian;
         }
 
@@ -263,6 +267,7 @@ namespace Cafe.Core
             if (is2(Catalog.Italian, Catalog.Pub)) { name = "Pizza Pub"; return MenuMixState.PizzaPub; }
             if (is2(Catalog.Mexican, Catalog.Pub)) { name = "Cantina"; return MenuMixState.Cantina; }
             if (is2(Catalog.Korean, Catalog.Pub)) { name = "Chimaek Bar"; return MenuMixState.ChimaekBar; }
+            if (is2(Catalog.Chinese, Catalog.Thai)) { name = "Wok House"; return MenuMixState.WokHouse; }            // menu pack 6
             name = "";
             return null;
         }

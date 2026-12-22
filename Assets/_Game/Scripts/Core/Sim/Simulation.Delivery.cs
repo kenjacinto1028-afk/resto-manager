@@ -70,6 +70,9 @@ namespace Cafe.Core
         /// <summary>"4.3★ from 30 reviews", or "New".</summary>
         public string AppRatingText { get { int n = AppReviews; return n == 0 ? "New" : RatingText(AppRating) + " from " + n + (n == 1 ? " review" : " reviews"); } }
 
+        /// <summary>Menu pack 6: a Thai main is on the menu and in stock, so the app brings more orders.</summary>
+        public bool ThaiOnTheApp { get { return AtRestaurant && AvailableMains(Catalog.Thai).Count > 0; } }
+
         /// <summary>Orders per hour right now: the hour, the weather, your reputation and your app rating.</summary>
         public double DeliveryRate()
         {
@@ -79,6 +82,7 @@ namespace Cafe.Core
             double app = AppRating;
             if (app < Balance.Delivery.LowRating - 1e-9) rate *= Balance.Delivery.LowMultiplier;
             else if (app >= Balance.Delivery.TopRating - 1e-9) rate *= Balance.Delivery.TopMultiplier;
+            if (ThaiOnTheApp) rate *= Balance.Cuisine.ThaiDeliveryRate;   // menu pack 6
             return rate;
         }
 
@@ -200,6 +204,7 @@ namespace Cafe.Core
             Stats.DeliveryFees += fee;
             if (o.PackedIn > Balance.Delivery.LateMinutes) Stats.DeliveryLate++;
             o.Stars = DeliveryStars(g.Quality, g.Stale || g.WrongOrder, o.PackedIn);
+            if (g.TooHot) o.Stars = Math.Round(Math.Max(1.0, o.Stars - Balance.Spice.TooHotStars), 1);   // menu pack 6: no bonus for loving it
             o.Status = DeliveryStatus.PickedUp;
             State.Delivery.AddReview(o.Stars);
             State.Delivery.Total++;

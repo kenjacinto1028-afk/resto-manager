@@ -40,6 +40,9 @@ namespace Cafe.Unity
             Label rules = Ui.Text(Balance.Delivery.AppName + " keeps " + Ui.Pct(Balance.Delivery.FeeShare) + " of each order. Pack within " + Balance.Delivery.LateMinutes + " minutes to keep your rating.", "t-wrap");
             rules.style.marginTop = 6;
             card.Add(rules);
+            Label thai = Ui.Text("Thai food on the menu: " + Ui.Pct(Balance.Cuisine.ThaiDeliveryRate - 1.0) + " more orders.", "t-wrap");   // menu pack 6
+            c.Visible(thai, () => sim.ThaiOnTheApp);
+            card.Add(thai);
             Label rating = Ui.BoldText("", "t-big");
             c.Text(rating, () => "App rating: " + sim.AppRatingText);
             card.Add(rating);
