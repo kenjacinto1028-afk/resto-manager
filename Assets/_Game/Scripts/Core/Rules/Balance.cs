@@ -1005,6 +1005,74 @@ namespace Cafe.Core
             public const int FoodCourtCommentEvery = 3;          // every 3rd rating mentions the muddled menu
         }
 
+        /// <summary>Step 4.1 food truck (docs/specs/4.1-food-truck.md).</summary>
+        public static class Truck
+        {
+            public const int ChaptersNeeded = 3;                 // 4.2 moves this to 5
+            public const string Used = "used";
+            public const string New = "new";
+            public const double PriceUsed = 4500.0;
+            public const double PriceNew = 9000.0;
+            public const double SellBackFactor = 0.5;
+            public const int FoodMenuUsed = 3;
+            public const int FoodMenuNew = 4;
+            public const int DrinkMenu = 2;
+            public const int CarryUsed = 150;
+            public const int CarryNew = 200;
+            public const double NewOrderFactor = 0.85;           // the new truck serves 15% faster
+            public const double Upkeep = 15.0;                   // fuel + parking, per trip day
+            public const int UsedSpoilNights = 1;                // no fridge: leftovers lose this many extra nights
+            public const int CrewMin = 2;
+            public const int CrewMax = 3;
+            public const double CrewSetupHours = 1.0;            // paid on top of the event hours
+            public const int BookAheadMax = 14;
+            public const double LevelMin = 1.0;
+            public const double LevelMax = 1.6;
+            public const double LevelStep = 0.1;
+            public const double LevelDefault = 1.2;
+            public const double PriceRound = 0.25;
+            public const int FillStep = 5;                       // the - / + step of a load row
+            public const int FoodShare = 2;                      // "Fill evenly": a food item gets twice a drink's share
+            public const int DrinkShare = 1;
+            public const double MaxStepSimSeconds = 0.1;
+            public const double BaseGuestsPerHour = 12.0;
+            public const double RepBase = 0.85;
+            public const double RepPerStar = 0.05;
+            public const double RepMiddle = 3.0;
+            public const double RepMin = 0.7;
+            public const double RepMax = 1.0;
+            public const double GapMin = 0.6;
+            public const double GapMax = 1.4;
+            public const int LineMax = 8;
+            public const double LikedWeight = 2.0;
+            public const double PriceFactorExponent = 1.3;
+            public const double PriceFactorMin = 0.2;
+            public const double PriceFactorMax = 1.25;
+            public const double BuyBase = 0.8;
+            public const double BuyMax = 0.95;
+            public const double DrinkOnlyChance = 0.3;
+            public const double DrinkAddOnChance = 0.5;
+            public const double DrinkLikedBoost = 1.5;
+            public const double OrderSecondsTwo = 1.9;
+            public const double OrderSecondsThree = 1.4;
+            public const double LeadServiceStep = 0.04;
+            public const int LeadServiceMiddle = 3;
+            public const double LeadFactorMin = 0.8;
+            public const double LeadFactorMax = 1.2;
+            public const double ExtraItemSeconds = 0.3;
+            public const double LikedRatingBonus = 0.3;
+            public const double GoodFoodPerStar = 0.2;           // farmers' market: per star of quality above 3
+            public const double GoodFoodBaseline = 3.0;
+            public const int BuzzGuests = 20;
+            public const double BuzzStars = 3.0;
+            public const double BuzzPct = 0.02;
+            public const int BuzzDays = 3;
+            public const double BuzzCap = 0.06;
+            public const int HistoryMax = 10;
+            public const double EatMin = 6.0;                    // seconds a guest stands and eats by the truck
+            public const double EatMax = 9.0;
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

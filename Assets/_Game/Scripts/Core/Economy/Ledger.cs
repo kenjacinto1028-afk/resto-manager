@@ -23,17 +23,25 @@ namespace Cafe.Core
         public double Rent;            // step 3.2: the restaurant's rent, taken at midnight from the 8th night
         public double StandIncome;     // step 3.2: what the stand earned by itself while staff ran it
 
+        // step 4.1: the food truck's money is kept apart from the venue's
+        public double TruckSales;      // money from guests at the event
+        public double TruckCosts;      // fee + fuel and parking
+        public double TruckWages;      // the crew's pay
+        public double TruckFoodCost;   // food sold from the truck, at cost (information only)
+        public double TruckSold;       // money from selling the truck
+
         public void Reset(double openCash)
         {
             OpenCash = openCash;
             Sales = 0; Wages = 0; Rush = 0; Equipment = 0; Rewards = 0; Other = 0; Borrowed = 0;
             LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0; Rent = 0; StandIncome = 0;
+            TruckSales = 0; TruckCosts = 0; TruckWages = 0; TruckFoodCost = 0; TruckSold = 0;
         }
 
-        /// <summary>Profit that ignores borrowed money and loan principal (RULES §17).</summary>
+        /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), and the food truck's trip (step 4.1).</summary>
         public double ProfitToday(double cashNow)
         {
-            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards;
+            return cashNow - OpenCash - Borrowed + LoanPrincipalPaid - Rewards - TruckSold - (TruckSales - TruckCosts - TruckWages);   // review fix: selling the truck is not profit
         }
     }
 }

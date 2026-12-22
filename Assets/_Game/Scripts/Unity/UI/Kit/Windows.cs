@@ -43,6 +43,8 @@ namespace Cafe.Unity.UI
         public string DockLabel;
         /// <summary>Optional small red number on the dock button (applicants waiting, goals ready...). 0 hides it.</summary>
         public Func<int> Badge;
+        /// <summary>Optional: while this returns a text the dock button is greyed out and shows it (the window cannot be opened from the dock).</summary>
+        public Func<string> Locked;
         /// <summary>Optional text for the help (?) button in the header.</summary>
         public string Help;
 

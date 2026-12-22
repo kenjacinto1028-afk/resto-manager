@@ -49,6 +49,33 @@ namespace Cafe.Unity
             Apply();
         }
 
+        // ---- step 4.1: watching the food truck: the view jumps to the truck scene and comes back to where it was ----
+        private Vector3 _area = Vector3.zero;   // the middle of the part of the world the pan limits belong to
+        private Vector3 _homeTarget;
+        private float _homeZoom, _homeYaw;
+        private bool _away;
+
+        public bool Away { get { return _away; } }
+
+        public void LookAway(Vector3 area, Vector3 target, float zoom)
+        {
+            if (_photo) return;
+            if (!_away) { _homeTarget = _target; _homeZoom = _zoom; _homeYaw = _targetYaw; }
+            _away = true;
+            _area = new Vector3(area.x, 0f, 0f);
+            _target = target; _zoom = zoom;
+            Apply();
+        }
+
+        public void LookHome()
+        {
+            if (!_away || _photo) return;
+            _away = false;
+            _area = Vector3.zero;
+            _target = _homeTarget; _zoom = _homeZoom; _targetYaw = _homeYaw; Yaw = _homeYaw;
+            Apply();
+        }
+
         /// <summary>The ground point the camera looks at (the rain follows it).</summary>
         public Vector3 Target { get { return _target; } }
 
@@ -103,7 +130,7 @@ namespace Cafe.Unity
                 if (InputRouter.IsHeld(KeyCode.R)) Pitch = Mathf.Clamp(Pitch + 40f * dt, PhotoMinPitch, PhotoMaxPitch);
                 if (InputRouter.IsHeld(KeyCode.F)) Pitch = Mathf.Clamp(Pitch - 40f * dt, PhotoMinPitch, PhotoMaxPitch);
                 Yaw = Mathf.LerpAngle(Yaw, _targetYaw, Mathf.Clamp01(dt * 12f));
-                _target.x = Mathf.Clamp(_target.x, -30f, 30f);
+                _target.x = Mathf.Clamp(_target.x, _area.x - 30f, _area.x + 30f);
                 _target.z = Mathf.Clamp(_target.z, -20f, 30f);
                 Apply();
                 return;
@@ -124,7 +151,7 @@ namespace Cafe.Unity
             }
             Yaw = Mathf.LerpAngle(Yaw, _targetYaw, Mathf.Clamp01(dt * 8f));
 
-            _target.x = Mathf.Clamp(_target.x, -30f, 30f);
+            _target.x = Mathf.Clamp(_target.x, _area.x - 30f, _area.x + 30f);
             _target.z = Mathf.Clamp(_target.z, -20f, 30f);
             Apply();
         }

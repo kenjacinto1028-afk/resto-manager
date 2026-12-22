@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -55,6 +56,13 @@ namespace Cafe.Unity
             {
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
+                case KeyCode.T:   // step 4.1: the Truck window
+                    if (newUi && !ShopMode.Active && _runner.Sim != null)
+                    {
+                        if (_runner.Sim.TruckUnlocked) { ui.Windows.Toggle(GameWindows.TruckWin); UiRoot.MarkDirty(); }
+                        else _runner.AddToast("Truck: " + Simulation.TruckLockedText + ".");
+                    }
+                    e.Use(); break;
                 case KeyCode.H: if (newUi && _runner.Sim != null && _runner.Sim.AtRestaurant) { HeatMapView.Toggle(); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.3: the kitchen heat map (restaurant only)
                 case KeyCode.P: if (newUi && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) { PhotoMode.Instance.Enter(); } e.Use(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
