@@ -152,11 +152,11 @@ namespace Cafe.Unity
             buttons.Add(start);
             Button auto = Ui.Btn("", () => c.Sim.SetBrothAuto(!c.Sim.BrothAuto));
             c.BtnText(auto, () => "Keep it going: " + (c.Sim.BrothAuto ? "On" : "Off"));
-            Tooltip.Add(auto, () => "On: while ramen is on the menu, a new pot starts by itself when fewer than " + Balance.Broth.AutoBelow + " bowls are left.");
+            Tooltip.Add(auto, () => "On: while ramen or ph\u1edf is on the menu, a new pot starts by itself when fewer than " + Balance.Broth.AutoBelow + " bowls are left.");
             buttons.Add(auto);
             box.Add(buttons);
             c.Visible(box, () => c.Sim.HasStockPot);
-            Tooltip.Add(box, "Ramen needs broth. One pork bone makes one bowl, and a pot simmers for " + (int)(Balance.Broth.SimmerMinutes / 60) + " hours while you are open. At closing it is switched off and carries on the next morning.");
+            Tooltip.Add(box, "Ramen and ph\u1edf need broth. One pork bone makes one bowl, and a pot simmers for " + (int)(Balance.Broth.SimmerMinutes / 60) + " hours while you are open. At closing it is switched off and carries on the next morning.");
             root.Add(box);
         }
 

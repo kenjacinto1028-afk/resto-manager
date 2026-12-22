@@ -47,7 +47,7 @@ namespace CoreCheck
             }
             Check("Pub: six items, restaurant only, need the bar counter, only the drinks are alcohol, fair food cost", bad == "", bad);
             Check("Pub is the tenth cuisine, after the earlier ones; the Nightlife street likes it",
-                Catalog.Cuisines.Length == 11 && Catalog.Cuisines[9] == Catalog.Pub && Catalog.DishCuisines[Catalog.DishCuisines.Length - 2] == Catalog.Pub   // menu pack 6: Thai came after it
+                Catalog.Cuisines.Length == 12 && Catalog.Cuisines[9] == Catalog.Pub && Catalog.DishCuisines[Catalog.DishCuisines.Length - 3] == Catalog.Pub   // menu packs 6 and 7: Thai and Vietnamese came after it
                 && Catalog.CuisineName("pub") == "Pub" && Array.IndexOf(Catalog.Place("nightlife").Fans, Catalog.Pub) >= 0, "");
             Check("Spoil groups: wings D, fish D, sealed kegs H, cider H, tapped kegs I (no cooler space, a week, 10 with the walk-in)",
                 Catalog.GroupOf("chicken_wings").Id + Catalog.GroupOf("white_fish").Id + Catalog.GroupOf("beer_keg").Id + Catalog.GroupOf("house_keg").Id + Catalog.GroupOf("cider").Id + Catalog.GroupOf("draft_beer").Id + Catalog.GroupOf("house_brew").Id == "DDHHHII"

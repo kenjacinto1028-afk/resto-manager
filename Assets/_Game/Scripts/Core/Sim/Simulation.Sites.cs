@@ -462,6 +462,7 @@ namespace Cafe.Core
             State.Unpark(s);
             _undo.Clear(); _redo.Clear();
             FurnitureChanged();   // stations first, then the schedule of the people who are here
+            FitOldPot();   // menu pack 7
             List<string> ids = new List<string>();
             foreach (Employee e in State.Staff.People) if (e.SiteId.Length == 0) ids.Add(e.Id);
             State.Staff.Schedule.Load(new SaveState { Schedule = s.Room.Schedule }, ids);

@@ -101,21 +101,21 @@ namespace Cafe.Core
         }
 
         /// <summary>
-        /// The Asian grocer was already around before the Thai packs: a rep only hands them out once you own a dish that uses them,
-        /// so a kitchen without Thai food plays as before.
+        /// The Asian grocer (and, for menu pack 7, the butcher and bakery) were already around before these packs: a rep only hands their
+        /// new products out once you own a dish that uses them, so a kitchen without Thai or Vietnamese food plays as before.
         /// </summary>
-        private bool IdleThaiGrocery(ProductDef p)
+        private bool IdleNewGrocery(ProductDef p)
         {
-            bool thai = false;
+            bool isNew = false;
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.Cuisine != Catalog.Thai) return false;   // chicken and jasmine rice are older
+                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese) return false;   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
-                thai = true;
+                isNew = true;
             }
-            return thai;
+            return isNew;
         }
     }
 }

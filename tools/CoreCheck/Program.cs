@@ -230,6 +230,10 @@ namespace CoreCheck
             CheckPack6();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 7: Vietnamese ===");
+            CheckPack7();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

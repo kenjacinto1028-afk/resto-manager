@@ -1207,6 +1207,13 @@ namespace Cafe.Core
             public const double ThaiIcedTeaChance = 0.45;       // a Thai order's drink
             public const double ThaiIcedTeaAnyChance = 0.05;    // any other order
             public const double PadThaiFactor = 1.2, GreenCurryFactor = 1.4, TomYumFactor = 1.2, MassamanFactor = 1.7, SatayFactor = 0.8;
+
+            // menu pack 7: Vietnamese (docs/specs/pack-7-vietnamese.md)
+            public const double AppealVietnamese = 0.9;
+            public static readonly double[] CraveVietnamese = { 0.5, 1.5, 0.8, 1.1, 0.7 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double VietCoffeeChance = 0.40;        // a Vietnamese order's drink
+            public const double VietCoffeeAnyChance = 0.05;     // any other order
+            public const double PhoFactor = 0.9, BanhMiFactor = 0.5, BunChaFactor = 1.3, BanhXeoFactor = 1.2;   // banh mi: the fast lunch
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
