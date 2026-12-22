@@ -51,6 +51,7 @@ namespace Cafe.Unity
         {
             if (sim.State.Stock.Qty(id) > 0) return true;
             if (!sim.AtRestaurant) return false;
+            if (id == Catalog.PorkBones) return ShowIngredient(sim, Catalog.Broth);   // step 4.7: bones are there for the broth
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
@@ -65,6 +66,7 @@ namespace Cafe.Unity
         {
             root.Add(Ui.SectionTitle("Stock on hand"));
             BuildCoolerBar(c, root);
+            BuildBrothCard(c, root);   // step 4.7
             DataTable<StockRow> t = new DataTable<StockRow>("stock.onhand") { Empty = "Nothing on the menu yet." };
             t.Col(new Column<StockRow>("Item")
             {
@@ -119,6 +121,40 @@ namespace Cafe.Unity
             c.BarValue(bar, () => c.Sim.CoolerNow() / (float)c.Sim.CoolerSize);
             box.Add(bar);
             Tooltip.Add(box, () => (c.Sim.HasWalkIn ? "Your cooler and walk-in hold " : "The stand cooler holds ") + c.Sim.CoolerSize + " portions of fresh food (meat, fries, buns, cheese, milk, lemons). Soda and coffee beans keep on the shelf and do not use it.");
+            root.Add(box);
+        }
+
+        /// <summary>Step 4.7: the stock pot: bowls ready, the pot that is on, and the two buttons. Shown while you own a stock pot.</summary>
+        private static void BuildBrothCard(UiCtx c, VisualElement root)
+        {
+            VisualElement box = Ui.Card("card-sunken");
+            box.style.marginBottom = 6;
+            Label ready = Ui.BoldText("", "t-small");
+            c.Text(ready, () => "Broth: " + c.Sim.State.Stock.Qty(Catalog.Broth) + (c.Sim.State.Stock.Qty(Catalog.Broth) == 1 ? " bowl ready" : " bowls ready"));
+            box.Add(ready);
+            Label pot = Ui.Text("", "t-small", "t-wrap");
+            c.Text(pot, () => c.Sim.PotSimmering ? c.Sim.PotBowls + " bowls simmering, " + c.Sim.BrothReadyText : "The pot is empty");
+            box.Add(pot);
+            VisualElement bar = Ui.Bar(0f, "warm");
+            bar.style.marginTop = 3;
+            c.BarValue(bar, () => (float)c.Sim.BrothProgress);
+            c.Visible(bar, () => c.Sim.PotSimmering);
+            box.Add(bar);
+            VisualElement buttons = Ui.Row();
+            buttons.style.marginTop = 4;
+            buttons.style.flexWrap = Wrap.Wrap;
+            Button start = Ui.Btn("Start a pot", () => c.Sim.StartBroth(), "warm");
+            start.style.marginLeft = 0;
+            c.Enabled(start, () => c.Sim.BrothBlockReason() == null);
+            Tooltip.Add(start, () => c.Sim.BrothBlockReason() ?? "Put up to " + Balance.Broth.BowlsPerPot + " pork bones in the pot now.");
+            buttons.Add(start);
+            Button auto = Ui.Btn("", () => c.Sim.SetBrothAuto(!c.Sim.BrothAuto));
+            c.BtnText(auto, () => "Keep it going: " + (c.Sim.BrothAuto ? "On" : "Off"));
+            Tooltip.Add(auto, () => "On: while ramen is on the menu, a new pot starts by itself when fewer than " + Balance.Broth.AutoBelow + " bowls are left.");
+            buttons.Add(auto);
+            box.Add(buttons);
+            c.Visible(box, () => c.Sim.HasStockPot);
+            Tooltip.Add(box, "Ramen needs broth. One pork bone makes one bowl, and a pot simmers for " + (int)(Balance.Broth.SimmerMinutes / 60) + " hours while you are open. At closing it is switched off and carries on the next morning.");
             root.Add(box);
         }
 

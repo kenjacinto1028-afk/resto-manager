@@ -155,6 +155,7 @@ namespace Cafe.Core
                 w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
+                if (cuisine == Catalog.Japanese && (Raining || Season == Season.Winter)) w *= Balance.Cuisine.JapaneseWetWinterWeight;   // step 4.7: ramen weather
             }
             if (State.TodayEvent.CuisineBoostId == cuisine) w *= State.TodayEvent.CuisineBoost;   // step 4.5: Lunar New Year
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
@@ -167,6 +168,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.AppealFilipino;
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.AppealChinese;
             if (cuisine == Catalog.Korean) return Balance.Cuisine.AppealKorean;
+            if (cuisine == Catalog.Japanese) return Balance.Cuisine.AppealJapanese;   // step 4.7
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -177,6 +179,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.CraveFilipino;
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.CraveChinese;
             if (cuisine == Catalog.Korean) return Balance.Cuisine.CraveKorean;
+            if (cuisine == Catalog.Japanese) return Balance.Cuisine.CraveJapanese;   // step 4.7
             return Balance.Cuisine.CraveIndian;
         }
 
@@ -258,6 +261,22 @@ namespace Cafe.Core
             return null;
         }
 
+        /// <summary>Two cuisines that do not go together: Italian and Mexican, and (step 4.7) Japanese with American, Italian or Mexican.</summary>
+        private static bool Clashes(string a, string b)
+        {
+            Func<string, string, bool> is2 = (x, y) => (a == x && b == y) || (a == y && b == x);
+            return is2(Catalog.Italian, Catalog.Mexican) || is2(Catalog.Japanese, Catalog.American) || is2(Catalog.Japanese, Catalog.Italian) || is2(Catalog.Japanese, Catalog.Mexican);
+        }
+
+        /// <summary>"Italian and Mexican", or the two Japanese clashes by name (the top two by share).</summary>
+        private string ClashingNames()
+        {
+            List<int> order = Ranked(State.MenuMix.Totals());
+            string first = Catalog.Cuisines[order[0]], second = Catalog.Cuisines[order[1]];
+            bool japanese = Clashes(first, second) && (first == Catalog.Japanese || second == Catalog.Japanese);
+            return japanese ? Catalog.CuisineName(first) + " and " + Catalog.CuisineName(second) : "Italian and Mexican";
+        }
+
         /// <summary>The label these 7-day totals give ("" with fewer than 30 sales).</summary>
         private static string LabelFor(int[] t, out string name)
         {
@@ -279,8 +298,7 @@ namespace Cafe.Core
             for (int i = 0; i < t.Length; i++) if ((double)t[i] / total >= Balance.Cuisine.CountShare - e) counting++;
             if (counting >= Balance.Cuisine.FoodCourtCuisines) { name = "Food Court"; return MenuMixState.FoodCourt; }
             name = "Neighbourhood Eatery";
-            bool poor = b >= Balance.Cuisine.CountShare - e
-                && ((first == Catalog.Italian && second == Catalog.Mexican) || (first == Catalog.Mexican && second == Catalog.Italian));
+            bool poor = b >= Balance.Cuisine.CountShare - e && Clashes(first, second);
             return poor ? MenuMixState.MixedPoor : MenuMixState.Mixed;
         }
 
@@ -352,7 +370,7 @@ namespace Cafe.Core
             if (IsSpecialist) return "More passersby stop and walk by, ratings +" + Stars(Balance.Cuisine.SpecialistRating) + ".";
             if (IsGoodPair) return "More passersby stop, ratings +" + Stars(Balance.Cuisine.PairRating) + ".";
             if (State.MenuMix.Label == MenuMixState.FoodCourt) return "Fewer passersby stop, ratings " + Stars(Balance.Cuisine.FoodCourtRating) + ", cooking is slower.";
-            if (State.MenuMix.Label == MenuMixState.MixedPoor) return "Italian and Mexican clash: ratings " + Stars(Balance.Cuisine.PoorPairRating) + ".";
+            if (State.MenuMix.Label == MenuMixState.MixedPoor) return ClashingNames() + " clash: ratings " + Stars(Balance.Cuisine.PoorPairRating) + ".";
             return State.MenuMix.Label == MenuMixState.Mixed ? "No bonus and no penalty." : "";
         }
 

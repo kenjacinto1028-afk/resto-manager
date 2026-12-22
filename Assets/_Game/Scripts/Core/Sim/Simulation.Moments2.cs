@@ -185,7 +185,11 @@ namespace Cafe.Core
         {
             List<string> ids = new List<string>();
             for (int i = 0; i < Catalog.Items.Length; i++) if (!Catalog.Items[i].IsDrink && Catalog.Items[i].Uses == null) ids.Add(Catalog.Items[i].Id);
-            for (int i = 0; i < Catalog.Ingredients.Length; i++) ids.Add(Catalog.Ingredients[i].Id);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++)
+            {
+                string id = Catalog.Ingredients[i].Id;
+                if (id != Catalog.PorkBones && id != Catalog.Broth) ids.Add(id);   // step 4.7: not food you can hand out
+            }
             string best = null;
             double cost = double.MaxValue;
             for (int i = 0; i < ids.Count; i++)
@@ -211,7 +215,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && OnOffer(p) && Catalog.InSeason(p.OnlyIn, Season)) res.Add(p);
+                if (SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && OnOffer(p) && !IdleGrocery(p) && Catalog.InSeason(p.OnlyIn, Season)) res.Add(p);
             }
             return res;
         }

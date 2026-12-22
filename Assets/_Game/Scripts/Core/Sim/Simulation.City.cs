@@ -107,6 +107,7 @@ namespace Cafe.Core
                 FurnitureChanged();
             }
             DropRestaurantPacks();   // step 3.7
+            State.Broth.Empty();   // step 4.7: the pot goes with the kitchen
             State.Wallet.Add(back + furniture);
             string place = HerePlace.TheName;
             City.ClearLease();
@@ -223,6 +224,7 @@ namespace Cafe.Core
                 c.MovesInDay = 0;
                 c.NightsRented = 0;
                 ResetKnown();
+                State.Broth.Empty();   // step 4.7: the old kitchen (and its pot) is left behind
                 State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned);
                 Events.RaiseNotice("You moved into your restaurant in " + p.TheName + ".");
             }
@@ -230,6 +232,7 @@ namespace Cafe.Core
             {
                 c.Here = Balance.City.CornerId;
                 ResetKnown();
+                State.Broth.Empty();   // step 4.7: the lease is over, the pot is poured away
                 State.Furniture.LeaveRestaurant();
                 Events.RaiseNotice("You are back at the stand.");
             }

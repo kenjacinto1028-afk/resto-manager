@@ -317,6 +317,16 @@ namespace Cafe.Core
         [JsonProperty("name")] public string Name = "";
     }
 
+    /// <summary>Step 4.7: the stock pot. Missing means an empty pot with "keep the broth going" on.</summary>
+    public sealed class BrothSave
+    {
+        [JsonProperty("bowls")] public int Bowls;
+        [JsonProperty("minutes")] public double Minutes;
+        [JsonProperty("quality")] public double Quality;
+        [JsonProperty("cost")] public double Cost;
+        [JsonProperty("auto")] public bool Auto = true;
+    }
+
     /// <summary>Step 2.5: the health inspector's plan and the grade sticker.</summary>
     public sealed class InspectorSave
     {
@@ -593,6 +603,9 @@ namespace Cafe.Core
         /// <summary>Step 3.7: dishes switched off the menu, and the "known as" mix. Null in older saves: all on, no label.</summary>
         [JsonProperty("menuOff", NullValueHandling = NullValueHandling.Ignore)] public List<string> MenuOff;
         [JsonProperty("menuMix", NullValueHandling = NullValueHandling.Ignore)] public MenuMixSave MenuMix;
+
+        /// <summary>Step 4.7: the stock pot. Null while it is empty and "keep it going" is on (and in older saves).</summary>
+        [JsonProperty("broth", NullValueHandling = NullValueHandling.Ignore)] public BrothSave Broth;
 
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;

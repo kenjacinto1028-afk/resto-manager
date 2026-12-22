@@ -93,7 +93,9 @@ namespace Cafe.Core
                 case Catalog.BerryTea: return "berry iced tea";
                 case Catalog.PumpkinLemonade: return "pumpkin lemonade";
                 case Catalog.PeppermintCocoa: return "peppermint cocoa";
-                default: return drinkId;   // "soda", "lemonade", "coffee"
+                default:   // "soda", "lemonade", "coffee", "jasmine tea", "mango lassi"...: the catalogue name, never the raw id
+                    MenuItemDef d = Catalog.Item(drinkId);
+                    return d == null ? drinkId : d.Name.ToLowerInvariant();
             }
         }
 
