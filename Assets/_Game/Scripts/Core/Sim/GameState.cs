@@ -60,6 +60,8 @@ namespace Cafe.Core
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
         public readonly CityState City = new CityState();
+        /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
+        public readonly TruckState Truck = new TruckState();
         /// <summary>Tables, benches and decor in the area you are in (step 3.1; the patio at the stand, the dining room at a restaurant).</summary>
         public FurnitureState Furniture = FurnitureState.NewGame();
         /// <summary>The last day a bad batch was used anyway (0 = never). For the inspector in a later step.</summary>
@@ -145,6 +147,7 @@ namespace Cafe.Core
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
+            Truck.Save(s);
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -199,6 +202,7 @@ namespace Cafe.Core
             g.MenuMix.Load(s);
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
+            g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
             if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.SyncExtraTable();

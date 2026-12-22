@@ -138,6 +138,7 @@ namespace Cafe.Core
                 Employee e = State.Staff.Find(staff[i]);
                 if (e == null) return "Unknown person.";
                 if (e.IsRelative) return "Your relative comes with you.";
+                if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
                 if (e.Contract == Contracts.Part) return e.Name + " is part-time: the stand needs full days.";   // step 3.5
                 n++;
             }

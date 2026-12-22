@@ -174,6 +174,39 @@ namespace Cafe.Core
         /// <summary>Take one portion from the oldest batch and return what it cost (the quality is not needed).</summary>
         public double TakeOneCost(string itemId) { double cost; TakeOne(itemId, out cost); return cost; }
 
+        /// <summary>Move portions to another inventory batch by batch, oldest first, keeping quality, cost and nights.</summary>
+        public int MoveTo(Inventory other, string itemId, int portions)
+        {
+            StockEntry e = Get(itemId);
+            int moved = 0;
+            while (moved < portions && e.Batches.Count > 0)
+            {
+                Batch b = e.Batches[0];
+                int n = Math.Min(b.Qty, portions - moved);
+                other.PutBack(itemId, new Batch { Qty = n, Quality = b.Quality, Cost = b.Cost, Nights = b.Nights });
+                e.LastQuality = b.Quality; e.LastCost = b.Cost;
+                b.Qty -= n;
+                if (b.Qty <= 0) e.Batches.RemoveAt(0);
+                moved += n;
+            }
+            return moved;
+        }
+
+        /// <summary>Put a batch on the shelf in its place by age (fewest nights first), merged with an equal one.</summary>
+        public void PutBack(string itemId, Batch batch)
+        {
+            if (batch.Qty <= 0) return;
+            StockEntry e = Get(itemId);
+            for (int i = 0; i < e.Batches.Count; i++)
+            {
+                Batch b = e.Batches[i];
+                if (b.Nights == batch.Nights && Math.Abs(b.Quality - batch.Quality) < 1e-9 && Math.Abs(b.Cost - batch.Cost) < 1e-9) { b.Qty += batch.Qty; return; }
+            }
+            int at = 0;
+            while (at < e.Batches.Count && e.Batches[at].Nights <= batch.Nights) at++;
+            e.Batches.Insert(at, batch);
+        }
+
         // ---------- cooler and spoilage ----------
 
         /// <summary>Portions in the cooler (groups A-F) now.</summary>

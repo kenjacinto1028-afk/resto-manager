@@ -83,6 +83,8 @@ namespace Cafe.Core
         public double LateUntil;
         /// <summary>Step 3.2: this person runs the stand while you work at the restaurant (taken off the hour grid; never saved: it follows the city block).</summary>
         public bool AtStand;
+        /// <summary>Step 4.1: away with the food truck today (off the hour grid like <see cref="AtStand"/>; never saved: the morning works it out again).</summary>
+        public bool OnTruck;
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
 

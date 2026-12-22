@@ -402,6 +402,41 @@ namespace Cafe.Core
         [JsonProperty("flags")] public List<string> Flags = new List<string>();
     }
 
+    /// <summary>Step 4.1: the food truck. Optional: missing means no truck and nothing booked.</summary>
+    public sealed class TruckBookingSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("event")] public string Event = "";
+    }
+
+    public sealed class TruckBuzzSave
+    {
+        [JsonProperty("untilDay")] public int UntilDay;
+        [JsonProperty("pct")] public double Pct;
+    }
+
+    public sealed class TruckTripSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("event")] public string Event = "";
+        [JsonProperty("served")] public int Served;
+        [JsonProperty("sales")] public double Sales;
+        [JsonProperty("profit")] public double Profit;
+        [JsonProperty("stars")] public double Stars;
+    }
+
+    public sealed class TruckSave
+    {
+        [JsonProperty("model")] public string Model = "";
+        [JsonProperty("menu")] public List<string> Menu = new List<string>();
+        [JsonProperty("load")] public SortedDictionary<string, int> Load = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("crew")] public List<string> Crew = new List<string>();
+        [JsonProperty("level")] public double Level = Balance.Truck.LevelDefault;
+        [JsonProperty("bookings")] public List<TruckBookingSave> Bookings = new List<TruckBookingSave>();
+        [JsonProperty("buzz")] public List<TruckBuzzSave> Buzz = new List<TruckBuzzSave>();
+        [JsonProperty("history")] public List<TruckTripSave> History = new List<TruckTripSave>();
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -489,6 +524,8 @@ namespace Cafe.Core
         /// <summary>The tutorial (Phase 0.3e). Null in older saves.</summary>
         [JsonProperty("tutorial")] public TutorialSave Tutorial;
 
+        /// <summary>Step 4.1: the food truck. Null when there is none.</summary>
+        [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public TruckSave Truck;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

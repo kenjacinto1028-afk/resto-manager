@@ -225,6 +225,7 @@ namespace Cafe.Core
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
             f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
+            f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             return f;
         }
 
@@ -356,6 +357,7 @@ namespace Cafe.Core
             }
             if (!clock.Closed && State.Staff.EveryStationStaffed(Math.Min(23, hourBefore), HasFryer)) Stats.FullCrewMinutes += minutesAdded;
             TickWarmer(minutesAdded);
+            TickTruck();   // step 4.1: the truck runs on the same game minutes (its own dice)
             if (clock.FastForward) CloseDrain();
             if (clock.Minute >= Balance.Time.MidnightMinute)
             {
@@ -501,6 +503,7 @@ namespace Cafe.Core
             CloseDrain();
 
             AbandonTableGroups();   // step 3.4: tables still waiting for food give up (nothing charged)
+            TruckMidnight();   // step 4.1: the truck comes home: crew paid, leftovers back on the shelves (before the spoil report)
             // guests still eating give their rating now
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
 
@@ -560,6 +563,8 @@ namespace Cafe.Core
             LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.Inspection = Stats.Inspection;
             LastReport.InspectionLine = Stats.Inspection != null ? Stats.Inspection.ReportLine : "";
+            LastReport.Truck = _truckReport;   // step 4.1
+            LastReport.TruckLine = _truckReport != null ? _truckReport.Line : "";
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.KnownAsLine = KnownAsReportLine();   // step 3.7
@@ -573,6 +578,7 @@ namespace Cafe.Core
             State.PendingOrder.Clear();
             State.PendingTiers.Clear();
             ClearStandingResult();
+            ClearTruckCrewFlags();   // step 4.1: the crew are back for tomorrow's plans
             if (!over) FillStandingOrders();   // step 3.6: tonight's order starts with the standing lines
             Events.RaiseDayEnded(LastReport);
             if (over) Events.RaiseGameOver();
@@ -594,6 +600,7 @@ namespace Cafe.Core
             r.Borrowed = l.Borrowed;
             r.LoanPayment = l.LoanPayment;
             r.Rent = l.Rent;                    // step 3.2
+            r.TruckSales = l.TruckSales; r.TruckCosts = l.TruckCosts; r.TruckWages = l.TruckWages; r.TruckSold = l.TruckSold;   // step 4.1
             r.StandSales = Stats.StandSales;
             r.StandLine = Stats.StandLine ?? "";
             r.StandingLine = StandingReportLine();   // step 3.6
@@ -728,6 +735,7 @@ namespace Cafe.Core
         {
             GameClock clock = State.Clock;
             int planned = clock.PlannedOpenMinute;
+            TruckPlanMorning();   // step 4.1: the truck's crew are off today's grid before the opening time is worked out
             // nobody scheduled at the planned time: the stand opens at the first scheduled hour (RULES §1)
             int open = State.Staff.FirstStaffedHour(planned / 60, HasFryer) * 60;
             if (open < planned) open = planned;
@@ -774,6 +782,7 @@ namespace Cafe.Core
             _tasteSeed = State.Rng.State;   // step 3.1: guests' taste has its own dice, seeded from this (a loaded morning has the same number)
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
+            TruckLeaveMorning();   // step 4.1: fees and loading happen after the snapshot, so a loaded morning sends it out again
             if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));
             if (Holiday != null) Events.RaiseNotice("Today is " + Holiday.HolidayName + "! " + Holiday.Text);
             if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");

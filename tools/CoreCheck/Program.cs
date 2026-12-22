@@ -169,6 +169,10 @@ namespace CoreCheck
             CheckCuisine37();
 
             Console.WriteLine();
+            Console.WriteLine("=== Food truck and events (step 4.1) ===");
+            CheckTruck41();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

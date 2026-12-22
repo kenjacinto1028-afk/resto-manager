@@ -70,8 +70,8 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.AtStand && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
-                if (e.IsRelative || e.AtStand) continue;   // step 3.2: the people at the stand work there every day
+                if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
+                if (e.IsRelative || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
                 if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
                 if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
                 if (e.ForcedRest > 0) e.RestToday = 3;
@@ -85,7 +85,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.AtStand || e.RestToday != 0) continue;
+                if (e.IsRelative || e.AtStand || e.OnTruck || e.RestToday != 0) continue;
                 int after = GrowthRules.RestAfter(e.RestSetting);
                 if (after <= 0 || e.Streak < after) continue;
                 if (e.Streak < after + Balance.Growth.MaxPushDays && SomeoneElseRests(e)) continue;

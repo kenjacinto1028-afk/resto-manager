@@ -105,6 +105,19 @@ namespace Cafe.Core
         }
     }
 
+    /// <summary>Step 4.1: the food truck's trip, for the end-of-day window.</summary>
+    public sealed class TruckReport
+    {
+        public string EventName;
+        public string Line = "";
+        public int Served, Loaded, LeftInLine, LineTooLong, SoldOut;
+        public double Sales, Fee, Upkeep, CrewPay, FoodCost, Profit, Stars;
+        public int CameBack, Spoiled;
+        public string CameBackLine = "";
+        public string SpoiledLine = "";
+        public string BuzzLine = "";
+    }
+
     /// <summary>
     /// The end-of-day report shown at midnight (RULES §21 report rows plus guests and ratings).
     /// It is a snapshot: later changes to the game do not alter it.
@@ -135,6 +148,10 @@ namespace Cafe.Core
         public double LoanPayment;
         /// <summary>Step 3.2: the restaurant's rent taken tonight, what the stand earned by itself, and the report line ("Stand closed", "" at the stand).</summary>
         public double Rent;
+        /// <summary>Step 4.1: the food truck's money today, its report line ("" without a trip) and the numbers behind it (null without a trip).</summary>
+        public double TruckSales, TruckCosts, TruckWages, TruckSold;
+        public string TruckLine = "";
+        public TruckReport Truck;
         public double StandSales;
         public string StandLine = "";
         /// <summary>Step 3.7: "Known as: Tex-Mex Grill (American 52%, ...)." and "Italian: 23 sold. ..." ("" when nothing); the label's new name when it changed tonight.</summary>

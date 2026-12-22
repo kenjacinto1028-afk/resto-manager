@@ -31,6 +31,7 @@ namespace Cafe.Core
             if (r != null) return r;
             if (!Contracts.IsType(contract)) return "Unknown contract.";
             if (e.Contract == contract) return "Already " + Contracts.Name(contract) + ".";
+            if (contract == Contracts.Part && e.OnTruck) return e.Name + " is on the truck today.";
             if (contract == Contracts.Part && (e.AtStand || City.StandStaff.Contains(e.Id))) return e.Name + " runs the stand, which needs full days.";
             double more = Contracts.PlaceOf(contract) - Contracts.Places(e);
             if (more > 0 && TeamCount + more > TeamMax + 1e-9) return "Team is full (" + TeamMax + "): a " + Contracts.Name(contract) + " contract takes a whole place.";
@@ -109,6 +110,7 @@ namespace Cafe.Core
             if (e.ForcedRest > (e.RestToday == 3 ? 1 : 0)) return e.Name + " is resting tomorrow (burned out).";
             if (e.NoticeDays > 0) return e.Name + " has handed in their notice.";
             if (e.AtStand) return e.Name + " runs the stand.";
+            if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
             if (State.Wallet.Cash < 0 || !State.Wallet.CanAfford(Balance.Hr.TrainingCost)) return "Not enough cash.";
             return null;
         }

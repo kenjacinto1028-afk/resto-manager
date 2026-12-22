@@ -145,6 +145,7 @@ namespace Cafe.Core
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Your relative is family: they stay.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
             return null;
         }
 
