@@ -106,6 +106,13 @@ namespace Cafe.Unity
             new Paint("r_wood", P(0xEBDDC3, 0xC89B64, 0x9C7446), P(0xD8C3A8, 0x8A603F, 0x66452C), P(0xF3E2B8, 0xD9A44E, 0xAD7D31)),
             new Paint("r_pastel", P(0xF8D9E0, 0xFBEFF0, 0xF4B9C9), P(0xD6EFE2, 0xF1FAF5, 0xAEE0C6), P(0xE4DAF2, 0xF5F1FB, 0xC9B6E6)),
             new Paint("r_moody", P(0x35503F, 0x4E3828, 0x35251A), P(0x53365A, 0x4A3530, 0x31221F), P(0x2A3350, 0x3A3038, 0x251D24)),
+            // step 5.4b: outside paint of your own building
+            new Paint("p_brick", P(0xB4523F)),
+            new Paint("p_sage", P(0x93AE8A)),
+            new Paint("p_sky", P(0x8FC0DE)),
+            new Paint("p_butter", P(0xF2D57A)),
+            new Paint("p_charcoal", P(0x46474D)),
+            new Paint("p_cream", P(0xF4EAD2)),
             // extras: the colours used in turn
             new Paint(StyleCatalog.Lights, P(0xFFD98A), P(0xF0605A, 0xF4C152, 0x69BA78, 0x5FB4E6, 0xB78AE0)),
             new Paint(StyleCatalog.Bunting, P(0xE8574A, 0xF4C152, 0x3FA796, 0x8CC6E6, 0xB7A0DC), P(0xD9433C, 0xFAF7EE), P(0xF7BCD0, 0xC9E8D4, 0xFBE7A8, 0xC9D9F4)),
@@ -136,7 +143,7 @@ namespace Cafe.Unity
             return Paints[0].Colours[0];
         }
 
-        /// <summary>One of the colours of an awning (stripe A, B), truck paint (body, trim), room (walls, floor, pattern) or extra.</summary>
+        /// <summary>One of the colours of an awning (stripe A, B), truck paint (body, trim), room (walls, floor, pattern), outside paint or extra.</summary>
         public static Color Part(StylePick pick, int part)
         {
             int[] c = Find(pick.Id, pick.Color);

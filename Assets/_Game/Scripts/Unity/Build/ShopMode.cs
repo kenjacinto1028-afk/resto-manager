@@ -12,6 +12,7 @@ namespace Cafe.Unity
     /// item for its bar: Move, Turn, Colour, Sell. Ctrl+Z / Ctrl+Y undo and redo. This script only asks the game
     /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
     /// Step 5.4: in your own building it also opens at midnight, and the Build tab's floor tools drag a rectangle of floor.
+    /// Step 5.4b: the wall tools drag along the grid lines (a door or window is one click), and room names lie on the floor.
     /// </summary>
     public sealed class ShopMode : MonoBehaviour
     {
@@ -53,10 +54,22 @@ namespace Cafe.Unity
         private Transform _previewRoot, _lotRoot;
         private readonly List<Renderer> _previewCells = new List<Renderer>();
 
+        // step 5.4b: the wall tools and the room names
+        private WallTool? _wallTool;
+        private Transform _namesRoot;
+        private FloorPlan _namesPlan;
+
         /// <summary>The floor tool in hand, or null.</summary>
         public FloorTool? Tool { get { return _tool; } }
         /// <summary>What the drag (or the cell under the mouse) would do, or null while nothing is shown.</summary>
         public FloorPreview Preview { get; private set; }
+        /// <summary>Step 5.4b: the wall tool in hand, or null (never together with a floor tool).</summary>
+        public WallTool? WallToolInHand { get { return _wallTool; } }
+        /// <summary>What the wall tool would do here, or null while nothing is shown.</summary>
+        public WallPreview WallsPreview { get; private set; }
+        public bool HasTool { get { return _tool != null || _wallTool != null; } }
+        /// <summary>Set by the panel while the Build tab is open: the room names show.</summary>
+        public bool BuildOpen;
 
         // what the panel shows
         public string Hint { get; private set; }
@@ -108,7 +121,7 @@ namespace Cafe.Unity
             ui.CardGuestId = -1;
             _active = true;
             _holdDef = null; _movingUid = 0; _selectedUid = 0;
-            _tool = null; _dragging = false;
+            _tool = null; _wallTool = null; _dragging = false;
             BuildGrid();
             _gridRoot.gameObject.SetActive(true);
             ui.SetShopUi(true);
@@ -134,10 +147,13 @@ namespace Cafe.Unity
         public void Exit()
         {
             if (!_active) return;
+            if (UiRoot.Instance != null) UiRoot.Instance.DropTextFocus();   // step 5.4b: keep a typed room name
             PickTool(null);
             CancelHold();
             Select(0);
             _active = false;
+            BuildOpen = false;
+            if (_namesRoot != null) _namesRoot.gameObject.SetActive(false);
             if (_gridRoot != null) _gridRoot.gameObject.SetActive(false);
             if (_runner != null)
             {
@@ -167,6 +183,8 @@ namespace Cafe.Unity
             _gridRoot.gameObject.SetActive(true);
             UpdateGhost(sim);
             UpdatePreview(sim);
+            UpdateWallPreview(sim);
+            UpdateNames(sim);
         }
 
         // ------------------------------------------------------------------ holding things
@@ -223,22 +241,29 @@ namespace Cafe.Unity
 
         private const string ToolHint = "Drag a rectangle over the ground and let go to build. Right-click or Esc to let go of the tool.";
 
-        /// <summary>Take a floor tool in hand, or put it down (null).</summary>
-        public void PickTool(FloorTool? tool)
+        /// <summary>Take a floor tool in hand, or put down whatever tool is held (null).</summary>
+        public void PickTool(FloorTool? tool) { TakeTool(tool, null); }
+
+        /// <summary>Step 5.4b: the same for a wall tool.</summary>
+        public void PickWallTool(WallTool? tool) { TakeTool(null, tool); }
+
+        private void TakeTool(FloorTool? floor, WallTool? wall)
         {
-            if (tool != null) { CancelHold(); Select(0); }
-            bool had = _tool != null;
-            _tool = tool;
+            bool take = floor != null || wall != null;
+            if (take) { CancelHold(); Select(0); }
+            bool had = HasTool;
+            _tool = floor;
+            _wallTool = wall;
             _dragging = false;
-            _previewKey = "";
             HidePreview();
-            if (_lotRoot != null) _lotRoot.gameObject.SetActive(tool != null);
-            if (_active && (tool != null || had)) SetHint(tool != null ? ToolHint : IdleHint(), false);
+            if (_lotRoot != null) _lotRoot.gameObject.SetActive(floor != null);
+            if (_active && (take || had)) SetHint(floor != null ? ToolHint : wall != null ? WallHint(wall.Value) : IdleHint(), false);
         }
 
         private void HidePreview()
         {
             Preview = null;
+            WallsPreview = null;
             _previewKey = "";
             if (_previewRoot != null) _previewRoot.gameObject.SetActive(false);
         }
@@ -278,17 +303,121 @@ namespace Cafe.Unity
 
         private void PreviewCell(int n, FloorCell cell, Material m)
         {
+            float size = (float)Balance.Build.CellSize * 0.86f;
+            PreviewBox(n, new Vector3((float)cell.X, 0.128f, (float)cell.Z), new Vector3(size, 0.012f, size), m);
+        }
+
+        /// <summary>One flat box of the preview, floor cells and wall edges from the same pool.</summary>
+        private void PreviewBox(int n, Vector3 pos, Vector3 size, Material m)
+        {
             if (n == _previewCells.Count)
             {
-                float size = (float)Balance.Build.CellSize * 0.86f;
-                Renderer made = PlaceholderFactory.Box("Floor cell", _previewRoot, Vector3.zero, new Vector3(size, 0.012f, size), Color.white).GetComponent<Renderer>();
+                Renderer made = PlaceholderFactory.Box("Preview", _previewRoot, Vector3.zero, size, Color.white).GetComponent<Renderer>();
                 made.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 _previewCells.Add(made);
             }
             Renderer r = _previewCells[n];
             r.gameObject.SetActive(true);
             r.sharedMaterial = m;
-            r.transform.localPosition = new Vector3((float)cell.X, 0.128f, (float)cell.Z);
+            r.transform.localPosition = pos;
+            r.transform.localScale = size;
+        }
+
+        // ------------------------------------------------------------------ step 5.4b: the wall tools
+
+        private static bool OneClick(WallTool tool) { return tool == WallTool.Door || tool == WallTool.Window; }
+
+        private static string WallHint(WallTool tool)
+        {
+            if (tool == WallTool.Door) return "Click between two dining cells to put a door in. Right-click or Esc to let go of the tool.";
+            if (tool == WallTool.Window) return "Click an outside wall of the dining room to put a window in. Right-click or Esc to let go of the tool.";
+            if (tool == WallTool.Remove) return "Click a wall, door or window, or drag along walls. Right-click or Esc to let go of the tool.";
+            return "Click a grid line, or drag along the lines and let go to build. Right-click or Esc to let go of the tool.";
+        }
+
+        // edges and corners snap differently than cells, so the preview is asked again after an eighth of a cell
+        private static string FineKey(Vec2 v)
+        {
+            double c = Balance.Build.CellSize / 8.0;
+            return Mathf.FloorToInt((float)(v.X / c)) + "," + Mathf.FloorToInt((float)(v.Z / c));
+        }
+
+        private void UpdateWallPreview(Simulation sim)
+        {
+            if (_wallTool == null) return;
+            if (!CursorOnGround) { if (WallsPreview != null) HidePreview(); return; }
+            Vec2 from = _dragging ? _dragFrom : CursorWorld;
+            string key = "w" + _wallTool.Value + "|" + FineKey(from) + "|" + FineKey(CursorWorld);
+            if (key == _previewKey) return;
+            _previewKey = key;
+            WallsPreview = sim.PreviewWall(_wallTool.Value, from.X, from.Z, CursorWorld.X, CursorWorld.Z);
+            DrawWallPreview(WallsPreview);
+            SetHint(WallsPreview.Reason ?? WallHint(_wallTool.Value), WallsPreview.Reason != null);
+        }
+
+        private void DrawWallPreview(WallPreview p)
+        {
+            if (_previewRoot == null) _previewRoot = PlaceholderFactory.Group("Floor preview", transform, Vector3.zero);
+            _previewRoot.gameObject.SetActive(true);
+            Material ok = PlaceholderFactory.MakeMaterial(p.Tool == WallTool.Remove ? new Color(0.96f, 0.76f, 0.32f) : new Color(0.41f, 0.73f, 0.47f));
+            Material bad = PlaceholderFactory.MakeMaterial(new Color(0.88f, 0.40f, 0.37f));
+            int n = 0;
+            for (int i = 0; i < p.Edges.Count; i++) PreviewEdge(n++, p.Edges[i], p.Reason == null ? ok : bad);
+            for (int i = 0; i < p.Refused.Count; i++) PreviewEdge(n++, p.Refused[i], bad);
+            for (int i = n; i < _previewCells.Count; i++) _previewCells[i].gameObject.SetActive(false);
+        }
+
+        private void PreviewEdge(int n, WallEdge e, Material m)
+        {
+            // a bar on the ground, wider than a wall so it shows on both sides of one
+            bool alongZ = Math.Abs(e.X1 - e.X0) < 0.01;
+            float length = (float)Balance.Build.CellSize * 0.92f;
+            PreviewBox(n, new Vector3((float)(e.X0 + e.X1) * 0.5f, 0.14f, (float)(e.Z0 + e.Z1) * 0.5f),
+                alongZ ? new Vector3(0.26f, 0.03f, length) : new Vector3(length, 0.03f, 0.26f), m);
+        }
+
+        /// <summary>Use the wall tool between two points; says why when it cannot.</summary>
+        private void BuildWall(Simulation sim, Vec2 from, Vec2 to)
+        {
+            _previewKey = "";
+            string reason = sim.WallReason(_wallTool.Value, from.X, from.Z, to.X, to.Z);
+            if (reason != null) { _runner.AddToast(reason); return; }
+            if (sim.PaintWall(_wallTool.Value, from.X, from.Z, to.X, to.Z) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+            UiRoot.MarkDirty();
+        }
+
+        // ------------------------------------------------------------------ step 5.4b: room names on the floor
+
+        private void UpdateNames(Simulation sim)
+        {
+            bool show = BuildOpen && sim.OwnsHere;
+            if (_namesRoot != null) _namesRoot.gameObject.SetActive(show);
+            if (!show) return;
+            if (_namesRoot == null || _namesPlan != sim.Floor)
+            {
+                if (_namesRoot != null) Destroy(_namesRoot.gameObject);
+                _namesPlan = sim.Floor;
+                _namesRoot = PlaceholderFactory.Group("Room names", transform, Vector3.zero);
+                foreach (DiningRoom room in sim.Rooms)
+                {
+                    GameObject txt = new GameObject("Room name");
+                    txt.transform.SetParent(_namesRoot, false);
+                    txt.transform.position = new Vector3((float)room.Middle.X, 0.15f, (float)room.Middle.Z);
+                    TextMesh m = txt.AddComponent<TextMesh>();
+                    m.text = room.Name;
+                    m.richText = false;
+                    m.anchor = TextAnchor.MiddleCenter;
+                    m.alignment = TextAlignment.Center;
+                    m.characterSize = 0.06f;
+                    m.fontSize = 48;
+                    m.color = new Color(0.2f, 0.18f, 0.16f);
+                    RestaurantView.UseBuiltinFont(m);
+                }
+            }
+            // flat on the floor, the top of the letters away from the camera
+            Camera cam = Camera.main;
+            Quaternion flat = Quaternion.Euler(90f, cam != null ? cam.transform.eulerAngles.y : 180f, 0f);
+            for (int i = 0; i < _namesRoot.childCount; i++) _namesRoot.GetChild(i).rotation = flat;
         }
 
         /// <summary>The whole lot, faintly, while a floor tool is in hand: thin pale lines over both sides.</summary>
@@ -313,8 +442,9 @@ namespace Cafe.Unity
             if (!_dragging) return;
             _dragging = false;
             _previewKey = "";
-            if (cancel || _tool == null) return;
+            if (cancel || !HasTool) return;
             if (!CursorOnGround) { _runner.AddToast("Let go over the floor to build."); return; }
+            if (_wallTool != null) { BuildWall(sim, _dragFrom, CursorWorld); return; }
             string reason = sim.PaintFloorReason(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z);
             if (reason != null) { _runner.AddToast(reason); return; }
             if (sim.PaintFloor(_tool.Value, _dragFrom.X, _dragFrom.Z, CursorWorld.X, CursorWorld.Z) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
@@ -382,7 +512,7 @@ namespace Cafe.Unity
                 {
                     case KeyCode.Escape:
                         if (_dragging) FinishDrag(sim, true);
-                        else if (_tool != null) PickTool(null);
+                        else if (HasTool) PickTool(null);
                         else if (_holdDef != null) CancelHold();
                         else if (_selectedUid != 0) Select(0);
                         else Exit();
@@ -411,7 +541,7 @@ namespace Cafe.Unity
                 if (click && !overUi)
                 {
                     if (_dragging) FinishDrag(sim, true);
-                    else if (_tool != null) PickTool(null);
+                    else if (HasTool) PickTool(null);
                     else if (_holdDef != null) CancelHold();
                     else Select(0);
                     return true;
@@ -423,7 +553,10 @@ namespace Cafe.Unity
 
             if (e.type == EventType.MouseDown && e.button == 0 && !overUi)
             {
+                if (UiRoot.Instance != null) UiRoot.Instance.DropTextFocus();   // step 5.4b: a click on the ground leaves the name box
                 if (!CursorOnGround) return true;
+                if (_wallTool != null && OneClick(_wallTool.Value)) { BuildWall(sim, CursorWorld, CursorWorld); return true; }
+                if (_wallTool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_tool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_holdDef != null) { ClickWithHold(sim); return true; }
                 PlacedItem hit = ItemAt(sim, CursorWorld);
@@ -494,8 +627,8 @@ namespace Cafe.Unity
             CursorOnGround = false;
             if (cam == null) return;
             Ray ray = cam.ScreenPointToRay(new Vector3(gui.x, Screen.height - gui.y, 0f));
-            // step 5.4: a floor tool aims at the top of the floor, not the street under it
-            Plane ground = new Plane(Vector3.up, new Vector3(0f, _tool != null ? 0.1f : 0f, 0f));
+            // step 5.4: a floor or wall tool aims at the top of the floor, not the street under it
+            Plane ground = new Plane(Vector3.up, new Vector3(0f, HasTool ? 0.1f : 0f, 0f));
             float t;
             if (!ground.Raycast(ray, out t)) return;
             Vector3 p = ray.GetPoint(t);
