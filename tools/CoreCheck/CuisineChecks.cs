@@ -21,6 +21,7 @@ namespace CoreCheck
             CheckCuisineSaves();
             CheckCuisineLease();
             CheckCuisineDays();
+            CheckCuisineBalance38();
         }
 
         // ------------------------------------------------------------------ helpers
@@ -415,6 +416,26 @@ namespace CoreCheck
             }
             Check("Four full days with every machine: guests are served, Italian and Mexican sell, a label appears",
                 served > 40 && italian > 0 && mexican > 0 && s.KnownAsName != "" && s.Cash > 0, served + " served, " + italian + " Italian, " + mexican + " Mexican, " + s.KnownAsName);
+        }
+
+        /// <summary>Step 3.8 balance pass: food cost of every Italian and Mexican dish (cheapest pack per ingredient, at the usual price) stays between 10% and 40%, and tortillas keep out of the cooler.</summary>
+        private static void CheckCuisineBalance38()
+        {
+            Check("3.8: tortillas are pantry food (they do not use the cooler)", !Simulation.UsesCooler(Catalog.Tortillas), Catalog.GroupOf(Catalog.Tortillas).Id);
+            Check("3.8: spaghetti is $10, not above the Margherita", Catalog.Item(Catalog.Spaghetti).DefaultPrice == 10.0 && Catalog.Item(Catalog.Spaghetti).DefaultPrice <= Catalog.Item(Catalog.Margherita).DefaultPrice, Catalog.Item(Catalog.Spaghetti).DefaultPrice.ToString());
+            foreach (MenuItemDef m in Catalog.Items)
+            {
+                if (m.Cuisine != Catalog.Italian && m.Cuisine != Catalog.Mexican) continue;
+                double cost = 0;
+                foreach (string ing in m.Uses ?? new[] { m.Id })
+                {
+                    double best = double.MaxValue;
+                    foreach (ProductDef p in Catalog.Products) if (p.ItemId == ing) best = Math.Min(best, p.PackPrice / p.Portions);
+                    cost += best;
+                }
+                double share = cost / m.DefaultPrice;
+                Check("3.8: " + m.Name + " food cost is 10-40% of its price", share >= 0.10 && share <= 0.40, (share * 100).ToString("0") + "%");
+            }
         }
     }
 }

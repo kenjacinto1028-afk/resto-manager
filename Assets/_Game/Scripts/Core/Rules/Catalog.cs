@@ -306,7 +306,7 @@ namespace Cafe.Core
             // step 3.7: Italian and Mexican (restaurant only)
             new MenuItemDef { Id = Margherita, Name = "Margherita pizza", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "margherita pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce } },
             new MenuItemDef { Id = PepperoniPizza, Name = "Pepperoni pizza", DefaultPrice = 12.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "pepperoni pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce, Pepperoni } },
-            new MenuItemDef { Id = Spaghetti, Name = "Spaghetti pomodoro", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "spaghetti", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Pasta, TomatoSauce } },
+            new MenuItemDef { Id = Spaghetti, Name = "Spaghetti pomodoro", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "spaghetti", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Pasta, TomatoSauce } },
             new MenuItemDef { Id = GarlicBread, Name = "Garlic bread", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "garlic bread", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough } },
             new MenuItemDef { Id = Calzone, Name = "Calzone", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCalzone, RushLabel = "calzones", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, Pepperoni } },
             new MenuItemDef { Id = Tiramisu, Name = "Tiramisu", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTiramisu, RushLabel = "tiramisu", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Mascarpone } },
@@ -350,7 +350,7 @@ namespace Cafe.Core
             new IngredientDef { Id = Pepperoni, Name = "Pepperoni", PluralName = "pepperoni", Group = "G" },
             new IngredientDef { Id = Pasta, Name = "Dried spaghetti", PluralName = "dried spaghetti", Group = "H" },
             new IngredientDef { Id = Mascarpone, Name = "Mascarpone + ladyfingers", PluralName = "mascarpone + ladyfingers", Group = "E" },
-            new IngredientDef { Id = Tortillas, Name = "Tortillas", PluralName = "tortillas", Group = "C" },
+            new IngredientDef { Id = Tortillas, Name = "Tortillas", PluralName = "tortillas", Group = "G" },
             new IngredientDef { Id = TacoMeat, Name = "Taco meat", PluralName = "taco meat", Group = "D" },
             new IngredientDef { Id = Avocados, Name = "Avocados", PluralName = "avocados", Group = "F" },
             new IngredientDef { Id = RiceBeans, Name = "Rice and beans", PluralName = "rice and beans", Group = "H" },
@@ -390,14 +390,14 @@ namespace Cafe.Core
             new ProductDef { Id = "dairy_mozzarella", Short = "mozzarella", ItemId = Mozzarella, Name = "Fresh mozzarella", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 15, PackPrice = 18, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "deli_sauce", Short = "tomato sauce", ItemId = TomatoSauce, Name = "Tomato sauce", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 12, Quality = 4 },
             new ProductDef { Id = "deli_pepperoni", Short = "pepperoni", ItemId = Pepperoni, Name = "Sliced pepperoni", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 15, Quality = 4 },
-            new ProductDef { Id = "deli_pasta", Short = "dried spaghetti", ItemId = Pasta, Name = "Dried spaghetti", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 15, Quality = 4 },
+            new ProductDef { Id = "deli_pasta", Short = "dried spaghetti", ItemId = Pasta, Name = "Dried spaghetti", Supplier = "Italian deli", SupplierId = "deli", Portions = 30, PackPrice = 21, Quality = 4 },
             new ProductDef { Id = "deli_mascarpone", Short = "mascarpone", ItemId = Mascarpone, Name = "Mascarpone + ladyfingers", Supplier = "Italian deli", SupplierId = "deli", Portions = 12, PackPrice = 18, Quality = 5 },
-            new ProductDef { Id = "mercado_tortillas", Short = "tortillas", ItemId = Tortillas, Name = "Tortillas", Supplier = "Mercado", SupplierId = "mercado", Portions = 40, PackPrice = 8, Quality = 4 },
-            new ProductDef { Id = "mercado_pork", Short = "taco meat", ItemId = TacoMeat, Name = "Marinated pork", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 22, Quality = 4 },
+            new ProductDef { Id = "mercado_tortillas", Short = "tortillas", ItemId = Tortillas, Name = "Tortillas", Supplier = "Mercado", SupplierId = "mercado", Portions = 40, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "mercado_pork", Short = "taco meat", ItemId = TacoMeat, Name = "Marinated pork", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 19, Quality = 4 },
             new ProductDef { Id = "butcher_taco_beef", Short = "taco meat", ItemId = TacoMeat, Name = "Taco beef", Supplier = "Local butcher", SupplierId = "butcher", Portions = 16, PackPrice = 20, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "mercado_avocados", Short = "avocados", ItemId = Avocados, Name = "Avocados", Supplier = "Mercado", SupplierId = "mercado", Portions = 20, PackPrice = 14, Quality = 4 },
             new ProductDef { Id = "mercado_rice_beans", Short = "rice and beans", ItemId = RiceBeans, Name = "Rice and beans", Supplier = "Mercado", SupplierId = "mercado", Portions = 30, PackPrice = 9, Quality = 4 },
-            new ProductDef { Id = "mercado_churro", Short = "churro dough", ItemId = ChurroMix, Name = "Churro dough", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 8, Quality = 4 },
+            new ProductDef { Id = "mercado_churro", Short = "churro dough", ItemId = ChurroMix, Name = "Churro dough", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 12, Quality = 4 },
             new ProductDef { Id = "mercado_horchata", Short = "horchata mix", ItemId = Horchata, Name = "Horchata mix", Supplier = "Mercado", SupplierId = "mercado", Portions = 24, PackPrice = 10, Quality = 4 }
         };
 
