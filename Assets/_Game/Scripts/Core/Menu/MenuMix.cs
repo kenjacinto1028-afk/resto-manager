@@ -14,6 +14,7 @@ namespace Cafe.Core
         public const string TexMex = "pair_texmex";
         public const string ItalianCafe = "pair_italiancafe";
         public const string PinoyDiner = "pair_pinoydiner";   // menu pack 2: American + Filipino
+        public const string TeaHouse = "pair_teahouse";       // menu pack 3: Café + Chinese
         public const string FoodCourt = "food_court";
         public const string Mixed = "mixed";
         public const string MixedPoor = "mixed_poor";
@@ -29,7 +30,7 @@ namespace Cafe.Core
             get { return Label.StartsWith(SpecialistPrefix, StringComparison.Ordinal) || IsGoodPair(Label); }
         }
 
-        public static bool IsGoodPair(string label) { return label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner; }
+        public static bool IsGoodPair(string label) { return label == Diner || label == TexMex || label == ItalianCafe || label == PinoyDiner || label == TeaHouse; }
 
         /// <summary>"a Tex-Mex Grill", "an Italian Café".</summary>
         public static string WithArticle(string name)
@@ -53,7 +54,7 @@ namespace Cafe.Core
 
         private static bool KnownLabel(string id)
         {
-            if (id == Diner || id == TexMex || id == ItalianCafe || id == FoodCourt || id == Mixed || id == MixedPoor) return true;
+            if (IsGoodPair(id) || id == FoodCourt || id == Mixed || id == MixedPoor) return true;   // menu pack 3: Pinoy Diner and Tea House survive a load too
             return id.StartsWith(SpecialistPrefix, StringComparison.Ordinal) && Catalog.CuisineIndex(id.Substring(SpecialistPrefix.Length)) >= 0;
         }
 

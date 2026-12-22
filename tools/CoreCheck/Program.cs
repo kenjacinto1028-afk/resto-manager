@@ -193,6 +193,10 @@ namespace CoreCheck
             CheckPack2();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 3: Chinese ===");
+            CheckPack3();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

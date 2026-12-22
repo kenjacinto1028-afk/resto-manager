@@ -1032,6 +1032,15 @@ namespace Cafe.Core
             public const double CalamansiAnyChance = 0.08;       // any other order
             public const double AdoboFactor = 1.4, PancitFactor = 1.2, LumpiaFactor = 0.8, GarlicRiceFactor = 0.5;
             public const double LechonKawaliFactor = 1.8, SisigFactor = 1.1, SinigangFactor = 1.5, TapsilogFactor = 1.0;
+            // menu pack 3: Chinese (docs/specs/pack-3-chinese.md)
+            public const double BambooPrice = 600.0;
+            public const double AppealChinese = 0.9;
+            public static readonly double[] CraveChinese = { 0.3, 1.2, 0.8, 1.2, 1.0 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double DimSumWeekendWeight = 1.3;      // weekend lunch and afternoon, dim sum basket on sale and a waiter on shift (the carts)
+            public const double JasmineTeaChance = 0.4;         // a Chinese order
+            public const double JasmineTeaAnyChance = 0.05;     // any other order
+            public const double DumplingsFactor = 1.1, FriedRiceFactor = 0.6, ChowMeinFactor = 1.2, SpringRollsFactor = 0.8;
+            public const double MapoTofuFactor = 1.2, PekingDuckFactor = 2.0, CharSiuBaoFactor = 0.9, DimSumFactor = 1.5;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
