@@ -130,6 +130,8 @@ namespace BalanceSim
             Console.WriteLine("Profit/day excluding the one-time purchase (and guests/day):");
             for (int w = 0; w < Windows.Length; w++)
                 Console.WriteLine((Windows[w][0] + "-" + Windows[w][1]).PadRight(8) + string.Join("", places.Select(p => (cells[p][w].PerDay(cells[p][w].Profit + cells[p][w].Capex).ToString("0.0") + "/" + cells[p][w].PerDay(cells[p][w].Served).ToString("0")).PadLeft(12))));
+            PrintCuisine();
+            foreach (KeyValuePair<string, int> kv in Labels.OrderByDescending(k => k.Value).Take(6)) Console.WriteLine("label at the end: " + kv.Key + " x" + kv.Value);
             Console.WriteLine();
             foreach (string p in places)
             {
@@ -223,6 +225,7 @@ namespace BalanceSim
             {
                 Routine(sim, Full && rented);
                 if (Tidy && sim.AtRestaurant) { if (Full) { cell.Capex += BuyFull(sim); cashBefore += Gift; Gift = 0; } TidyKitchen(sim); }
+                if (sim.AtRestaurant && (Menu != "american" || WalkIn)) { Gift = 0; cell.Capex += BuyCuisine(sim); cashBefore += Gift; Gift = 0; }   // step 3.8: the cuisine's machines and recipes
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
@@ -244,10 +247,14 @@ namespace BalanceSim
                 }
                 sim.SetOpenHour(open); Fill(sim); sim.SetCloseHour(close);   // the arm's opening window
                 Restock(sim);
+                RestockCuisine(sim);   // step 3.8
                 if (d == PreDays + 1 + PlayDays) break;
                 if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
             }
             cell.Profit += sim.Cash + (rented ? sim.City.Deposit : 0) - cashBefore;
+            if (rented) { string k = (sim.KnownAsName ?? "none") + " " + sim.CuisineShareText(); int lc; Labels.TryGetValue(k, out lc); Labels[k] = lc + 1; }
         }
+
+        private static readonly Dictionary<string, int> Labels = new Dictionary<string, int>();
     }
 }

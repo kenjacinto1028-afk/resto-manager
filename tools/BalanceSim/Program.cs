@@ -175,6 +175,7 @@ namespace BalanceSim
             {
                 ProductDef p = Catalog.Product(pid);
                 if (!sim.OwnsItem(p.ItemId)) continue;
+                if (Focus && sim.AtRestaurant && Menu != "american" && Catalog.Item(p.ItemId).Cuisine == Catalog.American) continue;   // step 3.8: the focused player lets the classic food run out
                 int soldN; r.SoldByItem.TryGetValue(p.ItemId, out soldN);
                 int usage = Math.Max(soldN, Baseline[p.ItemId]);
                 if (r.SoldOut > 0) usage = (int)Math.Ceiling(usage * 1.3);

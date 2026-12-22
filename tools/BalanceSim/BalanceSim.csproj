@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="City.cs" />
+    <Compile Include="Cuisine.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
   </ItemGroup>
   <ItemGroup>

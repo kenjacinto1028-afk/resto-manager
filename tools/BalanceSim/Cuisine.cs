@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Cafe.Core;
+
+namespace BalanceSim
+{
+    /// <summary>
+    /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
+    /// </summary>
+    internal static partial class Program
+    {
+        private static readonly string Menu = Environment.GetEnvironmentVariable("CITYMENU") ?? "american";
+        private static readonly bool Focus = Environment.GetEnvironmentVariable("FOCUS") == "1";   // stop buying hot dogs, burgers and fries once the new cuisine is in
+        private static readonly bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
+        private static bool Italian { get { return Menu == "italian" || Menu == "both"; } }
+        private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
+
+        /// <summary>Ingredient (or own-stock item) → the product the bot orders it from (the cheapest pack per portion).</summary>
+        private static readonly Dictionary<string, string> IngredientProduct = new Dictionary<string, string>
+        {
+            { Catalog.Dough, "deli_dough" }, { Catalog.Mozzarella, "deli_mozzarella" }, { Catalog.TomatoSauce, "deli_sauce" }, { Catalog.Pepperoni, "deli_pepperoni" },
+            { Catalog.Pasta, "deli_pasta" }, { Catalog.Mascarpone, "deli_mascarpone" }, { Catalog.Tortillas, "mercado_tortillas" }, { Catalog.TacoMeat, "mercado_pork" },
+            { Catalog.Avocados, "mercado_avocados" }, { Catalog.RiceBeans, "mercado_rice_beans" }, { Catalog.ChurroMix, "mercado_churro" }, { Catalog.Horchata, "mercado_horchata" },
+            { Catalog.Cheese, "dairy_cheese" }
+        };
+
+        public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
+        public static Dictionary<string, double> SoldTotal = new Dictionary<string, double>();
+
+        /// <summary>Buys the machines and recipes for <see cref="Menu"/> (and the walk-in) once. Returns what it cost; the gift is added to <see cref="Gift"/>.</summary>
+        private static double BuyCuisine(Simulation sim)
+        {
+            if (!sim.AtRestaurant) return 0;
+            List<string> roles = new List<string>(), recipes = new List<string>();
+            if (Italian) { roles.Add(FurnitureDef.MachineOven); roles.Add(FurnitureDef.MachinePasta); recipes.Add(Catalog.UpCalzone); recipes.Add(Catalog.UpTiramisu); }
+            if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
+            if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
+            roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
+            recipes = recipes.Where(u => !sim.Owns(u)).ToList();
+            if (roles.Count == 0 && recipes.Count == 0) return 0;
+            double before = sim.Cash;
+            if (sim.Cash < 5000) { double g = 5000 - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
+            foreach (string r in roles)
+            {
+                int uid = r == FurnitureDef.MachineWalkIn ? sim.BuyWalkIn() : sim.BuyMachineCopy(r);
+                if (uid == 0) Console.WriteLine("could not buy " + r + ": " + (r == FurnitureDef.MachineWalkIn ? "" : sim.CopyBlockReason(r)));
+            }
+            foreach (string u in recipes) if (!sim.BuyUpgrade(u)) Console.WriteLine("could not buy " + u);
+            return before - sim.Cash;
+        }
+
+        /// <summary>Orders 1.4 days of every ingredient the new dishes used yesterday (at least a starter amount), cut to the cooler room and the cash left.</summary>
+        private static void RestockCuisine(Simulation sim)
+        {
+            if (!sim.AtRestaurant || Menu == "american") return;
+            DayReport r = sim.LastReport;
+            Dictionary<string, int> use = new Dictionary<string, int>();
+            foreach (MenuItemDef m in Catalog.Items)
+            {
+                if (!sim.OwnsItem(m.Id) || (m.Cuisine != Catalog.Italian && m.Cuisine != Catalog.Mexican)) continue;
+                int n; r.SoldByItem.TryGetValue(m.Id, out n);
+                double t; SoldTotal.TryGetValue(m.Id, out t); SoldTotal[m.Id] = t + n;
+                string[] parts = m.Uses ?? new[] { m.Id };
+                foreach (string ing in parts) { int u; use.TryGetValue(ing, out u); use[ing] = u + n; }
+            }
+            Dictionary<string, int> need = new Dictionary<string, int>();
+            int coolerNeed = 0;
+            foreach (KeyValuePair<string, int> kv in use)
+            {
+                int usage = Math.Max(kv.Value, 12);
+                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0);
+                if (n <= 0) continue;
+                need[kv.Key] = n;
+                if (Simulation.UsesCooler(kv.Key)) coolerNeed += n;
+            }
+            int room = sim.CoolerSize - sim.State.Stock.CoolerUsed(2) - sim.OrderCoolerPortions();
+            double scale = coolerNeed > room ? Math.Max(0, room) / (double)coolerNeed : 1.0;
+            if (scale < 1.0) CuisineCooler++;
+            CuisineNights++;
+            foreach (KeyValuePair<string, int> kv in need)
+            {
+                ProductDef p = Catalog.Product(IngredientProduct[kv.Key]);
+                double n = Simulation.UsesCooler(kv.Key) ? kv.Value * scale : kv.Value;
+                int packs = (int)Math.Ceiling(n / p.Portions - 0.25);
+                if (packs > 0 && sim.OrderTotal() + p.PackPrice <= sim.Cash) sim.AddPacks(p.Id, packs);
+                while (sim.OrderTotal() > sim.Cash && sim.PacksOrdered(p.Id) > 0) sim.AddPacks(p.Id, -1);
+            }
+        }
+
+        private static void PrintCuisine()
+        {
+            if (Menu == "american") return;
+            double all = SoldTotal.Values.Sum();
+            Console.WriteLine("Menu " + Menu + (WalkIn ? " + walk-in" : "") + ": new dishes sold (all arms) " + string.Join(", ", SoldTotal.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Select(k => k.Key + " " + (100 * k.Value / Math.Max(1, all)).ToString("0") + "%"))
+                + "; cooler cut the ingredient order on " + CuisineCooler + " of " + CuisineNights + " nights");
+        }
+    }
+}
