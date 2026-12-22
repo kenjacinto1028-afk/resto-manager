@@ -1141,6 +1141,15 @@ namespace Cafe.Core
             public const double BiryaniFactor = 1.7, PaneerTikkaFactor = 1.3, ThaliFactor = 1.8;
             public const int VegetarianMainsNeeded = 3;         // this many vegetarian mains on the menu and in stock (any cuisine)...
             public const double VegetarianStop = 1.06;          // ...and passersby stop x this
+            // step 4.7: Japanese (docs/specs/4.7-japanese.md)
+            public const double StockPotPrice = 800.0;
+            public const double NoodlePrice = 700.0;
+            public const double AppealJapanese = 0.9;
+            public static readonly double[] CraveJapanese = { 0.2, 1.2, 0.6, 1.4, 1.1 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double JapaneseWetWinterWeight = 1.4;  // while it rains, and all winter (once)
+            public const double GreenTeaChance = 0.4;           // a Japanese order
+            public const double GreenTeaAnyChance = 0.05;       // any other order
+            public const double ShoyuRamenFactor = 1.2, MisoRamenFactor = 1.3, KaraageFactor = 1.2, GyozaFactor = 0.7;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
@@ -1155,6 +1164,15 @@ namespace Cafe.Core
             public const double SpecialistWalkers = 1.05;
             public const double SpecialistFanStop = 1.05;        // on top, when the neighbourhood likes that cuisine
             public const int FoodCourtCommentEvery = 3;          // every 3rd rating mentions the muddled menu
+        }
+
+        /// <summary>Step 4.7 ramen broth (docs/specs/4.7-japanese.md §4).</summary>
+        public static class Broth
+        {
+            public const int BowlsPerPot = 60;          // one bone portion = one bowl
+            public const int MinBones = 10;
+            public const double SimmerMinutes = 360.0;  // 6 game hours, only while you are open
+            public const int AutoBelow = 30;            // "keep the broth going" starts a pot under this many bowls
         }
 
         /// <summary>Step 4.1 food truck (docs/specs/4.1-food-truck.md).</summary>

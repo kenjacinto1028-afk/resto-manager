@@ -64,6 +64,8 @@ namespace Cafe.Core
         public readonly StandingBook Standing = new StandingBook();
         /// <summary>Dishes switched off the menu and the "known as" mix (step 3.7).</summary>
         public readonly MenuMixState MenuMix = new MenuMixState();
+        /// <summary>Step 4.7: the stock pot.</summary>
+        public readonly BrothState Broth = new BrothState();
         /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
@@ -160,6 +162,7 @@ namespace Cafe.Core
             Suppliers.Save(s);
             Standing.Save(s);
             MenuMix.Save(s);
+            Broth.Save(s);   // step 4.7
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
@@ -222,6 +225,7 @@ namespace Cafe.Core
             g.Suppliers.Load(s);
             g.Standing.Load(s);
             g.MenuMix.Load(s);
+            g.Broth.Load(s.Broth);   // step 4.7
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
             g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)

@@ -218,6 +218,10 @@ namespace CoreCheck
             CheckPack5();
 
             Console.WriteLine();
+            Console.WriteLine("=== Japanese food and the broth (step 4.7) ===");
+            CheckJapanese();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

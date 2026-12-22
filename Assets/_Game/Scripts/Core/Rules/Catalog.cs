@@ -22,6 +22,7 @@ namespace Cafe.Core
         public bool TableOnly;       // menu pack 4: only a group of 2+ at a table can order it (Korean BBQ)
         public bool Vegetarian;      // menu pack 5: no meat or fish; vegetarian mains draw passersby
         public string Machine;       // machine role that makes it, or null
+        public string AlsoNeeds;     // step 4.7: a second machine role it cannot do without (ramen: the stock pot); cooking and walking use Machine only
         public string[] Uses;        // ingredient ids, one portion each; null = the item's own stock
         public string Kind = "main"; // "main", "side", "dessert", "drink"
     }
@@ -255,10 +256,11 @@ namespace Cafe.Core
         public const string Chinese = "chinese";              // menu pack 3
         public const string Korean = "korean";                // menu pack 4
         public const string Indian = "indian";                // menu pack 5
-        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian };
-        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian" };
+        public const string Japanese = "japanese";            // step 4.7
+        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese };
+        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese" };
         /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
-        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian };
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese };
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -326,6 +328,13 @@ namespace Cafe.Core
         public const string GulabJamun = "gulab_jamun";
         public const string MangoLassi = "mango_lassi";
         public const string MasalaChai = "masala_chai";
+        // step 4.7 (Japanese)
+        public const string ShoyuRamen = "shoyu_ramen";
+        public const string MisoRamen = "miso_ramen";
+        public const string Karaage = "karaage";
+        public const string Gyoza = "gyoza";
+        public const string Mochi = "mochi";
+        public const string GreenTea = "green_tea";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -372,6 +381,13 @@ namespace Cafe.Core
         public const string NaanDough = "naan_dough";
         public const string SamosaPastry = "samosa_pastry";
         public const string GulabMix = "gulab_mix";
+        public const string RamenNoodles = "ramen_noodles";   // step 4.7
+        public const string PorkBones = "pork_bones";         // no dish uses them: the stock pot turns them into broth
+        public const string Broth = "broth";                  // made in the stock pot, never ordered
+        public const string Eggs = "eggs";
+        public const string Miso = "miso";
+        public const string GyozaBox = "gyoza_box";
+        public const string MochiBox = "mochi_box";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -428,6 +444,9 @@ namespace Cafe.Core
         public const string UpGulabJamun = "gulab_jamun_recipe";
         public const string UpMangoLassi = "mango_lassi_recipe";
         public const string UpMasalaChai = "masala_chai_recipe";
+        public const string UpMisoRamen = "miso_ramen_recipe";   // step 4.7
+        public const string UpKaraage = "karaage_recipe";
+        public const string UpMochi = "mochi_recipe";
 
         /// <summary>Step 1.2 seasonal menu items, their recipes and the new supplier.</summary>
         public const string HerbFries = "herb_fries";
@@ -537,7 +556,14 @@ namespace Cafe.Core
             new MenuItemDef { Id = Thali, Name = "Thali", DefaultPrice = 13.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpThali, RushLabel = "thali", Cuisine = Indian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { Lentils, Paneer, Basmati, NaanDough }, Vegetarian = true },
             new MenuItemDef { Id = GulabJamun, Name = "Gulab jamun", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpGulabJamun, RushLabel = "gulab jamun", Cuisine = Indian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { GulabMix } },
             new MenuItemDef { Id = MangoLassi, Name = "Mango lassi", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = true, RequiresUpgrade = UpMangoLassi, RushLabel = "mango lassi", Cuisine = Indian, Kind = "drink", RestaurantOnly = true },
-            new MenuItemDef { Id = MasalaChai, Name = "Masala chai", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMasalaChai, RushLabel = "masala chai", Cuisine = Indian, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = MasalaChai, Name = "Masala chai", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMasalaChai, RushLabel = "masala chai", Cuisine = Indian, Kind = "drink", RestaurantOnly = true },
+            // step 4.7: Japanese (docs/specs/4.7-japanese.md). Shoyu ramen and gyoza come with the machines (ramen needs both); the rest are recipes.
+            new MenuItemDef { Id = ShoyuRamen, Name = "Shoyu ramen",      DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null,        RushLabel = "shoyu ramen",      Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Eggs } },
+            new MenuItemDef { Id = MisoRamen,  Name = "Spicy miso ramen", DefaultPrice = 14.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpMisoRamen, RushLabel = "spicy miso ramen", Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { RamenNoodles, Broth, PorkBelly, Miso } },
+            new MenuItemDef { Id = Karaage,    Name = "Karaage",          DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpKaraage,   RushLabel = "karaage",          Cuisine = Japanese, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, JasmineRice } },
+            new MenuItemDef { Id = Gyoza,      Name = "Gyoza",            DefaultPrice = 6.0,  MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = null,        RushLabel = "gyoza",            Cuisine = Japanese, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, Uses = new[] { GyozaBox } },
+            new MenuItemDef { Id = Mochi,      Name = "Mochi",            DefaultPrice = 4.0,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpMochi,     RushLabel = "mochi",            Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Uses = new[] { MochiBox } },
+            new MenuItemDef { Id = GreenTea,   Name = "Iced green tea",   DefaultPrice = 3.0,  MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,        RushLabel = "green tea",        Cuisine = Japanese, Kind = "drink",   RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle },
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -555,7 +581,7 @@ namespace Cafe.Core
             new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
             new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true },
             new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true },   // menu pack 2
-            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer.", NeedsRestaurant = true },   // menu pack 3
+            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese and Japanese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, miso, gyoza and mochi for Japanese food.", NeedsRestaurant = true },   // menu pack 3
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true }   // menu pack 5
         };
@@ -619,7 +645,15 @@ namespace Cafe.Core
             new IngredientDef { Id = Paneer, Name = "Paneer", PluralName = "paneer", Group = "E" },
             new IngredientDef { Id = NaanDough, Name = "Naan dough", PluralName = "naan dough", Group = "G" },
             new IngredientDef { Id = SamosaPastry, Name = "Samosa pastry", PluralName = "samosa pastry", Group = "G" },
-            new IngredientDef { Id = GulabMix, Name = "Gulab jamun mix", PluralName = "gulab jamun mix", Group = "G" }
+            new IngredientDef { Id = GulabMix, Name = "Gulab jamun mix", PluralName = "gulab jamun mix", Group = "G" },
+            // step 4.7
+            new IngredientDef { Id = RamenNoodles, Name = "Ramen noodles", PluralName = "ramen noodles", Group = "C" },
+            new IngredientDef { Id = PorkBones, Name = "Pork bones", PluralName = "pork bones", Group = "D" },
+            new IngredientDef { Id = Broth, Name = "Ramen broth", PluralName = "bowls of broth", Group = "B" },
+            new IngredientDef { Id = Eggs, Name = "Eggs", PluralName = "eggs", Group = "F" },
+            new IngredientDef { Id = Miso, Name = "Miso paste", PluralName = "miso paste", Group = "G" },
+            new IngredientDef { Id = GyozaBox, Name = "Gyoza", PluralName = "gyoza", Group = "D" },
+            new IngredientDef { Id = MochiBox, Name = "Mochi", PluralName = "mochi", Group = "G" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -716,7 +750,15 @@ namespace Cafe.Core
             new ProductDef { Id = "spice_gulab", Short = "gulab jamun mix", ItemId = GulabMix, Name = "Gulab jamun mix", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 20, PackPrice = 16, Quality = 4 },
             new ProductDef { Id = "spice_lassi", Short = "mango lassi", ItemId = MangoLassi, Name = "Mango lassi", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 20, PackPrice = 15, Quality = 4 },
             new ProductDef { Id = "spice_chai", Short = "masala chai", ItemId = MasalaChai, Name = "Masala chai blend", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 30, PackPrice = 10, Quality = 4 },
-            new ProductDef { Id = "spice_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 20, PackPrice = 16, Quality = 4 }
+            new ProductDef { Id = "spice_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Spice merchant", SupplierId = SupSpice, Portions = 20, PackPrice = 16, Quality = 4 },
+            // step 4.7: Japanese groceries (broth has no product: it is made in the stock pot)
+            new ProductDef { Id = "asian_ramen", Short = "ramen noodles", ItemId = RamenNoodles, Name = "Fresh ramen noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 8, Quality = 4 },
+            new ProductDef { Id = "butcher_bones", Short = "pork bones", ItemId = PorkBones, Name = "Pork bones", Supplier = "Local butcher", SupplierId = "butcher", Portions = 30, PackPrice = 9, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = "farm_eggs", Short = "eggs", ItemId = Eggs, Name = "Farm eggs", Supplier = "Farm stand", SupplierId = "farm", Portions = 30, PackPrice = 9, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "asian_miso", Short = "miso paste", ItemId = Miso, Name = "Miso paste", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 40, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "asian_gyoza", Short = "gyoza", ItemId = GyozaBox, Name = "Gyoza (frozen)", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 24, PackPrice = 24, Quality = 4 },
+            new ProductDef { Id = "asian_mochi", Short = "mochi", ItemId = MochiBox, Name = "Mochi (box of 20)", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "asian_green_tea", Short = "green tea", ItemId = GreenTea, Name = "Iced green tea", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 10, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -802,7 +844,11 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpThali, Name = "Thali recipe", Where = "Recipes", Price = 180, IsRecipe = true, Description = "Indian, vegetarian. A plate with dal, paneer, rice and naan, $13.", NeedsSupplier = SupSpice },
             new UpgradeDef { Id = UpGulabJamun, Name = "Gulab jamun recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Indian dessert: sweet milk dumplings in syrup, $4. No machine needed.", NeedsSupplier = SupSpice },
             new UpgradeDef { Id = UpMangoLassi, Name = "Mango lassi recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Indian drink, $4. Popular in spring and summer. No machine needed.", NeedsSupplier = SupSpice },
-            new UpgradeDef { Id = UpMasalaChai, Name = "Masala chai recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Indian drink, $3. Popular in autumn and winter. No machine needed.", NeedsSupplier = SupSpice }
+            new UpgradeDef { Id = UpMasalaChai, Name = "Masala chai recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Indian drink, $3. Popular in autumn and winter. No machine needed.", NeedsSupplier = SupSpice },
+            // step 4.7: Japanese (shoyu ramen, gyoza and iced green tea come with the machines)
+            new UpgradeDef { Id = UpMisoRamen, Name = "Spicy miso ramen recipe", Where = "Recipes", Price = 180, IsRecipe = true, Description = "Japanese. The Asian grocer's family recipe: spicy miso ramen from the noodle boiler and stock pot, $14.", NeedsSupplier = SupAsian, NeedsSupplierLevel = 1 },
+            new UpgradeDef { Id = UpKaraage, Name = "Karaage recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Japanese. Crispy fried chicken with rice from the fryer, $8.", NeedsSupplier = SupAsian, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpMochi, Name = "Mochi recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Japanese dessert: soft rice cakes, $4. No machine needed.", NeedsSupplier = SupAsian }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -900,7 +946,7 @@ namespace Cafe.Core
         public static readonly PlaceDef[] Neighbourhoods =
         {
             CornerStreet,
-            new PlaceDef { Id = "office", Fans = new[] { American, Cafe, Chinese }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
+            new PlaceDef { Id = "office", Fans = new[] { American, Cafe, Chinese, Japanese }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
             new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican, Filipino }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
             new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American, Korean }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
             new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian, Indian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 },
@@ -1039,7 +1085,8 @@ namespace Cafe.Core
             { JasmineTea, "H" },  // menu pack 3
             { BarleyTea, "H" },  // menu pack 4
             { MangoLassi, "E" }, // menu pack 5
-            { MasalaChai, "H" }  // menu pack 5
+            { MasalaChai, "H" }, // menu pack 5
+            { GreenTea, "H" }    // step 4.7
         };
 
         public static SpoilGroup GroupById(string id)
@@ -1096,6 +1143,7 @@ namespace Cafe.Core
         public static string UsedByText(string id)
         {
             List<string> l = new List<string>();
+            if (id == PorkBones) return "Used for: broth";   // step 4.7: no dish takes them straight
             for (int i = 0; i < Items.Length; i++) if (Items[i].Uses != null && Array.IndexOf(Items[i].Uses, id) >= 0) l.Add(Items[i].Id == Tacos ? "Tacos" : Items[i].Name);
             return l.Count == 0 ? "" : "Used by: " + string.Join(", ", l.ToArray());
         }
@@ -1224,7 +1272,9 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnNeon,    Name = "Neon sign",     Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleModern, Price = Balance.Upgrades2.NeonPrice,    W = 2, D = 1, Cozy = 0.5, Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
                 Effect = "From 20:00: passersby x1.2." },
             new FurnitureDef { Id = FurnSpeaker, Name = "Music speaker", Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleCute,   Price = Balance.Upgrades2.SpeakerPrice, W = 1, D = 1, Cozy = 1,   Venues = BothVenues, UnlockChapters = Balance.Upgrades2.UnlockChapters,
-                Effect = "Seated guests stay 15% longer and rate +0.15." }
+                Effect = "Seated guests stay 15% longer and rate +0.15." },
+            // step 4.7: the ramen bar, a long counter with three stools in a row
+            new FurnitureDef { Id = FurnRamenBar, Name = "Ramen bar", Kind = FurnitureDef.KindTable, Style = FurnitureDef.StyleRustic, Price = 260, W = 4, D = 2, SeatSpots = new[] { new SeatSpot(-0.65, 0.25), new SeatSpot(0, 0.25), new SeatSpot(0.65, 0.25) }, Cozy = 1, ColorNames = TableColors, Venues = RestaurantOnly }
         };
 
         /// <summary>
@@ -1259,6 +1309,9 @@ namespace Cafe.Core
         public const string FurnBamboo = "m_bamboo";         // menu pack 3
         public const string FurnKoreanGrill = "m_kgrill";    // menu pack 4
         public const string FurnTandoor = "m_tandoor";       // menu pack 5
+        public const string FurnStockPot = "m_stockpot";     // step 4.7
+        public const string FurnNoodle = "m_noodle";
+        public const string FurnRamenBar = "ramen_bar";
 
         /// <summary>Step 3.7: the big machines for Italian and Mexican food: bought in the Shop's Kitchen tab, one of each, restaurant only.</summary>
         public static readonly FurnitureDef[] BigMachines =
@@ -1270,7 +1323,9 @@ namespace Cafe.Core
             new FurnitureDef { Id = FurnWok,     Name = "Wok burner",   Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineWok,     Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.WokPrice,     W = 2, D = 2, Big = true, Venues = RestaurantOnly },   // menu pack 2
             new FurnitureDef { Id = FurnBamboo,  Name = "Bamboo steamer", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineBamboo, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.BambooPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly },   // menu pack 3
             new FurnitureDef { Id = FurnKoreanGrill, Name = "Korean grill", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineKoreanGrill, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.KoreanGrillPrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly },   // menu pack 4
-            new FurnitureDef { Id = FurnTandoor, Name = "Tandoor", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineTandoor, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.TandoorPrice, W = 2, D = 2, Big = true, Venues = RestaurantOnly }   // menu pack 5
+            new FurnitureDef { Id = FurnTandoor, Name = "Tandoor", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineTandoor, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.TandoorPrice, W = 2, D = 2, Big = true, Venues = RestaurantOnly },   // menu pack 5
+            new FurnitureDef { Id = FurnStockPot, Name = "Stock pot", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineStockPot, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.StockPotPrice, W = 2, D = 2, Big = true, Venues = RestaurantOnly },   // step 4.7
+            new FurnitureDef { Id = FurnNoodle, Name = "Noodle boiler", Kind = FurnitureDef.KindMachine, Machine = FurnitureDef.MachineNoodle, Style = FurnitureDef.StyleModern, Price = Balance.Cuisine.NoodlePrice, W = 2, D = 1, Big = true, Venues = RestaurantOnly }   // step 4.7
         };
 
         /// <summary>The supplier that must be open before this big machine can be bought, or null.</summary>
@@ -1282,6 +1337,7 @@ namespace Cafe.Core
             if (role == FurnitureDef.MachineBamboo) return SupAsian;   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return SupKorean;   // menu pack 4
             if (role == FurnitureDef.MachineTandoor) return SupSpice;   // menu pack 5
+            if (role == FurnitureDef.MachineStockPot || role == FurnitureDef.MachineNoodle) return SupAsian;   // step 4.7
             return null;
         }
 

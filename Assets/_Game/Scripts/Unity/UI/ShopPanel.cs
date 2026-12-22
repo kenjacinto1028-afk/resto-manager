@@ -411,6 +411,8 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineBamboo) return "Dumplings. Char siu bao and Dim sum basket with their recipes. The Chinese wok dishes need the wok burner.";   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return "Bibimbap. Tteokbokki, Bulgogi and Korean BBQ with their recipes. Kimchi fried rice and Japchae need the wok burner, Korean fried chicken the fryer.";   // menu pack 4
             if (role == FurnitureDef.MachineTandoor) return "Butter chicken. Dal, Naan, Biryani, Paneer tikka and Thali with their recipes. Samosas need the fryer.";   // menu pack 5
+            if (role == FurnitureDef.MachineStockPot) return "Broth for ramen: 6 hours a pot, up to 60 bowls. Ramen also needs the noodle boiler.";   // step 4.7
+            if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Karaage needs the fryer.";
             return "Burrito. Tamales with its recipe.";
         }
 

@@ -228,6 +228,17 @@ namespace Cafe.Unity
                 case Catalog.FurnTandoor:   // menu pack 5
                     Tandoor(body, flat, tintOverride != null);
                     break;
+                case Catalog.FurnStockPot:   // step 4.7
+                    StockPot(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnNoodle:
+                    NoodleBoiler(body, flat, tintOverride != null);
+                    break;
+                case Catalog.FurnRamenBar:   // a long counter on the back half, three stools in front of it
+                    PlaceholderFactory.Box("Ramen counter", body, new Vector3(0f, 0.4f, -0.25f), new Vector3(1.9f, 0.8f, 0.3f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
+                    PlaceholderFactory.Box("Ramen counter top", body, new Vector3(0f, 0.83f, -0.22f), new Vector3(1.96f, 0.06f, 0.4f), flat);
+                    Chairs(d, body, "Restaurant/chair_stool", tint, flat);
+                    break;
                 case Catalog.FurnTill2:   // step 3.4: the second till on the counter, one cell (the first window's till is part of the shell)
                     PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
                     PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
@@ -358,6 +369,33 @@ namespace Cafe.Unity
             PlaceholderFactory.Cylinder("Curry pot 1", t, new Vector3(0.31f, 0.89f, 0.2f), 0.14f, 0.18f, pot);
             PlaceholderFactory.Cylinder("Curry pot 2", t, new Vector3(0.31f, 0.89f, -0.2f), 0.14f, 0.18f, pot);
             if (ghost) PlaceholderFactory.Box("Tandoor mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 1.0f), flat);
+        }
+
+        /// <summary>Step 4.7: a steel stand with one tall wide pot, pale broth on top and a ladle (placeholder until the free models in Phase 6).</summary>
+        private static void StockPot(Transform t, Color flat, bool ghost)
+        {
+            Color steel = new Color(0.5f, 0.52f, 0.56f);
+            PlaceholderFactory.Box("Stock pot stand", t, new Vector3(0f, 0.25f, 0f), new Vector3(0.9f, 0.5f, 0.9f), steel);
+            PlaceholderFactory.Cylinder("Stock pot", t, new Vector3(-0.05f, 0.82f, 0f), 0.34f, 0.64f, new Color(0.75f, 0.77f, 0.8f));
+            PlaceholderFactory.Cylinder("Broth", t, new Vector3(-0.05f, 1.15f, 0f), 0.3f, 0.02f, new Color(0.93f, 0.85f, 0.62f));
+            PlaceholderFactory.Box("Ladle handle", t, new Vector3(0.28f, 1.27f, 0f), new Vector3(0.04f, 0.3f, 0.04f), new Color(0.3f, 0.3f, 0.34f));
+            PlaceholderFactory.Cylinder("Ladle cup", t, new Vector3(0.22f, 1.17f, 0f), 0.06f, 0.05f, new Color(0.3f, 0.3f, 0.34f));
+            if (ghost) PlaceholderFactory.Box("Stock pot mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 1.0f), flat);
+        }
+
+        /// <summary>Step 4.7: a steel box with a dark water top and three small wire baskets with handles (placeholder until the free models in Phase 6).</summary>
+        private static void NoodleBoiler(Transform t, Color flat, bool ghost)
+        {
+            PlaceholderFactory.Box("Noodle boiler body", t, new Vector3(0f, 0.43f, 0f), new Vector3(0.95f, 0.86f, 0.45f), new Color(0.62f, 0.64f, 0.68f));
+            PlaceholderFactory.Box("Noodle boiler water", t, new Vector3(0f, 0.87f, 0f), new Vector3(0.86f, 0.02f, 0.36f), new Color(0.2f, 0.28f, 0.34f));
+            Color wire = new Color(0.8f, 0.82f, 0.85f);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -0.28f + i * 0.28f;
+                PlaceholderFactory.Cylinder("Noodle basket " + (i + 1), t, new Vector3(x, 0.93f, -0.04f), 0.09f, 0.1f, wire);
+                PlaceholderFactory.Box("Basket handle " + (i + 1), t, new Vector3(x, 1.0f, 0.11f), new Vector3(0.03f, 0.03f, 0.2f), new Color(0.25f, 0.25f, 0.28f));
+            }
+            if (ghost) PlaceholderFactory.Box("Noodle boiler mark", t, new Vector3(0f, 0.02f, 0f), new Vector3(1.0f, 0.03f, 0.5f), flat);
         }
 
         private static void Steamer(Transform t, Color flat, bool ghost)
