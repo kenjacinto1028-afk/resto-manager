@@ -20,6 +20,8 @@ namespace Cafe.Core
     {
         public double X0, Z0, X1, Z1;
         public FloorPart Part;
+        /// <summary>Step 5.4b: the dining room this floor belongs to (the door row: the room behind it), -1 elsewhere.</summary>
+        public int Room;
     }
 
     /// <summary>Step 5.4: a straight piece of outside wall in metres (X0 = X1 for West and East, Z0 = Z1 for Back and Front).</summary>
@@ -53,6 +55,8 @@ namespace Cafe.Core
         /// <summary>What it costs (negative = money back).</summary>
         public double Cost;
         public string Reason;
+        /// <summary>Step 5.4b: wall pieces that go because of this change (their half price is in <see cref="Cost"/>).</summary>
+        public int Dropped;
         public int Count { get { return Cells.Count; } }
         /// <summary>"24 cells, $360" (or "24 cells, $180 back", "24 cells, free").</summary>
         public string PriceText
@@ -60,7 +64,8 @@ namespace Cafe.Core
             get
             {
                 string n = Count + (Count == 1 ? " cell, " : " cells, ");
-                return n + (Cost > 0 ? Simulation.Dollars(Cost) : Cost < 0 ? Simulation.Dollars(-Cost) + " back" : "free");
+                return n + (Cost > 0 ? Simulation.Dollars(Cost) : Cost < 0 ? Simulation.Dollars(-Cost) + " back" : "free")
+                    + (Dropped > 0 ? " (" + Dropped + (Dropped == 1 ? " wall piece goes)" : " wall pieces go)") : "");
             }
         }
     }
@@ -69,7 +74,7 @@ namespace Cafe.Core
     /// Step 5.4: the floor of an own building: two grids of 0.5 m cells, the kitchen side (west) and the dining side (east), each the size of
     /// the largest lot. The front (counter, aisle, door, gateway) never moves.
     /// </summary>
-    public sealed class FloorPlan
+    public sealed partial class FloorPlan
     {
         public const string OutsideText = "Outside your lot.";
         public const string SideText = "The kitchen goes on the left, the dining room on the right.";
@@ -116,6 +121,10 @@ namespace Cafe.Core
             FloorPlan p = new FloorPlan();
             Array.Copy(Kitchen, p.Kitchen, Kitchen.Length);
             Array.Copy(Dining, p.Dining, Dining.Length);
+            Array.Copy(Down, p.Down, Down.Length);   // step 5.4b: walls, looks and paint (not the room cache)
+            Array.Copy(Across, p.Across, Across.Length);
+            foreach (RoomLook l in Looks) p.Looks.Add(l.Copy());
+            p.PaintId = PaintId;
             return p;
         }
 
@@ -152,8 +161,11 @@ namespace Cafe.Core
             return loose;
         }
 
-        /// <summary>Is every cell of both sides joined to the front?</summary>
-        public bool Connected()
+        /// <summary>Is every cell of both sides joined to the front, walls counted (step 5.4b)?</summary>
+        public bool Connected() { return FloorJoined() && Open(); }
+
+        /// <summary>The floor alone, walls not counted.</summary>
+        internal bool FloorJoined()
         {
             foreach (bool b in Loose(Kitchen, StarterKitchenX, AisleRow)) if (b) return false;
             foreach (bool b in Loose(Dining, 0, AisleRow)) if (b) return false;
@@ -223,8 +235,13 @@ namespace Cafe.Core
                     else { if (p.Dining[d, row]) continue; p.Dining[d, row] = true; if (!DiningStarter(d, row)) r.Cost += Balance.Lot.DiningCellPrice; }
                     r.Cells.Add(cell);
                 }
+            double back;
+            r.Dropped = p.DropStray(out back);   // step 5.4b: walls and windows that no longer fit go, half comes back
+            r.Cost -= back;
             if (r.Refused.Count > 0) r.Reason = r.Refused[0].Why;
-            else if (!p.Connected()) r.Reason = ConnectText;
+            else if (!p.FloorJoined()) r.Reason = ConnectText;
+            else if (!p.Open()) r.Reason = ClosedOffText;
+            else p.FitLooks(this);
             after = r.Reason == null ? p : null;
             return r;
         }
@@ -268,6 +285,10 @@ namespace Cafe.Core
         {
             FloorPart?[,] s = Shape();
             bool[,] used = new bool[ShapeW, ShapeD];
+            int[,] room = new int[ShapeW, ShapeD];   // step 5.4b: rectangles merge only within a room
+            for (int z = 0; z < ShapeD; z++)
+                for (int x = 0; x < ShapeW; x++)
+                    room[x, z] = s[x, z] == FloorPart.Dining || s[x, z] == FloorPart.Door ? RoomIndex(x - (GapColumn + 1), Math.Min(z, DiningD - 1)) : -1;
             List<FloorRect> l = new List<FloorRect>();
             for (int z = 0; z < ShapeD; z++)
                 for (int x = 0; x < ShapeW; x++)
@@ -275,15 +296,16 @@ namespace Cafe.Core
                     if (used[x, z] || s[x, z] == null) continue;
                     FloorPart part = s[x, z].Value;
                     int w = 1, d = 1;
-                    while (x + w < ShapeW && !used[x + w, z] && s[x + w, z] == part) w++;
+                    int r = room[x, z];
+                    while (x + w < ShapeW && !used[x + w, z] && s[x + w, z] == part && room[x + w, z] == r) w++;
                     for (; z + d < ShapeD; d++)
                     {
                         bool all = true;
-                        for (int i = 0; i < w && all; i++) all = !used[x + i, z + d] && s[x + i, z + d] == part;
+                        for (int i = 0; i < w && all; i++) all = !used[x + i, z + d] && s[x + i, z + d] == part && room[x + i, z + d] == r;
                         if (!all) break;
                     }
                     for (int j = 0; j < d; j++) for (int i = 0; i < w; i++) used[x + i, z + j] = true;
-                    l.Add(new FloorRect { X0 = MetreX(x), Z0 = MetreZ(z), X1 = MetreX(x + w), Z1 = MetreZ(z + d), Part = part });
+                    l.Add(new FloorRect { X0 = MetreX(x), Z0 = MetreZ(z), X1 = MetreX(x + w), Z1 = MetreZ(z + d), Part = part, Room = r });
                 }
             return l;
         }
@@ -339,7 +361,7 @@ namespace Cafe.Core
                 if (on && start < 0) start = z;
                 if (!on && start >= 0)
                 {
-                    l.Add(new FloorRect { X0 = MetreX(GapColumn), X1 = MetreX(GapColumn + 1), Z0 = MetreZ(start), Z1 = MetreZ(z), Part = FloorPart.Gap });
+                    l.Add(new FloorRect { X0 = MetreX(GapColumn), X1 = MetreX(GapColumn + 1), Z0 = MetreZ(start), Z1 = MetreZ(z), Part = FloorPart.Gap, Room = -1 });
                     start = -1;
                 }
             }
@@ -376,6 +398,14 @@ namespace Cafe.Core
                 }
             }
             return true;
+        }
+
+        /// <summary>Step 5.4b: the whole building from its save block: floor, then walls, rooms and paint.</summary>
+        internal static FloorPlan FromSave(LotSave l, StyleState style)
+        {
+            FloorPlan p = FromRows(l.Kitchen, l.Dining);
+            p.LoadExtras(l, style);
+            return p;
         }
 
         /// <summary>From the save's rows. Wrong size or a missing fixed cell gives the starter building; floor not joined to the front is dropped.</summary>

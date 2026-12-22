@@ -205,7 +205,12 @@ namespace Cafe.Core
             {
                 if (!Zones[i].Holds(x0, z0, x1, z1)) continue;
                 // step 5.4: in an own building every cell under it must be floor too
-                if (Zones[i].AllowsKind(d.Kind)) return Plan == null || Plan.Covers(d.Kind == FurnitureDef.KindMachine, x0, z0, x1, z1) ? null : "That is outside the " + Zones[i].Name + ".";
+                if (Zones[i].AllowsKind(d.Kind))
+                {
+                    if (Plan == null) return null;
+                    if (!Plan.Covers(d.Kind == FurnitureDef.KindMachine, x0, z0, x1, z1)) return "That is outside the " + Zones[i].Name + ".";
+                    return d.Kind != FurnitureDef.KindMachine && Plan.WallInside(x0, z0, x1, z1) ? FloorPlan.WallInWayText : null;   // step 5.4b
+                }
                 other = Zones[i];
             }
             if (other == null) return "That is outside the " + Word + ".";
@@ -443,12 +448,12 @@ namespace Cafe.Core
         /// <summary>Tables and benches placed (what "second table" means now).</summary>
         public int SeatingItems { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.HasSeats) n++; return n; } }
 
-        public double CozyPoints { get { double c = 0; for (int i = 0; i < Items.Count; i++) c += Items[i].Def.Cozy; return c; } }
+        public double CozyPoints { get { double c = Plan == null ? 0.0 : Plan.WindowCozy; for (int i = 0; i < Items.Count; i++) c += Items[i].Def.Cozy; return c; } }
 
         /// <summary>Cozy points as one guest sees them: items that match their taste count x1.5.</summary>
         public double CozyPointsFor(string taste)
         {
-            double c = 0;
+            double c = Plan == null ? 0.0 : Plan.WindowCozy;   // step 5.4b: windows
             for (int i = 0; i < Items.Count; i++)
             {
                 FurnitureDef d = Items[i].Def;

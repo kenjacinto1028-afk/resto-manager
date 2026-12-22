@@ -324,6 +324,12 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>Step 5.4b: leave the text box (a name that waits for Enter is kept), so keys go to the game again.</summary>
+        public void DropTextFocus()
+        {
+            if (TextFocused) _root.panel.focusController.focusedElement.Blur();
+        }
+
         /// <summary>Esc: close the guest card first, then the open window.</summary>
         public void Escape()
         {

@@ -330,6 +330,7 @@ namespace Cafe.Core
                     _sim.GroupMemberAtDoor(g);   // step 3.4
                     break;
                 case GuestState.ToSeat:
+                    g.PrivateSeat = _sim.SeatIsPrivate(g.SeatIndex);   // step 5.4b
                     if (g.Group != null) { _sim.GroupMemberSeated(g); break; }   // step 3.4: wait for the waiter
                     StartEating(g);
                     break;
@@ -454,6 +455,7 @@ namespace Cafe.Core
             Regular reg = g.Regular;
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, _sim.FeltRatio(ratio), g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
             extra += _sim.PatioRatingBonus(g);   // step 3.1: decor on the patio (guests see it whether they sat or not)
+            if (g.PrivateSeat) extra += Balance.Lot.PrivateRating;   // step 5.4b
             extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
             if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
             string cleanNote;

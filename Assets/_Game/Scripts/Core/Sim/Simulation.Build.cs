@@ -72,6 +72,7 @@ namespace Cafe.Core
             }
             _seatPositions = pos;
             _dining = AtRestaurant ? DiningMap.Compute(items, State.Furniture.Plan) : null;   // step 3.4: where guests and waiters can walk
+            _seatPrivate = PrivateSeats(groups);   // step 5.4b
             _seatKeys = keys.ToArray();
             _seatGroup = groups.ToArray();
             _seatFace = faces.ToArray();

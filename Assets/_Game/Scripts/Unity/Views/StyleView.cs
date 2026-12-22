@@ -88,6 +88,12 @@ namespace Cafe.Unity
             get { StyleView v = _instance; return v == null || v.Sim == null ? new StylePick(StyleCatalog.TruckFactory, 0) : v.Slot(StyleKinds.Truck, v.Sim.Style.Truck); }
         }
 
+        /// <summary>Step 5.4b: the outside paint being tried on, or null (the bought one is kept by the building).</summary>
+        public static string TryingPaint
+        {
+            get { StyleItem t = _instance != null ? _instance.TryItem : null; return t != null && t.Kind == StyleKinds.Paint ? t.Id : null; }
+        }
+
         public static StylePick Room
         {
             get { StyleView v = _instance; return v == null || v.Sim == null ? new StylePick(StyleCatalog.RoomStreet, 0) : v.Slot(StyleKinds.Room, v.Sim.Style.Room); }
@@ -112,7 +118,9 @@ namespace Cafe.Unity
             get
             {
                 StyleItem t = _instance != null ? _instance.TryItem : null;
-                return t == null ? "" : "Trying on: " + t.Name + ", " + t.ColorNames[Mathf.Clamp(_instance._tryColor, 0, t.ColorNames.Length - 1)];
+                if (t == null) return "";
+                string colour = t.ColorNames[Mathf.Clamp(_instance._tryColor, 0, t.ColorNames.Length - 1)];
+                return "Trying on: " + t.Name + (colour == t.Name ? "" : ", " + colour);   // step 5.4b: a paint is its own colour
             }
         }
 

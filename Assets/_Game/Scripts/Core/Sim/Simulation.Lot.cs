@@ -155,10 +155,10 @@ namespace Cafe.Core
 
         // ---------- selling (the same road as ending a lease) ----------
 
-        /// <summary>80% of the lot price and 50% of the floor you paid for (0 when rented).</summary>
+        /// <summary>80% of the lot price and 50% of the floor and walls you paid for (0 when rented).</summary>
         private static double LotMoneyBack(double lotPaid, FloorPlan plan)
         {
-            return lotPaid <= 0 ? 0.0 : lotPaid * Balance.Lot.SellShare + (plan == null ? 0.0 : plan.PaidFloor() * Balance.Lot.FloorBack);
+            return lotPaid <= 0 ? 0.0 : lotPaid * Balance.Lot.SellShare + (plan == null ? 0.0 : plan.PaidFloor() * Balance.Lot.FloorBack + plan.PaidWalls() * Balance.Lot.WallBack);
         }
 
         /// <summary>Why this lot cannot be sold now (null = it can).</summary>
@@ -169,7 +169,7 @@ namespace Cafe.Core
             return place == City.Rented ? EndLeaseReason() : EndSiteLeaseReason(place);
         }
 
-        /// <summary>Everything selling pays: the lot, the floor and half of the furniture there.</summary>
+        /// <summary>Everything selling pays: the lot, the floor, the walls and half of the furniture there.</summary>
         public double SellLotMoney(string place)
         {
             if (!OwnsPlace(place)) return 0;
@@ -218,8 +218,10 @@ namespace Cafe.Core
                 double x0, z0, x1, z1;
                 items[i].Rect(out x0, out z0, out x1, out z1);
                 if (!after.Covers(items[i].Def.IsMachine, x0, z0, x1, z1)) return FloorPlan.StandingText;
+                if (!items[i].Def.IsMachine && after.WallInside(x0, z0, x1, z1)) return FloorPlan.StandingText;   // step 5.4b
             }
-            if (!after.Connected()) return FloorPlan.ConnectText;
+            if (!after.FloorJoined()) return FloorPlan.ConnectText;
+            if (!after.Open()) return FloorPlan.ClosedOffText;   // step 5.4b
             string role = KitchenMap.Compute(items, after).Unreachable;
             if (role != null) return "Staff could not get to the " + KitchenMap.RoleWord(role) + ".";
             if (_dining != null && DiningMap.Compute(items, after).Bad > _dining.Bad) return FloorPlan.GuestText;
@@ -306,7 +308,17 @@ namespace Cafe.Core
         /// <summary>Undo or redo of a floor change: the same checks as a new one.</summary>
         private string ApplyPlanOp(BuildOp op, bool forward, bool checkOnly)
         {
-            FloorPlan to = forward ? op.PlanAfter : op.PlanBefore;
+            // step 5.4b: the floor and walls of the older plan, the looks and paint of now
+            FloorPlan stored = forward ? op.PlanAfter : op.PlanBefore;
+            FloorPlan to = stored.Copy();
+            if (State.Furniture.Plan != null)
+            {
+                to.Looks.Clear();
+                foreach (RoomLook l in State.Furniture.Plan.Looks) to.Looks.Add(l.Copy());
+                to.PaintId = State.Furniture.Plan.PaintId;
+                to.FitLooks(State.Furniture.Plan);
+                to.TakeLooks(stored);
+            }
             double cash = forward ? op.Cash : -op.Cash;
             string r = BuildBlockReason() ?? PlanReason(to);
             if (r != null) return r;
@@ -324,7 +336,7 @@ namespace Cafe.Core
         {
             FurnitureState f = State.Furniture;
             if (f.LotDropped <= 0) return;
-            _loadNotice = f.LotDropped + (f.LotDropped == 1 ? " item" : " items") + " stood on no floor and " + (f.LotDropped == 1 ? "was" : "were") + " sold back for " + Wallet.Money(f.LotDroppedPaid) + ".";
+            _loadNotice = f.LotDropped + (f.LotDropped == 1 ? " item" : " items") + " stood on no floor" + (f.Plan != null && f.Plan.HasBarriers ? " or across a wall" : "") + " and " + (f.LotDropped == 1 ? "was" : "were") + " sold back for " + Wallet.Money(f.LotDroppedPaid) + ".";
         }
     }
 }

@@ -2,10 +2,10 @@ using System;
 
 namespace Cafe.Core
 {
-    /// <summary>The five kinds of cosmetics (step 4.7b). The strings are used in saves and in the window.</summary>
+    /// <summary>The kinds of cosmetics (step 4.7b; paint: step 5.4b). The strings are used in saves and in the window.</summary>
     public static class StyleKinds
     {
-        public const string Uniform = "uniform", Awning = "awning", Truck = "truck", Room = "room", Extra = "extra";
+        public const string Uniform = "uniform", Awning = "awning", Truck = "truck", Room = "room", Extra = "extra", Paint = "paint";
     }
 
     /// <summary>The three crews that wear a uniform (step 4.7b). "" means everyone.</summary>
@@ -87,6 +87,14 @@ namespace Cafe.Core
             I(StyleKinds.Extra, Bunting, "Bunting", 40, "A string of little flags.", "Party", "Red and white", "Pastel"),
             I(StyleKinds.Extra, Flowers, "Flower boxes", 50, "Flowers on the counter front.", "Mixed", "Red", "Lavender"),
             I(StyleKinds.Extra, Neon, "Neon OPEN sign", 120, "Lit while you are open.", "Pink", "Blue", "Green"),
+
+            // step 5.4b: outside paint for a building you own, picked per building
+            I(StyleKinds.Paint, "p_brick", "Brick red", 150, "Outside paint for your own building.", "Brick red"),
+            I(StyleKinds.Paint, "p_sage", "Sage green", 150, "Outside paint for your own building.", "Sage green"),
+            I(StyleKinds.Paint, "p_sky", "Sky blue", 150, "Outside paint for your own building.", "Sky blue"),
+            I(StyleKinds.Paint, "p_butter", "Butter yellow", 150, "Outside paint for your own building.", "Butter yellow"),
+            I(StyleKinds.Paint, "p_charcoal", "Charcoal", 150, "Outside paint for your own building.", "Charcoal"),
+            I(StyleKinds.Paint, "p_cream", "Cream", 150, "Outside paint for your own building.", "Cream"),
         };
 
         public static StyleItem Get(string id)

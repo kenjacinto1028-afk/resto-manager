@@ -13,6 +13,7 @@ namespace Cafe.Unity
     /// (Move, Turn, Colour, Sell) and the red reason label beside the mouse. All numbers and refusal texts come from Core.
     /// At a restaurant (step 3.3) there is also a Kitchen tab (the three machines, a sortable Layout table, a summary and a tip)
     /// and a Heat map button in the header. Step 5.4: a Build tab with the three floor tools (locked while you rent) and a price tag at the pointer.
+    /// Step 5.4b: the Build tab has Floor / Walls / Rooms: the wall tools, and a card per room with its name, seats and style.
     /// </summary>
     public sealed class ShopPanel
     {
@@ -40,6 +41,10 @@ namespace Cafe.Unity
         private readonly ScrollView _scroll;
         private readonly UiCtx _kctx;
         private string _builtKey = "";
+        private static readonly string[] BuildChips = { "Floor", "Walls", "Rooms" };   // step 5.4b
+        private const int WallsChip = 1, RoomsChip = 2;
+        private int _buildChip;
+        private readonly VisualElement _buildChips;
 
         private Simulation Sim { get { return _ui.Sim; } }
         private ShopMode BM { get { return ShopMode.Instance; } }
@@ -94,6 +99,10 @@ namespace Cafe.Unity
             _chips = Ui.Segmented(_ctx, Styles, i => _style == i, i => { _style = i; }, true);
             _chips.style.marginLeft = 14;
             bar.Add(_chips);
+            // step 5.4b: the groups of the Build tab; another group puts the tool down
+            _buildChips = Ui.Segmented(_ctx, BuildChips, i => _buildChip == i, i => { _buildChip = i; if (BM != null) BM.PickTool(null); }, true);
+            _buildChips.style.marginLeft = 14;
+            bar.Add(_buildChips);
             bar.Add(Ui.Spacer());
             _sortLabel = Ui.Text("Sort", "t-small", "t-soft");
             _sortLabel.style.marginRight = 6;
@@ -155,7 +164,7 @@ namespace Cafe.Unity
         {
             _cards.Clear();
             _kctx.Clear();
-            _scroll.style.height = _tab == KitchenTab ? 205 : 150;
+            _scroll.style.height = _tab == KitchenTab || (_tab == BuildTab && _buildChip == RoomsChip) ? 205 : 150;
             if (_tab == 0) { RebuildEquipment(); return; }
             if (_tab == KitchenTab) { RebuildKitchen(); return; }
             if (_tab == BuildTab) { RebuildBuild(); return; }
@@ -300,9 +309,26 @@ namespace Cafe.Unity
                 _cards.Add(locked);
                 return;
             }
+            if (_buildChip == RoomsChip) { RebuildRooms(); return; }
+            if (_buildChip == WallsChip)
+            {
+                _cards.Add(MakeWallCard(WallTool.Wall, "Wall", Wallet.Money(Balance.Lot.WallPrice) + " an edge", "Splits the dining room into rooms.", new Color(0.62f, 0.55f, 0.48f), "Click or drag along the grid lines."));
+                _cards.Add(MakeWallCard(WallTool.Half, "Half wall", Wallet.Money(Balance.Lot.HalfWallPrice) + " an edge", "A low divider. It does not make a room.", new Color(0.78f, 0.71f, 0.62f), "Click or drag along the grid lines."));
+                _cards.Add(MakeWallCard(WallTool.Door, "Door", Wallet.Money(Balance.Lot.DoorPrice), "Two edges wide, inside the dining room.", new Color(0.55f, 0.38f, 0.26f), "Click between two dining cells."));
+                _cards.Add(MakeWallCard(WallTool.Window, "Window", Wallet.Money(Balance.Lot.WindowPrice), "For outside walls. Adds cozy points.", new Color(0.66f, 0.84f, 0.95f),
+                    "Click an outside wall of the dining room. Each adds " + Simulation.PointsText(Balance.Lot.WindowCozy) + " cozy, for up to " + Balance.Lot.WindowsMax + " windows."));
+                _cards.Add(MakeWallCard(WallTool.Remove, "Remove walls", "Half the price back", "Walls, doors and windows.", new Color(0.93f, 0.66f, 0.62f), "Click a wall, door or window, or drag along walls."));
+                AddBuildReason();
+                return;
+            }
             _cards.Add(MakeToolCard(FloorTool.Kitchen, "Kitchen floor", Wallet.Money(Balance.Lot.KitchenCellPrice) + " a cell", "More room for machines, to the west and back.", new Color(0.66f, 0.79f, 0.84f)));
             _cards.Add(MakeToolCard(FloorTool.Dining, "Dining floor", Wallet.Money(Balance.Lot.DiningCellPrice) + " a cell", "More room for tables, to the east and back.", new Color(0.91f, 0.84f, 0.66f)));
             _cards.Add(MakeToolCard(FloorTool.Remove, "Remove floor", "Half the price back", "The building you started with is free to remove and put back.", new Color(0.93f, 0.66f, 0.62f)));
+            AddBuildReason();
+        }
+
+        private void AddBuildReason()
+        {
             Label why = Ui.Text("", "t-wrap", "t-bad");
             why.style.width = 240;
             why.style.marginLeft = 8;
@@ -311,6 +337,20 @@ namespace Cafe.Unity
         }
 
         private VisualElement MakeToolCard(FloorTool tool, string title, string price, string what, Color colour)
+        {
+            FloorTool t = tool;
+            return MakeBuildCard(title, price, what, colour, "Click, then drag a rectangle on the ground.",
+                () => BM != null && BM.Tool == t, () => BM.PickTool(BM.Tool == t ? (FloorTool?)null : t));
+        }
+
+        private VisualElement MakeWallCard(WallTool tool, string title, string price, string what, Color colour, string how)
+        {
+            WallTool t = tool;
+            return MakeBuildCard(title, price, what, colour, how,
+                () => BM != null && BM.WallToolInHand == t, () => BM.PickWallTool(BM.WallToolInHand == t ? (WallTool?)null : t));
+        }
+
+        private VisualElement MakeBuildCard(string title, string price, string what, Color colour, string how, Func<bool> inHand, Action toggle)
         {
             Button card = new Button();
             card.AddToClassList("build-card");
@@ -325,18 +365,113 @@ namespace Cafe.Unity
                 l.pickingMode = PickingMode.Ignore;
                 card.Add(l);
             }
-            FloorTool t = tool;
             card.clicked += () =>
             {
                 Ui.Click();
                 if (BM == null || Sim == null) return;
                 string r = Sim.BuildBlockReason();
-                if (r != null) _ui.Runner.AddToast(r); else BM.PickTool(BM.Tool == t ? (FloorTool?)null : t);
+                if (r != null) _ui.Runner.AddToast(r); else toggle();
                 UiRoot.MarkDirty();
             };
-            _kctx.Class(card, "on", () => BM != null && BM.Tool == t);
+            _kctx.Class(card, "on", inHand);
             _kctx.Class(card, "poor", () => Sim != null && Sim.BuildBlockReason() != null);
-            Tooltip.Add(card, () => title + ". " + (Sim != null && Sim.BuildBlockReason() != null ? Sim.BuildBlockReason() : "Click, then drag a rectangle on the ground."));
+            Tooltip.Add(card, () => title + " (" + price + "). " + (Sim != null && Sim.BuildBlockReason() != null ? Sim.BuildBlockReason() : how));
+            return card;
+        }
+
+        // ------------------------------------------------------------------ step 5.4b: the rooms
+
+        /// <summary>Changes when a room appears, goes or moves, or a room style is bought (names, seats and picks refresh by themselves).</summary>
+        private string RoomsKey()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            foreach (DiningRoom r in Sim.Rooms) sb.Append(r.Cells[0].X).Append(',').Append(r.Cells[0].Z).Append(',').Append(r.Cells.Count).Append(';');
+            for (int i = 0; i < StyleCatalog.All.Length; i++)
+                if (StyleCatalog.All[i].Kind == StyleKinds.Room && Sim.Style.Owns(StyleCatalog.All[i].Id)) sb.Append(StyleCatalog.All[i].Id);
+            return sb.ToString();
+        }
+
+        private void RebuildRooms()
+        {
+            for (int i = 0; i < Sim.Rooms.Count; i++) _cards.Add(MakeRoomCard(i));
+        }
+
+        private DiningRoom RoomNo(int index) { return Sim != null && index < Sim.Rooms.Count ? Sim.Rooms[index] : null; }
+
+        private VisualElement MakeRoomCard(int index)
+        {
+            VisualElement card = Ui.Card("build-room");
+
+            TextField name = new TextField();
+            name.AddToClassList("build-name");
+            name.maxLength = Balance.Lot.RoomNameMax;
+            name.isDelayed = true;   // the name is taken on Enter or when you leave the box, not on every key
+            name.SetValueWithoutNotify(RoomNo(index).Name);
+            int game = _ui.Runner.Generation;
+            name.RegisterValueChangedCallback(ev =>
+            {
+                if (Sim == null || game != _ui.Runner.Generation) return;   // another game was loaded meanwhile
+                Sim.RenameRoom(index, ev.newValue);
+                UiRoot.MarkDirty();
+            });
+            _kctx.Add(() => { DiningRoom r = RoomNo(index); if (r != null && !_ui.TextFocused && name.value != r.Name) name.SetValueWithoutNotify(r.Name); });
+            // Enter (or Esc) also leaves the box, so the game gets its keys back
+            name.RegisterCallback<KeyDownEvent>(ev =>
+            {
+                if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter || ev.keyCode == KeyCode.Escape) name.schedule.Execute(() => _ui.DropTextFocus());
+            }, TrickleDown.TrickleDown);
+            Tooltip.Add(name, "Click to name this room. Enter keeps the name.");
+            card.Add(name);
+
+            VisualElement facts = Ui.Row();
+            Label seats = Ui.BoldText("", "t-small");
+            seats.style.marginRight = 8;
+            _kctx.Text(seats, () => Sim == null ? "" : "Seats " + Sim.RoomSeats(index));
+            facts.Add(seats);
+            VisualElement tag = Ui.Chip("", "star", "good");
+            _kctx.Add(() => { if (Sim != null) Ui.SetChipText(tag, Sim.RoomPrivateText(index)); });
+            _kctx.Visible(tag, () => Sim != null && Sim.RoomIsPrivate(index));
+            facts.Add(tag);
+            Label why = Ui.Text("", "t-small", "t-soft");
+            _kctx.Text(why, () => Sim == null ? "" : index == 0 ? "Main room" : Sim.RoomPrivateText(index));
+            _kctx.Visible(why, () => Sim != null && !Sim.RoomIsPrivate(index));
+            facts.Add(why);
+            Tooltip.Add(facts, "A room behind a door with " + Balance.Lot.PrivateSeatsMin + " to " + Balance.Lot.PrivateSeatsMax + " seats is private: guests there rate you a little higher. Up to "
+                + Balance.Lot.PrivateRoomsMax + " private rooms count.");
+            card.Add(facts);
+
+            Label style = Ui.Text("", "t-small", "t-soft");
+            _kctx.Text(style, () =>
+            {
+                DiningRoom r = RoomNo(index);
+                StyleItem item = r == null ? null : StyleCatalog.Get(r.StyleId);
+                if (item == null) return "Style: same as Style window";
+                return "Style: " + item.Name + (item.ColorNames.Length > 1 ? ", " + item.ColorNames[Mathf.Clamp(r.StyleColor, 0, item.ColorNames.Length - 1)] : "");
+            });
+            card.Add(style);
+
+            VisualElement row = Ui.Row("build-styles");
+            Button same = Ui.Btn("Same as Style window", () => { if (Sim != null) Sim.SetRoomStyle(index, ""); });
+            same.AddToClassList("btn-small");
+            _kctx.Class(same, "btn-on", () => { DiningRoom r = RoomNo(index); return r != null && r.StyleId.Length == 0; });
+            row.Add(same);
+            for (int i = 0; i < StyleCatalog.All.Length; i++)
+            {
+                StyleItem item = StyleCatalog.All[i];
+                if (item.Kind != StyleKinds.Room || !Sim.Style.Owns(item.Id)) continue;
+                for (int k = 0; k < item.ColorNames.Length; k++)
+                {
+                    int colour = k;
+                    Button b = new Button();
+                    b.AddToClassList("swatch");
+                    b.style.backgroundColor = StyleLooks.Swatch(item, colour);
+                    b.clicked += () => { Ui.Click(); if (Sim != null) Sim.SetRoomStyle(index, item.Id, colour); UiRoot.MarkDirty(); };
+                    Tooltip.Add(b, item.ColorNames.Length > 1 ? item.Name + ", " + item.ColorNames[colour] : item.Name);
+                    _kctx.Class(b, "on", () => { DiningRoom r = RoomNo(index); return r != null && r.StyleId == item.Id && r.StyleColor == colour; });
+                    row.Add(b);
+                }
+            }
+            card.Add(row);
             return card;
         }
 
@@ -499,7 +634,7 @@ namespace Cafe.Unity
                 if (build != null) Ui.SetBtnText(build, Sim.OwnsHere ? "Build" : "Build (locked)");
             }
             if (!resto && _tab == BuildTab) _tab = 1;
-            if (_tab != BuildTab && BM.Tool != null) BM.PickTool(null);
+            if (_tab != BuildTab && BM.HasTool) BM.PickTool(null);
             Ui.Show(_heat, resto);
             Ui.SetBtnText(_heat, HeatMapView.On ? "Heat map: on" : "Heat map: off");
             bool kitchen = _tab == KitchenTab;
@@ -509,8 +644,11 @@ namespace Cafe.Unity
             Ui.Show(_sortFurn, !equip && !kitchen && !floor);
             Ui.Show(_sortEquip, equip);
             Ui.Show(_sortLabel, !kitchen && !floor);
+            Ui.Show(_buildChips, floor && Sim.OwnsHere);   // step 5.4b
+            BM.BuildOpen = floor && Sim.OwnsHere;
             string key = _tab + "/" + _style + "/" + _sort + "/" + _eqSort + "/" + Sim.OwnsHere
-                + CopyTitle(FurnitureDef.MachineGrill, "grill") + CopyTitle(FurnitureDef.MachineFryer, "fryer");
+                + CopyTitle(FurnitureDef.MachineGrill, "grill") + CopyTitle(FurnitureDef.MachineFryer, "fryer")
+                + "/" + _ui.Runner.Generation + (floor ? "/" + _buildChip + (_buildChip == RoomsChip && Sim.OwnsHere ? "/" + RoomsKey() : "") : "");
             if (key != _builtKey) { _builtKey = key; RebuildCards(); }
             _ctx.Refresh();
 
@@ -536,13 +674,18 @@ namespace Cafe.Unity
             }
             Ui.Show(_selBar, show);
 
-            // step 5.4: the price tag at the pointer while a floor tool is in hand
+            // step 5.4: the price tag at the pointer while a floor or wall tool is in hand
             FloorPreview fp = BM.Tool != null ? BM.Preview : null;
-            _cursorLabel.EnableInClassList("build-price", fp != null && fp.Reason == null);
-            if (fp != null && _layer.panel != null)
+            WallPreview wp = BM.WallToolInHand != null ? BM.WallsPreview : null;   // step 5.4b
+            string tagReason = fp != null ? fp.Reason : wp != null ? wp.Reason : null;
+            _cursorLabel.EnableInClassList("build-price", (fp != null || wp != null) && tagReason == null);
+            if ((fp != null || wp != null) && _layer.panel != null)
             {
                 Vector2 at = RuntimePanelUtils.ScreenToPanel(_layer.panel, _ui.MouseGui);
-                _cursorLabel.text = fp.Reason == null ? (fp.Count > 0 ? fp.PriceText : "Already like this") : fp.Count > 0 ? fp.PriceText + "\n" + fp.Reason : fp.Reason;
+                int count = fp != null ? fp.Count : wp.Count;
+                string price = count == 0 ? "" : fp != null ? fp.PriceText : wp.PriceText;
+                _cursorLabel.text = tagReason != null ? (count > 0 ? price + "\n" + tagReason : tagReason)
+                    : count > 0 ? price : wp != null && wp.Tool == WallTool.Remove ? "Nothing to remove here" : wp != null ? "Nothing to change" : "Already like this";
                 _cursorLabel.style.left = at.x + 18;
                 _cursorLabel.style.top = at.y + 12;
                 Ui.Show(_cursorLabel, true);

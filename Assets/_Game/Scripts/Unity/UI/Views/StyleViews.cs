@@ -22,6 +22,7 @@ namespace Cafe.Unity
             style.Tab("awning", "Awning", (c, r) => BuildStyle(c, r, StyleKinds.Awning, "awning"));
             style.Tab("truck", "Food truck", (c, r) => BuildStyle(c, r, StyleKinds.Truck, "truck"));
             style.Tab("room", "Dining room", (c, r) => BuildStyle(c, r, StyleKinds.Room, "room"));
+            style.Tab("outside", "Outside", (c, r) => BuildStyle(c, r, StyleKinds.Paint, "outside"));   // step 5.4b
             style.Tab("extras", "Extras", (c, r) => BuildStyle(c, r, StyleKinds.Extra, "extras"));
             wm.Register(style);
         }
@@ -46,6 +47,7 @@ namespace Cafe.Unity
                 case StyleKinds.Awning: return sim.Style.Awning.Id == i.Id;
                 case StyleKinds.Truck: return sim.Style.Truck.Id == i.Id;
                 case StyleKinds.Room: return sim.Style.Room.Id == i.Id;
+                case StyleKinds.Paint: return sim.OwnsHere && sim.Floor.PaintId == i.Id;   // step 5.4b
                 default: return sim.Style.Extra(i.Id).On;
             }
         }
@@ -128,6 +130,8 @@ namespace Cafe.Unity
             if (kind == StyleKinds.Truck) root.Add(Ui.Note("You see the paint on the truck when it is out at an event."));
             if (kind == StyleKinds.Room) root.Add(Ui.Note("You see the dining room while you work in a rented restaurant."));
 
+            if (kind == StyleKinds.Paint) BuildPaintTop(c, root);
+
             DataTable<StyleItem> table = new DataTable<StyleItem>("style." + tab) { Empty = "Nothing here yet." };
             table.Filter("All", i => true);
             table.Filter("Owned", i => c.Sim.Style.Owns(i.Id));
@@ -171,7 +175,26 @@ namespace Cafe.Unity
             table.Col(new Column<StyleItem>("", 180) { Cell = (cx, i) => StyleAction(cx, i, tab) });
             root.Add(table.Build(c, () => StyleRows(kind)));
             root.Add(Ui.Note(extras ? "Extras go on the stand and on the restaurant front. Put up as many as you like."
+                : kind == StyleKinds.Paint ? "Bought once and kept. You can switch between your paints for free."
                 : "Bought once and kept, with all its colours. Trying on is free."));
+        }
+
+        private const string NotHomeText = "Go to your own building to paint it.";
+
+        /// <summary>Step 5.4b: above the paint list: how it works, and the way back to the street's own colour.</summary>
+        private static void BuildPaintTop(UiCtx c, VisualElement root)
+        {
+            root.Add(Ui.Note("Each building has its own paint. The front, back and sides are painted; rooms keep their colours."));
+            Label away = Ui.Text(NotHomeText, "t-small", "t-bad", "t-wrap");
+            c.Visible(away, () => !c.Sim.OwnsHere);
+            root.Add(away);
+            Button street = Ui.Btn("Use the street's colour", () => { StyleView.StopTry(); c.Sim.SetPaint(""); });
+            street.AddToClassList("btn-small");
+            Tooltip.Add(street, "Take the paint off this building. Free.");
+            c.Visible(street, () => c.Sim.OwnsHere && c.Sim.Floor.PaintId.Length > 0);
+            VisualElement row = Ui.Row();
+            row.Add(street);
+            root.Add(row);
         }
 
         private static VisualElement StylePicture(StyleItem i)
@@ -230,7 +253,7 @@ namespace Cafe.Unity
             Button tryOn = Ui.Btn("Try on", () => StyleView.Try(i.Id, StyleColour(c.Sim, i), StyleCrew, tab));
             tryOn.AddToClassList("btn-small");
             Tooltip.Add(tryOn, "See it for free until you leave this tab.");
-            c.Visible(tryOn, () => !c.Sim.Style.Owns(i.Id));
+            c.Visible(tryOn, () => !c.Sim.Style.Owns(i.Id) && (i.Kind != StyleKinds.Paint || c.Sim.OwnsHere));   // step 5.4b: nothing to see elsewhere
             Button buy = ReasonBtn(c, "Buy " + Ui.Money(i.Price), () => c.Sim.BuyStyle(i.Id), () => c.Sim.StyleBlockReason(i.Id), "warm", "Pay once and keep it.");
             buy.AddToClassList("btn-small");
             c.Visible(buy, () => !c.Sim.Style.Owns(i.Id));
@@ -248,6 +271,19 @@ namespace Cafe.Unity
                 c.BtnText(put, () => c.Sim.Style.Extra(i.Id).On ? "Take down" : "Put up");
                 c.Visible(put, () => c.Sim.Style.Owns(i.Id));
                 box.Add(put);
+                return box;
+            }
+
+            if (i.Kind == StyleKinds.Paint)   // step 5.4b
+            {
+                Button use = ReasonBtn(c, "Paint it", () => { StyleView.StopTry(); c.Sim.SetPaint(i.Id); },
+                    () => c.Sim.OwnsHere ? null : NotHomeText, "primary", "Paint the building you are in. Free.");
+                use.AddToClassList("btn-small");
+                c.Visible(use, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
+                VisualElement painted = Ui.Chip("Painted", "check", "good");
+                c.Visible(painted, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i));
+                box.Add(use);
+                box.Add(painted);
                 return box;
             }
 

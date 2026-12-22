@@ -212,6 +212,7 @@ namespace Cafe.Core
         public bool IsComboBuyer { get { return Combo != null; } }
         public bool IsFreeMeal { get { return Free; } }
         internal int SeatIndex = -1;
+        internal bool PrivateSeat;        // step 5.4b: sat down in a private room (kept after they stand up, for the rating)
         /// <summary>Which seat the guest has (index into <see cref="Simulation.Seats"/>), or -1. For the view.</summary>
         public int Seat { get { return SeatIndex; } }
         internal double EatTimer;

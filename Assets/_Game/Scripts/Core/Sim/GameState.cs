@@ -246,7 +246,7 @@ namespace Cafe.Core
             g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)
             g.Delivery.Restore(s);   // step 4.3
             g.Style.Load(s);   // step 4.7b
-            FloorPlan plan = g.City.LotPaid > 0 && g.City.AtRestaurant ? FloorPlan.FromRows(s.City.Lot.Kitchen, s.City.Lot.Dining) : null;   // step 5.4
+            FloorPlan plan = g.City.LotPaid > 0 && g.City.AtRestaurant ? FloorPlan.FromSave(s.City.Lot, g.Style) : null;   // step 5.4
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant, plan);   // step 3.1
             if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
@@ -263,7 +263,7 @@ namespace Cafe.Core
         /// <summary>Step 5.1: the parked places; a person whose place is gone (or who runs the stand) comes back to where you are.</summary>
         private void LoadSites(SaveState s)
         {
-            Sites.Load(s, City);
+            Sites.Load(s, City, Style);
             for (int i = 0; i < Staff.People.Count; i++)
             {
                 Employee e = Staff.People[i];

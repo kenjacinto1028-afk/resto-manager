@@ -265,6 +265,9 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Your own building (step 5.4a) ===");
             CheckLot54();
+            Console.WriteLine();
+            Console.WriteLine("=== Make it yours: walls, rooms, windows and paint (step 5.4b) ===");
+            CheckLot54b();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
