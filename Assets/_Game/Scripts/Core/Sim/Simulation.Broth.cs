@@ -104,6 +104,8 @@ namespace Cafe.Core
         private bool IdleGrocery(ProductDef p)
         {
             if (p.ItemId == Catalog.PorkBones) return !HasStockPot;
+            if (p.ItemId == Catalog.ChickenWings || p.ItemId == Catalog.WhiteFish) return !HasBar;   // step 4.8
+            if (p.ItemId == Catalog.BeerKeg || p.ItemId == Catalog.HouseKeg) return !HasTaps;
             if (p.ItemId != Catalog.Eggs) return false;
             for (int i = 0; i < Catalog.Items.Length; i++)
                 if (Catalog.Items[i].Uses != null && Array.IndexOf(Catalog.Items[i].Uses, Catalog.Eggs) >= 0 && OwnsItem(Catalog.Items[i].Id)) return false;

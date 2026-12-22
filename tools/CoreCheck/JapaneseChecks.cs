@@ -61,8 +61,8 @@ namespace CoreCheck
             UpgradeDef miso = Catalog.Upgrade("miso_ramen_recipe"), kara = Catalog.Upgrade("karaage_recipe"), mochi = Catalog.Upgrade("mochi_recipe");
             Check("Recipes: miso $180 (Regular), karaage $100 (needs the fryer), mochi $80",
                 miso.Price == 180 && miso.NeedsSupplierLevel == 1 && kara.Price == 100 && kara.NeedsUpgrade == "fryer" && mochi.Price == 80, "");
-            Check("Japanese is the ninth cuisine, last in the dish cuisines; the Office block likes it",
-                Catalog.Cuisines.Length == 9 && Catalog.Cuisines[8] == Catalog.Japanese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 1] == Catalog.Japanese
+            Check("Japanese is the ninth cuisine, after the earlier dish cuisines; the Office block likes it",
+                Catalog.Cuisines.Length == 10 && Catalog.Cuisines[8] == Catalog.Japanese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 2] == Catalog.Japanese   // step 4.8: Pub came after it
                 && Catalog.CuisineName(Catalog.Japanese) == "Japanese" && Array.IndexOf(Catalog.Place("office").Fans, Catalog.Japanese) >= 0, "");
             Check("Pork bones say what they are for", Catalog.UsedByText("pork_bones") == "Used for: broth" && Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen", Catalog.UsedByText("broth"));
             Check("The Asian grocer delivers Japanese food too", Catalog.Supplier(Catalog.SupAsian).Delivers.Contains("Japanese"), "");

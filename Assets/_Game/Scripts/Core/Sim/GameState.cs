@@ -68,6 +68,8 @@ namespace Cafe.Core
         public readonly MenuMixState MenuMix = new MenuMixState();
         /// <summary>Step 4.7: the stock pot.</summary>
         public readonly BrothState Broth = new BrothState();
+        /// <summary>Step 4.8: the trivia night weekday, 1 (Monday) to 7 (Sunday); 0 = off.</summary>
+        public int TriviaDay;
         /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
@@ -165,6 +167,7 @@ namespace Cafe.Core
             Standing.Save(s);
             MenuMix.Save(s);
             Broth.Save(s);   // step 4.7
+            s.TriviaDay = TriviaDay;   // step 4.8
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
@@ -229,6 +232,7 @@ namespace Cafe.Core
             g.Standing.Load(s);
             g.MenuMix.Load(s);
             g.Broth.Load(s.Broth);   // step 4.7
+            g.TriviaDay = Math.Max(0, Math.Min(7, s.TriviaDay));   // step 4.8
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
             g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)

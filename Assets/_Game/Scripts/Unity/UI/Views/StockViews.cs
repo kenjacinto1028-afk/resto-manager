@@ -52,6 +52,8 @@ namespace Cafe.Unity
             if (sim.State.Stock.Qty(id) > 0) return true;
             if (!sim.AtRestaurant) return false;
             if (id == Catalog.PorkBones) return ShowIngredient(sim, Catalog.Broth);   // step 4.7: bones are there for the broth
+            if (id == Catalog.BeerKeg) return sim.Sellable(Catalog.DraftBeer);   // step 4.8
+            if (id == Catalog.HouseKeg) return sim.Sellable(Catalog.HouseBrew);
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];

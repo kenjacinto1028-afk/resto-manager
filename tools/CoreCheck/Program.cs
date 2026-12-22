@@ -222,6 +222,10 @@ namespace CoreCheck
             CheckJapanese();
 
             Console.WriteLine();
+            Console.WriteLine("=== Pub food and the alcohol licence (step 4.8) ===");
+            CheckPub();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

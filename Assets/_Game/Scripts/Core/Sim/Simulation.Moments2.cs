@@ -56,7 +56,8 @@ namespace Cafe.Core
             if (!NewContentUnlocked || State.Clock.CloseMinute < Balance.Moments2.NoiseCloseFromMinute || !(AtRestaurant || HasPlaced(Catalog.FurnSpeaker))) return;
             Rng rng;
             unchecked { rng = new Rng(State.Rng.State ^ (uint)(State.Day * 2971215073u) ^ 0x4E4F4953u); }
-            if (rng.Chance(Balance.Moments2.NoiseSlotChance)) _momentTimes[1] = Balance.Moments2.NoiseAfterMinute + rng.Range(1.0, Balance.Moments2.NoiseSlotSpreadMinutes);
+            if (rng.Chance(Balance.Moments2.NoiseSlotChance * (AlcoholToSell ? Balance.Moments2.NoiseAlcoholFactor : 1.0)))   // step 4.8
+                _momentTimes[1] = Balance.Moments2.NoiseAfterMinute + rng.Range(1.0, Balance.Moments2.NoiseSlotSpreadMinutes);
         }
 
         private void TickMoments2()
@@ -188,7 +189,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Ingredients.Length; i++)
             {
                 string id = Catalog.Ingredients[i].Id;
-                if (id != Catalog.PorkBones && id != Catalog.Broth) ids.Add(id);   // step 4.7: not food you can hand out
+                if (id != Catalog.PorkBones && id != Catalog.Broth && id != Catalog.BeerKeg && id != Catalog.HouseKeg) ids.Add(id);   // step 4.7 and 4.8: not food you can hand out
             }
             string best = null;
             double cost = double.MaxValue;

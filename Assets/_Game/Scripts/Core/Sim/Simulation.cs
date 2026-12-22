@@ -145,11 +145,19 @@ namespace Cafe.Core
         // ---------- suppliers (step 1.1) ----------
 
         /// <summary>Is this supplier open? Later ones open when enough chapters are completed.</summary>
-        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted) && !NoRestaurantFor(supplierId); }
+        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted) && !NoRestaurantFor(supplierId) && !NeedsLicence(supplierId); }
+        private bool NeedsLicence(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsUpgrade != null && !Owns(d.NeedsUpgrade); }   // step 4.8
         private bool NoRestaurantFor(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsRestaurant && !AtRestaurant; }   // step 3.6
 
         /// <summary>Why a supplier is closed ("Unlocks at: Chapter 2 done"), or null when it is open.</summary>
-        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.ChaptersCompleted); }
+        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.ChaptersCompleted) ?? (NeedsLicence(supplierId) ? "Needs the alcohol licence" : null); }
+
+        /// <summary>Step 4.8: why a purchase that needs this closed supplier is refused.</summary>
+        private string SupplierNeedText(string supplierId)
+        {
+            SupplierDef d = Catalog.Supplier(supplierId);
+            return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted) && NeedsLicence(supplierId) ? "Needs the alcohol licence." : "Needs the " + d.Name + " (Chapter " + d.UnlockChapters + " done).";
+        }
 
         /// <summary>Is this menu item on the menu? (hot dog and soda always; the rest after the upgrade.)</summary>
         public bool OwnsItem(string itemId)
@@ -230,6 +238,7 @@ namespace Cafe.Core
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
             f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
+            f *= TriviaWalkerMultiplier();   // step 4.8
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             return f;
@@ -391,6 +400,7 @@ namespace Cafe.Core
             }
 
             if (!clock.Closed) TickBroth(minutesAdded);   // step 4.7: the pot only simmers while you are open
+            if (!clock.Closed) TickPub();   // step 4.8: kegs and the trivia notice
             TickCozy(dt);
             TickClean(dt);
             _spawnTimer -= dt;
@@ -699,6 +709,7 @@ namespace Cafe.Core
             r.SuppliersLine = SuppliersLine(Stats.SupplierLines);
             r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
             r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
+            r.TriviaLine = TriviaReportLine();   // step 4.8
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];
@@ -803,6 +814,7 @@ namespace Cafe.Core
             _kitchenToday.Clear();   // step 3.3: the heat map starts again every morning (it is kept through the night)
             FoldMorningSpoil();   // step 2.4
             BrothMorning();   // step 4.7
+            PubMorning();   // step 4.8
             Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();
             State.Progress.NewMorning();

@@ -13,7 +13,7 @@ namespace Cafe.Core
     {
         /// <summary>The machine roles in the order the Shop lists them.</summary>
         public static readonly string[] KitchenRoles = { FurnitureDef.MachineGrill, FurnitureDef.MachineFryer, FurnitureDef.MachineDrinks,
-            FurnitureDef.MachineOven, FurnitureDef.MachinePasta, FurnitureDef.MachinePlancha, FurnitureDef.MachineSteamer, FurnitureDef.MachineWok, FurnitureDef.MachineBamboo, FurnitureDef.MachineKoreanGrill, FurnitureDef.MachineTandoor, FurnitureDef.MachineStockPot, FurnitureDef.MachineNoodle };
+            FurnitureDef.MachineOven, FurnitureDef.MachinePasta, FurnitureDef.MachinePlancha, FurnitureDef.MachineSteamer, FurnitureDef.MachineWok, FurnitureDef.MachineBamboo, FurnitureDef.MachineKoreanGrill, FurnitureDef.MachineTandoor, FurnitureDef.MachineStockPot, FurnitureDef.MachineNoodle, FurnitureDef.MachineBar, FurnitureDef.MachineTaps };
 
         private KitchenLayout _kitchen = new KitchenLayout();
         private readonly KitchenStats _kitchenToday = new KitchenStats();

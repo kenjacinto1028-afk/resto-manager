@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts). WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -23,6 +23,7 @@ namespace BalanceSim
         private static bool Korean { get { return Menu == "korean"; } }
         private static bool Indian { get { return Menu == "indian"; } }
         private static bool Japanese { get { return Menu == "japanese"; } }
+        private static bool PubMenu { get { return Menu == "pub"; } }
 
         /// <summary>Ingredient (or own-stock item) → the product the bot orders it from (the cheapest pack per portion).</summary>
         private static readonly Dictionary<string, string> IngredientProduct = new Dictionary<string, string>
@@ -40,7 +41,8 @@ namespace BalanceSim
             { Catalog.GlassNoodles, "korean_glass_noodles" }, { Catalog.Namul, "korean_namul" }, { Catalog.BingsuMix, "korean_bingsu" }, { Catalog.BarleyTea, "korean_barley_tea" },
             { Catalog.CurrySpices, "spice_curry" }, { Catalog.Lentils, "spice_lentils" }, { Catalog.Basmati, "spice_basmati" }, { Catalog.Paneer, "spice_paneer" },
             { Catalog.NaanDough, "spice_naan" }, { Catalog.SamosaPastry, "spice_samosa" }, { Catalog.GulabMix, "spice_gulab" }, { Catalog.MangoLassi, "spice_lassi" }, { Catalog.MasalaChai, "spice_chai" },
-            { Catalog.RamenNoodles, "asian_ramen" }, { Catalog.PorkBones, "butcher_bones" }, { Catalog.Eggs, "farm_eggs" }, { Catalog.Miso, "asian_miso" }, { Catalog.GyozaBox, "asian_gyoza" }, { Catalog.MochiBox, "asian_mochi" }, { Catalog.GreenTea, "asian_green_tea" }
+            { Catalog.RamenNoodles, "asian_ramen" }, { Catalog.PorkBones, "butcher_bones" }, { Catalog.Eggs, "farm_eggs" }, { Catalog.Miso, "asian_miso" }, { Catalog.GyozaBox, "asian_gyoza" }, { Catalog.MochiBox, "asian_mochi" }, { Catalog.GreenTea, "asian_green_tea" },
+            { Catalog.ChickenWings, "butcher_wings" }, { Catalog.WhiteFish, "fish_white" }, { Catalog.Fries, "bulk_fries" }, { Catalog.BeerKeg, "brew_beer" }, { Catalog.HouseKeg, "brew_house" }, { Catalog.Cider, "brew_cider" }
         };
 
         public static int CuisineCooler, CuisineNights;   // nights the cooler cut the ingredient order (printed at the end)
@@ -60,12 +62,14 @@ namespace BalanceSim
             if (Korean) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineKoreanGrill); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpVentilation, Catalog.UpKimchiFriedRice, Catalog.UpTteokbokki, Catalog.UpKimchiPlate, Catalog.UpKoreanChicken, Catalog.UpBulgogi, Catalog.UpJapchae, Catalog.UpKoreanBbq, Catalog.UpBingsu, Catalog.UpBarleyTea }); }   // menu pack 4
             if (Indian) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
             if (Japanese) { roles.Add(FurnitureDef.MachineStockPot); roles.Add(FurnitureDef.MachineNoodle); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpMisoRamen, Catalog.UpKaraage, Catalog.UpMochi }); }   // step 4.7
+            if (PubMenu) { roles.Add(FurnitureDef.MachineBar); roles.Add(FurnitureDef.MachineTaps); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFishChips, Catalog.UpHouseBrew }); sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, Balance.Pub.LicenceChapters); }   // step 4.8
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
             if (roles.Count == 0 && recipes.Count == 0) return 0;
             double before = sim.Cash;
             if (sim.Cash < 5000) { double g = 5000 - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
+            if (PubMenu && !sim.Owns(Catalog.UpLicence) && !sim.BuyUpgrade(Catalog.UpLicence)) Console.WriteLine("could not buy the licence: " + sim.BuyBlockReason(Catalog.UpLicence));   // step 4.8: before the taps
             foreach (string r in roles)
             {
                 int uid = r == FurnitureDef.MachineWalkIn ? sim.BuyWalkIn() : sim.BuyMachineCopy(r);
@@ -98,12 +102,24 @@ namespace BalanceSim
                 use[Catalog.PorkBones] = brothUse;
                 brothHave = sim.State.Stock.Qty(Catalog.Broth) + sim.PotBowls;
             }
+            // step 4.8: draft drinks are not bought: their need is a need for sealed kegs (tapped glasses count too)
+            Dictionary<string, int> tapped = new Dictionary<string, int>();
+            foreach (string[] k in new[] { new[] { Catalog.DraftBeer, Catalog.BeerKeg }, new[] { Catalog.HouseBrew, Catalog.HouseKeg } })
+            {
+                int glasses;
+                if (!use.TryGetValue(k[0], out glasses)) continue;
+                use.Remove(k[0]);
+                use[k[1]] = glasses;
+                tapped[k[1]] = sim.State.Stock.Qty(k[0]);
+            }
             Dictionary<string, int> need = new Dictionary<string, int>();
             int coolerNeed = 0;
             foreach (KeyValuePair<string, int> kv in use)
             {
                 int usage = Math.Max(kv.Value, 12);
-                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0);
+                int open;
+                tapped.TryGetValue(kv.Key, out open);
+                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - open - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0);
                 if (n <= 0) continue;
                 need[kv.Key] = n;
                 if (Simulation.UsesCooler(kv.Key)) coolerNeed += n;
