@@ -23,9 +23,10 @@ namespace Cafe.Unity
         private static void RegisterCity(WindowManager wm)
         {
             WindowDef w = new WindowDef { Id = City, Title = "City", Icon = "truck", Wide = true, Help = "City: the neighbourhoods you can rent a restaurant in. Rent is $0 for the first 7 nights, then every night. Press C to open this." };
-            w.Subtitle = () => Sim.AtRestaurant ? "You work in the " + Sim.HerePlace.Name : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
+            w.Subtitle = () => Sim.AtRestaurant ? "You work in " + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
+            w.Tab("changes", "Changes", BuildCityChanges, SigCity);
             w.Tab("mine", "Your places", BuildCityMine, SigCity);
             wm.Register(w);
         }
@@ -35,12 +36,13 @@ namespace Cafe.Unity
             Simulation sim = Sim;
             CityState c = sim.City;
             StringBuilder sb = new StringBuilder();
+            sb.Append(sim.Day).Append(sim.StreetChanges.All.Count);
             sb.Append(_cityStandPickOpen ? 'o' : '-').Append(_cityPick).Append(_cityConfirm ? 'c' : '-').Append(_cityKeep ? 'k' : '-').Append(_cityWeekend ? 'w' : '-').Append(sim.Phase).Append('|');
             sb.Append(c.Here).Append(c.Rented).Append(c.MovesInDay).Append(c.NightsRented).Append(c.StandMode).Append('|');
             for (int i = 0; i < _cityRentStaff.Count; i++) sb.Append(_cityRentStaff[i]).Append(',');
             sb.Append('|');
             for (int i = 0; i < _cityStandPick.Count; i++) sb.Append(_cityStandPick[i]).Append(',');
-            sb.Append('|').Append(sim.State.ChaptersCompleted >= Balance.City.ChaptersNeeded).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
+            sb.Append('|').Append(sim.State.ChaptersCompleted).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             return sb.ToString();
         }
 
@@ -50,21 +52,26 @@ namespace Cafe.Unity
         {
             root.Add(Ui.SectionTitle("Map"));
             root.Add(Ui.Note("Your stand is on the corner street. Pick a neighbourhood to see what its streets are like."));
-            VisualElement top = Ui.Row();
-            top.style.marginTop = 6;
-            top.Add(MapCard(c, "office"));
-            top.Add(CornerCard(c));
-            top.Add(MapCard(c, "lowrent"));
-            root.Add(top);
-            VisualElement bottom = Ui.Row();
-            bottom.style.marginTop = 6;
-            bottom.Add(MapCard(c, "nightlife"));
-            VisualElement gap = Ui.El();
-            gap.style.flexGrow = 1;
-            bottom.Add(gap);
-            bottom.Add(MapCard(c, "park"));
-            root.Add(bottom);
-            root.Add(CityDetail(c, Catalog.Place(_cityPick) ?? Catalog.Place("office")));
+            // step 4.6: drawn from the grid cells in the catalogue, so new streets only need data
+            int cols = 0, rows = 0;
+            foreach (PlaceDef p in Catalog.Neighbourhoods) { cols = Mathf.Max(cols, p.MapX + 1); rows = Mathf.Max(rows, p.MapY + 1); }
+            for (int y = 0; y < rows; y++)
+            {
+                VisualElement line = Ui.Row();
+                line.style.marginTop = 6;
+                for (int x = 0; x < cols; x++)
+                {
+                    VisualElement cell = null;
+                    foreach (PlaceDef p in Catalog.Neighbourhoods)
+                        if (p.MapX == x && p.MapY == y) cell = p.IsCorner ? CornerCard(c) : MapCard(c, p.Id);
+                    if (cell == null) cell = Ui.El();
+                    cell.style.flexGrow = 1;
+                    cell.style.flexBasis = 0;
+                    line.Add(cell);
+                }
+                root.Add(line);
+            }
+            root.Add(CityDetail(c, c.Sim.PlaceNow(_cityPick) ?? c.Sim.PlaceNow("office")));
         }
 
         private static VisualElement CornerCard(UiCtx c)
@@ -88,7 +95,7 @@ namespace Cafe.Unity
 
         private static VisualElement MapCard(UiCtx c, string id)
         {
-            PlaceDef p = Catalog.Place(id);
+            PlaceDef p = c.Sim.PlaceNow(id);
             VisualElement card = Ui.Card();
             card.style.flexGrow = 1;
             card.style.marginLeft = 4; card.style.marginRight = 4;
@@ -99,7 +106,10 @@ namespace Cafe.Unity
             VisualElement chips = Ui.Row();
             if (c.Sim.City.Here == id) chips.Add(Ui.Chip("You are here", "check", "good"));
             else if (c.Sim.City.Rented == id) chips.Add(Ui.Chip("Rented", "check", "warm"));
+            if (c.Sim.State.ChaptersCompleted < p.UnlockChapters) chips.Add(Ui.Chip("Opens with Chapter " + (p.UnlockChapters + 1), "clock", ""));
             card.Add(chips);
+            string change = c.Sim.StreetChangeText(id);
+            if (change.Length > 0) card.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
             c.Class(card, "card-tip", () => _cityPick == id);
             card.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _cityPick = id; _cityConfirm = false; UiRoot.MarkDirty(); });
             Tooltip.Add(card, "Click to see the details.");
@@ -116,6 +126,9 @@ namespace Cafe.Unity
             card.Add(Ui.SectionTitle(p.Name));
             card.Add(Ui.Text(p.Crowd + ". Good for: " + p.GoodFor + ".", "t-wrap"));
             if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-wrap"));   // step 3.7
+            foreach (StreetChange ch in sim.StreetChanges.All)
+                if (ch.Street == p.Id)
+                    card.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + ". Rent " + Simulation.Dollars(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def)) + " a night while it lasts.", ch.Def.Good ? "t-good" : "t-bad", "t-wrap"));
             Ui.KeyValue(card, "Rent", Simulation.RentSplitText(p), "Rent is not taken for your first 7 nights. From the 8th night it is taken at midnight.");
             Ui.KeyValue(card, "Deposit", Simulation.Dollars(p.DepositAmount) + " of the " + Simulation.Dollars(Balance.City.SignCost) + " comes back", "You pay " + Simulation.Dollars(Balance.City.SignCost) + " to sign. The deposit comes back when you end the lease.");
             Ui.KeyValue(card, "Walkers", p.Traffic.ToString("0.0#") + " x the corner street", "How many people walk by compared with your corner street.");
@@ -178,7 +191,7 @@ namespace Cafe.Unity
             Simulation sim = c.Sim;
             VisualElement card = Ui.Card("card-tip");
             card.style.marginTop = 8;
-            card.Add(Ui.BoldText("Sign the lease for the " + p.Name));
+            card.Add(Ui.BoldText("Sign the lease for " + p.TheName));
             card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move in tomorrow morning. The first 7 nights have no rent. Then " + Simulation.Dollars(p.RentPerNight) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave, and you can leave after night 7 at midnight.", "t-wrap"));
             card.Add(Ui.BoldText("What about your stand?"));
             card.Add(Ui.Segmented(c, new[] { "Close it", "Let staff run it" }, i => (i == 1) == _cityKeep, i => { _cityKeep = i == 1; if (!_cityKeep) _cityRentStaff.Clear(); }));
@@ -227,16 +240,18 @@ namespace Cafe.Unity
         private static void BuildCityListings(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Listings"));
-            root.Add(Ui.Note("All five streets side by side. Rent is taken from the 8th night."));
+            root.Add(Ui.Note("All the streets side by side, with any change that is running. Rent is taken from the 8th night."));
             DataTable<PlaceDef> t = new DataTable<PlaceDef>("city.listings") { Empty = "No listings." };
             t.Filter("All", p => true);
             t.Filter("Day crowd", p => p.Lunch >= 1.0 && p.Late < 1.0);
             t.Filter("Night crowd", p => p.Late >= 1.2 || p.AfterBars >= 1.0);
             t.Filter("Cheap rent", p => p.RentPerNight <= 70);
             t.Filter("Families", p => p.Weekend >= 1.3);
+            t.Filter("Commuters", p => p.Commute >= 1.0);
             t.Col(new Column<PlaceDef>("Neighbourhood") { Grow = 1.4f, SortKey = p => p.Name, Text = p => p.Name, Tip = "Click a row to see it on the map." });
             t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = true,SortKey = p => p.RentPerNight, Text = p => Simulation.Dollars(p.RentPerNight) + "/night", Tip = "Taken at midnight from the 8th night." });
             t.Col(new Column<PlaceDef>("Walkers", 70) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => p.Traffic.ToString("0.0#") + "x", Tip = "People walking by, compared with the corner street." });
+            t.Col(new Column<PlaceDef>("Morning", 66) { Right = true, DescFirst = true, SortKey = p => p.Commute, Text = p => p.Commute.ToString("0.0#") + "x", Tip = "The breakfast commute crowd." });
             t.Col(new Column<PlaceDef>("Lunch", 56) { Right = true, DescFirst = true, SortKey = p => p.Lunch, Text = p => p.Lunch.ToString("0.0#") + "x", Tip = "The lunchtime crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Evening", 62) { Right = true, DescFirst = true, SortKey = p => p.Evening, Text = p => p.Evening.ToString("0.0#") + "x", Tip = "The evening crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Late", 52) { Right = true, DescFirst = true, SortKey = p => p.Late, Text = p => p.Late.ToString("0.0#") + "x", Tip = "The late-night crowd, compared with the corner street." });
@@ -252,7 +267,38 @@ namespace Cafe.Unity
                     return b;
                 }
             });
-            root.Add(t.Build(c, () => Catalog.Neighbourhoods));
+            root.Add(t.Build(c, () =>
+            {
+                PlaceDef[] now = new PlaceDef[Catalog.Neighbourhoods.Length];
+                for (int i = 0; i < now.Length; i++) now[i] = c.Sim.PlaceNow(Catalog.Neighbourhoods[i].Id);
+                return now;
+            }));
+        }
+
+        // ------------------------------------------------------------------ Changes (step 4.6)
+
+        private static string ChangeClass(Simulation sim, string street)
+        {
+            StreetChange ch = sim.StreetChanges.Running(street, sim.Day) ?? sim.StreetChanges.Coming(street, sim.Day);
+            return ch != null && ch.Def.Good ? "t-good" : "t-bad";
+        }
+
+        private static void BuildCityChanges(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            root.Add(Ui.SectionTitle("Changes"));
+            root.Add(Ui.Note("From Chapter 5, one or two streets change each season. The paper says so a week ahead."));
+            DataTable<StreetChange> t = new DataTable<StreetChange>("city.changes") { Empty = "Nothing is changing right now." };
+            t.Filter("All", ch => true);
+            t.Filter("Now", ch => ch.Running(sim.Day));
+            t.Filter("Coming", ch => ch.From > sim.Day);
+            t.Filter("Your street", ch => sim.City.Rented == ch.Street);
+            t.Col(new Column<StreetChange>("Street") { Grow = 1.2f, SortKey = ch => Catalog.Place(ch.Street).Name, Text = ch => Catalog.Place(ch.Street).Name });
+            t.Col(new Column<StreetChange>("What") { Grow = 1.4f, SortKey = ch => ch.Def.Name, Text = ch => ch.Def.Name, Sub = ch => ch.Def.Good ? "Good news" : "Bad news" });
+            t.Col(new Column<StreetChange>("Effect") { Grow = 1.4f, Text = ch => ch.Def.Effect });
+            t.Col(new Column<StreetChange>("Rent", 90) { Right = true, DescFirst = true, SortKey = ch => Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def), Text = ch => Simulation.Dollars(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def)) + "/night", Sub = ch => "usually " + Simulation.Dollars(Catalog.Place(ch.Street).RentPerNight) });
+            t.Col(new Column<StreetChange>("When", 110) { SortKey = ch => ch.From, Text = ch => ch.Running(sim.Day) ? "Now" : "Day " + ch.From, Sub = ch => "until day " + ch.Until });
+            root.Add(t.Build(c, () => sim.StreetChanges.All.ToArray()));
         }
 
         // ------------------------------------------------------------------ Your places
@@ -284,7 +330,7 @@ namespace Cafe.Unity
             }
             else
             {
-                PlaceDef p = Catalog.Place(city.Rented);
+                PlaceDef p = sim.PlaceNow(city.Rented);
                 resto.Add(Ui.BoldText("Restaurant: " + p.Name));
                 Ui.KeyValue(resto, "Status", city.AtRestaurant ? "You work here" : "Moving in tomorrow");
                 Label nights = Ui.KeyValue(resto, "Nights here", city.NightsRented.ToString());

@@ -812,6 +812,18 @@ namespace Cafe.Core
             public const string ModeStaff = "staff";
         }
 
+        /// <summary>Step 4.6 changing neighbourhoods (spec docs/specs/4.6-changing-neighbourhoods.md).</summary>
+        public static class StreetChange
+        {
+            public const int ChaptersNeeded = 4;        // nothing changes before Chapter 5
+            public const int AnnounceDayOfSeason = 7;   // planned a week before the next season starts
+            public const double TwoChangesChance = 0.5;
+            public const int MaxSeasons = 3;
+            public const int RoadDays = 7;
+            public const double RentSwing = 0.15;       // rent follows traffic, at most 15% up or down
+            public const double RentStep = 5.0;
+        }
+
         /// <summary>Step 3.3 restaurant interior and layout efficiency (spec docs/specs/3.3-restaurant-interior.md). Playtest starting points.</summary>
         public static class Kitchen
         {

@@ -262,7 +262,7 @@ namespace Cafe.Unity
         private readonly Dictionary<string, GameObject> _streetStands = new Dictionary<string, GameObject>();
         private readonly List<Transform> _streetLabels = new List<Transform>();
 
-        /// <summary>Placeholder stands for the three street rivals, built on first use.</summary>
+        /// <summary>Placeholder stands for the street rivals, built on first use.</summary>
         private void BuildStreetRivalStands()
         {
             for (int i = 0; i < Catalog.StreetRivals.Length; i++)
@@ -281,7 +281,10 @@ namespace Cafe.Unity
                 }
                 else
                 {
-                    Color main = d.Id == Catalog.RivalBigBun ? new Color(0.78f, 0.20f, 0.18f) : new Color(0.93f, 0.87f, 0.73f);
+                    Color main = d.Id == Catalog.RivalBigBun ? new Color(0.78f, 0.20f, 0.18f)
+                        : d.Id == Catalog.RivalQuickTrack ? new Color(0.20f, 0.45f, 0.62f)
+                        : d.Id == Catalog.RivalVelvet ? new Color(0.45f, 0.14f, 0.24f)
+                        : new Color(0.93f, 0.87f, 0.73f);
                     PlaceholderFactory.Box("Shop floor", g, new Vector3(0f, 0.06f, 0f), new Vector3(4.0f, 0.12f, 2.6f), new Color(0.5f, 0.4f, 0.3f));
                     PlaceholderFactory.Box("Shop back wall", g, new Vector3(0f, 1.2f, 1.2f), new Vector3(4.0f, 2.4f, 0.12f), main);
                     PlaceholderFactory.Box("Shop counter", g, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), main);

@@ -171,6 +171,7 @@ namespace Cafe.Core
             }
             if (r.NewKnownAs.Length > 0)   // step 3.7
                 paper.Add(new NewsStory { Section = "Around town", Headline = "Word gets around", Text = "Around town they now call you " + MenuMixState.WithArticle(r.NewKnownAs) + "." });
+            AddStreetChangeStories(sim, r, paper);   // step 4.6
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);
             return paper;
@@ -206,6 +207,27 @@ namespace Cafe.Core
             });
         }
 
+        /// <summary>Step 4.6: the two new streets, and street changes (a week ahead, the night before, and when they end).</summary>
+        private static void AddStreetChangeStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            int need = Balance.StreetChange.ChaptersNeeded;
+            if (r.ChaptersDone.Count > 0 && sim.State.ChaptersCompleted >= need && sim.State.ChaptersCompleted - r.ChaptersDone.Count < need)
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Two new streets open up", Text = "Station square and Theatre row now have restaurants to rent. See City." });
+            for (int i = 0; i < sim.StreetChanges.All.Count; i++)
+            {
+                StreetChange c = sim.StreetChanges.All[i];
+                PlaceDef p = Catalog.Place(c.Street);
+                string rent = Simulation.Dollars(Simulation.ChangedRent(p, c.Def));
+                int ahead = c.From - r.Day, days = c.Until - c.From + 1;
+                if (ahead > 1 && c.From - Calendar.DaysPerSeason + Balance.StreetChange.AnnounceDayOfSeason - 1 == r.Day)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = c.Def.Name + ": " + p.Name, Text = c.Def.Text + " From day " + c.From + ", for " + days + " days. " + c.Def.Effect + ". Rent there will be " + rent + " a night (usually " + Simulation.Dollars(p.RentPerNight) + ")." });
+                else if (ahead == 1)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + ": " + c.Def.Name + " starts tomorrow", Text = c.Def.Effect + " for " + days + " days. Rent " + rent + " a night." });
+                else if (c.Until == r.Day && sim.StreetChanges.Running(c.Street, r.Day + 1) == null)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + " is back to normal", Text = c.Def.Name + " is over. Rent returns to " + Simulation.Dollars(p.RentPerNight) + " a night." });
+            }
+        }
+
         private static readonly string[] ReviewTexts =
         {
             "",
@@ -225,7 +247,7 @@ namespace Cafe.Core
                 CriticDef c = Catalog.Critic(e.CriticId);
                 bool fest = c.Street.Length == 0;
                 TruckDay t = sim.TruckToday;
-                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : "the " + Catalog.Place(c.Street).Name;
+                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : Catalog.Place(c.Street).TheName;
                 string why = fest ? (t != null ? t.CriticWhy : "") : sim.Critic.Why;
                 string body = e.Stars > 0
                     ? string.Format(ReviewTexts[e.Stars], where) + " Verdict: " + e.Stars + " of 5 stars."

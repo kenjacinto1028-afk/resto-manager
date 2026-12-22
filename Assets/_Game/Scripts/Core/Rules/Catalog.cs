@@ -183,7 +183,16 @@ namespace Cafe.Core
         public string GoodFor = "";
         /// <summary>Step 3.7: cuisines the neighbourhood likes ("italian"...).</summary>
         public string[] Fans = new string[0];
-        public int MapX, MapY;           // cell on the 3 x 2 map grid
+        public int MapX, MapY;           // cell on the city map grid
+        /// <summary>Step 4.6: chapters that must be done before you can rent here.</summary>
+        public int UnlockChapters = Balance.City.ChaptersNeeded;
+
+        /// <summary>"the Office block", but "Station square" and "Theatre row" (names that take no "the").</summary>
+        public string TheName { get { return NoThe ? Name : "the " + Name; } }
+        public bool NoThe;
+
+        /// <summary>Step 4.6: a copy to put a street change on (the catalogue row is never edited).</summary>
+        public PlaceDef Copy() { return (PlaceDef)MemberwiseClone(); }
 
         public bool IsCorner { get { return Id == Balance.City.CornerId; } }
         /// <summary>Prepaid first week of the $2,000.</summary>
@@ -811,7 +820,7 @@ namespace Cafe.Core
         public static readonly PlaceDef CornerStreet = new PlaceDef { Id = Balance.City.CornerId, Name = "Corner street", Night = 0.3, AfterBars = 0.45, Commute = 0.8, Crowd = "Mixed, small", GoodFor = "Learning", MapX = 1, MapY = 0 };
 
         /// <summary>
-        /// Step 3.2: the five neighbourhoods (the corner street is your stand). Starting numbers for the 3.8 balance pass. The Traffic numbers are higher
+        /// Step 3.2: the neighbourhoods (the corner street is your stand; step 4.6 added two). Starting numbers for the 3.8 balance pass. The Traffic numbers are higher
         /// than the spec's first guess (1.35 / 1.15 / 1.35 / 1.25): the service line, not the street, limits how many people you can serve, so the BalanceSim
         /// player (tools/BalanceSim city) only beat the stand after rent with these (see PROGRESS).
         /// </summary>
@@ -821,13 +830,16 @@ namespace Cafe.Core
             new PlaceDef { Id = "office", Fans = new[] { American, Cafe, Chinese }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
             new PlaceDef { Id = "lowrent", Fans = new[] { American, Mexican, Filipino }, Name = "Lower-rent block", RentPerNight = 45, Traffic = 1.5, Lunch = 0.85, Evening = 1.2, Late = 1.2, Night = 0.4, AfterBars = 0.3, Commute = 0.9, Weekend = 1.0, PriceSense = 1.4, Crowd = "Spread out, price sensitive", GoodFor = "Cheap menu, long hours", MapX = 2, MapY = 0 },
             new PlaceDef { Id = "nightlife", Fans = new[] { Mexican, American, Korean }, Name = "Nightlife street", RentPerNight = 120, Traffic = 1.8, Lunch = 0.6, Evening = 1.4, Late = 1.8, Night = 0.8, AfterBars = 2.2, Commute = 0.2, Weekend = 1.3, PriceSense = 0.9, Crowd = "Big after-bars crowd 22-03", GoodFor = "Open late, fries, late food", MapX = 0, MapY = 1 },
-            new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 }
+            new PlaceDef { Id = "park", Fans = new[] { Cafe, Italian }, Name = "Park side", RentPerNight = 70, Traffic = 1.65, Lunch = 1.0, Evening = 0.9, Late = 0.4, Night = 0.1, AfterBars = 0.1, Commute = 0.5, Weekend = 1.6, PriceSense = 1.0, Crowd = "Weekends, families", GoodFor = "Seats, lemonade, seasonal", MapX = 2, MapY = 1 },
+            // step 4.6: two streets that open with Chapter 5
+            new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino }, Name = "Station square", RentPerNight = 85, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
+            new PlaceDef { Id = "theatre", NoThe = true, UnlockChapters = 4, Fans = new[] { Italian, Chinese, Korean }, Name = "Theatre row", RentPerNight = 105, Traffic = 2.4, Lunch = 0.7, Evening = 1.7, Late = 1.1, Night = 0.15, AfterBars = 0.5, Commute = 0.3, Weekend = 1.4, PriceSense = 0.75, Crowd = "Evenings before and after the show", GoodFor = "Dinner, tables, higher prices", MapX = 3, MapY = 1 }
         };
 
         /// <summary>A neighbourhood by its id, or null.</summary>
         // ---------- step 4.4: rivals and critics per street ----------
 
-        public const string RivalBigBun = "bigbun", RivalTina = "tina", RivalAurelie = "aurelie";
+        public const string RivalBigBun = "bigbun", RivalTina = "tina", RivalAurelie = "aurelie", RivalQuickTrack = "quicktrack", RivalVelvet = "velvet";
         public const string CriticFestival = "crit_fest";
 
         public static readonly RivalDef[] StreetRivals =
@@ -862,6 +874,24 @@ namespace Cafe.Core
                 Dishes = new[] { "Lemon tart", "Croque monsieur", "Matcha latte", "Almond croissant" },
                 AnnounceHeadline = "A fancy café opens by the park",
                 AnnounceText = "Maison Aurélie serves pastries and coffee at prices to match. \"Quality takes time,\" says Aurélie."
+            },
+            new RivalDef
+            {
+                Id = RivalQuickTrack, Shop = "Quick Track", Owner = "Marge", Style = "Station kiosk: grab and go", Item = Coffee, ItemPlural = "Coffee",
+                StartLevel = 0.90, MinLevel = 0.80, MaxLevel = 1.05, Home = 3.6, Fast = true,
+                Spots = new[] { new RivalSpot { Street = "station", From = 0, To = 24 * 60, PeakFrom = 7 * 60, PeakTo = 9 * 60 + 30, Peak = 1.6 } },
+                Dishes = new[] { "Breakfast bap", "Sausage roll", "Platform porridge", "Commuter combo" },
+                AnnounceHeadline = "A kiosk opens at the station",
+                AnnounceText = "Quick Track starts serving tomorrow. \"In your hand before your train leaves,\" says Marge."
+            },
+            new RivalDef
+            {
+                Id = RivalVelvet, Shop = "The Velvet Fork", Owner = "Laurent", Style = "Bistro: dinner before the show", Item = Spaghetti, ItemPlural = "Spaghetti",
+                StartLevel = 1.30, MinLevel = 1.15, MaxLevel = 1.50, Home = 4.2, Premium = true,
+                Spots = new[] { new RivalSpot { Street = "theatre", From = 0, To = 24 * 60, PeakFrom = 17 * 60 + 30, PeakTo = 20 * 60, Peak = 1.5 } },
+                Dishes = new[] { "Steak frites", "Onion soup", "Cr\u00e8me br\u00fbl\u00e9e", "Curtain-call platter" },
+                AnnounceHeadline = "A bistro opens on Theatre row",
+                AnnounceText = "The Velvet Fork serves its first dinner tomorrow. \"Curtain up at eight, dessert by seven,\" says Laurent."
             }
         };
 
@@ -871,7 +901,9 @@ namespace Cafe.Core
             new CriticDef { Id = "crit_lowrent", Name = "Benny Lark", Outlet = "the \"Cheap Eats\" guide", Column = "Cheap Eats", Street = "lowrent", FromMinute = 11 * 60 },
             new CriticDef { Id = "crit_nightlife", Name = "Vic Moreau", Outlet = "the \"Late Plate\" blog", Column = "Late Plate", Street = "nightlife", FromMinute = 20 * 60 },
             new CriticDef { Id = "crit_park", Name = "Hattie Bloom", Outlet = "The Daily Bite", Column = "Weekend Out", Street = "park", FromMinute = 11 * 60 },
-            new CriticDef { Id = CriticFestival, Name = "Juno Park", Outlet = "Festival Fare", Column = "Festival Fare", Street = "", FromMinute = 0 }
+            new CriticDef { Id = CriticFestival, Name = "Juno Park", Outlet = "Festival Fare", Column = "Festival Fare", Street = "", FromMinute = 0 },
+            new CriticDef { Id = "crit_station", Name = "Omar Haddad", Outlet = "The Daily Bite", Column = "Platform Bites", Street = "station", FromMinute = 8 * 60 },
+            new CriticDef { Id = "crit_theatre", Name = "Celeste Dupont", Outlet = "the \"Second Act\" magazine", Column = "Second Act", Street = "theatre", FromMinute = 17 * 60 }
         };
 
         public static CriticDef Critic(string id)

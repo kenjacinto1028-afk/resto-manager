@@ -10,8 +10,8 @@ namespace Cafe.Unity
     public static partial class GameWindows
     {
         // step 4.5b: the street filter and the person whose card is open
-        private static readonly string[] RegStreetIds = { "", Balance.City.CornerId, "office", "lowrent", "nightlife", "park" };
-        private static readonly string[] RegStreetNames = { "All", "Corner", "Office", "Lower-rent", "Nightlife", "Park" };
+        private static readonly string[] RegStreetIds = { "", Balance.City.CornerId, "office", "lowrent", "nightlife", "park", "station", "theatre" };
+        private static readonly string[] RegStreetNames = { "All", "Corner", "Office", "Lower-rent", "Nightlife", "Park", "Station", "Theatre" };
         private static string _regStreet = "";
         private static string _regPick;
 

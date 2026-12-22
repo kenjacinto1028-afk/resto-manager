@@ -572,6 +572,7 @@ namespace Cafe.Core
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
             List<ReviewEffect> reviews = CriticsMidnight();   // step 4.4: after the label (a Specialist is reviewed sooner)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
+            StreetChangesMidnight();   // step 4.6: after the chapters, before the paper
             LoyaltyMidnight();   // step 2.3: fading points and level-ups
             InspectorChapterCheck();   // step 2.5: Chapter 2 just done? plan the first visit
 
@@ -805,6 +806,7 @@ namespace Cafe.Core
             State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0, State.City.Here);   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
+            StreetChangesMorning();   // step 4.6
             StreetMorning();   // step 4.4: street rivals and this street's critic
             PlanMoments();
             if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
