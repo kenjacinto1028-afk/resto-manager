@@ -77,8 +77,8 @@ namespace CoreCheck
 
         private static void CheckSupplierUnlocks()
         {
-            Check("Fourteen suppliers: four open at the start, then bakery (ch 1), dairy (ch 2), roaster (ch 3), seasonal market (ch 4, step 1.2), Cash & Carry (step 3.6), Italian deli and Mercado (step 3.7), Sari-sari grocer (menu pack 2), Asian grocer (menu pack 3), Korean market (menu pack 4)",
-                Catalog.Suppliers.Length == 14 && Catalog.Supplier("korean").UnlockChapters == 3 && Catalog.Supplier("asian").UnlockChapters == 3 && Catalog.Supplier("sarisari").UnlockChapters == 3 && Catalog.Supplier("deli").UnlockChapters == 3 && Catalog.Supplier("mercado").UnlockChapters == 3 && Catalog.Supplier("market").UnlockChapters == 4 && Catalog.Supplier("bulk").UnlockChapters == 0 && Catalog.Supplier("butcher").UnlockChapters == 0
+            Check("Fifteen suppliers: four open at the start, then bakery (ch 1), dairy (ch 2), roaster (ch 3), seasonal market (ch 4, step 1.2), Cash & Carry (step 3.6), Italian deli and Mercado (step 3.7), Sari-sari grocer (menu pack 2), Asian grocer (menu pack 3), Korean market (menu pack 4), Spice merchant (menu pack 5)",
+                Catalog.Suppliers.Length == 15 && Catalog.Supplier("spice").UnlockChapters == 3 && Catalog.Supplier("korean").UnlockChapters == 3 && Catalog.Supplier("asian").UnlockChapters == 3 && Catalog.Supplier("sarisari").UnlockChapters == 3 && Catalog.Supplier("deli").UnlockChapters == 3 && Catalog.Supplier("mercado").UnlockChapters == 3 && Catalog.Supplier("market").UnlockChapters == 4 && Catalog.Supplier("bulk").UnlockChapters == 0 && Catalog.Supplier("butcher").UnlockChapters == 0
                 && Catalog.Supplier("corner").UnlockChapters == 0 && Catalog.Supplier("farm").UnlockChapters == 0
                 && Catalog.Supplier("bakery").UnlockChapters == 1 && Catalog.Supplier("dairy").UnlockChapters == 2 && Catalog.Supplier("roaster").UnlockChapters == 3, "");
 

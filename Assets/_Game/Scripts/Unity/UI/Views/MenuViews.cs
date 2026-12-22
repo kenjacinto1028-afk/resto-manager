@@ -75,14 +75,25 @@ namespace Cafe.Unity
             Tooltip.Add(slots, "A restaurant kitchen can offer " + Balance.Cuisine.RestaurantSlots + " items. Switch items off to make room for new ones.");
             root.Add(slots);
 
+            Label veg = Ui.Text("", "t-small");   // menu pack 5
+            c.Text(veg, () =>
+            {
+                int n = c.Sim.VegetarianMains, need = Balance.Cuisine.VegetarianMainsNeeded;
+                return "Vegetarian mains: " + System.Math.Min(n, need) + " / " + need + (n >= need ? ", more passersby stop" : "");
+            });
+            c.Visible(veg, () => c.Sim.AtRestaurant);
+            Tooltip.Add(veg, "With " + Balance.Cuisine.VegetarianMainsNeeded + " or more vegetarian main dishes on the menu and in stock, more passersby stop. Any cuisine counts.");
+            root.Add(veg);
+
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
-            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + SeasonNote(c.Sim, d), Grow = 1.4f });
+            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + (d.Vegetarian ? " · vegetarian" : "") + SeasonNote(c.Sim, d), Grow = 1.4f });
             t.Filter("All", d => true);   // step 3.7
             for (int i = 0; i < Catalog.Cuisines.Length; i++)
             {
                 string cuisine = Catalog.Cuisines[i];
                 t.Filter(Catalog.CuisineNames[i], d => d.Cuisine == cuisine);
             }
+            t.Filter("Vegetarian", d => d.Vegetarian);   // menu pack 5
             t.Col(new Column<MenuItemDef>("Cuisine", 82) { SortKey = d => d.Cuisine, Text = d => Catalog.CuisineName(d.Cuisine), Tip = "What kind of food it is. What you sell most decides what people know you for." });
             t.Col(new Column<MenuItemDef>("On menu", 82)
             {

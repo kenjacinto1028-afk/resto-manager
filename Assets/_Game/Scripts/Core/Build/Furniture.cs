@@ -32,6 +32,7 @@ namespace Cafe.Core
         public const string MachineWok = "wok";           // menu pack 2: the wok burner (Filipino food; Chinese wok dishes too)
         public const string MachineBamboo = "bamboo";     // menu pack 3: the bamboo steamer (Chinese dim sum)
         public const string MachineKoreanGrill = "kgrill"; // menu pack 4: the Korean grill (hot stone bowls, bulgogi and the little table grills)
+        public const string MachineTandoor = "tandoor";   // menu pack 5: the clay oven (Indian food)
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";

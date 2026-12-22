@@ -46,8 +46,8 @@ namespace CoreCheck
             Check("First day of a season: 15, 29, 43, 57 yes; day 1 and 16 no",
                 Calendar.IsFirstDayOfSeason(15) && Calendar.IsFirstDayOfSeason(29) && Calendar.IsFirstDayOfSeason(43) && Calendar.IsFirstDayOfSeason(57)
                 && !Calendar.IsFirstDayOfSeason(1) && !Calendar.IsFirstDayOfSeason(16), "");
-            Check("Holidays on days 9, 23, 40, 52, 56, and again in year 2 (65, 112)",
-                Calendar.HolidayOn(9).Id == Catalog.HolSpringFair && Calendar.HolidayOn(23).Id == Catalog.HolSummerNight && Calendar.HolidayOn(40).Id == Catalog.HolHarvest
+            Check("Holidays on days 9, 23, 33, 40, 52, 56, and again in year 2 (65, 89, 112)",
+                Calendar.HolidayOn(9).Id == Catalog.HolSpringFair && Calendar.HolidayOn(23).Id == Catalog.HolSummerNight && Calendar.HolidayOn(33).Id == Catalog.HolDiwali && Calendar.HolidayOn(89).Id == Catalog.HolDiwali && Calendar.HolidayOn(40).Id == Catalog.HolHarvest
                 && Calendar.HolidayOn(52).Id == Catalog.HolWinter && Calendar.HolidayOn(56).Id == Catalog.HolNewYear
                 && Calendar.HolidayOn(65).Id == Catalog.HolSpringFair && Calendar.HolidayOn(112).Id == Catalog.HolNewYear && Calendar.HolidayOn(10) == null, "");
             int until;
@@ -518,7 +518,7 @@ namespace CoreCheck
             Check("Seasonal items only ever sold in their own season", !wrongSeason, "");
             Check("Every season sold its seasonal item", seasonalSold[0] > 0 && seasonalSold[1] > 0 && seasonalSold[2] > 0 && seasonalSold[3] > 0,
                 seasonalSold[0] + " / " + seasonalSold[1] + " / " + seasonalSold[2] + " / " + seasonalSold[3]);
-            Check("12 holidays in 120 days (6 a year, step 4.5 added Lunar New Year), and some snow days", holidays == 12 && snowDays > 0, holidays + " holidays, " + snowDays + " snow days");
+            Check("14 holidays in 120 days (7 a year, menu pack 5 added Diwali), and some snow days", holidays == 14 && snowDays > 0, holidays + " holidays, " + snowDays + " snow days");
             Console.WriteLine("  Season bot guests served (spring / summer / autumn / winter, 2+ years): " + served[0] + " / " + served[1] + " / " + served[2] + " / " + served[3]);
         }
     }

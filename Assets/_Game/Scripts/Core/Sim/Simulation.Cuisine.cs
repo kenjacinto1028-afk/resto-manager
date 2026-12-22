@@ -166,7 +166,8 @@ namespace Cafe.Core
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.AppealMexican;
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.AppealFilipino;
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.AppealChinese;
-            return Balance.Cuisine.AppealKorean;
+            if (cuisine == Catalog.Korean) return Balance.Cuisine.AppealKorean;
+            return Balance.Cuisine.AppealIndian;
         }
 
         private static double[] Crave(string cuisine)
@@ -175,7 +176,8 @@ namespace Cafe.Core
             if (cuisine == Catalog.Mexican) return Balance.Cuisine.CraveMexican;
             if (cuisine == Catalog.Filipino) return Balance.Cuisine.CraveFilipino;
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.CraveChinese;
-            return Balance.Cuisine.CraveKorean;
+            if (cuisine == Catalog.Korean) return Balance.Cuisine.CraveKorean;
+            return Balance.Cuisine.CraveIndian;
         }
 
         /// <summary>Menu pack 3: weekend dim sum. On a weekend lunch or afternoon, with the dim sum basket on sale and a waiter on shift to push the carts, Chinese is wanted more.</summary>
@@ -189,6 +191,27 @@ namespace Cafe.Core
                 return Sellable(Catalog.DimSum) && State.Staff.AnyWaiterAt((int)State.Clock.Hour);
             }
         }
+
+        // ---------- menu pack 5: the vegetarian draw ----------
+
+        /// <summary>Vegetarian mains on the menu and in stock, of any cuisine (0 at the stand).</summary>
+        public int VegetarianMains
+        {
+            get
+            {
+                if (!AtRestaurant) return 0;
+                int n = 0;
+                for (int i = 0; i < Catalog.Items.Length; i++)
+                {
+                    MenuItemDef d = Catalog.Items[i];
+                    if (d.Vegetarian && d.Kind == "main" && Sellable(d.Id) && Avail(d.Id) > 0) n++;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>Passersby stop this much more often with enough vegetarian mains (1 otherwise).</summary>
+        public double VegetarianStopMultiplier() { return VegetarianMains >= Balance.Cuisine.VegetarianMainsNeeded ? Balance.Cuisine.VegetarianStop : 1.0; }
 
         // ---------- known as ----------
 
@@ -230,6 +253,7 @@ namespace Cafe.Core
             if (is2(Catalog.American, Catalog.Filipino)) { name = "Pinoy Diner"; return MenuMixState.PinoyDiner; }   // menu pack 2
             if (is2(Catalog.Cafe, Catalog.Chinese)) { name = "Tea House"; return MenuMixState.TeaHouse; }           // menu pack 3
             if (is2(Catalog.American, Catalog.Korean)) { name = "K-Town Grill"; return MenuMixState.KTown; }        // menu pack 4
+            if (is2(Catalog.Cafe, Catalog.Indian)) { name = "Chai House"; return MenuMixState.ChaiHouse; }          // menu pack 5
             name = "";
             return null;
         }

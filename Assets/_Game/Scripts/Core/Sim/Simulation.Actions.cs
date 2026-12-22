@@ -238,7 +238,7 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-4
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5
             if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
             {
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
@@ -366,7 +366,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
             }
         }
 

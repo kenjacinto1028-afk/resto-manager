@@ -1131,6 +1131,16 @@ namespace Cafe.Core
             public const int KoreanBbqMinGroup = 2;             // table grills are for company
             public const double KoreanBbqWeight = 2.5;          // ...who pick it this much more often than another Korean main
             public const double KoreanBbqStay = 2.0;            // eating time x this: they grill at the table
+            // menu pack 5: Indian (docs/specs/pack-5-indian.md)
+            public const double TandoorPrice = 800.0;
+            public const double AppealIndian = 0.9;
+            public static readonly double[] CraveIndian = { 0.3, 1.2, 0.7, 1.4, 0.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double IndianDrinkChance = 0.4;        // an Indian order: lassi in spring and summer, chai in autumn and winter
+            public const double IndianDrinkAnyChance = 0.05;    // any other order
+            public const double ButterChickenFactor = 1.6, DalFactor = 1.1, NaanFactor = 0.6, SamosasFactor = 0.9;
+            public const double BiryaniFactor = 1.7, PaneerTikkaFactor = 1.3, ThaliFactor = 1.8;
+            public const int VegetarianMainsNeeded = 3;         // this many vegetarian mains on the menu and in stock (any cuisine)...
+            public const double VegetarianStop = 1.06;          // ...and passersby stop x this
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
