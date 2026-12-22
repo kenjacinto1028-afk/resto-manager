@@ -18,8 +18,9 @@ namespace CoreCheck
         {
             int goals = 0;
             for (int c = 0; c < ProgressCatalog.Chapters.Length; c++) goals += ProgressCatalog.Chapters[c].Goals.Length;
-            Check("3 chapters with 4 goals each (RULES §17) and rewards $100 / $250 / $500",
-                ProgressCatalog.Chapters.Length == 3 && goals == 12 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500, "");
+            Check("5 chapters with 4 goals each (RULES §17 + step 4.2) and rewards $100 / $250 / $500 / $1,000 / $1,500",
+                ProgressCatalog.Chapters.Length == 5 && goals == 20 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500
+                && ProgressCatalog.Chapters[3].Cash == 1000 && ProgressCatalog.Chapters[4].Cash == 1500, "");
             int avail = 0;
             HashSet<string> ids = new HashSet<string>();
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) { ids.Add(ProgressCatalog.Achievements[i].Id); if (ProgressCatalog.Achievements[i].Available) avail++; }
@@ -76,7 +77,7 @@ namespace CoreCheck
             for (int i = 0; i < 5; i++) st.Regulars.All[i].Hearts = 4;
             st.Rival.BestStreak = 5;
             sim.CheckProgressNow();
-            Check("Finishing chapter 3 makes you a Street Legend (all chapters done)", st.ChaptersCompleted == 3, "");
+            Check("Finishing chapter 3 makes you a Street Legend (step 4.2: Chapter 4 is next)", st.ChaptersCompleted == 3 && ProgressCatalog.TitleFor(3) == ProgressCatalog.LegendTitle, "");
             int done = 0;
             for (int c = 0; c < 3; c++) foreach (GoalDef g in ProgressCatalog.Chapters[c].Goals) if (st.Progress.GoalDone(g.Id)) done++;
             Check("All 12 goals are ticked and stay ticked when cash drops again", done == 12, done.ToString());

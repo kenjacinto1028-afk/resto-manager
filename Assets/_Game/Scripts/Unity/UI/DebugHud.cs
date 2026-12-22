@@ -738,7 +738,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             LblStyle(x, y, 200, "Goals", _title);
-            string title = sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length ? "  |  Title: " + ProgressCatalog.LegendTitle : "";
+            string title = ProgressCatalog.TitleFor(sim.State.ChaptersCompleted).Length > 0 ? "  |  Title: " + ProgressCatalog.TitleFor(sim.State.ChaptersCompleted) : "";
             Lbl(x + 200, y, w - 200, "Chapter " + Mathf.Min(ProgressCatalog.Chapters.Length, sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length + title);
             y += 34;
             string[] names = { "Chapters", "Achievements (" + sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length + ")", "Rival" };

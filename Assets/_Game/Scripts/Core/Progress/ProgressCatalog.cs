@@ -38,6 +38,18 @@ namespace Cafe.Core
     public static class ProgressCatalog
     {
         public const string LegendTitle = "Street Legend";
+        /// <summary>Step 4.2: the title for finishing Chapter 5.</summary>
+        public const string TownTitle = "Talk of the Town";
+        public const int LegendChapter = 3;
+        public const int TownChapter = 5;
+
+        /// <summary>The title earned so far ("" before Chapter 3 is done).</summary>
+        public static string TitleFor(int chaptersDone)
+        {
+            if (chaptersDone >= TownChapter) return TownTitle;
+            if (chaptersDone >= LegendChapter) return LegendTitle;
+            return "";
+        }
 
         public static readonly ChapterDef[] Chapters =
         {
@@ -72,6 +84,29 @@ namespace Cafe.Core
                     new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
                     new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.Friends },
                     new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.State.Rival.BestStreak }
+                }
+            },
+            // step 4.2 (docs/specs/4.2-chapters-4-5.md): the restaurant chapters
+            new ChapterDef
+            {
+                Name = "Neighbourhood name", RewardText = "+$1,000, the Seasonal market and the food truck", Cash = 1000,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "rent14", Text = "Run a rented restaurant for 14 nights", Target = 14, Value = s => s.AtRestaurant ? s.State.City.NightsRented : 0 },
+                    new GoalDef { Id = "day120", Text = "Serve 120 guests in one day", Target = 120, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
+                    new GoalDef { Id = "profit400", Text = "Make $400 profit in one day", Target = 400, Money = true, Value = s => Math.Max(s.State.Progress.BestProfit, s.ProfitToday) },
+                    new GoalDef { Id = "known", Text = "Get known as a Specialist or a Good pair", Target = 1, Value = s => s.State.MenuMix.KnownForSomething ? 1 : 0 }
+                }
+            },
+            new ChapterDef
+            {
+                Name = "Talk of the town", RewardText = "+$1,500 and the Talk of the Town title", Cash = 1500,
+                Goals = new[]
+                {
+                    new GoalDef { Id = "truck3", Text = "Take the food truck to 3 events", Target = 3, Value = s => s.State.Progress.TruckTrips },
+                    new GoalDef { Id = "truckstar", Text = "Finish a truck day at 4 stars or better with 50+ served", Target = 1, Value = s => s.State.Progress.TruckStar ? 1 : 0 },
+                    new GoalDef { Id = "served5000", Text = "Serve 5,000 guests in total", Target = 5000, Value = s => s.State.LifetimeServed },
+                    new GoalDef { Id = "cash5000", Text = "Have $5,000 cash (not counting loans)", Target = 5000, Money = true, Value = s => s.CashNotCountingLoans }
                 }
             }
         };

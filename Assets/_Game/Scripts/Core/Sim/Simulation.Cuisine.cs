@@ -11,14 +11,30 @@ namespace Cafe.Core
     {
         // ---------- the menu ----------
 
-        /// <summary>Only Italian and Mexican items can be switched off the menu.</summary>
+        /// <summary>Italian and Mexican items can be switched off the menu, and (step 4.2) the stand's hot dog, burger and fries at a restaurant.</summary>
         public static bool CanSwitchOff(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && (d.Cuisine == Catalog.Italian || d.Cuisine == Catalog.Mexican);
+            return d != null && (d.Cuisine == Catalog.Italian || d.Cuisine == Catalog.Mexican || IsClassic(itemId));
         }
 
-        public bool SwitchedOff(string itemId) { return State.MenuMix.Off.Contains(itemId); }
+        /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
+        public static bool IsClassic(string itemId) { return itemId == Catalog.HotDog || itemId == Catalog.Burger || itemId == Catalog.Fries; }
+
+        /// <summary>Off the menu right now. A classic item switched off at a restaurant is on again at the stand (the choice is kept for the restaurant).</summary>
+        public bool SwitchedOff(string itemId) { return State.MenuMix.Off.Contains(itemId) && (AtRestaurant || !IsClassic(itemId)); }
+
+        /// <summary>Step 4.2: is some other food (a classic item or an Italian or Mexican main) still on the menu?</summary>
+        private bool OtherFoodOnMenu(string exceptId)
+        {
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                if (d.Id == exceptId || !(IsClassic(d.Id) || (d.Uses != null && d.Kind == "main"))) continue;
+                if (Sellable(d.Id)) return true;
+            }
+            return false;
+        }
 
         /// <summary>Items on sale right now (food and drinks).</summary>
         public int MenuCount
@@ -34,6 +50,10 @@ namespace Cafe.Core
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (!CanSwitchOff(itemId)) return "This item is always on the menu.";
+            if (IsClassic(itemId) && !AtRestaurant) return "Only at a restaurant. The stand always sells its hot dogs, burgers and fries.";   // step 4.2
+            MenuItemDef fd = Catalog.Item(itemId);
+            bool food = IsClassic(itemId) || (fd.Uses != null && fd.Kind == "main");
+            if (!on && food && Sellable(itemId) && !OtherFoodOnMenu(itemId)) return "Keep at least one food on the menu.";
             if (on && SwitchedOff(itemId) && AtRestaurant && OwnsItem(itemId) && MenuCount >= MenuSlots)
                 return "Menu is full (" + MenuCount + " / " + MenuSlots + "). Take something off first.";
             return null;

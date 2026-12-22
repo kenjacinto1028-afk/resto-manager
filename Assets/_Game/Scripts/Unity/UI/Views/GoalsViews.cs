@@ -34,10 +34,11 @@ namespace Cafe.Unity
         private static void BuildChapters(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            if (sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length)
+            string title = ProgressCatalog.TitleFor(sim.State.ChaptersCompleted);   // step 4.2: Street Legend after Chapter 3, Talk of the Town after Chapter 5
+            if (title.Length > 0)
             {
                 VisualElement tip = Ui.Card("card-tip");
-                tip.Add(Ui.BoldText("Title: " + ProgressCatalog.LegendTitle, "t-big"));
+                tip.Add(Ui.BoldText("Title: " + title, "t-big"));
                 root.Add(tip);
             }
             for (int ci = 0; ci < ProgressCatalog.Chapters.Length; ci++)

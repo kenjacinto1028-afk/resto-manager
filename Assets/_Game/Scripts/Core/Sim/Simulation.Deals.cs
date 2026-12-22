@@ -121,6 +121,7 @@ namespace Cafe.Core
             if (!c.On || !DealsUnlocked) return false;
             if (c.Fries && !HasFryer) return false;
             if (c.Main == Catalog.Burger && !HasBurger) return false;
+            if (SwitchedOff(c.Main) || (c.Fries && SwitchedOff(Catalog.Fries))) return false;   // step 4.2: part of it is off the menu
             return true;
         }
 

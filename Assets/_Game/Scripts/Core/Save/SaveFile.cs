@@ -207,6 +207,8 @@ namespace Cafe.Core
         [JsonProperty("midStreak")] public int MidStreak;
         [JsonProperty("star45")] public bool Star45;
         [JsonProperty("bestCrewHours")] public double BestCrewHours;
+        [JsonProperty("truckTrips", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TruckTrips;      // step 4.2
+        [JsonProperty("truckStar", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool TruckStar;       // step 4.2
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>

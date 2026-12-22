@@ -333,6 +333,7 @@ namespace Cafe.Core
         /// </summary>
         internal bool RollOrder(Guest f, Employee server, Employee lead)
         {
+            int Av(string id) { return _sim.SwitchedOff(id) ? 0 : _sim.Avail(id); }   // step 4.2: off the menu = none to sell
             Rng rng = _sim.State.Rng;
             Pricing pr = _sim.State.Prices;
             Inventory stock = _sim.State.Stock;
@@ -343,7 +344,9 @@ namespace Cafe.Core
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
             }
             else if (_sim.NewMainLeft() && !_sim.ClassicFoodLeft()) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
-            bool fo = _sim.HasFryer, bo = _sim.HasBurger;
+            // step 4.2: at a restaurant the hot dog, burger and fries can be off the menu; an item that is off is treated as not owned and never served
+            bool dogOn = !_sim.SwitchedOff(Catalog.HotDog);
+            bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
             double dogP = pr.Get(Catalog.HotDog);
             double friesP = Demand.FriesAddOn(pr.Get(Catalog.Fries));
 
@@ -373,6 +376,14 @@ namespace Cafe.Core
                 wDog = usual.Dog; wBur = false; wFr = usual.Fries;
             }
 
+            // step 4.2: the hot dog is off the menu: whoever wanted one (a regular too) takes a burger, or fries without a burger. No dice, so nothing changes while it is on.
+            bool dogSwap = false;
+            if (!dogOn && wDog)
+            {
+                wDog = false; dogSwap = true;
+                if (bo) wBur = true; else wFr = true;
+            }
+
             // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one. Regulars stick to their usual.
             Specials sp = _sim.State.Specials;
             bool spD = reg == null && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance * Balance.Seasons.ChiliPick[(int)_sim.Season]);   // step 1.2: autumn x1.15
@@ -382,12 +393,12 @@ namespace Cafe.Core
             bool declined = false;
             if (bo)
             {
-                if (wDog && _sim.Avail(Catalog.HotDog) <= 0 && !spD && _sim.Avail(Catalog.Burger) > 0)
+                if (wDog && Av(Catalog.HotDog) <= 0 && !spD && Av(Catalog.Burger) > 0)
                 {
                     if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wDog = false; wBur = true; sub = "dog"; }
                     else declined = true;
                 }
-                else if (wBur && _sim.Avail(Catalog.Burger) <= 0 && _sim.Avail(Catalog.HotDog) > 0)
+                else if (wBur && Av(Catalog.Burger) <= 0 && Av(Catalog.HotDog) > 0)
                 {
                     if (rng.Chance(Balance.Guests.SubstituteMainChance)) { wBur = false; wDog = true; sub = "burger"; }
                     else declined = true;
@@ -396,13 +407,13 @@ namespace Cafe.Core
 
             if (declined) return false;
 
-            bool dog = wDog && (_sim.Avail(Catalog.HotDog) > 0 || spD);
-            bool bur = wBur && _sim.Avail(Catalog.Burger) > 0;
-            bool fr = wFr && (_sim.Avail(Catalog.Fries) > 0 || spF);
+            bool dog = wDog && (Av(Catalog.HotDog) > 0 || spD);
+            bool bur = wBur && Av(Catalog.Burger) > 0;
+            bool fr = wFr && (Av(Catalog.Fries) > 0 || spF);
             if (!dog && !bur && !fr)
             {
-                if (_sim.Avail(Catalog.HotDog) > 0) dog = true;
-                else if (bo && _sim.Avail(Catalog.Burger) > 0) bur = true;
+                if (Av(Catalog.HotDog) > 0) dog = true;
+                else if (bo && Av(Catalog.Burger) > 0) bur = true;
                 else fr = true;
             }
 
@@ -439,7 +450,7 @@ namespace Cafe.Core
             if (stale) _sim.Stats.StaleServed++;
 
             // "usual ready": the whole usual (no swaps) came out of the warmer and none of it was stale (RULES §12)
-            if (reg != null && sub == null && !stale && od.FoodCount > 0
+            if (reg != null && sub == null && !dogSwap && !stale && od.FoodCount > 0
                 && (!od.Dog || od.DogPre) && (!od.Burger || od.BurgerPre) && (!od.Fries || od.FriesPre))
             {
                 f.UsualReady = true;
@@ -449,7 +460,7 @@ namespace Cafe.Core
 
             // drink (regulars: their usual soda, always; no dice)
             combo = PourDrink(f, od, reg, combo, false);
-            if (reg != null && sub == null && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
+            if (reg != null && sub == null && !dogSwap && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
             FinishOrder(f, od, reg, combo, sub, quality, server, lead);
             return true;
         }

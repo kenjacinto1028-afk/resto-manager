@@ -177,7 +177,9 @@ namespace Cafe.Core
         /// <summary>The food of the stand is left: a hot dog, fries or a burger.</summary>
         internal bool ClassicFoodLeft()
         {
-            return Avail(Catalog.HotDog) > 0 || (HasFryer && Avail(Catalog.Fries) > 0) || (HasBurger && Avail(Catalog.Burger) > 0);
+            // step 4.2: an item switched off the menu does not count
+            return (Avail(Catalog.HotDog) > 0 && !SwitchedOff(Catalog.HotDog)) || (HasFryer && Avail(Catalog.Fries) > 0 && !SwitchedOff(Catalog.Fries))
+                || (HasBurger && Avail(Catalog.Burger) > 0 && !SwitchedOff(Catalog.Burger));
         }
 
         /// <summary>Portions that can be served right now: on the shelf plus waiting in the warmer.</summary>
@@ -197,7 +199,7 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger, BurgerCrave, HerePlace.PriceSense)
+            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer && !SwitchedOff(Catalog.Fries), HasBurger && !SwitchedOff(Catalog.Burger), BurgerCrave, HerePlace.PriceSense)   // step 4.2: items off the menu do not draw people
                 * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower

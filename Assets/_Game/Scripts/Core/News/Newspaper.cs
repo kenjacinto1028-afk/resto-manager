@@ -139,8 +139,8 @@ namespace Cafe.Core
             {
                 paper.Add(new NewsStory
                 {
-                    Section = "Milestones", Headline = "Corner stand finishes \"" + r.ChaptersDone[i] + "\"",
-                    Text = "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
+                    Section = "Milestones", Headline = (sim.AtRestaurant ? "Local restaurant" : "Corner stand") + " finishes \"" + r.ChaptersDone[i] + "\"",
+                    Text = sim.AtRestaurant ? "The neighbourhood is taking notice: the restaurant has reached a new stage in its story." : "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
                 });
             }
 
@@ -155,8 +155,8 @@ namespace Cafe.Core
                     if (sup.UnlockChapters <= before || sup.UnlockChapters > now || sup.NeedsRestaurant) continue;   // step 3.7: restaurant suppliers do not deliver to the stand
                     paper.Add(new NewsStory
                     {
-                        Section = "Around town", Headline = sup.Name + " starts delivering to the corner",
-                        Text = sup.Name + " now delivers to the stand: " + sup.Delivers + ". " + sup.Blurb + " Order from Restock tonight."
+                        Section = "Around town", Headline = sup.Name + (sim.AtRestaurant ? " starts delivering to your restaurant" : " starts delivering to the corner"),
+                        Text = sup.Name + (sim.AtRestaurant ? " now delivers to the restaurant: " : " now delivers to the stand: ") + sup.Delivers + ". " + sup.Blurb + " Order from Restock tonight."
                     });
                 }
             }

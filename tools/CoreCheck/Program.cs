@@ -173,6 +173,10 @@ namespace CoreCheck
             CheckTruck41();
 
             Console.WriteLine();
+            Console.WriteLine("=== Chapters 4 and 5, menu switches for the classic food (step 4.2) ===");
+            CheckChapters42();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

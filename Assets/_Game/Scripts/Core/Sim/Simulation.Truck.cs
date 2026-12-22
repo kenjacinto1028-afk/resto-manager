@@ -17,7 +17,7 @@ namespace Cafe.Core
     /// </summary>
     public sealed partial class Simulation
     {
-        public const string TruckLockedText = "Unlocks with Chapter 3";
+        public static readonly string TruckLockedText = "Unlocks with Chapter " + Balance.Truck.ChaptersNeeded;
 
         public TruckState Truck { get { return State.Truck; } }
         /// <summary>Today's trip (null on a day without one; after midnight it stays, marked Finished, until the next morning).</summary>
@@ -436,6 +436,7 @@ namespace Cafe.Core
             }
             State.Truck.History.Add(new TruckTrip { Day = State.Day, EventId = t.Event.Id, Served = t.Served, Sales = t.Sales, Profit = t.Profit, Stars = t.Stars });
             while (State.Truck.History.Count > Balance.Truck.HistoryMax) State.Truck.History.RemoveAt(0);
+            State.Progress.TruckDayDone(t.Served, t.Stars);   // step 4.2 goals
             State.Truck.Bookings.RemoveAll(b => b.Day <= State.Day);
             r.Line = "Food truck at the " + t.Event.Name + ": " + t.Served + " served, " + Dollars(t.Sales) + " sales, " + Dollars(t.Profit) + " profit (fee " + Dollars(t.Fee)
                 + ", fuel " + Dollars(t.Upkeep) + ", crew " + Dollars(t.CrewPay) + ", food " + Dollars(t.FoodCost) + "), "
