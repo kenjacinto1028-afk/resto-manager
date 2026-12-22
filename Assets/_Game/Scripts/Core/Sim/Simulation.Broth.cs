@@ -3,7 +3,7 @@ using System;
 namespace Cafe.Core
 {
     /// <summary>
-    /// Step 4.7: the ramen broth (spec docs/specs/4.7-japanese.md §4). Pork bones go from the shelf into the stock pot, simmer for
+    /// Step 4.7: the broth for ramen and phở (spec docs/specs/4.7-japanese.md §4). Pork bones go from the shelf into the stock pot, simmer for
     /// 6 open hours and come back as bowls of broth. No dice anywhere.
     /// </summary>
     public sealed partial class Simulation
@@ -81,15 +81,24 @@ namespace Cafe.Core
                 AcceptStock(Catalog.Broth, bowls, quality, cost);
                 return;
             }
-            if (!b.Auto || State.Stock.Qty(Catalog.Broth) >= Balance.Broth.AutoBelow || !(Sellable(Catalog.ShoyuRamen) || Sellable(Catalog.MisoRamen))) return;
+            if (!b.Auto || State.Stock.Qty(Catalog.Broth) >= Balance.Broth.AutoBelow || !BrothDishSellable()) return;
             string why = BrothBlockReason();
             if (why == null) { StartBroth(); return; }
             // the bones are checked last: with them as the reason, nothing else is in the way
             if (!_bonesNoticed && CurrentCrew().Lead != null && State.Stock.Qty(Catalog.PorkBones) < Balance.Broth.MinBones)
             {
                 _bonesNoticed = true;
-                Events.RaiseNotice("No pork bones for broth. No broth means no ramen: order some from the Local butcher.");
+                string dish = Sellable(Catalog.ShoyuRamen) || Sellable(Catalog.MisoRamen) ? "ramen" : "ph\u1edf";   // menu pack 7
+                Events.RaiseNotice("No pork bones for broth. No broth means no " + dish + ": order some from the Local butcher.");
             }
+        }
+
+        /// <summary>menu pack 7: is a dish that uses broth (ramen, phở) on sale?</summary>
+        private bool BrothDishSellable()
+        {
+            for (int i = 0; i < Catalog.Items.Length; i++)
+                if (Catalog.Items[i].Uses != null && Array.IndexOf(Catalog.Items[i].Uses, Catalog.Broth) >= 0 && Sellable(Catalog.Items[i].Id)) return true;
+            return false;
         }
 
         private void BrothMorning() { _bonesNoticed = false; }
@@ -99,14 +108,14 @@ namespace Cafe.Core
 
         /// <summary>
         /// Pork bones and eggs come from suppliers that are open from the start. Until one of your dishes needs them, nobody hands them
-        /// out as a free sample (so a kitchen without ramen plays as before).
+        /// out as a free sample (so a kitchen without ramen or phở plays as before).
         /// </summary>
         private bool IdleGrocery(ProductDef p)
         {
             if (p.ItemId == Catalog.PorkBones) return !HasStockPot;
             if (p.ItemId == Catalog.ChickenWings || p.ItemId == Catalog.WhiteFish) return !HasBar;   // step 4.8
             if (p.ItemId == Catalog.BeerKeg || p.ItemId == Catalog.HouseKeg) return !HasTaps;
-            if (IdleThaiGrocery(p)) return true;   // menu pack 6
+            if (IdleNewGrocery(p)) return true;   // menu packs 6 and 7
             if (p.ItemId != Catalog.Eggs) return false;
             for (int i = 0; i < Catalog.Items.Length; i++)
                 if (Catalog.Items[i].Uses != null && Array.IndexOf(Catalog.Items[i].Uses, Catalog.Eggs) >= 0 && OwnsItem(Catalog.Items[i].Id)) return false;

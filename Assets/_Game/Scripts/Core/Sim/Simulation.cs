@@ -91,6 +91,7 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.Load(save);
+            s.FitOldPot();   // menu pack 7
             s.BeginMorning();
             s.SyncStand();   // step 3.2: a stand whose people are not in the team is closed
             return s;
