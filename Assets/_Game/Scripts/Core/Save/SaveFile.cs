@@ -107,6 +107,8 @@ namespace Cafe.Core
         // step 4.5: left out while zero
         [JsonProperty("daysWorked", DefaultValueHandling = DefaultValueHandling.Ignore)] public int DaysWorked;
         [JsonProperty("lastRaiseAskDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastRaiseAskDay;
+        // step 5.1: the parked restaurant this person works at; left out for where you are
+        [JsonProperty("siteId", NullValueHandling = NullValueHandling.Ignore)] public string SiteId;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
@@ -212,6 +214,10 @@ namespace Cafe.Core
         [JsonProperty("bestCrewHours")] public double BestCrewHours;
         [JsonProperty("truckTrips", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TruckTrips;      // step 4.2
         [JsonProperty("truckStar", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool TruckStar;       // step 4.2
+        // step 5.1, Chapter 6: left out while zero
+        [JsonProperty("secondNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int SecondNights;
+        [JsonProperty("managerRan", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool ManagerRan;
+        [JsonProperty("bothProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool BothProfit;
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>
@@ -649,6 +655,9 @@ namespace Cafe.Core
 
         /// <summary>Step 3.2: city map and renting. Null in older saves: at the corner, nothing rented.</summary>
         [JsonProperty("city", NullValueHandling = NullValueHandling.Ignore)] public CitySave City;
+
+        /// <summary>Step 5.1: parked restaurants and the current one's history. Null when there are neither.</summary>
+        [JsonProperty("sites", NullValueHandling = NullValueHandling.Ignore)] public SitesSave Sites;
 
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;

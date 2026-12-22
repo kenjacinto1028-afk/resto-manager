@@ -22,6 +22,29 @@ namespace Cafe.Core
         public int TruckTrips { get; internal set; }
         public bool TruckStar { get; internal set; }
 
+        /// <summary>Step 5.1, Chapter 6: nights a parked restaurant had sales, whether a Manager ran one without you, and a profit in two places on one day.</summary>
+        public int SecondNights { get; internal set; }
+        public bool ManagerRan { get; internal set; }
+        public bool BothProfit { get; internal set; }
+
+        private void SitesMidnight(Simulation sim)
+        {
+            double siteNet = 0;
+            bool sales = false, managed = false, parkedProfit = false;
+            for (int i = 0; i < sim.Stats.SiteRows.Count; i++)
+            {
+                SiteRow r = sim.Stats.SiteRows[i];
+                siteNet += r.Net;
+                if (r.Sales <= 0) continue;
+                sales = true;
+                if (r.Manager.Length > 0) managed = true;
+                if (r.Net > 0) parkedProfit = true;
+            }
+            if (sales) SecondNights++;
+            if (managed) ManagerRan = true;
+            if (parkedProfit && sim.ProfitToday - siteNet > 1e-9) BothProfit = true;   // your own place: the day's profit without the other places' money
+        }
+
         /// <summary>Step 4.2: a truck day finished (called before the midnight check).</summary>
         internal void TruckDayDone(int served, double stars)
         {
@@ -90,6 +113,8 @@ namespace Cafe.Core
                 if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
                 if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open the Truck window to buy one and book events.");   // step 4.2
                 if (st.ChaptersCompleted == Balance.StreetChange.ChaptersNeeded) sim.Events.RaiseNotice("New: Station square and Theatre row have restaurants to rent. See City.");   // step 4.6
+                if (st.ChaptersCompleted == Balance.Sites.UnlockChapters) sim.Events.RaiseNotice("New: a second restaurant. Run yours for " + Balance.Sites.MinHistoryDays + " days, then see City.");   // step 5.1
+                if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See City.");
                 string title = ProgressCatalog.TitleFor(st.ChaptersCompleted);
                 bool newTitle = title.Length > 0 && title != ProgressCatalog.TitleFor(st.ChaptersCompleted - 1);
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
@@ -117,12 +142,14 @@ namespace Cafe.Core
             if (s.AverageRating >= 4.5 && s.Served >= 30) Star45 = true;
             ZeroWasteToday = st.Warmer.Get(Catalog.HotDog).PrepAhead && s.Served >= 20 && s.Tossed == 0;
             PremiumToday = sim.PriceLabel == PriceLabel.Premium && s.AverageRating >= 4.5 && s.Served >= 20;
+            SitesMidnight(sim);   // step 5.1
             Check(sim);
         }
 
         public void Save(SaveState s)
         {
-            ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours, TruckTrips = TruckTrips, TruckStar = TruckStar };
+            ProgressSave p = new ProgressSave { BestProfit = BestProfit, MidStreak = MidStreak, Star45 = Star45, BestCrewHours = BestCrewHours, TruckTrips = TruckTrips, TruckStar = TruckStar,
+                SecondNights = SecondNights, ManagerRan = ManagerRan, BothProfit = BothProfit };
             List<string> ids = new List<string>(_goalsDone);
             ids.Sort(StringComparer.Ordinal);
             p.Goals.AddRange(ids);
@@ -145,6 +172,9 @@ namespace Cafe.Core
             if (s.Progress == null) return;   // old save: nothing ticked yet
             TruckTrips = Math.Max(trips, Math.Min(100000, s.Progress.TruckTrips));
             TruckStar = star || s.Progress.TruckStar;
+            SecondNights = Math.Max(0, Math.Min(100000, s.Progress.SecondNights));   // step 5.1
+            ManagerRan = s.Progress.ManagerRan;
+            BothProfit = s.Progress.BothProfit;
             BestProfit = Math.Max(0, s.Progress.BestProfit);
             MidStreak = Math.Max(0, s.Progress.MidStreak);
             Star45 = s.Progress.Star45;

@@ -85,6 +85,14 @@ namespace Cafe.Core
         public bool AtStand;
         /// <summary>Step 4.1: away with the food truck today (off the hour grid like <see cref="AtStand"/>; never saved: the morning works it out again).</summary>
         public bool OnTruck;
+        /// <summary>Step 5.1: the parked restaurant this person works at ("" = where you are). Saved.</summary>
+        public string SiteId = "";
+        /// <summary>Step 5.1: the place a planned move takes them to tonight ("" = none). Never saved.</summary>
+        public string MovesTo = "";
+        /// <summary>Step 5.1: the rating of the parked place they worked at today (for the good-day morale). Never saved.</summary>
+        internal double SiteRating;
+        /// <summary>Step 5.1: not on the grid of the place you are in: at the stand, on the truck, or at another restaurant.</summary>
+        public bool OffGrid { get { return AtStand || OnTruck || SiteId.Length > 0; } }
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
         /// <summary>Step 4.5: went home ill today (not at the station, still paid). Never saved.</summary>
@@ -161,6 +169,7 @@ namespace Cafe.Core
             s.DaysWorked = DaysWorked; s.LastRaiseAskDay = LastRaiseAskDay;   // step 4.5
             s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
             s.Contract = Contract; s.ContractDays = ContractDays; s.Renew = Renew; s.TrainSkill = TrainSkill; s.LevelsPending = LevelsPending;
+            s.SiteId = SiteId.Length > 0 ? SiteId : null;   // step 5.1
             return s;
         }
 
@@ -172,6 +181,7 @@ namespace Cafe.Core
                 Cook = Clamp(s.Cook), Service = Clamp(s.Service), Charm = Clamp(s.Charm),
                 Quirk = s.Quirk, Wage = s.Wage, DaysLeft = s.DaysLeft
             };
+            e.SiteId = e.IsRelative || s.SiteId == null ? "" : s.SiteId;   // step 5.1 (checked against the parked places after loading)
             // step 3.5: old saves have none of these fields, so they load as full-time, 14 days, renew on
             e.Contract = Contracts.IsType(s.Contract) ? s.Contract : Contracts.Full;
             e.ContractDays = Math.Max(1, Math.Min(Balance.Hr.ContractDays, s.ContractDays));

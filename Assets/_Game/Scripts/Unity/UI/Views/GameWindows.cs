@@ -69,7 +69,7 @@ namespace Cafe.Unity
             wm.Register(stock);
 
             WindowDef staff = new WindowDef { Id = Staff, Title = "Staff", Icon = "staff", Help = "Staff: your team, job ads and applicants, and the hour-by-hour schedule.", Wide = true };
-            staff.Subtitle = () => Sim.TeamText + " on the team";
+            staff.Subtitle = () => Sim.TeamText + " on the team" + (TwoPlaces(Sim) ? " in " + Sim.HerePlace.TheName : "");
             staff.Badge = () => Sim.Staff.Applicants.Count;
             staff.Tab("team", "Team", BuildTeam, SigTeam);
             staff.Tab("hire", () => "Hire" + (Sim.Staff.Applicants.Count > 0 ? " (" + Sim.Staff.Applicants.Count + ")" : ""), BuildHire, SigHire);
@@ -115,9 +115,10 @@ namespace Cafe.Unity
 
             WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
             eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" + (Sim.LastReport.Holiday != null ? " (" + Sim.LastReport.Holiday + ")" : "") : "End of day";
-            eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the stand";
+            eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the " + (Sim.AtRestaurant ? "restaurant" + (TwoPlaces(Sim) ? " in " + Sim.HerePlace.TheName : "") : "stand");
             eod.Tab(TabReport, "Report", BuildReport, SigReport);
             eod.Tab("news", "News", BuildNews, null);
+            eod.Tab("places", "Places", BuildCityMine, SigCity).Available = () => Sim.City.HasLease;   // step 5.1: move and end leases at midnight
             eod.Tab("restock", "Restock", BuildOrder, SigRestock);
             eod.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
             eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);

@@ -29,6 +29,8 @@ namespace Cafe.Unity
                 if (e.TrainSkill != "" && !e.InTraining) sb.Append('t').Append(e.TrainSkill);
                 sb.Append(',');
             }
+            SigPeoplePlaces(sb);   // step 5.1
+            sb.Append(string.Join("|", sim.SiteToDoLines().ToArray())).Append(sim.PlannedText);
             return sb.ToString();
         }
 
@@ -104,6 +106,8 @@ namespace Cafe.Unity
                     rows.Add(r);
                 }
             }
+            foreach (string line in c.Sim.PlannedLines()) rows.Add(HrTodoRow(c, () => line));   // step 5.1
+            foreach (string line in c.Sim.SiteToDoLines()) rows.Add(HrTodoRow(c, () => line + "."));
             if (rows.Count == 0) return;
             root.Add(Ui.SectionTitle("To do"));
             VisualElement card = Ui.Card("card-tip");
@@ -163,6 +167,7 @@ namespace Cafe.Unity
             book.AddToClassList("btn-small");
             train.Add(book);
             col.Add(train);
+            if (TwoPlaces(c.Sim)) col.Add(MoveButtons(c, e, false));   // step 5.1
             col.Add(LetGoBtn(c, e));
             return col;
         }
@@ -192,6 +197,8 @@ namespace Cafe.Unity
             BuildHrTodo(c, root);
 
             root.Add(Ui.SectionTitle("Contracts and training"));
+            bool two = TwoPlaces(c.Sim);
+            if (two) root.Add(PlaceFilterBar(c));
             DataTable<Employee> t = new DataTable<Employee>("staff.hr") { Empty = "Nobody on the team yet." };
             t.Filter("All", e => true);
             for (int i = 0; i < Contracts.All.Length; i++)
@@ -212,9 +219,10 @@ namespace Cafe.Unity
                 Right = true,
                 DescFirst = true,
                 SortKey = e => c.Sim.Staff.Today.HoursOf(e.Id),
-                Text = e => c.Sim.Staff.Today.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
+                Text = e => e.SiteId.Length > 0 ? "-" : c.Sim.Staff.Today.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
                 Tip = "Hours on today's schedule out of the most the contract allows."
             });
+            if (two) t.Col(PlaceCol(c, 86));   // step 5.1
             t.Col(new Column<Employee>("Mood", 72)
             {
                 DescFirst = true,
@@ -254,7 +262,7 @@ namespace Cafe.Unity
                 Cell = (cx, e) => HrActions(cx, e),
                 Tip = "Change contract, book training (C Cook, S Service, Ch Charm) or let go."
             });
-            root.Add(t.Build(c, () => c.Sim.Staff.People));
+            root.Add(t.Build(c, () => PeopleShown(c.Sim)));
 
             root.Add(Ui.SectionTitle("HR office"));
             Label level = Ui.Text("", "t-soft", "t-wrap");
@@ -267,7 +275,7 @@ namespace Cafe.Unity
             up.style.alignSelf = Align.FlexStart;
             root.Add(up);
             Label places = Ui.Note("");
-            c.Text(places, () => "Team " + c.Sim.TeamText + " places (part-timers take half a place).");
+            c.Text(places, () => "Team " + c.Sim.TeamText + " places" + (TwoPlaces(c.Sim) ? " here in " + c.Sim.HerePlace.TheName : "") + " (part-timers take half a place).");
             root.Add(places);
         }
     }

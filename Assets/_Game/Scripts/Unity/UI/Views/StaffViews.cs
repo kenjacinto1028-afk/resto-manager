@@ -24,6 +24,7 @@ namespace Cafe.Unity
             System.Collections.Generic.List<Employee> p = Sim.Staff.People;
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Id).Append(',');
             sb.Append('|').Append(_selStaff);
+            SigPeoplePlaces(sb);   // step 5.1
             return sb.ToString();
         }
 
@@ -33,7 +34,7 @@ namespace Cafe.Unity
             StringBuilder sb = new StringBuilder();
             System.Collections.Generic.List<Employee> a = sim.Staff.Applicants;
             for (int i = 0; i < a.Count; i++) sb.Append(a[i].Id).Append(',');
-            sb.Append('|').Append(sim.Staff.PendingAdId).Append('|').Append(TeamFull(sim)).Append(sim.HrUnlocked);
+            sb.Append('|').Append(sim.Staff.PendingAdId).Append('|').Append(TeamFull(sim)).Append(sim.HrUnlocked).Append(sim.City.Here).Append(sim.SiteCount);
             return sb.ToString();
         }
 
@@ -41,6 +42,7 @@ namespace Cafe.Unity
 
         private static string StatusText(Simulation sim, Employee e)
         {
+            if (e.SiteId.Length > 0) return "At " + Catalog.PlaceName(e.SiteId);   // step 5.1
             int hour = Mathf.Min(23, (int)Math.Floor(sim.Clock.Hour));
             if (sim.Phase == DayPhase.Open && sim.Staff.IsOnDuty(e, hour, sim.HasFryer)) return e.Tired ? "On duty, tired" : "On duty";
             return "Off";
@@ -123,6 +125,12 @@ namespace Cafe.Unity
         private static void BuildTeam(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Your team"));
+            bool two = TwoPlaces(c.Sim);
+            if (two)
+            {
+                root.Add(PlaceFilterBar(c));
+                root.Add(Ui.Note("Click a person to open their card and move them to another restaurant."));
+            }
             DataTable<Employee> t = new DataTable<Employee>("staff.team") { Empty = "Nobody on the team yet." };
             t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.Role + (e.IsRelative ? "" : ", " + Contracts.Name(e.Contract)) + BadgeText(e) });
             t.Col(SkillXpCol("Cook", 50, 0, "Cooking sets grill speed (1 to 5)."));
@@ -171,10 +179,11 @@ namespace Cafe.Unity
                 Right = true,
                 SortKey = e => c.Sim.Staff.Schedule.HoursOf(e.Id),
                 DescFirst = true,
-                Text = e => c.Sim.Staff.Schedule.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
+                Text = e => e.SiteId.Length > 0 ? "-" : c.Sim.Staff.Schedule.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
                 Tip = "Hours on today's schedule out of the most one person can work in a day."
             });
-            t.Col(new Column<Employee>("Status", 92)
+            if (two) t.Col(PlaceCol(c, 100));   // step 5.1: takes the Status column's room
+            else t.Col(new Column<Employee>("Status", 92)
             {
                 Text = e => StatusText(c.Sim, e),
                 Tip = "On duty means working right now. Tired workers are 15% slower."
@@ -195,7 +204,7 @@ namespace Cafe.Unity
             });
             t.RowClick = e => { _selStaff = e.Id; UiRoot.MarkDirty(); };
             t.RowTip = e => e.IsRelative ? "Click for the card." : "Morale " + e.Morale + ", stress " + Math.Round(e.Stress) + ". Click for the card.";
-            root.Add(t.Build(c, () => c.Sim.Staff.People));
+            root.Add(t.Build(c, () => PeopleShown(c.Sim)));
 
             Employee sel = c.Sim.Staff.Find(_selStaff);
             if (sel != null) BuildPersonCard(c, root, sel);
@@ -207,7 +216,8 @@ namespace Cafe.Unity
                 Simulation sim = c.Sim;
                 return "Cooking sets grill speed, Service sets order speed, Charm lifts ratings. Team limit: 1 person per piece of equipment per shift ("
                     + sim.StationCount + " stations x " + sim.Shifts + " shift" + (sim.Shifts > 1 ? "s" : "") + " for your planned " + sim.PlannedHours.ToString("0.#")
-                    + " open hours), plus one relief place so a day off does not leave a hole. Part-timers take half a place. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours.";
+                    + " open hours), plus one relief place so a day off does not leave a hole. Part-timers take half a place. Shortening your hours never fires anyone; you just cannot hire until you are under the limit. Put people on the schedule in Hours."
+                    + (TwoPlaces(sim) ? " Each restaurant has its own limit: people at your other places do not count here." : "");
             });
             root.Add(limit);
         }
@@ -239,6 +249,7 @@ namespace Cafe.Unity
             root.Add(pending);
 
             root.Add(Ui.SectionTitle("Applicants"));
+            if (TwoPlaces(c.Sim)) root.Add(Ui.Note("New people start where you are: " + c.Sim.HerePlace.Name + "."));
             string[] typeNames = new string[Contracts.All.Length];
             for (int i = 0; i < typeNames.Length; i++) typeNames[i] = Contracts.Name(Contracts.All[i]);
             VisualElement hireAs = Ui.Segmented(c, typeNames, i => HireAs(c.Sim) == Contracts.All[i], i => _hireAs = Contracts.All[i], true);
@@ -315,6 +326,7 @@ namespace Cafe.Unity
                 Label xr = Ui.Text("", "t-small");
                 c.Text(xr, () => "Cook " + e.Cook + " (" + XpText(e, 0) + "), Service " + e.Service + " (" + XpText(e, 1) + "), Charm " + e.Charm + " (" + XpText(e, 2) + ")");
                 card.Add(xr);
+                if (TwoPlaces(c.Sim)) card.Add(Small("Your relative comes with you."));
                 root.Add(card);
                 return;
             }
@@ -336,6 +348,8 @@ namespace Cafe.Unity
             c.Text(wk, () => "Last 7 days: " + Math.Round(GrowthRules.WeekHours(e), 1) + " h. In a row: " + e.Streak + " days. Total: " + Math.Round(e.TotalHours) + " h."
                 + (e.NoticeDays > 0 ? " Has handed in notice: leaves in " + e.NoticeDays + " days." : ""));
             card.Add(wk);
+
+            if (TwoPlaces(c.Sim)) BuildPersonPlace(c, card, e);   // step 5.1
 
             // rest setting and day off
             string[] labels = { "After 5 days", "After 6 days", "Only when I say" };

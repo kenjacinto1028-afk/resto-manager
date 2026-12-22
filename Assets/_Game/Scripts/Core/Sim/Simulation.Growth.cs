@@ -98,7 +98,7 @@ namespace Cafe.Core
         private bool SomeoneElseRests(Employee me)
         {
             List<Employee> p = State.Staff.People;
-            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting) return true;
+            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
             return false;
         }
 
@@ -135,7 +135,8 @@ namespace Cafe.Core
                 if (e.WorkedMinutes >= Balance.Growth.FullDayHours * 60.0 - 0.5) d += Balance.Growth.MoraleFullDay;
                 if (worked && e.Stress >= Balance.Growth.StressStressedFrom) d += Balance.Growth.MoraleStressedDay;
                 if (e.Quirk != StaffCatalog.QuirkNightOwl && !Contracts.OnNights(e)) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
-                if (worked && Stats.Ratings.Count > 0 && Stats.AverageRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
+                double dayRating = e.SiteId.Length > 0 ? e.SiteRating : Stats.Ratings.Count > 0 ? Stats.AverageRating : 0.0;   // step 5.1: the place they worked in
+                if (worked && dayRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
                 if (rested)
                 {
                     d += Balance.Growth.MoraleRestDay;
@@ -372,7 +373,7 @@ namespace Cafe.Core
             if (e.IsRelative) return "Family. Not going anywhere.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (State.ChaptersCompleted < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
-            if (titleId == Balance.Growth.TitleManager) return "Needs a restaurant";
+            if (titleId == Balance.Growth.TitleManager && !City.HasLease && State.Sites.Parked.Count == 0) return "Needs a restaurant";
             if (e.Title != "") return "Already " + GrowthRules.TitleName(e.Title) + ". Remove the title first.";
             if (titleId == Balance.Growth.TitleLead)
             {
@@ -383,7 +384,14 @@ namespace Cafe.Core
             {
                 if (e.Cook < Balance.Growth.HeadCookSkill) return "Needs Cook " + Balance.Growth.HeadCookSkill + ".";
                 for (int i = 0; i < State.Staff.People.Count; i++)
-                    if (State.Staff.People[i].Title == Balance.Growth.TitleHead) return State.Staff.People[i].Name + " is already the head cook.";
+                    if (State.Staff.People[i].Title == Balance.Growth.TitleHead && State.Staff.People[i].SiteId == e.SiteId) return State.Staff.People[i].Name + " is already the head cook.";
+            }
+            else if (titleId == Balance.Growth.TitleManager)   // step 5.1
+            {
+                if (e.Service < Balance.Sites.ManagerSkill || e.Charm < Balance.Sites.ManagerSkill) return "Needs Service " + Balance.Sites.ManagerSkill + " and Charm " + Balance.Sites.ManagerSkill + ".";
+                if (e.TotalHours < Balance.Sites.ManagerHours) return "Needs " + (int)Balance.Sites.ManagerHours + " hours worked (has " + (int)e.TotalHours + ").";
+                for (int i = 0; i < State.Staff.People.Count; i++)
+                    if (State.Staff.People[i].Title == Balance.Growth.TitleManager && State.Staff.People[i].SiteId == e.SiteId && !(e.SiteId.Length == 0 && GoesWithYou(State.Staff.People[i]))) return State.Staff.People[i].Name + " is already the manager here.";
             }
             return null;
         }

@@ -10,7 +10,7 @@ namespace Cafe.Core
     /// around, the line, the cooking timer) lives in <see cref="Simulation"/> instead, because a save
     /// is always a "start of the morning" snapshot.
     /// </summary>
-    public sealed class GameState
+    public sealed partial class GameState
     {
         public int Day = 1;
         public readonly GameClock Clock = new GameClock();
@@ -76,6 +76,8 @@ namespace Cafe.Core
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
         public readonly CityState City = new CityState();
+        /// <summary>Step 5.1: the restaurants you rent but are not in, and the history of the one you are in.</summary>
+        public readonly SiteBook Sites = new SiteBook();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
         public readonly TruckState Truck = new TruckState();
         /// <summary>The delivery app: on or off, its reviews and the orders delivered (step 4.3).</summary>
@@ -174,6 +176,7 @@ namespace Cafe.Core
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
+            Sites.Save(s);   // step 5.1
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -244,6 +247,7 @@ namespace Cafe.Core
             g.Style.Load(s);   // step 4.7b
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
             if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
+            g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
             g.SyncExtraTable();
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
@@ -252,6 +256,20 @@ namespace Cafe.Core
             g.Clock.PlannedOpenMinute = s.OpenMin;
             g.Clock.WantedCloseMinute = s.CloseWantMin;
             return g;
+        }
+
+        /// <summary>Step 5.1: the parked places; a person whose place is gone (or who runs the stand) comes back to where you are.</summary>
+        private void LoadSites(SaveState s)
+        {
+            Sites.Load(s, City);
+            for (int i = 0; i < Staff.People.Count; i++)
+            {
+                Employee e = Staff.People[i];
+                if (e.SiteId.Length > 0 && (Sites.Find(e.SiteId) == null || City.StandStaff.Contains(e.Id))) e.SiteId = "";
+            }
+            for (int i = 0; i < Sites.Parked.Count; i++)
+                foreach (FurnitureItemSave f in Sites.Parked[i].Room.Furniture)
+                    if (f.Uid >= Furniture.NextUid && f.Uid < int.MaxValue / 32) Furniture.NextUid = f.Uid + 1;   // parked numbers stay taken
         }
 
         /// <summary>"Extra table" is owned exactly while two or more tables or benches are placed (so achievements and regular comments keep working).</summary>

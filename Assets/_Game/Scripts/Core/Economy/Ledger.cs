@@ -33,6 +33,9 @@ namespace Cafe.Core
 
         public double AppFees;         // step 4.3: what the delivery app kept
 
+        // step 5.1: the restaurants you are not in (all part of the day's profit)
+        public double SiteSales, SiteFood, SiteWages, SiteRent;
+
         public void Reset(double openCash)
         {
             OpenCash = openCash;
@@ -40,6 +43,7 @@ namespace Cafe.Core
             LoanPayment = 0; LoanPrincipalPaid = 0; RestockPaid = 0; StockUsedCost = 0; Rent = 0; StandIncome = 0;
             TruckSales = 0; TruckCosts = 0; TruckWages = 0; TruckFoodCost = 0; TruckSold = 0;
             AppFees = 0;
+            SiteSales = 0; SiteFood = 0; SiteWages = 0; SiteRent = 0;
             Extra = 0;
         }
 

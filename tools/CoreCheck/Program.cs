@@ -250,6 +250,10 @@ namespace CoreCheck
             CheckBalance49();
 
             Console.WriteLine();
+            Console.WriteLine("=== Second location, Manager and Chapter 6 (step 5.1) ===");
+            CheckSites51();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

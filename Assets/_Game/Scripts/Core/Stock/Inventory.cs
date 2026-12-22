@@ -260,7 +260,7 @@ namespace Cafe.Core
             return res;
         }
 
-        private List<string> SortedIds()
+        internal List<string> SortedIds()
         {
             List<string> ids = new List<string>(_items.Keys);
             ids.Sort(StringComparer.Ordinal);

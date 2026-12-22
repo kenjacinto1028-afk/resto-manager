@@ -28,7 +28,7 @@ namespace Cafe.Core
             new TitleDef { Id = Balance.Growth.TitleHead, Name = "Head cook", Wage = Balance.Growth.HeadWage,
                 Needs = "Cook 5 (one per stand)", Effect = "Food quality +0.3 while on the grill or fryer." },
             new TitleDef { Id = Balance.Growth.TitleManager, Name = "Manager", Wage = Balance.Growth.ManagerWage,
-                Needs = "Service 4, Charm 4, 150 hours, a restaurant", Effect = "Runs the floor." },
+                Needs = "Service 4, Charm 4, 150 hours, a restaurant", Effect = "Runs another restaurant while you are away. Works as usual where you are." },
         };
 
         public static TitleDef Title(string id)
