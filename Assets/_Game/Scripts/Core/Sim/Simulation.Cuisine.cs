@@ -169,6 +169,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.AppealChinese;
             if (cuisine == Catalog.Korean) return Balance.Cuisine.AppealKorean;
             if (cuisine == Catalog.Japanese) return Balance.Cuisine.AppealJapanese;   // step 4.7
+            if (cuisine == Catalog.Pub) return Balance.Cuisine.AppealPub;   // step 4.8
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -180,6 +181,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Chinese) return Balance.Cuisine.CraveChinese;
             if (cuisine == Catalog.Korean) return Balance.Cuisine.CraveKorean;
             if (cuisine == Catalog.Japanese) return Balance.Cuisine.CraveJapanese;   // step 4.7
+            if (cuisine == Catalog.Pub) return Balance.Cuisine.CravePub;   // step 4.8
             return Balance.Cuisine.CraveIndian;
         }
 
@@ -257,24 +259,28 @@ namespace Cafe.Core
             if (is2(Catalog.Cafe, Catalog.Chinese)) { name = "Tea House"; return MenuMixState.TeaHouse; }           // menu pack 3
             if (is2(Catalog.American, Catalog.Korean)) { name = "K-Town Grill"; return MenuMixState.KTown; }        // menu pack 4
             if (is2(Catalog.Cafe, Catalog.Indian)) { name = "Chai House"; return MenuMixState.ChaiHouse; }          // menu pack 5
+            if (is2(Catalog.American, Catalog.Pub)) { name = "Sports Bar"; return MenuMixState.SportsBar; }          // step 4.8
+            if (is2(Catalog.Italian, Catalog.Pub)) { name = "Pizza Pub"; return MenuMixState.PizzaPub; }
+            if (is2(Catalog.Mexican, Catalog.Pub)) { name = "Cantina"; return MenuMixState.Cantina; }
+            if (is2(Catalog.Korean, Catalog.Pub)) { name = "Chimaek Bar"; return MenuMixState.ChimaekBar; }
             name = "";
             return null;
         }
 
-        /// <summary>Two cuisines that do not go together: Italian and Mexican, and (step 4.7) Japanese with American, Italian or Mexican.</summary>
+        /// <summary>Two cuisines that do not go together: Italian and Mexican, (step 4.7) Japanese with American, Italian or Mexican, and (step 4.8) Café with Pub.</summary>
         private static bool Clashes(string a, string b)
         {
             Func<string, string, bool> is2 = (x, y) => (a == x && b == y) || (a == y && b == x);
-            return is2(Catalog.Italian, Catalog.Mexican) || is2(Catalog.Japanese, Catalog.American) || is2(Catalog.Japanese, Catalog.Italian) || is2(Catalog.Japanese, Catalog.Mexican);
+            return is2(Catalog.Italian, Catalog.Mexican) || is2(Catalog.Japanese, Catalog.American) || is2(Catalog.Japanese, Catalog.Italian) || is2(Catalog.Japanese, Catalog.Mexican) || is2(Catalog.Cafe, Catalog.Pub);
         }
 
-        /// <summary>"Italian and Mexican", or the two Japanese clashes by name (the top two by share).</summary>
+        /// <summary>"Italian and Mexican", or any other clashing pair by name (the top two by share).</summary>
         private string ClashingNames()
         {
             List<int> order = Ranked(State.MenuMix.Totals());
             string first = Catalog.Cuisines[order[0]], second = Catalog.Cuisines[order[1]];
-            bool japanese = Clashes(first, second) && (first == Catalog.Japanese || second == Catalog.Japanese);
-            return japanese ? Catalog.CuisineName(first) + " and " + Catalog.CuisineName(second) : "Italian and Mexican";
+            bool italMex = (first == Catalog.Italian && second == Catalog.Mexican) || (first == Catalog.Mexican && second == Catalog.Italian);
+            return Clashes(first, second) && !italMex ? Catalog.CuisineName(first) + " and " + Catalog.CuisineName(second) : "Italian and Mexican";   // step 4.8
         }
 
         /// <summary>The label these 7-day totals give ("" with fewer than 30 sales).</summary>

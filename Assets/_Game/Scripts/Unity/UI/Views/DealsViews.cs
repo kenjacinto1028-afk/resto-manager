@@ -14,7 +14,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             // the layout only changes when the deals unlock, the equipment changes or somebody meets a regular
-            return (sim.DealsUnlocked ? "u" : "l") + (sim.HasFryer ? "f" : "-") + (sim.HasBurger ? "b" : "-") + sim.State.Regulars.MetCount + "," + sim.Phase;
+            return (sim.DealsUnlocked ? "u" : "l") + (sim.HasFryer ? "f" : "-") + (sim.HasBurger ? "b" : "-") + sim.State.Regulars.MetCount + "," + sim.Phase + sim.TriviaBlockReason() + (sim.TriviaDay > 0);   // step 4.8
         }
 
         /// <summary>"●●●○○○○○○○" for a card with n stamps.</summary>
@@ -91,6 +91,8 @@ namespace Cafe.Unity
                 root.Add(Ui.Note("A combo needs at least two parts. The price can be 50% to 110% of the usual total. Guests who would have ordered the main may take the combo, and then get every part. Day-old specials are never part of a combo."));
             }
 
+            BuildTrivia(c, root);   // step 4.8
+
             // ---- happy hour
             VisualElement happy = Ui.Card("card-sunken");
             happy.SetEnabled(false);
@@ -98,6 +100,22 @@ namespace Cafe.Unity
             happy.Add(Ui.BoldText("Happy hour", "t-big"));
             happy.Add(Ui.Text("Unlocks with Chapter " + Balance.Deals.HappyHourChapter, "t-soft"));
             root.Add(happy);
+        }
+
+        /// <summary>Step 4.8: the trivia night card: which weekday, or why it is greyed.</summary>
+        private static void BuildTrivia(UiCtx c, VisualElement root)
+        {
+            Simulation sim = c.Sim;
+            root.Add(Ui.SectionTitle("Trivia night"));
+            string why = sim.TriviaBlockReason();
+            VisualElement card = Ui.Card();
+            VisualElement days = Ui.Segmented(c, new[] { "Off", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }, k => sim.TriviaDay == k, k => sim.SetTriviaDay(k), true);
+            days.SetEnabled(why == null || sim.TriviaDay > 0);   // Off always works
+            card.Add(days);
+            Label line = Ui.Text(why ?? "One evening a week, 30% more people walk by from 18:00 to 22:00 while pub food is on sale.", "t-wrap");
+            line.style.marginTop = 6;
+            card.Add(line);
+            root.Add(card);
         }
 
         private static VisualElement BuildComboCard(UiCtx c, int index)

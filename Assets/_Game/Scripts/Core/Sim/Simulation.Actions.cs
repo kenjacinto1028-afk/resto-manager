@@ -238,12 +238,14 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5
-            if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5, step 4.8
+            if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
-                SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
-                return "Needs the " + sup.Name + " (Chapter " + sup.UnlockChapters + " done).";
+                if (!AtRestaurant) return "Only at a restaurant.";
+                if (State.ChaptersCompleted < u.UnlockChapters) return "Opens with Chapter " + (u.UnlockChapters + 1) + ".";
             }
+            if (upgradeId == Catalog.UpTrivia && !HasBar) return "Needs the Bar counter first.";   // step 4.8
+            if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier)) return SupplierNeedText(u.NeedsSupplier);
             if (u.NeedsSupplierLevel > 0 && SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel)   // menu pack 1: family recipes
             {
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);

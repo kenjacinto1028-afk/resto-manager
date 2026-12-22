@@ -85,7 +85,7 @@ namespace Cafe.Core
                 for (int k = 0; k < Catalog.Suppliers.Length; k++)
                 {
                     SupplierDef sup = Catalog.Suppliers[k];
-                    if (sup.UnlockChapters == st.ChaptersCompleted) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
+                    if (sup.UnlockChapters == st.ChaptersCompleted && sup.NeedsUpgrade == null) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
                 }
                 if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
                 if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open the Truck window to buy one and book events.");   // step 4.2

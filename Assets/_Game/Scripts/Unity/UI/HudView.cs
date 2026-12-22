@@ -197,6 +197,7 @@ namespace Cafe.Unity
             AddChip(row, "goals", "warm", () => Sim.CandyGiven ? "Candy handed out" : null, "You gave the trick-or-treaters candy: more passersby stop for the rest of the day.");
             AddChip(row, "sun", "warm", () => Sim.Phase == DayPhase.Open && Sim.SeasonLaunch && Sim.SeasonalOnSale ? "Seasonal menu: limited time!" : null, "The first 3 days of a season: seasonal items are extra popular.");
             AddChip(row, "sound", "warm", () => Sim.SingAlongOn ? "Sing-along!" : null, "Evening sing-along: better ratings and more guests stop.");
+            AddChip(row, "people", "warm", () => Sim.TriviaOn ? "Trivia night until 22:00" : null, "Quiz night: 30% more people walk by. See Menu, Deals.");   // step 4.8
             AddChip(row, "sound", "warm", () => Sim.MusicianPlaying ? "Musician playing" : null, "A street musician draws more passersby for a while.");
             AddChip(row, "info", "bad", () => Sim.Cleanliness < Balance.Clean.MessyChipBelow ? "Messy tables" : null, "Cleanliness is under 60: ratings suffer (and under 40, fewer passersby stop). Keep someone idle to wipe up, or hire help.");
             AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");

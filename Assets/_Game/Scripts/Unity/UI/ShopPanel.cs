@@ -413,6 +413,8 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineTandoor) return "Butter chicken. Dal, Naan, Biryani, Paneer tikka and Thali with their recipes. Samosas need the fryer.";   // menu pack 5
             if (role == FurnitureDef.MachineStockPot) return "Broth for ramen: 6 hours a pot, up to 60 bowls. Ramen also needs the noodle boiler.";   // step 4.7
             if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Karaage needs the fryer.";
+            if (role == FurnitureDef.MachineBar) return "Chicken wings and Pub fries from the fryer. Fish & chips with its recipe. Beer taps need it too.";   // step 4.8
+            if (role == FurnitureDef.MachineTaps) return "Draft beer and Cider. House brew with its recipe. Needs the bar counter.";
             return "Burrito. Tamales with its recipe.";
         }
 

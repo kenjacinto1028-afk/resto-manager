@@ -35,6 +35,8 @@ namespace Cafe.Core
         public const string MachineTandoor = "tandoor";   // menu pack 5: the clay oven (Indian food)
         public const string MachineStockPot = "stockpot"; // step 4.7: the broth pot (ramen)
         public const string MachineNoodle = "noodle";     // step 4.7: the noodle boiler (ramen, gyoza, green tea)
+        public const string MachineBar = "bar";           // step 4.8: the bar counter (pub food)
+        public const string MachineTaps = "taps";         // step 4.8: the beer taps
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";

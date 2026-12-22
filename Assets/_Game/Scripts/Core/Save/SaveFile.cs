@@ -635,6 +635,9 @@ namespace Cafe.Core
         /// <summary>Step 4.7: the stock pot. Null while it is empty and "keep it going" is on (and in older saves).</summary>
         [JsonProperty("broth", NullValueHandling = NullValueHandling.Ignore)] public BrothSave Broth;
 
+        /// <summary>Step 4.8: the trivia night weekday (1-7). Missing while it is off.</summary>
+        [JsonProperty("triviaDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TriviaDay;
+
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;
 

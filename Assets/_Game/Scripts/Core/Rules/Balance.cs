@@ -731,6 +731,7 @@ namespace Cafe.Core
             public const int NoiseAfterMinute = 21 * 60, NoiseCloseFromMinute = 23 * 60;
             public const double NoiseSlotChance = 0.25;           // a late second moment slot, so the neighbour can knock at all
             public const double NoiseSlotSpreadMinutes = 60.0;    // ...between 21:00 and 22:00
+            public const double NoiseAlcoholFactor = 2.0;         // step 4.8: x this while you sell alcohol
             public const double NoiseDessertCost = 6.0, NoiseFineChance = 0.35, NoiseFine = 40.0;
             public const int WalletAfterServed = 10;
             public const int WalletBackMin = 60, WalletBackMax = 180;
@@ -1150,6 +1151,19 @@ namespace Cafe.Core
             public const double GreenTeaChance = 0.4;           // a Japanese order
             public const double GreenTeaAnyChance = 0.05;       // any other order
             public const double ShoyuRamenFactor = 1.2, MisoRamenFactor = 1.3, KaraageFactor = 1.2, GyozaFactor = 0.7;
+            // step 4.8: pub (docs/specs/4.8-pub.md)
+            public const double BarPrice = 500.0;
+            public const double TapsPrice = 1200.0;
+            public const double AppealPub = 0.9;
+            public static readonly double[] CravePub = { 0.05, 0.7, 0.7, 1.4, 1.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double PubDrinkBonus = 0.2;            // a Pub order, while alcohol is on hand
+            public const double PubAlcoholChance = 0.7;         // a Pub order
+            public const double ChimaekChance = 0.4;            // Korean fried chicken or Korean BBQ
+            public const double AlcoholAnyChance = 0.04;        // any other order
+            public const double AlcoholEveningChance = 0.10;    // ...from AlcoholEveningHour
+            public const double AlcoholEveningHour = 17.0;
+            public const double AlcoholFromHour = 12.0;
+            public const double WingsFactor = 1.2, FishChipsFactor = 1.4, PubFriesFactor = 0.7;
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
@@ -1164,6 +1178,17 @@ namespace Cafe.Core
             public const double SpecialistWalkers = 1.05;
             public const double SpecialistFanStop = 1.05;        // on top, when the neighbourhood likes that cuisine
             public const int FoodCourtCommentEvery = 3;          // every 3rd rating mentions the muddled menu
+        }
+
+        /// <summary>Step 4.8 pub: the licence, kegs and trivia night (docs/specs/4.8-pub.md).</summary>
+        public static class Pub
+        {
+            public const double LicencePrice = 500.0;
+            public const int LicenceChapters = 4;       // opens with Chapter 5
+            public const int GlassesPerKeg = 40;
+            public const double TriviaKitPrice = 150.0;
+            public const double TriviaFromHour = 18.0, TriviaToHour = 22.0;
+            public const double TriviaWalkers = 1.3;
         }
 
         /// <summary>Step 4.7 ramen broth (docs/specs/4.7-japanese.md §4).</summary>
