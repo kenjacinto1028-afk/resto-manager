@@ -14,12 +14,14 @@ namespace Cafe.Unity
         private sealed class Entry
         {
             public CharacterRig Rig;
+            public CharacterLook Person;   // step 4.7b: their own look, under the uniform
             public GameObject Tray;
             public float Yaw;
         }
 
         private GameRunner _runner;
         private int _generation = -1;
+        private int _styleVersion = -1;
         private readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();   // by waiter place (1 to 3)
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
@@ -33,7 +35,7 @@ namespace Cafe.Unity
             look.Hat = CharacterLook.Hex(0x3C8D8A); look.Apron = CharacterLook.Hex(0x3C8D8A); look.Top = CharacterLook.Hex(0xF4F1EA);
             look.Skin = place == 2 ? CharacterLook.Hex(0xA86F4C) : CharacterLook.Hex(0xF2C9A0);
             look.Hair = place == 3 ? CharacterLook.Hex(0x7A4A2B) : CharacterLook.Hex(0x2E2522);
-            Entry e = new Entry { Rig = CharacterRig.Create("Waiter " + place, transform, look) };
+            Entry e = new Entry { Person = look, Rig = CharacterRig.Create("Waiter " + place, transform, StyleLooks.Dress(look, StyleCrews.Waiter)) };
             e.Tray = new GameObject("Tray");
             e.Tray.transform.SetParent(e.Rig.transform, false);
             e.Tray.transform.localPosition = new Vector3(0f, 1.0f, 0.4f);
@@ -52,6 +54,12 @@ namespace Cafe.Unity
                 _generation = _runner.Generation;
                 foreach (KeyValuePair<int, Entry> kv in _entries) if (kv.Value.Rig != null) Destroy(kv.Value.Rig.gameObject);
                 _entries.Clear();
+            }
+            if (_styleVersion != StyleView.Version)   // step 4.7b: uniforms
+            {
+                _styleVersion = StyleView.Version;
+                foreach (KeyValuePair<int, Entry> kv in _entries)
+                    kv.Value.Rig = StyleLooks.Redress(kv.Value.Rig, StyleLooks.Dress(kv.Value.Person, StyleCrews.Waiter), kv.Value.Tray.transform);
             }
             _seen.Clear();
             if (sim.AtRestaurant)

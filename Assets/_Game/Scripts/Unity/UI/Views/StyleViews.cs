@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    // Style window (id "style", step 4.7b): uniforms, awning, food truck paint, dining room and extras. Looks only.
+    public static partial class GameWindows
+    {
+        private static int _styleWho;   // "Who wears it": 0 everyone, then cooks, counter, waiters
+        private static readonly string[] StyleWhoNames = { "Everyone", "Cooks", "Counter", "Waiters" };
+        private static readonly Dictionary<string, int> StyleColours = new Dictionary<string, int>();   // the colour clicked per item
+
+        private static void RegisterStyle(WindowManager wm)
+        {
+            WindowDef style = new WindowDef { Id = StyleWin, Title = "Style", Icon = "style", Wide = true, Help = "Style: uniforms, paint and decorations. Looks only, so pick what you like." };
+            style.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
+            style.Tab("uniforms", "Uniforms", (c, r) => BuildStyle(c, r, StyleKinds.Uniform, "uniforms"));
+            style.Tab("awning", "Awning", (c, r) => BuildStyle(c, r, StyleKinds.Awning, "awning"));
+            style.Tab("truck", "Food truck", (c, r) => BuildStyle(c, r, StyleKinds.Truck, "truck"));
+            style.Tab("room", "Dining room", (c, r) => BuildStyle(c, r, StyleKinds.Room, "room"));
+            style.Tab("extras", "Extras", (c, r) => BuildStyle(c, r, StyleKinds.Extra, "extras"));
+            wm.Register(style);
+        }
+
+        private static string StyleCrew { get { return _styleWho == 0 ? StyleCrews.Everyone : StyleCrews.All[_styleWho - 1]; } }
+
+        private static IEnumerable<StyleItem> StyleRows(string kind)
+        {
+            for (int i = 0; i < StyleCatalog.All.Length; i++) if (StyleCatalog.All[i].Kind == kind) yield return StyleCatalog.All[i];
+        }
+
+        private static bool CrewPicked(int crew) { return _styleWho == 0 || _styleWho - 1 == crew; }
+
+        /// <summary>True when everyone chosen in "Who wears it" (or the slot, for other kinds) has this item.</summary>
+        private static bool StyleInUse(Simulation sim, StyleItem i)
+        {
+            switch (i.Kind)
+            {
+                case StyleKinds.Uniform:
+                    for (int k = 0; k < StyleCrews.All.Length; k++) if (CrewPicked(k) && sim.Style.Uniform(StyleCrews.All[k]).Id != i.Id) return false;
+                    return true;
+                case StyleKinds.Awning: return sim.Style.Awning.Id == i.Id;
+                case StyleKinds.Truck: return sim.Style.Truck.Id == i.Id;
+                case StyleKinds.Room: return sim.Style.Room.Id == i.Id;
+                default: return sim.Style.Extra(i.Id).On;
+            }
+        }
+
+        /// <summary>The colour the row shows: the one you clicked, else the one in use, else the first.</summary>
+        private static int StyleColour(Simulation sim, StyleItem i)
+        {
+            int c;
+            if (StyleColours.TryGetValue(i.Id, out c) && c < i.ColorNames.Length) return c;
+            if (i.Kind == StyleKinds.Uniform)
+            {
+                for (int k = 0; k < StyleCrews.All.Length; k++)
+                    if (CrewPicked(k) && sim.Style.Uniform(StyleCrews.All[k]).Id == i.Id) return sim.Style.Uniform(StyleCrews.All[k]).Color;
+                return 0;
+            }
+            if (i.Kind == StyleKinds.Extra) return sim.Style.Extra(i.Id).Color;
+            StylePick p = i.Kind == StyleKinds.Awning ? sim.Style.Awning : i.Kind == StyleKinds.Truck ? sim.Style.Truck : sim.Style.Room;
+            return p.Id == i.Id ? p.Color : 0;
+        }
+
+        /// <summary>A colour was clicked: what you wear changes at once, and so does what you are trying on.</summary>
+        private static void PickStyleColour(Simulation sim, StyleItem i, int colour, string tab)
+        {
+            StyleColours[i.Id] = colour;
+            if (StyleView.TryingId == i.Id) StyleView.Try(i.Id, colour, StyleCrew, tab);
+            if (!sim.Style.Owns(i.Id)) return;
+            if (i.Kind == StyleKinds.Uniform)
+            {
+                for (int k = 0; k < StyleCrews.All.Length; k++)
+                    if (CrewPicked(k) && sim.Style.Uniform(StyleCrews.All[k]).Id == i.Id) sim.WearUniform(StyleCrews.All[k], i.Id, colour);
+            }
+            else if (i.Kind == StyleKinds.Extra) sim.SetExtra(i.Id, sim.Style.Extra(i.Id).On, colour);
+            else if (StyleInUse(sim, i)) sim.SetStyle(i.Id, colour);
+        }
+
+        private static string CrewWears(Simulation sim)
+        {
+            string[] names = { "Cooks", "Counter", "Waiters" };
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("Now wearing: ");
+            for (int k = 0; k < StyleCrews.All.Length; k++)
+            {
+                StylePick p = sim.Style.Uniform(StyleCrews.All[k]);
+                StyleItem i = StyleCatalog.Get(p.Id);
+                if (k > 0) sb.Append(" · ");
+                sb.Append(names[k]).Append(": ").Append(i.Name);
+                if (i.ColorNames.Length > 1) sb.Append(" (").Append(i.ColorNames[p.Color]).Append(')');
+            }
+            return sb.ToString();
+        }
+
+        private static void BuildStyle(UiCtx c, VisualElement root, string kind, string tab)
+        {
+            bool uniforms = kind == StyleKinds.Uniform, extras = kind == StyleKinds.Extra;
+
+            // the bar while something is being tried on
+            VisualElement bar = Ui.Card("card-tip");
+            VisualElement barRow = Ui.Row();
+            Label trying = Ui.BoldText(StyleView.TryingText);
+            c.Text(trying, () => StyleView.TryingText);
+            barRow.Add(trying);
+            barRow.Add(Ui.Spacer());
+            barRow.Add(Ui.Btn("Stop", StyleView.StopTry, "", "close"));
+            bar.Add(barRow);
+            c.Visible(bar, () => StyleView.TryingId != null);
+            root.Add(bar);
+
+            if (uniforms)
+            {
+                root.Add(LabeledRow("Who wears it", Ui.Segmented(c, StyleWhoNames, k => _styleWho == k, k =>
+                {
+                    _styleWho = k;
+                    StyleColours.Clear();
+                    StyleItem t = StyleCatalog.Get(StyleView.TryingId);
+                    if (t != null) StyleView.Try(t.Id, StyleColour(c.Sim, t), StyleCrew, tab);
+                }), "Cooks also covers the fry person and the food truck crew."));
+                Label now = Ui.Text(CrewWears(c.Sim), "t-small", "t-soft", "t-wrap");
+                c.Text(now, () => CrewWears(c.Sim));
+                root.Add(now);
+            }
+            if (kind == StyleKinds.Truck) root.Add(Ui.Note("You see the paint on the truck when it is out at an event."));
+            if (kind == StyleKinds.Room) root.Add(Ui.Note("You see the dining room while you work in a rented restaurant."));
+
+            DataTable<StyleItem> table = new DataTable<StyleItem>("style." + tab) { Empty = "Nothing here yet." };
+            table.Filter("All", i => true);
+            table.Filter("Owned", i => c.Sim.Style.Owns(i.Id));
+            table.Filter("Can buy now", i => c.Sim.StyleBlockReason(i.Id) == null);
+            if (uniforms)
+            {
+                table.Filter("Classic", i => i.Theme == StyleCatalog.ThemeClassic);
+                table.Filter("Food", i => i.Theme == StyleCatalog.ThemeFood);
+                table.Filter("Cute", i => i.Theme == StyleCatalog.ThemeCute);
+                table.Filter("Seasonal", i => i.Theme == StyleCatalog.ThemeSeasonal);
+                table.Search = i => i.Name + " " + i.Theme + " " + i.Description;
+            }
+            table.Col(new Column<StyleItem>("Picture", 66) { Cell = (cx, i) => uniforms ? StylePicture(i) : StyleSample(cx, i) });
+            table.Col(new Column<StyleItem>("Name")
+            {
+                Grow = 1.6f,
+                SortKey = i => i.Name,
+                Cell = (cx, i) =>
+                {
+                    VisualElement col = Ui.Col();
+                    col.Add(Ui.BoldText(i.Name));
+                    col.Add(Ui.Text(i.Description, "t-small", "t-soft", "t-wrap"));
+                    Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
+                    cx.Text(why, () => cx.Sim.Style.Owns(i.Id) ? "" : (cx.Sim.StyleBlockReason(i.Id) ?? ""));
+                    cx.Visible(why, () => !cx.Sim.Style.Owns(i.Id) && cx.Sim.StyleBlockReason(i.Id) != null);
+                    col.Add(why);
+                    return col;
+                }
+            });
+            if (uniforms)
+                table.Col(new Column<StyleItem>("Theme", 70) { SortKey = i => i.Theme, Text = i => char.ToUpperInvariant(i.Theme[0]) + i.Theme.Substring(1) });
+            table.Col(new Column<StyleItem>("Price", 60)
+            {
+                Right = true,
+                DescFirst = true,
+                SortKey = i => i.Price,
+                Text = i => i.Free ? "Free" : Ui.Money(i.Price),
+                Tip = "What it costs once. Every colour is included."
+            });
+            table.Col(new Column<StyleItem>("Colour", 96) { Cell = (cx, i) => StyleSwatches(cx, i, tab), Tip = "Click a colour to choose it." });
+            table.Col(new Column<StyleItem>("", 180) { Cell = (cx, i) => StyleAction(cx, i, tab) });
+            root.Add(table.Build(c, () => StyleRows(kind)));
+            root.Add(Ui.Note(extras ? "Extras go on the stand and on the restaurant front. Put up as many as you like."
+                : "Bought once and kept, with all its colours. Trying on is free."));
+        }
+
+        private static VisualElement StylePicture(StyleItem i)
+        {
+            VisualElement e = Ui.El("style-pic");
+            Texture2D t = Ui.PictureTexture("UI/Style/" + i.Id);
+            if (t != null) e.style.backgroundImage = new StyleBackground(t);
+            return e;
+        }
+
+        /// <summary>Colour blocks in place of a picture: stripes, body and trim, walls and floor or the extra's colours.</summary>
+        private static VisualElement StyleSample(UiCtx c, StyleItem i)
+        {
+            VisualElement sample = Ui.El("style-sample");
+            int last = -1;
+            Action update = () =>
+            {
+                StylePick pick = new StylePick(i.Id, StyleColour(c.Sim, i));
+                if (pick.Color == last) return;
+                last = pick.Color;
+                sample.Clear();
+                int parts = StyleLooks.Parts(pick);
+                int blocks = i.Kind == StyleKinds.Awning ? 6 : parts;
+                for (int k = 0; k < blocks; k++)
+                {
+                    VisualElement block = new VisualElement();
+                    block.style.backgroundColor = StyleLooks.Part(pick, k);
+                    sample.Add(block);
+                }
+            };
+            update();
+            c.Add(update);
+            return sample;
+        }
+
+        private static VisualElement StyleSwatches(UiCtx c, StyleItem item, string tab)
+        {
+            VisualElement row = Ui.Row();
+            for (int k = 0; k < item.ColorNames.Length; k++)
+            {
+                int colour = k;
+                Button b = new Button();
+                b.AddToClassList("swatch");
+                b.style.backgroundColor = StyleLooks.Swatch(item, colour);
+                b.clicked += () => { Ui.Click(); PickStyleColour(c.Sim, item, colour, tab); UiRoot.MarkDirty(); };
+                Tooltip.Add(b, item.ColorNames[colour]);
+                c.Class(b, "on", () => StyleColour(c.Sim, item) == colour);
+                row.Add(b);
+            }
+            return row;
+        }
+
+        private static VisualElement StyleAction(UiCtx c, StyleItem i, string tab)
+        {
+            VisualElement box = Ui.Row();
+            Button tryOn = Ui.Btn("Try on", () => StyleView.Try(i.Id, StyleColour(c.Sim, i), StyleCrew, tab));
+            tryOn.AddToClassList("btn-small");
+            Tooltip.Add(tryOn, "See it for free until you leave this tab.");
+            c.Visible(tryOn, () => !c.Sim.Style.Owns(i.Id));
+            Button buy = ReasonBtn(c, "Buy " + Ui.Money(i.Price), () => c.Sim.BuyStyle(i.Id), () => c.Sim.StyleBlockReason(i.Id), "warm", "Pay once and keep it.");
+            buy.AddToClassList("btn-small");
+            c.Visible(buy, () => !c.Sim.Style.Owns(i.Id));
+            box.Add(tryOn);
+            box.Add(buy);
+
+            if (i.Kind == StyleKinds.Extra)
+            {
+                Button put = Ui.Btn("Put up", () =>
+                {
+                    StyleView.StopTry();
+                    c.Sim.SetExtra(i.Id, !c.Sim.Style.Extra(i.Id).On, StyleColour(c.Sim, i));
+                }, "primary");
+                put.AddToClassList("btn-small");
+                c.BtnText(put, () => c.Sim.Style.Extra(i.Id).On ? "Take down" : "Put up");
+                c.Visible(put, () => c.Sim.Style.Owns(i.Id));
+                box.Add(put);
+                return box;
+            }
+
+            Button wear = Ui.Btn("Wear", () =>
+            {
+                StyleView.StopTry();
+                if (i.Kind == StyleKinds.Uniform) c.Sim.WearUniform(StyleCrew, i.Id, StyleColour(c.Sim, i));
+                else c.Sim.SetStyle(i.Id, StyleColour(c.Sim, i));
+            }, "primary");
+            wear.AddToClassList("btn-small");
+            c.Visible(wear, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
+            VisualElement wearing = Ui.Chip("Wearing", "check", "good");
+            c.Visible(wearing, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i));
+            box.Add(wear);
+            box.Add(wearing);
+            return box;
+        }
+    }
+}

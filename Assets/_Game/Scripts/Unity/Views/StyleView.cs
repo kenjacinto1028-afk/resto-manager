@@ -1,0 +1,346 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Cafe.Core;
+using Cafe.Unity.UI;
+
+namespace Cafe.Unity
+{
+    /// <summary>
+    /// Step 4.7b: the look of every cosmetic slot right now (the item you are trying on if there is one, else what you use), and the extras
+    /// (string lights, bunting, flower boxes, neon sign) at the stand or the restaurant front. Other views compare <see cref="Version"/> to
+    /// know when to dress or paint again. It only READS the game; trying on is never saved.
+    /// </summary>
+    public sealed class StyleView : MonoBehaviour
+    {
+        private static StyleView _instance;
+        private static int _version;
+
+        /// <summary>Goes up whenever the look of any slot changes.</summary>
+        public static int Version { get { return _version; } }
+
+        private GameRunner _runner;
+        private StandView _stand;
+        private SceneDressing _dressing;
+        private int _generation = -1;
+
+        // ---- trying on
+        private string _tryId;
+        private int _tryColor;
+        private string _tryCrew = "";
+        private string _tryTab;
+
+        // ---- the looks of the last frame: three uniforms, awning, truck, room
+        private readonly StylePick[] _picks = new StylePick[6];
+        private readonly StyleExtra[] _extras = new StyleExtra[4];
+        private static readonly string[] ExtraIds = { StyleCatalog.Lights, StyleCatalog.Bunting, StyleCatalog.Flowers, StyleCatalog.Neon };
+
+        // ---- the extras in the world
+        private GameObject _root, _onRoof;
+        private bool _builtAtRestaurant;
+        private bool _extrasDirty = true;
+        private readonly List<Material> _bulbs = new List<Material>();
+        private readonly List<Color> _bulbColours = new List<Color>();
+        private readonly List<Light> _lights = new List<Light>();
+        private TextMesh _neonText;
+        private int _glow = -1, _neonLit = -1;
+
+        public void Bind(GameRunner runner, StandView stand, SceneDressing dressing)
+        {
+            _runner = runner;
+            _stand = stand;
+            _dressing = dressing;
+            _instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            ClearExtras();
+            if (_instance == this) _instance = null;
+        }
+
+        // ------------------------------------------------------------------ what is shown
+
+        private Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
+
+        public static StylePick UniformFor(string crew)
+        {
+            StyleView v = _instance;
+            if (v == null || v.Sim == null) return new StylePick(StyleCatalog.Classic, 0);
+            StyleItem t = v.TryItem;
+            if (t != null && t.Kind == StyleKinds.Uniform && (v._tryCrew == StyleCrews.Everyone || v._tryCrew == crew)) return new StylePick(t.Id, v._tryColor);
+            return v.Sim.Style.Uniform(crew);
+        }
+
+        private StylePick Slot(string kind, StylePick used)
+        {
+            StyleItem t = TryItem;
+            return t != null && t.Kind == kind ? new StylePick(t.Id, _tryColor) : used;
+        }
+
+        public static StylePick Awning
+        {
+            get { StyleView v = _instance; return v == null || v.Sim == null ? new StylePick(StyleCatalog.AwningClassic, 0) : v.Slot(StyleKinds.Awning, v.Sim.Style.Awning); }
+        }
+
+        public static StylePick Truck
+        {
+            get { StyleView v = _instance; return v == null || v.Sim == null ? new StylePick(StyleCatalog.TruckFactory, 0) : v.Slot(StyleKinds.Truck, v.Sim.Style.Truck); }
+        }
+
+        public static StylePick Room
+        {
+            get { StyleView v = _instance; return v == null || v.Sim == null ? new StylePick(StyleCatalog.RoomStreet, 0) : v.Slot(StyleKinds.Room, v.Sim.Style.Room); }
+        }
+
+        private StyleExtra Extra(string id)
+        {
+            if (_tryId == id) return new StyleExtra(true, _tryColor);
+            return Sim.Style.Extra(id);
+        }
+
+        // ------------------------------------------------------------------ trying on
+
+        private StyleItem TryItem { get { return _tryId == null ? null : StyleCatalog.Get(_tryId); } }
+
+        /// <summary>The item being tried on, or null.</summary>
+        public static string TryingId { get { return _instance != null ? _instance._tryId : null; } }
+
+        /// <summary>"Trying on: 50s diner, Mint", or "" when nothing is.</summary>
+        public static string TryingText
+        {
+            get
+            {
+                StyleItem t = _instance != null ? _instance.TryItem : null;
+                return t == null ? "" : "Trying on: " + t.Name + ", " + t.ColorNames[Mathf.Clamp(_instance._tryColor, 0, t.ColorNames.Length - 1)];
+            }
+        }
+
+        /// <summary>Show an item until the Style window closes, the tab changes or something else is tried. Free and never saved.</summary>
+        public static void Try(string id, int colour, string crew, string tab)
+        {
+            if (_instance == null) return;
+            _instance._tryId = id;
+            _instance._tryColor = colour;
+            _instance._tryCrew = crew ?? "";
+            _instance._tryTab = tab;
+        }
+
+        public static void StopTry()
+        {
+            if (_instance != null) _instance._tryId = null;
+        }
+
+        // ------------------------------------------------------------------ every frame
+
+        private void Update()
+        {
+            Simulation sim = Sim;
+            if (sim == null) return;
+            if (_generation != _runner.Generation)
+            {
+                _generation = _runner.Generation;
+                _tryId = null;
+                _extrasDirty = true;
+                _version++;
+            }
+            if (_tryId != null)
+            {
+                UiRoot ui = UiRoot.Instance;
+                if (ui == null || ui.Windows == null || !ui.Windows.IsOpen(GameWindows.StyleWin) || ui.Windows.TabId != _tryTab) _tryId = null;
+            }
+
+            bool changed = false;
+            for (int i = 0; i < StyleCrews.All.Length; i++) changed |= Note(i, UniformFor(StyleCrews.All[i]));
+            bool awning = Note(3, Awning);
+            changed |= awning | Note(4, Truck) | Note(5, Room);
+            for (int i = 0; i < ExtraIds.Length; i++)
+            {
+                StyleExtra x = Extra(ExtraIds[i]);
+                if (x.Equals(_extras[i])) continue;
+                _extras[i] = x;
+                _extrasDirty = true;
+            }
+            if (changed) _version++;
+            if (awning) PaintAwning();
+
+            if (_extrasDirty || _builtAtRestaurant != sim.AtRestaurant) BuildExtras(sim.AtRestaurant);
+            if (_root == null) return;
+            if (_onRoof != null)
+            {
+                bool roof = _builtAtRestaurant || _stand == null || _stand.RoofVisible;
+                if (_onRoof.activeSelf != roof) _onRoof.SetActive(roof);
+            }
+            Glow(sim);
+        }
+
+        private bool Note(int slot, StylePick now)
+        {
+            if (now.Equals(_picks[slot])) return false;
+            _picks[slot] = now;
+            return true;
+        }
+
+        private void PaintAwning()
+        {
+            Color a = StyleLooks.Part(_picks[3], 0), b = StyleLooks.Part(_picks[3], 1);
+            if (_dressing != null) _dressing.SetAwning(a, b);
+            else if (_stand != null) _stand.SetAwning(_picks[3].Id == StyleCatalog.AwningClassic, a, b);
+        }
+
+        /// <summary>Bulbs and lamps come on after dark; the neon sign is lit while you are open.</summary>
+        private void Glow(Simulation sim)
+        {
+            double h = sim.Clock.Hour % 24.0;
+            int dark = h >= 19.0 || h < 6.5 ? 1 : 0;
+            if (dark != _glow)
+            {
+                _glow = dark;
+                for (int i = 0; i < _bulbs.Count; i++)
+                {
+                    Color c = _bulbColours[i];
+                    PlaceholderFactory.ApplyColor(_bulbs[i], dark == 1 ? c : Color.Lerp(c, new Color(0.55f, 0.55f, 0.55f), 0.35f));
+                    if (dark == 1) _bulbs[i].EnableKeyword("_EMISSION"); else _bulbs[i].DisableKeyword("_EMISSION");
+                    _bulbs[i].SetColor("_EmissionColor", dark == 1 ? c * 1.4f : Color.black);
+                }
+                for (int i = 0; i < _lights.Count; i++) _lights[i].enabled = dark == 1;
+            }
+            if (_neonText == null) return;
+            int lit = sim.Phase == DayPhase.Open && !sim.Clock.Closed && !sim.ClosedByInspector ? 1 : 0;
+            if (lit == _neonLit) return;
+            _neonLit = lit;
+            Color neon = StyleLooks.Part(new StylePick(StyleCatalog.Neon, _extras[3].Color), 0);
+            _neonText.color = lit == 1 ? neon : Color.Lerp(neon, new Color(0.3f, 0.3f, 0.32f), 0.8f);
+        }
+
+        // ------------------------------------------------------------------ extras
+
+        private void ClearExtras()
+        {
+            if (_root != null) Destroy(_root);
+            _root = null;
+            _onRoof = null;
+            _neonText = null;
+            for (int i = 0; i < _bulbs.Count; i++) if (_bulbs[i] != null) Destroy(_bulbs[i]);
+            _bulbs.Clear();
+            _bulbColours.Clear();
+            _lights.Clear();
+            _glow = -1;
+            _neonLit = -1;
+        }
+
+        private static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Color c)
+        {
+            GameObject go = PlaceholderFactory.Box(name, parent, pos, size, c);
+            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
+        private void BuildExtras(bool atRestaurant)
+        {
+            ClearExtras();
+            _extrasDirty = false;
+            _builtAtRestaurant = atRestaurant;
+            if (!_extras[0].On && !_extras[1].On && !_extras[2].On && !_extras[3].On) return;
+            _root = new GameObject("Extras");
+            _root.transform.SetParent(transform, false);
+            _onRoof = new GameObject("Extras on the roof");
+            _onRoof.transform.SetParent(_root.transform, false);
+            Transform top = _onRoof.transform;
+
+            // where the roof edge, the counter front and the sign are: the dressed stand, the placeholder stand or the restaurant front
+            bool dressed = _dressing != null;
+            float edgeY = atRestaurant ? 2.12f : dressed ? 2.36f : 2.52f;
+            float edgeZ = atRestaurant ? 3.03f : dressed ? 3.03f : 2.93f;
+            float left = atRestaurant ? -5f : -2.42f, right = atRestaurant ? 12.3f : 2.42f;
+
+            if (_extras[0].On)
+            {
+                StylePick pick = new StylePick(StyleCatalog.Lights, _extras[0].Color);
+                Material[] mats = new Material[StyleLooks.Parts(pick)];
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Color c = StyleLooks.Part(pick, i);
+                    mats[i] = PlaceholderFactory.MakeUniqueMaterial(c);
+                    _bulbs.Add(mats[i]);
+                    _bulbColours.Add(c);
+                }
+                int n = 0;
+                Box("Light wire", top, new Vector3((left + right) * 0.5f, edgeY + 0.05f, edgeZ), new Vector3(right - left, 0.015f, 0.015f), new Color(0.2f, 0.2f, 0.22f));
+                for (float x = left + 0.1f; x <= right - 0.05f; x += 0.38f) Bulb(top, new Vector3(x, edgeY, edgeZ), mats[n++ % mats.Length]);
+                if (!atRestaurant)
+                    for (float z = edgeZ - 0.38f; z > -0.8f; z -= 0.38f)
+                    {
+                        Bulb(top, new Vector3(left, edgeY, z), mats[n++ % mats.Length]);
+                        Bulb(top, new Vector3(right, edgeY, z), mats[n++ % mats.Length]);
+                    }
+                Color glow = StyleLooks.Part(pick, 0);
+                if (mats.Length > 1) glow = new Color(1f, 0.85f, 0.7f);
+                Lamp(top, new Vector3(atRestaurant ? -1f : -1.3f, edgeY - 0.15f, edgeZ + 0.2f), glow);
+                Lamp(top, new Vector3(atRestaurant ? 7.5f : 1.3f, edgeY - 0.15f, edgeZ + 0.2f), glow);
+            }
+
+            if (_extras[1].On)
+            {
+                StylePick pick = new StylePick(StyleCatalog.Bunting, _extras[1].Color);
+                float y = edgeY - 0.1f;
+                Box("Bunting string", top, new Vector3((left + right) * 0.5f, y, edgeZ - 0.01f), new Vector3(right - left, 0.015f, 0.015f), new Color(0.95f, 0.93f, 0.88f));
+                int n = 0;
+                for (float x = left + 0.2f; x <= right - 0.1f; x += 0.3f, n++)
+                {
+                    // a little flag: two boxes, wide then narrow
+                    Color c = StyleLooks.Part(pick, n);
+                    Box("Flag", top, new Vector3(x, y - 0.045f, edgeZ - 0.01f), new Vector3(0.18f, 0.08f, 0.012f), c);
+                    Box("Flag tip", top, new Vector3(x, y - 0.115f, edgeZ - 0.01f), new Vector3(0.08f, 0.06f, 0.012f), c);
+                }
+            }
+
+            if (_extras[2].On)
+            {
+                StylePick pick = new StylePick(StyleCatalog.Flowers, _extras[2].Color);
+                float[] xs = atRestaurant ? new[] { -3.8f, -1.4f, 1.0f, 6.0f, 8.4f, 10.8f } : new[] { -1.5f, 0f, 1.5f };
+                float y = atRestaurant ? 0.62f : 0.45f;
+                float z = atRestaurant ? 3.08f : dressed ? 2.76f : 2.68f;
+                int n = 0;
+                for (int i = 0; i < xs.Length; i++)
+                {
+                    Box("Flower box", _root.transform, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
+                    Box("Leaves", _root.transform, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
+                    for (int k = 0; k < 6; k++, n++)
+                        Box("Flower", _root.transform, new Vector3(xs[i] - 0.34f + k * 0.136f, y + 0.18f + (k % 2) * 0.035f, z), new Vector3(0.085f, 0.085f, 0.085f), StyleLooks.Part(pick, n));
+                }
+            }
+
+            if (_extras[3].On)
+            {
+                Vector3 at = atRestaurant ? new Vector3(5.8f, 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
+                Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _root.transform : top, at);
+                sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
+                Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
+                _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);
+                _neonText.text = "OPEN";
+                _neonText.fontStyle = FontStyle.Bold;
+            }
+        }
+
+        private static void Bulb(Transform parent, Vector3 pos, Material m)
+        {
+            GameObject go = Box("Bulb", parent, pos, new Vector3(0.07f, 0.09f, 0.07f), Color.white);
+            go.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
+        private void Lamp(Transform parent, Vector3 pos, Color colour)
+        {
+            GameObject go = new GameObject("String light glow");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = colour;
+            l.range = 3.5f;
+            l.intensity = 0.9f;
+            l.shadows = LightShadows.None;
+            l.enabled = false;
+            _lights.Add(l);
+        }
+    }
+}

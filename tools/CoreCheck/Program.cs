@@ -234,6 +234,10 @@ namespace CoreCheck
             CheckStreetRegulars();
 
             Console.WriteLine();
+            Console.WriteLine("=== Cosmetics (step 4.7b) ===");
+            CheckStyle();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

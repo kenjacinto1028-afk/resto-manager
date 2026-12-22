@@ -16,6 +16,8 @@ namespace Cafe.Unity
         private sealed class Walker
         {
             public CharacterRig Rig;
+            public CharacterLook Person;       // step 4.7b: their own look, and which crew's uniform they wear
+            public string Crew = StyleCrews.Cook;
             public string Role = "";          // the route being walked (grill / fryer / drinks), "" = at the pass
             public float S;                    // how far along the route, in tiles (0 = the pass)
             public float Yaw;
@@ -34,10 +36,12 @@ namespace Cafe.Unity
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
-        private Walker Make(string name, CharacterLook look, Vector3 offset, int lane = 1)
+        private int _styleVersion = -1;
+
+        private Walker Make(string name, CharacterLook look, Vector3 offset, int lane = 1, string crew = StyleCrews.Cook)
         {
-            Walker w = new Walker { Offset = offset, Lane = lane };
-            w.Rig = CharacterRig.Create(name, transform, look);
+            Walker w = new Walker { Offset = offset, Lane = lane, Person = look, Crew = crew };
+            w.Rig = CharacterRig.Create(name, transform, StyleLooks.Dress(look, crew));
             w.Rig.gameObject.SetActive(false);
             return w;
         }
@@ -48,12 +52,13 @@ namespace Cafe.Unity
             _lead = Make("Kitchen cook", CharacterLook.Cook(), new Vector3(0f, 0f, 0f));
             CharacterLook h = CharacterLook.Cook();
             h.Apron = CharacterLook.Hex(0xE9A07C); h.Skin = CharacterLook.Hex(0xF2C9A0); h.Hair = CharacterLook.Hex(0x7A4A2B);
-            _helper = Make("Counter helper", h, new Vector3(0.55f, 0f, 0f));
+            _helper = Make("Counter helper", h, new Vector3(0.55f, 0f, 0f), 1, StyleCrews.Counter);
             CharacterLook f = CharacterLook.Cook();
             f.Apron = CharacterLook.Hex(0xF0C24A); f.Skin = CharacterLook.Hex(0xA86F4C); f.Hair = CharacterLook.Hex(0x1E1A1A);
             _fry = Make("Fry person", f, new Vector3(-0.55f, 0f, 0f));
             _lead2 = Make("Kitchen cook 2", CharacterLook.Cook(), new Vector3(0f, 0f, 0f), 2);
-            _helper2 = Make("Counter helper 2", h, new Vector3(0.55f, 0f, 0f), 2);
+            _helper2 = Make("Counter helper 2", h, new Vector3(0.55f, 0f, 0f), 2, StyleCrews.Counter);
+            _styleVersion = -1;
             _fry2 = Make("Fry person 2", f, new Vector3(-0.55f, 0f, 0f), 2);
         }
 
@@ -72,12 +77,19 @@ namespace Cafe.Unity
                 return;
             }
             EnsureBuilt();
+            if (_styleVersion != StyleView.Version)   // step 4.7b: uniforms
+            {
+                _styleVersion = StyleView.Version;
+                Wear(_lead); Wear(_helper); Wear(_fry); Wear(_lead2); Wear(_helper2); Wear(_fry2);
+            }
 
             bool open = sim.Phase == DayPhase.Open;
             Lane(sim, open, sim.CurrentCrew(), sim.ServiceLine, _lead, _helper, _fry);
             ServiceLine l2 = sim.ServiceLine2;   // null without the second till
             Lane(sim, open && l2 != null, sim.Crew2(), l2, _lead2, _helper2, _fry2);
         }
+
+        private static void Wear(Walker w) { w.Rig = StyleLooks.Redress(w.Rig, StyleLooks.Dress(w.Person, w.Crew)); }
 
         /// <summary>One window's crew: who is on shift, who goes to which machine while a guest (or a table's order) is being served.</summary>
         private void Lane(Simulation sim, bool on, Crew crew, ServiceLine line, Walker lead, Walker helper, Walker fry)

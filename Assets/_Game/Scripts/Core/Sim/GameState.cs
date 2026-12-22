@@ -42,6 +42,8 @@ namespace Cafe.Core
         /// <summary>Changing neighbourhoods (step 4.6).</summary>
         public readonly StreetChangeBook StreetChanges = new StreetChangeBook();
         public readonly Moments2State Moments2 = new Moments2State();
+        /// <summary>Step 4.7b: the cosmetics you own and wear.</summary>
+        public readonly StyleState Style = new StyleState();
         /// <summary>Today's rain (saved with the morning).</summary>
         public readonly Weather Weather = new Weather();
         /// <summary>Tomorrow's rain, planned at midnight with tomorrow's event (the paper hints at a shower).</summary>
@@ -168,6 +170,7 @@ namespace Cafe.Core
             City.Save(s);
             Truck.Save(s);
             Delivery.Save(s);
+            Style.Save(s);   // step 4.7b
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -230,6 +233,7 @@ namespace Cafe.Core
             g.City.Load(s, g.Day);   // step 3.2
             g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)
             g.Delivery.Restore(s);   // step 4.3
+            g.Style.Load(s);   // step 4.7b
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
             if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.SyncExtraTable();

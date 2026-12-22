@@ -15,6 +15,9 @@ namespace Cafe.Unity
     {
         private GameRunner _runner;
         private Transform _roof;
+        private Renderer _roofTop, _roofStripe;   // step 4.7b: the placeholder roof's two colours
+        private Material _roofTopOwn, _roofStripeOwn;
+        private int _styleVersion = -1;
         private GameObject _sign;
         private GameObject _fryer;
         private GameObject _pitcher;
@@ -55,6 +58,14 @@ namespace Cafe.Unity
         {
             if (_dressing != null) _roofOn = !_roofOn;
             else if (_roof != null) _roof.gameObject.SetActive(!_roof.gameObject.activeSelf);
+        }
+
+        /// <summary>Step 4.7b: the awning colours on the placeholder roof (the dressed roof is painted through SceneDressing).</summary>
+        public void SetAwning(bool classic, Color a, Color b)
+        {
+            if (_roofTop == null || _roofStripe == null) return;
+            _roofTop.sharedMaterial = classic ? _roofTopOwn : PlaceholderFactory.MakeMaterial(a);
+            _roofStripe.sharedMaterial = classic ? _roofStripeOwn : PlaceholderFactory.MakeMaterial(b);
         }
 
         public void Build()
@@ -200,8 +211,10 @@ namespace Cafe.Unity
 
             // roof (hide with R)
             _roof = PlaceholderFactory.Group("Roof", root, Vector3.zero);
-            PlaceholderFactory.Box("Roof top", _roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red);
-            PlaceholderFactory.Box("Roof stripe", _roof, new Vector3(0f, 2.63f, 2.7f), new Vector3(4.8f, 0.06f, 0.4f), new Color(0.97f, 0.95f, 0.9f));
+            _roofTop = PlaceholderFactory.Box("Roof top", _roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red).GetComponent<Renderer>();
+            _roofStripe = PlaceholderFactory.Box("Roof stripe", _roof, new Vector3(0f, 2.63f, 2.7f), new Vector3(4.8f, 0.06f, 0.4f), new Color(0.97f, 0.95f, 0.9f)).GetComponent<Renderer>();
+            _roofTopOwn = _roofTop.sharedMaterial;
+            _roofStripeOwn = _roofStripe.sharedMaterial;
             PlaceholderFactory.Cylinder("Post FL", _roof, new Vector3(-2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
             PlaceholderFactory.Cylinder("Post FR", _roof, new Vector3(2.2f, 1.25f, 2.8f), 0.06f, 2.5f, steel);
 
@@ -347,6 +360,11 @@ namespace Cafe.Unity
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
             GameObject cookGo = _dressing != null ? (_cookRig != null ? _cookRig.gameObject : null) : _cook;
             if (cookGo != null && cookGo.activeSelf == sim.AtRestaurant) cookGo.SetActive(!sim.AtRestaurant);
+            if (_cookRig != null && _styleVersion != StyleView.Version)   // step 4.7b: the cook's uniform
+            {
+                _styleVersion = StyleView.Version;
+                _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(CharacterLook.Cook(), StyleCrews.Cook));
+            }
             if (_dressing != null) { UpdateDressed(sim); return; }
 
             _sign.SetActive(sim.HasSign);

@@ -492,6 +492,34 @@ namespace Cafe.Core
         [JsonProperty("untilDay")] public int UntilDay;
     }
 
+    /// <summary>Step 4.7b: an item and one of its colours.</summary>
+    public sealed class StylePickSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("color")] public int Color;
+    }
+
+    /// <summary>Step 4.7b: an extra that is up, or has a colour chosen.</summary>
+    public sealed class StyleExtraSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("on")] public bool On;
+        [JsonProperty("color")] public int Color;
+    }
+
+    /// <summary>Step 4.7b: the cosmetics bought and in use. Every part is left out while it is default.</summary>
+    public sealed class StyleSave
+    {
+        [JsonProperty("owned", NullValueHandling = NullValueHandling.Ignore)] public List<string> Owned;
+        [JsonProperty("cook", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Cook;
+        [JsonProperty("counter", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Counter;
+        [JsonProperty("waiter", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Waiter;
+        [JsonProperty("awning", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Awning;
+        [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Truck;
+        [JsonProperty("room", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Room;
+        [JsonProperty("extras", NullValueHandling = NullValueHandling.Ignore)] public List<StyleExtraSave> Extras;
+    }
+
     /// <summary>Step 4.6: one change on one street, days both included.</summary>
     public sealed class StreetChangeSave
     {
@@ -632,6 +660,8 @@ namespace Cafe.Core
         [JsonProperty("moments2", NullValueHandling = NullValueHandling.Ignore)] public Moments2Save Moments2;
         /// <summary>Step 4.6: street changes, planned or running. Null while there are none.</summary>
         [JsonProperty("streetChanges", NullValueHandling = NullValueHandling.Ignore)] public List<StreetChangeSave> StreetChanges;
+        /// <summary>Step 4.7b: cosmetics. Null while everything is default.</summary>
+        [JsonProperty("style", NullValueHandling = NullValueHandling.Ignore)] public StyleSave Style;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

@@ -31,6 +31,19 @@ namespace Cafe.Unity.UI
             return t;
         }
 
+        private static readonly Dictionary<string, Texture2D> Pictures = new Dictionary<string, Texture2D>();
+
+        /// <summary>A full colour picture from Resources (step 4.7b). Null, with one warning, if it is missing.</summary>
+        public static Texture2D PictureTexture(string path)
+        {
+            Texture2D t;
+            if (Pictures.TryGetValue(path, out t)) return t;
+            t = Resources.Load<Texture2D>(path);
+            if (t == null) Debug.LogWarning("[UI] missing picture " + path);
+            Pictures[path] = t;
+            return t;
+        }
+
         private static void LoadFonts()
         {
             if (_fontsLoaded) return;
