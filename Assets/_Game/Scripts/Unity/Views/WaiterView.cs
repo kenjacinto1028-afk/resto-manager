@@ -19,6 +19,7 @@ namespace Cafe.Unity
             public PlateSet Plates;
             public float Yaw;
             public Pace Pace;
+            public Vector2 Aside;   // step 9.1: a step away from the people at the tables
         }
 
         private GameRunner _runner;
@@ -77,8 +78,12 @@ namespace Cafe.Unity
                     _seen.Add(w.Place);
                     if (!e.Rig.gameObject.activeSelf) e.Rig.gameObject.SetActive(true);
                     Transform t = e.Rig.transform;
-                    t.position = new Vector3((float)w.Pos.X, FloorY, (float)w.Pos.Z);
                     float dt = _runner.Paused ? 0f : Time.deltaTime;
+                    Vector3 at = new Vector3((float)w.Pos.X, FloorY, (float)w.Pos.Z);
+                    bool aisle = at.z > 1.25f && at.x < KitchenStaffView.WaiterStop;   // the end of the pass: the crew hands the tray over from there
+                    if (aisle) at.x = KitchenStaffView.WaiterStop;
+                    e.Aside = Vector2.MoveTowards(e.Aside, GuestView.AwayFromSeated(at, 0.3f), dt * 1.2f);
+                    t.position = at + new Vector3(e.Aside.x, 0f, e.Aside.y);
                     float pace = e.Pace.Measure(t.position, dt);
                     e.Rig.Freeze(_runner.Paused);
                     float target = e.Yaw;
@@ -95,7 +100,7 @@ namespace Cafe.Unity
                     if (w.Carrying) e.Rig.Hold("Tray", e.Tray);
                     else if (!w.Moving && w.Stage == WaiterStage.Taking) e.Rig.Tool("Notepad");
                     else e.Rig.Drop();
-                    if (w.Moving) e.Rig.Walk(pace, w.Carrying ? "Walk_Tray" : null);
+                    if (w.Moving && !(aisle && pace < 0.15f)) e.Rig.Walk(pace, w.Carrying ? "Walk_Tray" : at.z > 1.25f && at.x < 3.3f ? "Walk_Narrow" : null);
                     else if (w.Stage == WaiterStage.Taking) e.Rig.Play("Waiter_Note", true, 0.2f, rate);
                     else if (w.Stage == WaiterStage.Serving) e.Rig.Play("Waiter_Serve", true, 0.2f, rate);
                     else if (w.Carrying) e.Rig.Play("Stand_Tray", true, 0.2f, rate);

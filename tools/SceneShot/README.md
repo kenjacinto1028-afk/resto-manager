@@ -37,3 +37,5 @@ It shows places, sizes, colours, poses and roughly the light. It does **not** pr
 A frame at 640x400 takes about 2 s on a free 4-core machine (several times that when it is busy); close-ups take longer. Needs `pip install bpy` and the .NET 8 SDK.
 
 Own brand (step 6.10): add `-brand` to a scene (`resto-brand`, `stand-brand`, `own-brand`, `truck-farmers-brand`), or use `stage0`..`stage3` for the Brand screen's own stage (shop, truck, team, cup and bag). Environment: `BRAND=ember|whisker|wide`, `OFF=sign,truck,...` (places switched off), `UNIFORM=u_diner:0`, `EXTRAS=x_neon,x_lights`, `SIGN=1`, `CLOSED=1`, `WAIT=togo|togo-bag|togo-cup|courier` (run on until someone takes food away).
+
+- `python3 tools/SceneShot/touching.py film/frame_0060.json [more frames] [--deep 0.03] [--all]`: how deep bodies go into furniture, walls and each other. Run it after a change to a movement, a chair or a table. Scenes with every kind of seat: `cafe`, `cafe-seats`, `stand-seats`.

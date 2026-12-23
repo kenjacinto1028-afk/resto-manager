@@ -42,6 +42,12 @@ namespace Cafe.Core
             PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
             return p != null && p.Id == Catalog.FurnBooth;
         }
+        /// <summary>Step 9.1, looks only: this seat is a stool at a long counter: people look straight at it.</summary>
+        public bool SeatAtCounter(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Id == Catalog.FurnRamenBar;
+        }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InShop { get { return _inShop; } }
 

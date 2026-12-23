@@ -20,6 +20,7 @@ namespace Cafe.Unity
             { "Walk_Hurry", 2.2222f },
             { "Walk_Tray", 1.1721f },
             { "Walk_Bag", 1.1721f },
+            { "Walk_Narrow", 1.1721f },
             { "Walk_Umbrella", 1.1721f },
             { "Walk_Food", 1.1721f },
         };

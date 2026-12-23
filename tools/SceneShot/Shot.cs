@@ -85,11 +85,13 @@ namespace Cafe.Unity
                 foreach (string st in new[] { Stations.Counter, Stations.Grill, Stations.Fryer, Stations.Waiter1, Stations.Waiter2 }) Hire(s, "p" + s.State.Staff.People.Count, st);
                 foreach (string r in new[] { "oven", "pasta", "wok", "range", "bar", "noodle" }) if (s.BuyMachineCopy(r) == 0) Console.WriteLine("no " + r + ": " + s.CopyBlockReason(r));
                 Console.WriteLine("walk-in " + s.BuyWalkIn());
+                if (scene == "cafe-seats") { Put(s, "booth", 9.5, -4.75); Put(s, "table_bistro", 10.5, -2.0); Put(s, "table_square", 9.0, 0.5); Put(s, "bench", 5.25, 0.25); Put(s, "bench", 5.25, 1.25); return s; }   // the seats the other cafe has not
                 Put(s, "booth", 9.5, -4.75); Put(s, "table_square", 5.0, -4.5); Put(s, "table_square", 7.25, -1.5); Put(s, "fine_set", 10.5, -1.75); Put(s, "fine_set", 10.5, 0.5); Put(s, "table_classic", 5.0, -1.75); Put(s, "ramen_bar", 6.0, 0.75);
                 Put(s, "floor_lamp", 3.75, -5.75); Put(s, "wall_art", 11.0, -5.75); Put(s, "plant_pot", 11.75, 1.75); Put(s, "big_planter", 7.0, -5.5);
             }
             if (scene == "stand-marco") s.State.Rival.Active = true;
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
+            if (scene == "stand-seats") { Console.WriteLine("area " + s.Area.X0 + " " + s.Area.Z0); foreach (PlacedItem q in new List<PlacedItem>(s.Furniture)) { Console.WriteLine(q.Id + " " + q.X + " " + q.Z + " " + s.Sell(q.Uid)); } Put(s, "table_picnic", 7.5, 0.0); Put(s, "bench", 5.0, 1.75); Put(s, "table_bistro", 4.75, -1.0); return s; }
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
             if (scene == "stand-crew" && ViewToggles.RoofOn) ViewToggles.ToggleRoof();   // to see the people
             if (scene == "stand-crew") foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Fryer }) Hire(s, "p" + s.State.Staff.People.Count, st);   // step 6.18

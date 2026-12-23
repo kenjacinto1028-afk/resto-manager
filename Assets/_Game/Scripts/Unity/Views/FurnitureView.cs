@@ -553,14 +553,26 @@ namespace Cafe.Unity
         }
 
         /// <summary>One chair per seat spot, turned to face the middle of the table.</summary>
+        private const float SeatBack = 0.08f;
+        public const float StoolsApart = 1.08f;   // the three at a counter are drawn a little further apart, so that their heads do not touch
+
+        private static Vector3 SeatSize(string model)
+        {
+            if (model.EndsWith("chair_stool")) return new Vector3(0.74f, 1f, 0.74f);
+            return new Vector3(1f, 1f, model.EndsWith("bistro_chair") ? 0.84f : 0.75f);
+        }
+
         private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat, bool ghost = false)
         {
             for (int i = 0; i < d.SeatSpots.Length; i++)
             {
                 SeatSpot s = d.SeatSpots[i];
-                float yaw = Mathf.Atan2(-(float)s.Dx, -(float)s.Dz) * Mathf.Rad2Deg;
-                Vector3 pos = new Vector3((float)s.Dx, 0f, (float)s.Dz);
-                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint, ghost);
+                float yaw = Mathf.Atan2(d.Id == Catalog.FurnRamenBar ? 0f : -(float)s.Dx, -(float)s.Dz) * Mathf.Rad2Deg;   // at a counter all look straight ahead
+                float apart = d.Id == Catalog.FurnRamenBar ? StoolsApart : 1f;
+                Vector3 pos = new Vector3((float)s.Dx * apart, 0f, (float)s.Dz);
+                // step 9.1: our people have short legs. The seat is less deep and stands a little back, so that its front edge is 0.145 m in front of
+                // the seat spot: the shins hang free in front of it and nobody's back is inside the back rest.
+                GameObject c = ArtLibrary.Spawn(model, parent, pos - Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, SeatBack), yaw, SeatSize(model), tint, ghost);
                 if (c == null) PlaceholderFactory.Box("Chair", parent, pos + new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.5f, 0.45f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
             }
         }

@@ -33,6 +33,9 @@ namespace Cafe.Unity
         private int _generation = -1;
         private Walker _lead, _helper, _fry;
         private Walker _lead2, _helper2, _fry2;   // step 3.4: the crew at window 2
+        private const float Apart = 0.68f;    // as wide as a head with a hat: the crew at the pass stands side by side, not inside each other
+        /// <summary>Step 9.1: waiters are drawn no further along the aisle than here: behind it the crew stands.</summary>
+        public const float WaiterStop = 2.3f;
         private const float FloorY = 0.09f;   // the kitchen's tiled floor
 
         public void Bind(GameRunner runner) { _runner = runner; }
@@ -53,14 +56,14 @@ namespace Cafe.Unity
             _lead = Make("Kitchen cook", CharacterLook.Cook(), new Vector3(0f, 0f, 0f));
             CharacterLook h = CharacterLook.Cook();
             h.Apron = CharacterLook.Hex(0xE9A07C); h.Skin = CharacterLook.Hex(0xF2C9A0); h.Hair = CharacterLook.Hex(0x7A4A2B);
-            _helper = Make("Counter helper", h, new Vector3(0.55f, 0f, 0f), 1, StyleCrews.Counter);
+            _helper = Make("Counter helper", h, new Vector3(0f, 0f, 0f), 1, StyleCrews.Counter);
             CharacterLook f = CharacterLook.Cook();
             f.Apron = CharacterLook.Hex(0xF0C24A); f.Skin = CharacterLook.Hex(0xA86F4C); f.Hair = CharacterLook.Hex(0x1E1A1A);
-            _fry = Make("Fry person", f, new Vector3(-0.55f, 0f, 0f));
+            _fry = Make("Fry person", f, new Vector3(Apart, 0f, 0f));
             _lead2 = Make("Kitchen cook 2", CharacterLook.Cook(), new Vector3(0f, 0f, 0f), 2);
-            _helper2 = Make("Counter helper 2", h, new Vector3(0.55f, 0f, 0f), 2, StyleCrews.Counter);
+            _helper2 = Make("Counter helper 2", h, new Vector3(0f, 0f, 0f), 2, StyleCrews.Counter);
             _styleVersion = -1;
-            _fry2 = Make("Fry person 2", f, new Vector3(-0.55f, 0f, 0f), 2);
+            _fry2 = Make("Fry person 2", f, new Vector3(Apart, 0f, 0f), 2);
         }
 
         private void Update()
@@ -97,6 +100,7 @@ namespace Cafe.Unity
         {
             Show(lead, on && crew.Lead != null);
             Show(helper, on && crew.Helper != null);
+            lead.Offset = new Vector3(crew.Helper != null ? -Apart : 0f, 0f, 0f);   // the helper has the window; the cook has it when alone
             Show(fry, on && crew.Fry != null);
             lead.Wanted = ""; helper.Wanted = ""; fry.Wanted = "";
             lead.AtPass = helper.AtPass = fry.AtPass = "Cook_Rest";
@@ -151,7 +155,9 @@ namespace Cafe.Unity
             if (w.S > end) w.S = end;
 
             float target;
-            if (w.Wanted != "" && w.Role == w.Wanted) target = end;
+            // step 9.1: a cook waits at the last machine, not in the narrow aisle at the window (that is the helper's place, and the waiters come there)
+            bool stays = w.Wanted == "" && w.Role != "" && w.Role != FurnitureDef.MachineDrinks && w.AtPass == "Cook_Rest";
+            if (stays || w.Wanted != "" && w.Role == w.Wanted) target = end;
             else target = 0f;   // not at the right machine: walk back to the pass first
             float before = w.S;
             w.S = Mathf.MoveTowards(w.S, target, speed * dt);
@@ -183,12 +189,13 @@ namespace Cafe.Unity
                 yaw = FacingMachine(sim, w.Role, yaw, w.Lane);
                 clip = WorkAt(w.Role, out tool);
             }
+            else if (stays) { yaw = FacingMachine(sim, w.Role, yaw, w.Lane); clip = "Waiter_Rest"; }   // hands behind the back: the machines stand close together
             else { yaw = 0f; clip = w.AtPass; }   // at the pass, looking at the counter and the guests (+z)
             w.Yaw = Mathf.LerpAngle(w.Yaw, yaw, Mathf.Clamp01(dt * 10f));
             w.Rig.transform.rotation = Quaternion.Euler(0f, w.Yaw, 0f);
             if (dt <= 0f && w.Rig.Current != "") return;   // paused: the pose and what is in the hand stay
             w.Rig.Tool(tool);
-            if (clip == null) w.Rig.Walk(speed * 0.5f);   // 1 tile is 0.5 m
+            if (clip == null) w.Rig.Walk(speed * 0.5f, "Walk_Narrow");   // 1 tile is 0.5 m
             else w.Rig.Play(clip, clip != "Till_Hand", 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
         }
 

@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Reflection;
 namespace UnityEngine
 {
-    public struct Vector2 { public float x, y; public Vector2(float a, float b) { x = a; y = b; } public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1);
+    public struct Vector2 { public Vector2 normalized { get { float l = MathF.Sqrt(x * x + y * y); return l < 1e-5f ? default : new Vector2(x / l, y / l); } } public static Vector2 MoveTowards(Vector2 a, Vector2 b, float d) { float x = b.x - a.x, y = b.y - a.y, l = MathF.Sqrt(x * x + y * y); return l <= d || l == 0f ? b : new Vector2(a.x + x / l * d, a.y + y / l * d); } public static Vector2 ClampMagnitude(Vector2 v, float m) { float l = MathF.Sqrt(v.x * v.x + v.y * v.y); return l > m ? new Vector2(v.x / l * m, v.y / l * m) : v; } public float x, y; public Vector2(float a, float b) { x = a; y = b; } public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k); public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y); public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y); public float magnitude => MathF.Sqrt(x * x + y * y); public float sqrMagnitude => x * x + y * y; }
     public struct Vector4 { public float x, y, z, w; public Vector4(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; } }
     public struct Vector3

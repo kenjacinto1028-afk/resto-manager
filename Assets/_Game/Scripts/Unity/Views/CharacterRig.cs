@@ -448,7 +448,7 @@ namespace Cafe.Unity
         {
             if (_frozen && _hasCur) return;
             string c = clip ?? "Walk_A";
-            if (c != "Walk_Tray" && c != "Walk_Bag" && c != "Walk_Umbrella" && c != "Walk_Food")
+            if (c != "Walk_Tray" && c != "Walk_Bag" && c != "Walk_Umbrella" && c != "Walk_Food" && c != "Walk_Narrow")
             {
                 _hurry = _hurry ? metresPerSecond > 2.1f : metresPerSecond > 2.4f;
                 if (_hurry) c = "Walk_Hurry";

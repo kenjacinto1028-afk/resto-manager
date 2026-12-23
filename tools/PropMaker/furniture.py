@@ -46,11 +46,11 @@ def booth():
     p = P()
     for s in (-1, 1):                              # s = -1 front bench, +1 back bench; backs to the outside
         p.box(0, s * .57, 0, 1.92, .32, .07, CHOC, bev=.02)
-        p.box(0, s * .57, .06, 1.9, .34, .28, WOOD2, bev=.03)
-        p.box(0, s * .555, .32, 1.84, .33, .13, TINT, bev=.055, tint=True)          # seat top 0.45
+        p.box(0, s * .57, .06, 1.9, .34, .23, WOOD2, bev=.03)
+        p.box(0, s * .555, .27, 1.84, .33, .13, TINT, bev=.045, tint=True)          # seat top 0.40, as high as every chair: people sit at one height
         p.box(0, s * .71, .06, 1.9, .08, .74, WOOD2, bev=.03)
         for i in range(4):                                                          # padded back rolls
-            p.box(-.69 + i * .46, s * .655, .47, .44, .09, .31, TINT, bev=.042, seg=1, tint=True)
+            p.box(-.69 + i * .46, s * .655, .42, .44, .09, .36, TINT, bev=.042, seg=1, tint=True)
         p.box(0, s * .69, .78, 1.96, .12, .07, WOOD3, bev=.03)
         for x in (-.94, .94):                                                       # end posts
             p.box(x, s * .575, .06, .1, .35, .5, WOOD, bev=.035, seg=1)
@@ -166,18 +166,16 @@ def picnic_table():
 def bench():
     p = P()
     for x in (-.66, .66):                                                       # cast side frames
-        p.box(x, -.17, 0, .08, .08, .42, NAVY, bev=.025)
+        p.box(x, -.17, 0, .08, .08, .40, NAVY, bev=.025)
         p.box(x, .15, 0, .08, .08, .5, NAVY, bev=.025)
         p.tube([(x, .16, .45), (x, .215, .9)], .035, NAVY)
-        p.box(x, -.01, .35, .075, .42, .06, NAVY, bev=.02)
+        p.box(x, -.01, .29, .075, .42, .06, NAVY, bev=.02)
         p.tube([(x, -.18, .4), (x, -.2, .6), (x, -.12, .65), (x, .17, .62)], .03, NAVY)
         p.ball(x, .216, .92, .045, BRASS, n=12)
-    for i in range(3):                                                          # seat slats, top 0.46
-        p.box(0, -.16 + i * .14, .40, 1.46, .125, .06, TINTWOOD, bev=.022, tint=True)
+    for i in range(3):                                                          # seat slats, top 0.40, front edge at 0.17 so that knees bend over it
+        p.box(0, -.113 + i * .125, .34, 1.46, .113, .06, TINTWOOD, bev=.022, tint=True)
     for i, (z, y) in enumerate(((.57, .165), (.72, .185))):
         p.box(0, y, z, 1.46, .05, .12, TINTWOOD, bev=.022, rot=(-.13, 0, 0), tint=True)
-    p.box(-.45, -.04, .46, .34, .32, .07, RED, bev=.035, rot=(0, 0, .1))
-    p.box(-.45, -.04, .528, .2, .19, .008, CREAM, bev=.002, rot=(0, 0, .1))
     return p
 
 
@@ -219,14 +217,14 @@ def fine_table():
 def ramen_counter():
     """Counter part only, in the back half: top surface 0.86, stools stand at y = -0.25."""
     p = P()
-    p.box(0, .26, 0, 1.9, .3, .1, CHOC, bev=.02)
-    p.box(0, .26, .08, 1.9, .3, .73, WOOD2, bev=.025)
+    p.box(0, .29, 0, 1.9, .24, .1, CHOC, bev=.02)                              # the front stands back: room for feet
+    p.box(0, .29, .08, 1.9, .24, .73, WOOD2, bev=.025)
     for i in range(13):
-        p.box(-.87 + i * .145, .105, .15, .1, .03, .58, WOOD if i % 2 else 0xD59A62, bev=.012, seg=1)
-    p.box(0, .095, .73, 1.92, .03, .07, RED, bev=.01)
+        p.box(-.87 + i * .145, .165, .15, .1, .03, .58, WOOD if i % 2 else 0xD59A62, bev=.012, seg=1)
+    p.box(0, .155, .73, 1.92, .03, .07, RED, bev=.01)
     p.tube([(-.93, .06, .17), (.93, .06, .17)], .02, BRASS)
     for x in (-.8, 0, .8):
-        p.tube([(x, .11, .17), (x, .06, .17)], .014, BRASS)
+        p.tube([(x, .17, .17), (x, .06, .17)], .014, BRASS)
     p.box(0, .22, .80, 1.96, .4, .06, TINTWOOD, bev=.022, tint=True)
     for x in (-.65, 0, .65):                                                    # a setting at each stool
         p.box(x, .11, .858, .26, .14, .008, NAVY, bev=.002)

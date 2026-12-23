@@ -18,10 +18,14 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **9.1b people and furniture fixed (after Kenneth's screenshot), check in Unity (Kenneth):** branch `claude/project-thread-gyrnyw`, which now also holds your own brand (6.10).
+  1. **Sitting:** guests sit on the seat, legs over the front edge, on every chair, stool, bench and booth. They stop in front of a chair and hop on and off instead of walking through it. Chairs are a little less deep; benches and booths a little lower. Children get a cushion (made, but no child came by in the test films, so not seen yet).
+  2. **Room for everybody:** friends and people waiting at the door stand next to each other, walkers pass each other left and right, waiters step around seated guests, cooks wait at their own machine with their elbows in.
+  - **New check:** `python3 tools/SceneShot/touching.py frame.json` measures how deep bodies go into things. Before: 7 to 10 cm in every chair. Now: no seated guest goes into a seat or table by more than 3 cm.
+  - **Still there:** hair can brush for a moment when the sidewalk is packed or cooks pass each other in the narrow kitchen aisle.
 - **9.1 better movement, check in Unity (Kenneth):** branch `claude/project-thread-gyrnyw` (the joined version). 43 new movements of our own: five ways of walking, queueing (looking around, phone, impatient), sitting down, eating with a fork or with the hands, drinking, chatting, laughing, reading, cards, photo, and for the crew flipping, stirring, frying, chopping, pouring, the till, taking notes, serving and carrying. Feet no longer slide, food, trays and tools are really held in the hand, and chairs, tables and people stand on the restaurant floor instead of 8 cm in it. Look for: anyone frozen with the arms out, a hand far from the thing it holds, or movements that are too fast or slow.
   - **Joined here:** pull requests 71 (camera), 72 (looks and lighting), 73 (screens, hiring, hours) and this one. The hired crew at the stand use the new movements too.
   - **Tested:** all game checks (3,979 passed), the strict Unity code check (0 errors), the asset check (0 problems), and a filmed test cafe (`tools/SceneShot`, now makes films). Not yet in real Unity. Opus planned, Sonnet built, Haiku reviewed. Plan: `docs/specs/9.1-movement.md`.
-  - Seen, not changed: a long line at the window stands very close together, so heads overlap from low camera angles.
 - **6.18 play test 2 fixes, check in Unity (Kenneth):** branch `claude/project-thread-zx3ocz`.
   1. **Hiring:** hire someone, open Team > Hours, pick them, click hours, press **Confirm new hours**. They now stand in the stand while on shift (switch the roof off to see them). Before, the stand only ever drew your relative.
   2. **Hours:** change Closes: the green row moves at once, changed hours get a dark frame, and nothing counts until you confirm. **Undo changes** puts it back. Closing time now also moves up when you add later shifts.

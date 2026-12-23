@@ -128,6 +128,8 @@ FLAT_L, FLAT_R = (-.3, -1, .1, 0, 0, -1), (.3, -1, .1, 0, 0, -1)     # palm up
 def tray(t, u, x): return dict(hl=(.25, TRAY.y + .06, TRAY.z - .05), hr_=(-.25, TRAY.y + .06, TRAY.z - .05), al=FLAT_L, ar=FLAT_R, el=(.6, .6, -1), er=(-.6, .6, -1))
 walk('Walk_Tray', 20, waddle=2, sway=.018, bob=.014, twist=5, lean=-1, nod=1, arms=tray)
 walk('Walk_Bag', 20, waddle=4, sway=.03, lean=1, arms=lambda t, u, x: dict(hl=(.17, BAG.y + .04, BAG.z), hr_=(-.17, BAG.y + .04, BAG.z), al=(-1, -.4, 0, 0, -1, 0), ar=(1, -.4, 0, 0, -1, 0), el=(1, .5, -.4), er=(-1, .5, -.4)))
+# between the counter and the machines: hands in front of the belly, elbows in, so no arm goes through a stove
+walk('Walk_Narrow', 20, waddle=2, sway=.015, twist=4, lean=2, arms=lambda t, u, x: dict(hl=(.13, -.27 - .03 * S(t), .84), hr_=(-.13, -.27 + .03 * S(t), .84), al=(-.8, -.5, 0, .2, -.8, .4), ar=(.8, -.5, 0, -.2, -.8, .4), el=(.35, .6, -1), er=(-.35, .6, -1)))
 UMB = (-.46, -.24, 1.10); GRIP = (.5, -.8, .1, -.8, -.5, 0)           # a fist around something upright
 walk('Walk_Umbrella', 20, waddle=3, sway=.02, arms=lambda t, u, x: dict(hr_=(UMB[0], UMB[1], UMB[2] + u * .5), ar=GRIP, er=(-1, .4, -.8)))
 def snack_arm(t, u, x):
@@ -174,46 +176,59 @@ STAND_EAT = dict(hl=(.15, -.43, .97), al=(-.55, -.8, .2, .3, 0, -1), el=(1, .4, 
 clip('Stand_Eat', 90, keys([(0, dict(STAND_EAT, hr_=(-.15, -.43, 1.02), ar=SNACK, hd=(8, 0, 0))), (.18, dict(hr_=(-.12, -.47, 1.36), hd=(14, 0, 0), hl=(.13, -.45, 1.12))), (.32, dict(hr_=(-.12, -.47, 1.36), hd=(10, 0, 0), hl=(.13, -.45, 1.12))), (.48, dict(hr_=(-.15, -.43, 1.02), hd=(0, 6, 0), hl=(.15, -.43, .97))), (.88, dict(hr_=(-.15, -.43, 1.02), hd=(0, -6, 0)))],
      add(breathe(2, .5), lambda t: dict(hd=(2.2 * S(t, 7) if .36 < t < .86 else 0, 0, 0)))))
 
-SEAT = dict(hip=(0, .02, .05), fl=(.17, -.29, .24), fr=(-.17, -.29, .24), pl=12, pr=12, yl=5, yr=-5, kl=(.1, -1, .6), kr=(-.1, -1, .6), el=(1, .5, -.5), er=(-1, .5, -.5), sp=(2, 0, 0))
+# every seat is 0.40 m (0.5) high: the hips rest ON it, the thighs lie along it and the shins hang in front of its edge, which must be at most
+# 0.145 m (0.18) in front of the character's middle (FurnitureView.Chairs and GuestView.SeatForward see to that)
+SEAT = dict(hip=(0, -.05, .10), fl=(.17, -.285, .475), fr=(-.17, -.285, .475), pl=22, pr=22, yl=5, yr=-5, kl=(.05, -1, .8), kr=(-.05, -1, .8), el=(1, .5, -.5), er=(-1, .5, -.5), sp=(2, 0, 0))
 RL, RR = (.31, -.36, 1.05), (-.31, -.36, 1.05)                       # hands on the edge of the table (its top is 1.0 high)
 PALM_L, PALM_R = (-.5, -.8, -.05, .1, 0, 1), (.5, -.8, -.05, -.1, 0, 1)
 TABLE = dict(SEAT, hl=RL, hr_=RR, al=PALM_L, ar=PALM_R)
-def swing(a=1): return lambda t: dict(pl=5 * a * S(t, 2), pr=5 * a * S(t, 2, .4), fl=(0, .025 * a * S(t, 2), 0), fr=(0, .025 * a * S(t, 2, .4), 0))   # feet that do not reach the floor dangle
+def swing(a=1): return lambda t: dict(pl=4 * a * S(t, 2), pr=4 * a * S(t, 2, .4), fl=(0, -.02 * a * (1 + S(t, 2)), 0), fr=(0, -.02 * a * (1 + S(t, 2, .4)), 0))   # feet that do not reach the floor dangle
 def seated(name, frames, ks, *over): clip(name, frames, keys([(ks[0][0], dict(TABLE, **ks[0][1]))] + ks[1:], add(breathe(max(1, round(frames / 60)), .8), *over)))
-LAP = dict(hl=(.24, -.24, .80), hr_=(-.24, -.24, .80), al=(-.4, -.8, -.2, .3, 0, 1), ar=(.4, -.8, -.2, -.3, 0, 1))
+LAP = dict(hl=(.24, -.28, .84), hr_=(-.24, -.28, .84), al=(-.4, -.8, -.2, .3, 0, 1), ar=(.4, -.8, -.2, -.3, 0, 1))
 seated('Sit_Rest', 150, [(0, dict(hd=(0, 8, 0))), (.3, dict(hd=(-2, 12, 3))), (.5, dict(hd=(3, -10, 0), sp=(4, 0, 0))), (.8, dict(hd=(1, -12, -3), sp=(2, 0, 0)))], swing())
 seated('Sit_Wait', 150, [(0, dict(hd=(0, 0, 0))), (.12, dict(hd=(-3, 40, 0), sp=(0, 8, 0))), (.32, dict(hd=(-3, 42, 0), sp=(0, 8, 0))), (.46, dict(hd=(8, 0, 0), sp=(5, 0, 0))), (.72, dict(hd=(8, -6, 0), sp=(5, 0, 0))), (.88, dict(hd=(0, 0, 0), sp=(2, 0, 0)))],
        swing(1.6), lambda t: dict(hr_=(0, 0, .035 * max(0, S(t, 10))) if .46 < t < .8 else (0, 0, 0)))
+seated('Sit_Lap', 150, [(0, dict(LAP, hd=(0, 0, 0))), (.15, dict(hd=(-3, 34, 0), sp=(0, 6, 0))), (.4, dict(hd=(-3, 36, 0), sp=(0, 6, 0))), (.6, dict(hd=(0, -28, 0), sp=(2, -5, 0))), (.85, dict(hd=(2, -26, 0), sp=(2, -5, 0)))], swing(1.6))   # on a bench: no table to lean on
 PLATE = V((-.03, -.52, 1.09))
 FORKD, FORKM = (.45, -.55, -.75, -.6, -.6, .3), (.9, .30, .22, -.2, -.75, .6)
 def chew(a, b): return lambda t: dict(hd=(2.4 * S(t, 9) if a < t < b else 0, 0, 0))
-seated('Sit_Eat', 96, [(0, dict(hr_=(-.20, -.42, 1.19), ar=FORKD, hd=(10, 0, 0), sp=(6, 0, 0))), (.10, dict(hr_=(-.15, -.45, 1.15), hd=(13, 0, 0))), (.17, dict(hr_=(-.17, -.44, 1.18), ar=FORKD)), (.36, dict(hr_=(-.27, -.43, 1.43), ar=FORKM, hd=(13, -4, 0), sp=(8, 0, 0))), (.44, dict(hr_=(-.27, -.43, 1.43), ar=FORKM, hd=(9, -4, 0))),
-       (.60, dict(hr_=(-.25, -.40, 1.18), ar=FORKD, hd=(0, 5, 0), sp=(3, 0, 0))), (.86, dict(hr_=(-.25, -.40, 1.18), ar=FORKD, hd=(0, -5, 0), sp=(3, 0, 0)))], chew(.46, .84), swing(.7))
+seated('Sit_Eat', 96, [(0, dict(hr_=(-0.2, -0.42, 1.19), ar=FORKD, hd=(10, 0, 0), sp=(6, 0, 0))), (.10, dict(hr_=(-0.15, -0.45, 1.15), hd=(13, 0, 0))), (.17, dict(hr_=(-0.17, -0.44, 1.18), ar=FORKD)), (.36, dict(hr_=(-0.27, -0.5, 1.48), ar=FORKM, hd=(13, -4, 0), sp=(8, 0, 0))), (.44, dict(hr_=(-0.27, -0.5, 1.48), ar=FORKM, hd=(9, -4, 0))),
+       (.60, dict(hr_=(-0.25, -0.4, 1.18), ar=FORKD, hd=(0, 5, 0), sp=(3, 0, 0))), (.86, dict(hr_=(-0.25, -0.4, 1.18), ar=FORKD, hd=(0, -5, 0), sp=(3, 0, 0)))], chew(.46, .84), swing(.7))
 HL, HR = (-.5, -.75, .3, .8, -.45, 0), (.5, -.75, .3, -.8, -.45, 0)
-seated('Sit_EatHands', 96, [(0, dict(hr_=(-.13, -.42, 1.12), hl=(.13, -.42, 1.12), al=HL, ar=HR, hd=(8, 0, 0), sp=(5, 0, 0))), (.18, dict(hr_=(-.11, -.44, 1.39), hl=(.11, -.44, 1.39), hd=(14, 0, 0), sp=(8, 0, 0))), (.30, dict(hr_=(-.11, -.44, 1.39), hl=(.11, -.44, 1.39), hd=(6, 0, 0))), (.46, dict(hr_=(-.13, -.42, 1.12), hl=(.13, -.42, 1.12), hd=(0, 7, 0), sp=(3, 0, 0))), (.88, dict(hr_=(-.13, -.42, 1.12), hl=(.13, -.42, 1.12), hd=(0, -7, 0)))], chew(.34, .82), swing(.7))
+seated('Sit_EatHands', 96, [(0, dict(hr_=(-0.13, -0.42, 1.12), hl=(0.13, -0.42, 1.12), al=HL, ar=HR, hd=(8, 0, 0), sp=(5, 0, 0))), (.18, dict(hr_=(-0.11, -0.51, 1.44), hl=(0.11, -0.51, 1.44), hd=(14, 0, 0), sp=(8, 0, 0))), (.30, dict(hr_=(-0.11, -0.51, 1.44), hl=(0.11, -0.51, 1.44), hd=(6, 0, 0))), (.46, dict(hr_=(-0.13, -0.42, 1.12), hl=(0.13, -0.42, 1.12), hd=(0, 7, 0), sp=(3, 0, 0))), (.88, dict(hr_=(-0.13, -0.42, 1.12), hl=(0.13, -0.42, 1.12), hd=(0, -7, 0)))], chew(.34, .82), swing(.7))
 CUPD, CUPM = (.15, -1, 0, -1, -.15, 0), (.25, -.80, .60, -1, -.25, 0)
-seated('Sit_Drink', 105, [(0, dict(hr_=RR, ar=PALM_R)), (.15, dict(hr_=(-.27, -.46, 1.12), ar=CUPD, sp=(5, 0, 0), hd=(6, -8, 0))), (.21, dict(hr_=(-.27, -.46, 1.12), ar=CUPD)), (.38, dict(hr_=(-.17, -.45, 1.36), ar=CUPM, hd=(-2, 0, 0), sp=(1, 0, 0))), (.50, dict(hr_=(-.17, -.45, 1.42), ar=(.25, -.65, .8, -1, -.25, 0), hd=(-14, 0, 0), ch=(-3, 0, 0))), (.60, dict(hr_=(-.17, -.45, 1.40), hd=(-12, 0, 0), ch=(-3, 0, 0))),
-       (.78, dict(hr_=(-.27, -.46, 1.12), ar=CUPD, hd=(5, -6, 0), sp=(5, 0, 0), ch=(0, 0, 0))), (.84, dict(hr_=(-.27, -.46, 1.12), ar=CUPD))], swing(.7))
-CHAT = [(0, dict(hd=(-2, 6, 0))), (.12, dict(hr_=(-.36, -.40, 1.22), ar=(.1, -1, .5, 0, .3, -1), hd=(6, 0, 5))), (.24, dict(hr_=(-.42, -.38, 1.18), hd=(-4, -4, 5), sp=(6, 0, 0))), (.36, dict(hr_=(-.32, -.42, 1.24), hd=(5, 4, -3))), (.48, dict(hr_=RR, ar=PALM_R, hd=(0, 0, 0))), (.6, dict(hl=(.40, -.36, 1.24), al=(.1, -1, .5, 0, .3, -1), hd=(5, 8, -6), sp=(3, 0, 0))), (.74, dict(hl=(.34, -.40, 1.2), hd=(-3, 6, -4))), (.88, dict(hl=RL, al=PALM_L, hd=(6, 0, 0)))]
+seated('Sit_Drink', 105, [(0, dict(hr_=RR, ar=PALM_R)), (.15, dict(hr_=(-0.27, -0.46, 1.12), ar=CUPD, sp=(5, 0, 0), hd=(6, -8, 0))), (.21, dict(hr_=(-0.27, -0.46, 1.12), ar=CUPD)), (.38, dict(hr_=(-0.17, -0.52, 1.41), ar=CUPM, hd=(-2, 0, 0), sp=(1, 0, 0))), (.50, dict(hr_=(-0.17, -0.52, 1.47), ar=(.25, -.65, .8, -1, -.25, 0), hd=(-14, 0, 0), ch=(-3, 0, 0))), (.60, dict(hr_=(-0.17, -0.52, 1.45), hd=(-12, 0, 0), ch=(-3, 0, 0))),
+       (.78, dict(hr_=(-0.27, -0.46, 1.12), ar=CUPD, hd=(5, -6, 0), sp=(5, 0, 0), ch=(0, 0, 0))), (.84, dict(hr_=(-0.27, -0.46, 1.12), ar=CUPD))], swing(.7))
+CHAT = [(0, dict(hd=(-2, 6, 0))), (.12, dict(hr_=(-0.36, -0.4, 1.22), ar=(.1, -1, .5, 0, .3, -1), hd=(6, 0, 5))), (.24, dict(hr_=(-0.42, -0.38, 1.18), hd=(-4, -4, 5), sp=(6, 0, 0))), (.36, dict(hr_=(-0.32, -0.42, 1.24), hd=(5, 4, -3))), (.48, dict(hr_=RR, ar=PALM_R, hd=(0, 0, 0))), (.6, dict(hl=(0.4, -0.36, 1.24), al=(.1, -1, .5, 0, .3, -1), hd=(5, 8, -6), sp=(3, 0, 0))), (.74, dict(hl=(0.34, -0.4, 1.2), hd=(-3, 6, -4))), (.88, dict(hl=RL, al=PALM_L, hd=(6, 0, 0)))]
 seated('Sit_Chat', 120, CHAT, swing())
-seated('Sit_Laugh', 72, [(0, dict(hd=(-4, 0, 0), sp=(0, 0, 0))), (.18, dict(hd=(-20, 0, 6), sp=(-7, 0, 3), hr_=(-.14, -.26, 1.02), ar=(.8, -.2, -.1, -.2, -1, .2))), (.6, dict(hd=(-16, 0, -5), sp=(-5, 0, -2), hr_=(-.14, -.26, 1.02))), (.8, dict(hd=(8, 0, 0), sp=(8, 0, 0)))], swing(2.4), lambda t: dict(ch=(4 * S(t, 7), 0, 0), hip=(0, 0, .012 * abs(S(t, 3.5))), hl=(0, 0, .02 * S(t, 7)) ) if .1 < t < .75 else {'ch': (0, 0, 0)})
-seated('Sit_Photo', 120, [(0, dict(hr_=(-.14, -.44, 1.26), hl=(.14, -.44, 1.26), ar=(.35, -.75, .55, -.9, -.3, .1), al=(-.35, -.75, .55, .9, -.3, .1), hd=(0, 0, 0), sp=(-2, 0, 0))), (.4, dict(hd=(2, 0, 8), sp=(-3, 0, 4))), (.7, dict(hd=(2, 0, -8), sp=(-3, 0, -4)))], swing(.4))
-seated('Sit_Read', 150, [(0, dict(hr_=(-.30, -.44, 1.16), hl=(.30, -.44, 1.16), ar=(.2, -.7, .7, -.7, -.6, .1), al=(-.2, -.7, .7, .7, -.6, .1), hd=(12, 10, 0))), (.4, dict(hd=(15, -10, 0))), (.45, dict(hd=(9, 11, 0))), (.9, dict(hd=(14, -10, 0)))], swing(.8))
-seated('Sit_Cards', 120, [(0, dict(hl=(.15, -.42, 1.16), al=(-.4, -.8, .5, .4, -.6, -.6), hr_=RR, hd=(12, 6, 0), sp=(4, 0, 0))), (.35, dict(hr_=RR, ar=PALM_R)), (.48, dict(hr_=(.05, -.42, 1.24), ar=(.7, -.6, .1, -.3, -.6, .7), hd=(12, 8, 0))), (.62, dict(hr_=(-.10, -.55, 1.08), ar=(.3, -1, -.2, 0, 0, 1), hd=(14, -6, 0), sp=(8, 0, 0))), (.72, dict(hr_=RR, ar=PALM_R, hd=(-3, 0, 0), sp=(2, 0, 0))), (.9, dict(hd=(-2, 0, 5)))], swing())
-seated('Sit_Feed', 90, [(0, dict(hr_=(-.30, -.30, 1.06), hl=LAP['hl'], al=LAP['al'], hd=(14, 0, 0), sp=(8, 0, 0))), (.2, dict(hr_=(-.34, -.18, 1.12), ar=(.2, -.9, .2, 0, 0, -1))), (.34, dict(hr_=(-.24, -.52, 1.10), ar=(.1, -1, -.2, 0, 0, 1), sp=(12, 0, 0))), (.5, dict(hr_=(-.26, -.48, 1.04), hd=(18, 0, 0))), (.8, dict(hd=(12, 0, 6), sp=(8, 0, 0)))], swing())
-seated('Sit_Sing', 60, [(0, dict(hl=(.09, -.40, 1.24), hr_=(-.09, -.40, 1.24), al=(-.2, -.8, .6, 1, -.2, 0), ar=(.2, -.8, .6, -1, -.2, 0), hd=(-8, 0, 0)))],
+seated('Sit_Laugh', 72, [(0, dict(hd=(-4, 0, 0), sp=(0, 0, 0))), (.18, dict(hd=(-20, 0, 6), sp=(-7, 0, 3), hr_=(-0.14, -0.33, 1.07), ar=(.8, -.2, -.1, -.2, -1, .2))), (.6, dict(hd=(-16, 0, -5), sp=(-5, 0, -2), hr_=(-0.14, -0.33, 1.07))), (.8, dict(hd=(8, 0, 0), sp=(8, 0, 0)))], swing(2.4), lambda t: dict(ch=(4 * S(t, 7), 0, 0), hip=(0, 0, .012 * abs(S(t, 3.5))), hl=(0, 0, .02 * S(t, 7)) ) if .1 < t < .75 else {'ch': (0, 0, 0)})
+seated('Sit_Photo', 120, [(0, dict(hr_=(-0.14, -0.44, 1.26), hl=(0.14, -0.44, 1.26), ar=(.35, -.75, .55, -.9, -.3, .1), al=(-.35, -.75, .55, .9, -.3, .1), hd=(0, 0, 0), sp=(-2, 0, 0))), (.4, dict(hd=(2, 0, 8), sp=(-3, 0, 4))), (.7, dict(hd=(2, 0, -8), sp=(-3, 0, -4)))], swing(.4))
+seated('Sit_Read', 150, [(0, dict(hr_=(-0.3, -0.44, 1.16), hl=(0.3, -0.44, 1.16), ar=(.2, -.7, .7, -.7, -.6, .1), al=(-.2, -.7, .7, .7, -.6, .1), hd=(12, 10, 0))), (.4, dict(hd=(15, -10, 0))), (.45, dict(hd=(9, 11, 0))), (.9, dict(hd=(14, -10, 0)))], swing(.8))
+seated('Sit_Cards', 120, [(0, dict(hl=(0.15, -0.42, 1.16), al=(-.4, -.8, .5, .4, -.6, -.6), hr_=RR, hd=(12, 6, 0), sp=(4, 0, 0))), (.35, dict(hr_=RR, ar=PALM_R)), (.48, dict(hr_=(0.05, -0.42, 1.24), ar=(.7, -.6, .1, -.3, -.6, .7), hd=(12, 8, 0))), (.62, dict(hr_=(-0.1, -0.55, 1.08), ar=(.3, -1, -.2, 0, 0, 1), hd=(14, -6, 0), sp=(8, 0, 0))), (.72, dict(hr_=RR, ar=PALM_R, hd=(-3, 0, 0), sp=(2, 0, 0))), (.9, dict(hd=(-2, 0, 5)))], swing())
+seated('Sit_Feed', 90, [(0, dict(hr_=(-0.3, -0.3, 1.06), hl=LAP['hl'], al=LAP['al'], hd=(14, 0, 0), sp=(8, 0, 0))), (.2, dict(hr_=(-0.34, -0.18, 1.12), ar=(.2, -.9, .2, 0, 0, -1))), (.34, dict(hr_=(-0.24, -0.52, 1.1), ar=(.1, -1, -.2, 0, 0, 1), sp=(12, 0, 0))), (.5, dict(hr_=(-0.26, -0.48, 1.04), hd=(18, 0, 0))), (.8, dict(hd=(12, 0, 6), sp=(8, 0, 0)))], swing())
+seated('Sit_Sing', 60, [(0, dict(hl=(.09, -.46, 1.27), hr_=(-.09, -.46, 1.27), al=(-.2, -.8, .6, 1, -.2, 0), ar=(.2, -.8, .6, -1, -.2, 0), hd=(-8, 0, 0)))],
        lambda t: dict(hip=(.03 * S(t), 0, 0), sp=(0, 0, 7 * S(t)), hd=(3 * C(t, 2), 0, 6 * S(t, 1, -.05)), hl=(.09 * (1 + C(t, 2)) - .06 + .06 * S(t), 0, .05 * S(t)), hr_=(-.09 * (1 + C(t, 2)) + .06 + .06 * S(t), 0, .05 * S(t))), swing(2))
-def sit_down(t):
-    e = ease(t / .62); h = max(0, sin(pi * min(1, t / .62))); q = ease((t - .55) / .45); d = {}
-    for k in ('fl', 'fr'): d[k] = tuple(mix(a, b, ease((t - .15) / .6)) for a, b in zip(BASE[k], SEAT[k]))
-    d.update(hip=(0, mix(-.10, .02, e), .05 * e + .10 * h - .045 * max(0, sin(pi * min(1, max(0, (t - .6) / .3))))), sp=(mix(4, 2, e) + 14 * h, 0, 0), hd=(-8 * h + 5 * sin(pi * q), 0, 0), pl=12 * e, pr=12 * e, kl=SEAT['kl'], kr=SEAT['kr'], el=SEAT['el'], er=SEAT['er'])
-    for k, r, a in (('hl', RL, 'al'), ('hr_', RR, 'ar')): b = V(BASE[k]); c = V(r); m = b.lerp(c, .5) + V((.10 if k == 'hl' else -.10, .1, .1)); d[k] = tuple(b.lerp(m, ease(t / .5)).lerp(c, ease((t - .4) / .5)))
+HOP = .42
+def hop(u, arms):
+    """Between standing and sitting: a small hop with the legs pulled up, so nobody goes through the seat. u 0 = standing, 1 = seated."""
+    e = ease(u); up = HOP * sin(pi * min(1, max(0, u))); d = {}
+    for k in ('fl', 'fr'): d[k] = tuple(mix(a, b, e) + c for a, b, c in zip(BASE[k], SEAT[k], (0, -.03 * up, up)))
+    d.update(hip=(0, mix(0, SEAT['hip'][1], e), mix(0, SEAT['hip'][2], e) + up), pl=mix(0, SEAT['pl'], e) + 20 * up, pr=mix(0, SEAT['pr'], e) + 20 * up, yl=mix(BASE['yl'], SEAT['yl'], e), yr=mix(BASE['yr'], SEAT['yr'], e), kl=SEAT['kl'], kr=SEAT['kr'], el=SEAT['el'], er=SEAT['er'])
+    for k, r in (('hl', RL), ('hr_', RR)):
+        b, c = V(BASE[k]), V(r); m = b.lerp(c, .5) + V((.16 if k == 'hl' else -.16, .1, .22 + .5 * HOP)); q = ease(arms); d[k] = tuple(b.lerp(m, q).lerp(m.lerp(c, q), q))
     d['al'], d['ar'] = PALM_L, PALM_R; return d
+def sit_down(t):   # crouch, hop (0.15 to 0.65), land; GuestView moves the guest over in the same part
+    d = hop((t - .15) / .5, t / .85); c = max(0, sin(pi * min(1, t / .18))) if t < .18 else 0; l = max(0, sin(pi * min(1, max(0, (t - .62) / .38))))
+    d['hip'] = (0, d['hip'][1], d['hip'][2] - .05 * c); d['sp'] = (2 + 10 * c + 6 * l, 0, 0); d['hd'] = (-6 * c + 6 * l, 0, 0); return d
+def sit_up(t):     # the same way back: lean, hop off (0.15 to 0.65), bend the knees on landing
+    d = hop(1 - (t - .15) / .5, 1 - t / .7); c = max(0, sin(pi * min(1, t / .2))) if t < .2 else 0; l = max(0, sin(pi * min(1, max(0, (t - .63) / .37))))
+    d['hip'] = (0, d['hip'][1], d['hip'][2] - .05 * l); d['sp'] = (2 * (1 - ease(t)) + 10 * c + 6 * l, 0, 0); d['hd'] = (-5 * c, 0, 0); return d
 clip('Sit_Down', 24, sit_down, False)
+clip('Sit_Up', 20, sit_up, False)
 
 # ------------------------------------------------------------------ staff
 STAFF = dict(hd=(8, 0, 0), el=(1, .4, -.4), er=(-1, .4, -.4))
-clip('Cook_Rest', 150, keys([(0, dict(STAFF, hl=(.33, -.33, .92), hr_=(-.33, -.33, .92), al=PALM_L, ar=PALM_R, hd=(-2, 12, 0), sp=(4, 0, 0), hip=(.03, 0, -.02), hr=(0, 0, -3))), (.35, dict(hd=(-2, 14, 0))), (.5, dict(hd=(-2, -14, 0), hip=(-.03, 0, -.02), hr=(0, 0, 3))), (.85, dict(hd=(-1, -12, 0)))], breathe(3)))
+clip('Cook_Rest', 150, keys([(0, dict(STAFF, **{k: v for k, v in HIPS.items()}, hd=(-2, 12, 0), sp=(4, 0, 0), hip=(.03, 0, -.02), hr=(0, 0, -3))), (.35, dict(hd=(-2, 14, 0))), (.5, dict(hd=(-2, -14, 0), hip=(-.03, 0, -.02), hr=(0, 0, 3))), (.85, dict(hd=(-1, -12, 0)))], breathe(3)))
 SPAT = (.3, -.9, -.45, -.5, -.3, .8)
 clip('Cook_Flip', 84, keys([(0, dict(STAFF, hl=(.38, -.22, .82), al=(-.6, -.6, -.4, .6, -.4, .6), hr_=(-.20, -.44, 1.05), ar=SPAT, hd=(15, 0, 0), sp=(6, 0, 0))), (.12, dict(hr_=(-.14, -.52, 1.02), sp=(9, 0, 0))), (.22, dict(hr_=(-.16, -.46, 1.24), ar=(.3, -.85, .45, -.4, .3, .9), hd=(2, 0, 0), sp=(1, 0, 0), hip=(0, 0, .0))), (.30, dict(hr_=(-.12, -.47, 1.20), ar=(.3, -.85, .1, .8, 0, .6), hd=(4, 0, 0), hip=(0, 0, -.03))), (.42, dict(hr_=(-.20, -.44, 1.05), ar=SPAT, hd=(15, 0, 0), sp=(6, 0, 0), hip=(0, 0, -.01))),
      (.56, dict(hr_=(-.32, -.46, 1.03), hip=(-.04, 0, -.01), hd=(15, -14, 0))), (.66, dict(hr_=(-.30, -.52, 1.01), sp=(9, 0, 0))), (.78, dict(hr_=(-.30, -.44, 1.06), hd=(14, -10, 0), sp=(6, 0, 0)))], breathe(2, .6)))
@@ -347,7 +362,7 @@ def sheet(path, names, who='Guest_Curly', cols=6, yaw=int(os.environ.get('SHEET_
             bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(body.evaluated_get(dg)); at_ = Matrix.Translation((c * W, r * RS * W, 0))
             o = bpy.data.objects.new('p', me); sc.collection.objects.link(o); o.matrix_world = at_ @ Ry @ body.matrix_world
             add = []
-            if n.startswith('Sit'): add += [cube((0, .02, .22), (.5, .5, .44), wood), cube((0, -.72, .97), (.9, .55, .06), wood)]
+            if n.startswith('Sit'): add += [cube((0, .10, .25), (.6, .56, .5), wood), cube((0, -.72, .97), (.9, .55, .06), wood)]
             if n.startswith(('Cook', 'Till')): add += [cube((0, -.68, .45), (1.1, .5, .9), wood)]
             for q in add: bpy.context.view_layer.update(); q.matrix_world = at_ @ Ry @ q.matrix_world
             use = {'Sit_Eat': ['Fork'], 'Sit_Drink': ['Cup'], 'Queue_Phone': ['Phone'], 'Sit_Photo': ['PhoneUp'], 'Cook_Flip': ['Spatula'], 'Cook_Stir': ['Ladle'], 'Cook_Fry': ['Basket'], 'Walk_Tray': ['Tray'], 'Waiter_Serve': ['Tray'], 'Walk_Bag': ['Bag'], 'Walk_Umbrella': ['Umbrella'], 'Stand_Umbrella': ['Umbrella'], 'Walk_Food': ['Snack'], 'Stand_Eat': ['Snack'], 'Sit_Read': ['Paper'], 'Waiter_Note': ['Notepad'], 'Inspect_Write': ['Clipboard'], 'Cook_Prep': ['Knife'], 'Cook_Pour': ['Jug'], 'Sit_EatHands': ['Snack']}.get(n, [])
