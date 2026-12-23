@@ -170,6 +170,7 @@ namespace BalanceSim
             foreach (MenuItemDef m in Catalog.Items)
             {
                 if (!sim.OwnsItem(m.Id) || Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;
+                if (m.Id == OwnDrop) continue;   // step 6.14: the replaced main is off, nothing is bought for it
                 int n; r.SoldByItem.TryGetValue(m.Id, out n);
                 double t; SoldTotal.TryGetValue(m.Id, out t); SoldTotal[m.Id] = t + n;
                 string[] parts = m.Uses ?? new[] { m.Id };

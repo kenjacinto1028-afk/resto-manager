@@ -17,6 +17,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 
 ## Next up
 - **6.8 check in Unity (Kenneth):** open branch `claude/project-thread-gz21r8`. The bottom bar now has eight buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals (keys and Esc still work). Open each one and click a row: a card opens beside the window. Press **F** and type a dish or a name. Press **Needs you** at the top. Finish a day and walk through the four end-of-day steps. Tell me what is hard to find, cut off or too small, and send the first red Console line. These screens were only seen in a preview tool so far, not in real Unity.
+- **6.14 check in Unity (Kenneth):** at a rented restaurant (Sandbox > Tester), open **Food > My dishes**. Pick a cuisine, base, main, up to 3 extras and a way of cooking, press **Test cook** ($40), type a name, then **Add to menu** ($150). Play a day: guests should ask for it by name, and the day report has a line for it. Then try Change, Rename and Remove. Tell me if the chips look cramped or if typing a name triggers a game key.
 - **6.11 check in Unity (Kenneth):** click a guest, then **Follow** on their card (or **F**). The camera glides after them until they leave; the card shows what they think of the price, wait, food and cleanliness, and after they rate, why they gave those stars. Moving the camera, X or Esc stops it. Tell me if the camera feels too fast or slow, or if the card touches the tutorial card.
 - **6.12 check in Unity (Kenneth):** press **B**. Click a table: its bar has **Copy**. Press **Select several** (or hold Shift) and click items or drag a box, then Move, Copy or Sell them together; Ctrl+Z takes it all back in one go. In the **Layouts** tab save the room, change something, press **Use** and look at the price, the ghosts and what is skipped before you confirm. Then try it in a second restaurant.
 - **6.13 check in Unity (Kenneth):** the new **Trends** button in the bottom bar (chart icon). It fills after each midnight; tips need 3 days. Check the three tabs, the 7 days / Season / Year and place filters, the tip buttons, and **See trends** in the day report. Old saves start empty.
@@ -80,7 +81,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
 
-## 2026-12-23 · Step 6.8 New look for every screen, "Toy Box" (branch `claude/project-thread-gz21r8`, on top of 6.11 to 6.13)
+## 2026-12-23 · Step 6.8 New look for every screen, "Toy Box" (branch `claude/project-thread-gz21r8`, on top of 6.14)
 - **Eight windows** replace the long row of buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals. Each has the same top: back and forward, where you are, title, tabs, then smaller tabs.
 - **Detail card:** click a row in a table and its details open beside it, with the main button there. Buttons that can't be pressed say why.
 - **Top bar:** time, cash, stars, guests waiting and your goal. **Needs you** lists what wants attention, each with a button that takes you there. **Find anything** (F) finds screens, dishes, people and products.
@@ -88,9 +89,18 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Redone:** Stock, Team, Build, Style, the Shop panel, Guests, Scrapbook, Town, Truck, Franchises, Money, Trends, Goals, pause, new game, sandbox and challenges. Hints in the game now use the new names.
 - **Food window:** Prices with pictures, what you keep, what is left and a card with the price bar; My dishes with a "plate" card where Test cook and Add to menu are always in view; Recipes; Kitchen; Known as, Deals, Delivery and Needs as cards with switches.
 - **Pictures:** all dishes and the eight buttons use the new model pictures from "Build the new world look". Your own dishes get the picture of their base.
-- **Includes "Create your own dish"** (branch `claude/project-thread-mndlsi`, as of its first push).
+- **Includes "Create your own dish"** (PR 68).
 - **Changed on purpose:** street listings no longer sort by time of day (it is in the card), and truck events sort by date only.
 - **New tool:** `tools/UiPreview` makes pictures of every screen without Unity.
+
+## 2026-12-23 · Step 6.14 Create your own dish (branch `claude/project-thread-mndlsi`, on top of PR 66)
+- **Built (Sonnet):** Menu > **My dishes**. Mix a base, a main, up to 3 extras and a way of cooking; see cost, fair price, cooking time, diet and a taste guess; test-cook it for the real taste score (0-100); name it and sell it like any other dish. 1 place after Chapter 3, 2 after 5, 3 after 6, 4 after 8 (Sandbox: 4). Restaurants only, not in a challenge. Regulars, critics and the newspaper mention it by name; new achievement **Inventor** (sell 100 of one own dish). A "Mine" filter in Menu and a line in the day report.
+- **Save:** one optional block `ownDishes`. Games without an own dish play and save exactly as before (3 seeds x 30 days compared, identical).
+- **Balance changed from the spec:** the first price formula made some dishes far too good (white fish 22%, duck 16% and steak 14% more profit a day). The fair price is now `(7 + 0.94 x cost) x (0.9 + score / 500)`: a plate earns about the same whatever is in it, so taste decides, not the dearest ingredient. The best dish of each of the 11 cuisines now changes profit by -5% to +11% a day (limit 12%). Measured by the bot on one street only.
+- **Tested:** `tools/check-fast.sh` 3899 passed, 0 failed (84 new). Unity type check 0 errors. Not run in Unity.
+- **Review (Haiku):** no serious bugs; a broken save can no longer overflow the sold count.
+- **Guesses:** no refund and no day report line for a dish removed the same day; a remembered test cook counts for one cuisine only; extra refusal texts such as "Pick a cuisine."; the order bill uses the price at serving, as for every dish.
+- **For later:** the dish models and pictures are on `claude/project-thread-0p7s21`; the Toy Box look of this tab comes with PR 67.
 
 ## 2026-12-23 · Steps 6.11 to 6.13 Follow a guest, layout helpers, trends (branch `claude/project-thread-ufdffc`, on top of the silog morning crowd)
 - **Specs:** `docs/specs/6.11-follow-a-guest.md`, `6.12-layout-helpers.md`, `6.13-trends.md`. Built in the current UI style; the visual overhaul restyles them later.
