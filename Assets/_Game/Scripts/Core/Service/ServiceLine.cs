@@ -218,7 +218,7 @@ namespace Cafe.Core
                 case Catalog.SpecialShortRib: case Catalog.SpecialHerbChicken: case Catalog.SpecialPoivre:
                 case Catalog.SpecialRisotto: case Catalog.SpecialFish: return Balance.Chef.SpecialFactor;
                 case Catalog.CremeBrulee: return Balance.Chef.BruleeFactor;
-                default: return 0.0;
+                default: return OwnDishState.IsOwnId(itemId) ? Catalog.OwnCookFactor(itemId) : 0.0;   // step 6.14: your own dishes read their recipe
             }
         }
 
@@ -788,6 +788,8 @@ namespace Cafe.Core
             // menu pack 6: one die for an order with a Hot dish (the drink is already known); Thai iced tea saves them
             f.HotFood = _sim.HasHotDish(od);
             f.TooHot = f.HotFood && rng.Chance(Balance.Spice.TooHotChance) && od.Drink != Catalog.ThaiIcedTea;
+            od.OwnMain = _sim.State.OwnDishes.Find(od.Dish);   // step 6.14: which dish it was, even if it goes before they rate
+            od.OwnKids = _sim.State.OwnDishes.Find(od.Kids);
             f.Order = od;
             f.Quality = quality;
             f.Server = server;
@@ -848,7 +850,7 @@ namespace Cafe.Core
             List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -893,7 +895,8 @@ namespace Cafe.Core
                     q += _sim.State.Stock.TakeOne(d.Uses[i], out cost);
                     _sim.State.Ledger.StockUsedCost += cost;
                 }
-            return q / (count * d.Uses.Length);
+            double mean = q / (count * d.Uses.Length);
+            return OwnDishState.IsOwnId(d.Id) ? _sim.OwnQuality(d.Id, mean) : mean;   // step 6.14: only that dish
         }
 
         /// <summary>Menu pack 5: mango lassi in spring and summer, masala chai in autumn and winter.</summary>
@@ -1032,12 +1035,12 @@ namespace Cafe.Core
             double drinkFair = o.Drink != null ? Pricing.Fair(o.Drink) : 0.0;
             // step 3.7: the new dishes
             double dishP = 0, dishFair = 0;
-            if (o.Dish != null) { dishP += pr.Get(o.Dish) * o.DishCount; dishFair += Pricing.Fair(o.Dish) * o.DishCount; }
+            if (o.Dish != null) { dishP += _sim.OrderPrice(o.Dish, o.OwnMain) * o.DishCount; dishFair += _sim.OrderFair(o.Dish, o.OwnMain) * o.DishCount; }
             if (o.Side != null) { dishP += pr.Get(o.Side); dishFair += Pricing.Fair(o.Side); }
             if (o.Dessert != null) { dishP += pr.Get(o.Dessert); dishFair += Pricing.Fair(o.Dessert); }
             // step 5B.3: the kids' plate at 60%
-            double kidsP = o.Kids != null ? pr.Get(o.Kids) * Balance.Needs.KidsPlatePrice : 0.0;
-            double kidsFair = o.Kids != null ? Pricing.Fair(o.Kids) * Balance.Needs.KidsPlatePrice : 0.0;
+            double kidsP = o.Kids != null ? _sim.OrderPrice(o.Kids, o.OwnKids) * Balance.Needs.KidsPlatePrice : 0.0;
+            double kidsFair = o.Kids != null ? _sim.OrderFair(o.Kids, o.OwnKids) * Balance.Needs.KidsPlatePrice : 0.0;
             double bill;
             Combo cb = g.Combo;
             if (cb != null)
@@ -1084,10 +1087,10 @@ namespace Cafe.Core
             if (o.Fries) st.CountItem(o.Herb ? Catalog.HerbFries : o.Loaded ? Catalog.SpecialFries : Catalog.Fries);
             if (o.Drink != null) st.CountItem(o.Drink);
             // step 3.7: the new dishes, and one count per cuisine for the "known as" mix (a taco order counts once)
-            if (o.Dish != null) for (int i = 0; i < o.DishCount; i++) st.CountItem(o.Dish);
+            if (o.Dish != null && !_sim.OwnGone(o.OwnMain)) for (int i = 0; i < o.DishCount; i++) st.CountItem(o.Dish);   // step 6.14: a removed dish's id may be a new dish now
             if (o.Side != null) st.CountItem(o.Side);
             if (o.Dessert != null) st.CountItem(o.Dessert);
-            if (o.Kids != null) { st.CountItem(o.Kids); st.CountCuisine(o.Kids); }   // step 5B.3
+            if (o.Kids != null) { if (!_sim.OwnGone(o.OwnKids)) st.CountItem(o.Kids); st.CountCuisine(o.Kids); }   // step 5B.3
             if (g.Need != null) Simulation.Count(st.NeedServed, g.Need);
             if (o.Dog) st.CountCuisine(Catalog.HotDog);
             if (o.Burger) st.CountCuisine(Catalog.Burger);

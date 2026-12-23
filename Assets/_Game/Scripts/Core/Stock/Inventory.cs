@@ -105,7 +105,7 @@ namespace Cafe.Core
 
         public Inventory()
         {
-            for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses == null) _items[Catalog.Items[i].Id] = new StockEntry();   // step 3.7: dishes have no stock of their own
+            for (int i = 0; i < Catalog.BuiltInItems.Length; i++) if (Catalog.BuiltInItems[i].Uses == null) _items[Catalog.BuiltInItems[i].Id] = new StockEntry();   // step 3.7: dishes have no stock of their own
             for (int i = 0; i < Catalog.Ingredients.Length; i++) _items[Catalog.Ingredients[i].Id] = new StockEntry();
             for (int i = 0; i < Catalog.Extras.Length; i++) _items[Catalog.Extras[i].Id] = new StockEntry();   // buns, cheese (step 1.1)
         }
@@ -116,6 +116,8 @@ namespace Cafe.Core
             if (!_items.TryGetValue(itemId, out e)) { e = new StockEntry(); _items[itemId] = e; }
             return e;
         }
+
+        internal void Remove(string itemId) { _items.Remove(itemId); }
 
         public int Qty(string itemId) { return Get(itemId).Qty; }
         public double AvgQuality(string itemId) { return Get(itemId).AvgQuality; }

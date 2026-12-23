@@ -16,7 +16,8 @@ namespace Cafe.Core
         {
             MenuItemDef d = Catalog.Item(itemId);
             return d != null && (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 || IsClassic(itemId)
-                || itemId == Catalog.WagyuBurger || itemId == Catalog.CraftSoda);   // menu pack 2: Filipino too; step 5.2: the imports
+                || itemId == Catalog.WagyuBurger || itemId == Catalog.CraftSoda)
+                && (!OwnDishState.IsOwnId(itemId) || Array.Exists(Catalog.Items, x => x.Id == itemId));   // step 6.14: not a dish removed today   // menu pack 2: Filipino too; step 5.2: the imports
         }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>

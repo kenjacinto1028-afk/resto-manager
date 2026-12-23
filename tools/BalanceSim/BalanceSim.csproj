@@ -18,6 +18,7 @@
     <Compile Include="Franchise.cs" />
     <Compile Include="Empire.cs" />
     <Compile Include="Challenges.cs" />
+    <Compile Include="OwnDish.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
   </ItemGroup>
   <ItemGroup>

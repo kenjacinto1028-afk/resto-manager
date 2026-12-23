@@ -107,6 +107,8 @@ namespace Cafe.Core
         public readonly NeedsState Needs = new NeedsState();
         /// <summary>Step 6.12: the saved room layouts.</summary>
         public readonly LayoutBook Layouts = new LayoutBook();
+        /// <summary>Step 6.14: the dishes you made up, shared by all your places.</summary>
+        public readonly OwnDishState OwnDishes = new OwnDishState();
         /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
         public readonly TrendBook Trends = new TrendBook();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
@@ -127,6 +129,7 @@ namespace Cafe.Core
         public static GameState NewGame(uint seed)
         {
             GameState g = new GameState();
+            Catalog.BindOwn(g.OwnDishes);   // step 6.14: a new game has no own dishes, and must not see another game's
             g.Rng = new Rng(seed);
             g.Wallet.Cash = Balance.Start.Cash;
             g.Stock = Inventory.NewGame();
@@ -216,6 +219,7 @@ namespace Cafe.Core
             Needs.Save(s);   // step 5B.3
             Layouts.Save(s);   // step 6.12
             Trends.Save(s);   // step 6.13
+            OwnDishes.Save(s);   // step 6.14
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -231,6 +235,7 @@ namespace Cafe.Core
             g.Mode = ModeState.Read(s, g.Day);   // step 7.1: first, so "everything unlocked" keeps its orders and prices
             g.Wallet.Cash = s.Cash;
             g.Rng.State = s.RngState;
+            g.OwnDishes.Load(s, g.Day);   // step 6.14: before prices, menu switches, the signature, the brand and the sites
             g.Prices.Load(s);
             // start from empty shelves, then apply what the file says
             g.Stock = new Inventory();
@@ -296,6 +301,8 @@ namespace Cafe.Core
             if (g.Furniture.LoadRefund > 0 && !g.Mode.Rules.FreeBuilding) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
             g.SyncExtraTable();
+            for (int slot = 1; slot <= Balance.OwnDish.SlotsAt.Length; slot++)   // step 6.14: nothing is left of a dish that is not there
+                if (g.OwnDishes.Find(OwnDish.IdPrefix + slot) == null) g.ForgetOwnDish(OwnDish.IdPrefix + slot);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
@@ -318,6 +325,24 @@ namespace Cafe.Core
             for (int i = 0; i < Sites.Parked.Count; i++)
                 foreach (FurnitureItemSave f in Sites.Parked[i].Room.Furniture)
                     if (f.Uid >= Furniture.NextUid && f.Uid < int.MaxValue / 32) Furniture.NextUid = f.Uid + 1;   // parked numbers stay taken
+        }
+
+        /// <summary>Step 6.14: take an own dish id out of everything, so the next dish with it starts clean.</summary>
+        internal void ForgetOwnDish(string id)
+        {
+            Prices.Remove(id);
+            Stock.Remove(id);
+            Spice.Set(id, SpiceLevel.Medium);
+            MenuMix.Off.Remove(id);
+            for (int i = 0; i < Sites.Parked.Count; i++)
+            {
+                SiteRoomSave room = Sites.Parked[i].Room;
+                room.Stock.Remove(id);
+                if (room.MenuOff != null && room.MenuOff.Remove(id) && room.MenuOff.Count == 0) room.MenuOff = null;
+            }
+            if (Owner.Signature == id) Owner.Signature = "";
+            Franchise.Items.Remove(id);
+            Trends.Forget(id);
         }
 
         /// <summary>"Extra table" is owned exactly while two or more tables or benches are placed (so achievements and regular comments keep working).</summary>

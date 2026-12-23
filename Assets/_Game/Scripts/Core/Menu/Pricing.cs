@@ -17,7 +17,7 @@ namespace Cafe.Core
 
         public Pricing()
         {
-            for (int i = 0; i < Catalog.Items.Length; i++) _prices[Catalog.Items[i].Id] = Catalog.Items[i].DefaultPrice;
+            for (int i = 0; i < Catalog.BuiltInItems.Length; i++) _prices[Catalog.BuiltInItems[i].Id] = Catalog.BuiltInItems[i].DefaultPrice;   // step 6.14: never another game's own dishes
         }
 
         /// <summary>Step 7.3: nothing costs more than this (0 = no limit).</summary>
@@ -52,6 +52,8 @@ namespace Cafe.Core
         /// <summary>Move a price up or down by a number of $0.25 steps.</summary>
         public void Step(string itemId, int steps) { Set(itemId, Get(itemId) + steps * Balance.Menu.PriceStep); }
 
+        internal void Remove(string itemId) { _prices.Remove(itemId); }
+
         /// <summary>RULES §3 price label. Pass whether the fryer is owned (it changes the weights).</summary>
         public PriceLabel Label(bool hasFryer)
         {
@@ -81,7 +83,8 @@ namespace Cafe.Core
 
         public void Load(SaveState s)
         {
-            foreach (KeyValuePair<string, double> kv in s.Prices) _prices[kv.Key] = Clamp(kv.Key, kv.Value);
+            foreach (KeyValuePair<string, double> kv in s.Prices)
+                if (!OwnDishState.IsOwnId(kv.Key) || Catalog.Item(kv.Key) != null) _prices[kv.Key] = Clamp(kv.Key, kv.Value);   // step 6.14: only dishes that exist
         }
     }
 }

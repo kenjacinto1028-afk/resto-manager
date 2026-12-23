@@ -591,7 +591,15 @@ namespace Cafe.Core
         public const string EventQuiet = "quiet";
 
         /// <summary>RULES §3 menu: default price, limits, how you get it.</summary>
-        public static readonly MenuItemDef[] Items =
+        /// <summary>Every menu item: the built-in ones, plus your own dishes while a game that has some is running (step 6.14).</summary>
+        public static MenuItemDef[] Items { get { return _own == null || _own.All == null ? BuiltInItems : _own.All; } }
+
+        private static OwnDishState _own;   // the dishes of the running game
+
+        /// <summary>Step 6.14: from now on hand out this game's own dishes (none for a game without them).</summary>
+        internal static void BindOwn(OwnDishState own) { _own = own; }
+
+        public static readonly MenuItemDef[] BuiltInItems =
         {
             new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs", Cuisine = American, Has = FoodFlags.Meat | FoodFlags.Gluten },
             new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas", Kind = "drink" },
@@ -1455,9 +1463,13 @@ namespace Cafe.Core
 
         public static MenuItemDef Item(string id)
         {
-            for (int i = 0; i < Items.Length; i++) if (Items[i].Id == id) return Items[i];
-            return null;
+            MenuItemDef[] items = Items;
+            for (int i = 0; i < items.Length; i++) if (items[i].Id == id) return items[i];
+            return _own == null ? null : _own.Gone(id);   // step 6.14: a dish removed today, for guests who already ordered it
         }
+
+        /// <summary>Step 6.14: the cook factor of an own dish.</summary>
+        internal static double OwnCookFactor(string id) { return _own == null ? 0.0 : _own.CookFactor(id); }
 
         public static ProductDef Product(string id)
         {

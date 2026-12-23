@@ -125,6 +125,9 @@ namespace Cafe.Core
             if (Days.Count > Calendar.DaysPerYear) Days.RemoveRange(0, Days.Count - Calendar.DaysPerYear);
         }
 
+        /// <summary>Step 6.14: a removed own dish leaves the history, so the next one in its place starts clean.</summary>
+        internal void Forget(string dishId) { for (int i = 0; i < Days.Count; i++) Days[i].Dishes.Remove(dishId); }
+
         public static string PlaceName(string id) { return id == Balance.City.CornerId ? Catalog.CornerStreet.Name : Catalog.PlaceName(id); }
 
         /// <summary>Every place in the data.</summary>
