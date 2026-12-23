@@ -238,7 +238,7 @@ namespace Cafe.Unity
             card.Add(Ui.Lead("The game pauses, the screen clears and you move the camera freely. Your pictures go in the Scrapbook."));
             Button take = Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
             take.style.alignSelf = Align.FlexStart;
-            card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.PendingMoment != null ? "Answer the question first." : null));
+            card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.Asking ? "Answer the question first." : null));
             root.Add(card);
         }
 

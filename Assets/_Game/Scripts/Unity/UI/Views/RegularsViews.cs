@@ -64,7 +64,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>A small portrait tile; a grey "?" for someone you have not met.</summary>
-        private static VisualElement PersonTile(RegularDef d, bool met)
+        internal static VisualElement PersonTile(RegularDef d, bool met)
         {
             if (met) return Ui.Pic(PersonPicName(d), "pink", "heart");
             VisualElement e = Ui.El("pic", "pic-tile", "who-unknown");
@@ -131,6 +131,8 @@ namespace Cafe.Unity
                 if (need > 0) root.Add(Ui.Text(Plural(need, "more heart", "more hearts") + " for the next story part", "t-small", "t-soft", "t-wrap"));
             }
             root.Add(Ui.Big3(c, ("Visits", () => r.Visits.ToString()), ("Comes", () => "~" + GameClock.Format(d.ArriveMinute)), ("Street", () => StreetName(d).Replace("Lower-rent", "Low-rent"))));
+            string away = sim.AwayText(d.Id);   // step 8.1
+            if (away != null) Fact(root, "Away", "\u201C" + away + "\u201D", "What you said when they left. Their hearts and their seat wait for them.");
             if (d.WeekendsOnly) Fact(root, "Days", "Weekends only", "Only on days 6 and 7 of each week.");
             c.Text(Fact(root, "Usual", sim.UsualText(d), "What they would ask for right now."), () => sim.UsualText(d));
             Fact(root, "Cares about", RegularCatalog.CaresText(d.Cares), "What matters to them. Get this right for a bigger bonus.");
@@ -145,6 +147,9 @@ namespace Cafe.Unity
                 if (have == 0) root.Add(Ui.Text("Nothing yet.", "t-faint"));
                 for (int i = 0; i < have && i < lines.Length; i++) root.Add(Ui.Text("\u201C" + lines[i] + "\u201D", "sb-quote", "story-line"));
             }
+            StoryArc arc = sim.StoryOf(d.Id);   // step 8.1
+            if (!endOfDay && arc != null)
+                root.Add(Ui.Btn("Their story", () => { _storyPick = arc.Id; _storyFilter = 0; c.Root.Windows.Open(Scrapbook, "stories"); }, "primary"));
             if (!endOfDay)
                 root.Add(Ui.Btn("Open their Scrapbook page", () => { _sbRegular = d.Id; c.Root.Windows.Open(Scrapbook, "regulars"); }, "primary"));
         }

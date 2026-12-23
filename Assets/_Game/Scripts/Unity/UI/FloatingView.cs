@@ -13,7 +13,7 @@ namespace Cafe.Unity
     /// Everything that floats over the scene: toasts (short messages), the guest card, the tutorial card,
     /// and the pop-ups that need an answer: manager moments and the game-over screen.
     /// </summary>
-    public sealed class FloatingView
+    public sealed partial class FloatingView
     {
         private readonly UiRoot _ui;
         private readonly VisualElement _toasts, _modals;
@@ -491,6 +491,7 @@ namespace Cafe.Unity
         private void TickModal()
         {
             object want = null;
+            Sim.StoryHold = _ui.Windows.AnyOpen || ShopMode.Active || PhotoMode.Active;   // step 8.1: no story card over a window
             bool choosing = _ui.Windows.IsOpen(GameWindows.NewGame) || _ui.Windows.IsOpen(GameWindows.SandboxSetup) || _ui.Windows.IsOpen(GameWindows.ChallengesWin);
             if (Sim.ChallengeFinished)
             {
@@ -504,6 +505,7 @@ namespace Cafe.Unity
                 if (!choosing) want = "gameover";
             }
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
+            else if (Sim.StoryCardNow != null) want = (Sim.StoryCardNow, Sim.StoryCardNow.Reply != null);   // step 8.1: rebuilt for the reply
             if (Equals(want, _modalFor)) return;
             _modalFor = want;
             _modalCtx.Clear();
@@ -514,6 +516,7 @@ namespace Cafe.Unity
             VisualElement scrim = Ui.El("scrim");
             VisualElement card = Ui.Card("modal");
             if (want is Moment) BuildMoment(card, (Moment)want);
+            else if (want is ValueTuple<StoryCardView, bool>) BuildStory(card, Sim.StoryCardNow);
             else if (Sim.ChallengeFinished) BuildResult(card);
             else BuildGameOver(card);
             scrim.Add(card);
@@ -528,25 +531,30 @@ namespace Cafe.Unity
             for (int i = 0; i < m.Options.Count; i++)
             {
                 int idx = i;
-                MomentOption o = m.Options[i];
-                Button b = new Button();
-                b.AddToClassList("btn");
-                b.AddToClassList("choice");
-                if (i == 0) b.AddToClassList("btn-primary");
-                b.text = "";
-                Label l = Ui.Bold(new Label(o.Label));
-                l.pickingMode = PickingMode.Ignore;
-                l.style.whiteSpace = WhiteSpace.Normal;
-                b.Add(l);
-                Label d = new Label(o.DisabledReason ?? o.Detail ?? "");
-                d.AddToClassList("choice-detail");
-                d.pickingMode = PickingMode.Ignore;
-                d.style.whiteSpace = WhiteSpace.Normal;
-                b.Add(d);
-                b.SetEnabled(o.DisabledReason == null);
-                b.clicked += () => { Ui.Click(); Sim.ChooseMoment(idx); UiRoot.MarkDirty(); };
-                card.Add(b);
+                card.Add(Choice(m.Options[i], i == 0, () => Sim.ChooseMoment(idx)));
             }
+        }
+
+        /// <summary>A choice button: what you say, and under it what it costs or why you cannot.</summary>
+        private Button Choice(MomentOption o, bool primary, Action pick)
+        {
+            Button b = new Button();
+            b.AddToClassList("btn");
+            b.AddToClassList("choice");
+            if (primary) b.AddToClassList("btn-primary");
+            b.text = "";
+            Label l = Ui.Bold(new Label(o.Label));
+            l.pickingMode = PickingMode.Ignore;
+            l.style.whiteSpace = WhiteSpace.Normal;
+            b.Add(l);
+            Label d = new Label(o.DisabledReason ?? o.Detail ?? "");
+            d.AddToClassList("choice-detail");
+            d.pickingMode = PickingMode.Ignore;
+            d.style.whiteSpace = WhiteSpace.Normal;
+            b.Add(d);
+            b.SetEnabled(o.DisabledReason == null);
+            b.clicked += () => { Ui.Click(); pick(); UiRoot.MarkDirty(); };
+            return b;
         }
 
         /// <summary>Step 7.3: the end of a challenge.</summary>

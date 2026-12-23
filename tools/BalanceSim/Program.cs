@@ -17,6 +17,23 @@ namespace BalanceSim
         private static readonly bool NoMarket = Environment.GetEnvironmentVariable("MARKET") == "0";   // step 5B.2: freeze supplier prices, to compare
         private static readonly bool NoNeeds = Environment.GetEnvironmentVariable("NEEDS") == "0";   // step 5B.3: nobody has a need, to compare
         private static readonly bool Kids = Environment.GetEnvironmentVariable("KIDS") == "1";        // step 5B.3: the kids' menu is on
+        // step 8.1: STORIES=on answers every story card with its first choice, STORIES=cheap with the cheapest; unset = cards are left (same as no stories).
+        private static readonly string Stories = Environment.GetEnvironmentVariable("STORIES") ?? "";
+        private static readonly bool Friends = Environment.GetEnvironmentVariable("FRIENDS") == "1";   // stress test: Chapter 3 done and every regular at 5 hearts from day 1
+        private static int _cards;
+
+        private static void AnswerStory(Simulation sim)
+        {
+            if (Stories.Length == 0 || sim.StoryCardNow == null) return;
+            StoryCardView v = sim.StoryCardNow;
+            StoryCard c = StoryCards.Card(v.Card);
+            int factor = StoryCards.SizeFactor(sim.State.UnlockChapters), pick = -1;
+            for (int i = 0; i < v.Options.Count; i++)
+                if (v.Options[i].DisabledReason == null && (pick < 0 || (Stories == "cheap" && StoryCards.Money(c, i, factor) > StoryCards.Money(c, pick, factor)))) pick = i;
+            if (sim.ChooseStory(pick)) _cards++;
+            sim.CloseStory();
+        }
+
         private static Simulation Market(Simulation s) { if (NoMarket) s.State.Market.Frozen = true; if (NoNeeds) s.State.Needs.Frozen = true; return s; }
         private enum Style { Normal, Deals, Stingy }
 
@@ -47,6 +64,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "challenge") return ChallengeMain(args.Length > 1 ? int.Parse(args[1]) : 5);   // step 7.3
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
+            if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })
@@ -68,6 +86,7 @@ namespace BalanceSim
             s.Games++;
             for (int d = 1; d <= days; d++)
             {
+                if (Friends) BefriendAll(sim);
                 Buy(sim);
                 if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60)
                     sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
@@ -140,13 +159,42 @@ namespace BalanceSim
                 sim.AutoFillSchedule();
                 if (sim.Cash > 150) sim.SetCloseHour(sim.MaxCloseHour);
                 if (Restock(sim)) s.CoolerTight++;
+                if (Friends) BefriendAll(sim);
                 if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
                 if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) s.BadBatches++;
             }
+            _finalCash = sim.Cash;
             s.Cash60 += sim.Cash;
             s.BulkLevel += sim.SupplierLevel("bulk");
             s.TeamEnd += sim.TeamCount;
         }
+
+        private static void BefriendAll(Simulation sim)
+        {
+            sim.State.ChaptersCompleted = Math.Max(3, sim.State.ChaptersCompleted);
+            foreach (Regular r in sim.State.Regulars.All) r.Hearts = Balance.Regulars.MaxHearts;
+        }
+
+        /// <summary>Step 8.1 check 9: the normal bot over many seeds; run with STORIES unset, on and cheap and compare.</summary>
+        private static int StoriesMain(int seeds, int days)
+        {
+            Stats s = new Stats();
+            double cash = 0, sales = 0;
+            int bankrupt = 0;
+            for (uint seed = 1; seed <= seeds; seed++)
+            {
+                Stats one = new Stats();
+                _finalCash = 0;
+                Play(Style.Normal, seed * 7919 + 3, days, one);
+                bankrupt += one.Bankrupt;
+                cash += _finalCash; sales += one.Sales;
+            }
+            Console.WriteLine("STORIES=" + (Stories.Length == 0 ? "off" : Stories) + (Friends ? " FRIENDS" : "") + ": " + seeds + " games, " + days + " days: cash at end " + F(cash / seeds)
+                + ", profit " + F(cash / seeds - Balance.Start.Cash) + ", sales " + F(sales / seeds) + ", cards answered " + F(_cards / (double)seeds) + "/game, bankrupt " + bankrupt);
+            return 0;
+        }
+
+        private static double _finalCash;
 
         private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, "fridge2", Catalog.UpBin };
 
@@ -170,6 +218,7 @@ namespace BalanceSim
             while (sim.Phase == DayPhase.Open && ticks < 300000)
             {
                 if (sim.PendingMoment != null) sim.ChooseMoment(0);
+                AnswerStory(sim);
                 if (sim.State.Clock.Hour < 22) before22 = sim.State.Ledger.Sales;
                 sim.Tick(0.1);
                 ticks++;

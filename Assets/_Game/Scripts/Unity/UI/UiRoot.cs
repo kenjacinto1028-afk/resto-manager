@@ -354,7 +354,7 @@ namespace Cafe.Unity
             if (Find.JustClosed) return;   // the same key press, already used by the search box
             if (CardGuestId >= 0) { CardGuestId = -1; return; }
             if (Windows.AnyOpen) { if (Windows.OpenIsClosable) Windows.Close(); return; }
-            if (Sim.Phase == DayPhase.Open && Sim.PendingMoment == null) { Windows.Open(GameWindows.Game); MarkDirty(); }
+            if (Sim.Phase == DayPhase.Open && !Sim.Asking) { Windows.Open(GameWindows.Game); MarkDirty(); }
         }
 
         // ------------------------------------------------------------------ the pause menu
@@ -463,7 +463,7 @@ namespace Cafe.Unity
         public void WorldClick(Vector2 guiPos)
         {
             Simulation sim = Sim;
-            if (sim == null || sim.Phase != DayPhase.Open || sim.PendingMoment != null) return;
+            if (sim == null || sim.Phase != DayPhase.Open || sim.Asking) return;
             int id = WorldOverlay.PickGuest(sim, guiPos);
             if (id >= 0) { CardGuestId = id; MarkDirty(); }
         }

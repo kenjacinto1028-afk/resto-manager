@@ -21,8 +21,9 @@ namespace Cafe.Unity
         {
             PageDef sb = guests.Page(Scrapbook, "Scrapbook");
             sb.Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took.";
-            sb.Subtitle = () => "Stories " + TotalStoryParts() + " of " + StoryPartCount() + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
+            sb.Subtitle = () => "Story parts " + TotalStoryParts() + " of " + StoryPartCount() + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
             sb.Tab("regulars", "Regulars", BuildScrapbookRegulars, SigScrapbookRegulars);
+            sb.Tab("stories", "Stories", BuildStories, SigStories);   // step 8.1
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
             sb.Tab("franchises", "Franchises", BuildScrapbookFranchises, SigScrapbookFranchises).Available = () => Sim.State.Franchise.List.Count > 0;   // step 5.5
@@ -230,7 +231,7 @@ namespace Cafe.Unity
         private static string PhotoBlockReason(Simulation sim)
         {
             return !sim.PhotoModeUnlocked ? "Photo mode opens when the tutorial is finished or skipped, or on day " + Balance.Scrapbook.PhotoUnlockDay + "."
-                : sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : sim.PendingMoment != null ? "Answer the question first." : null;
+                : sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : sim.Asking ? "Answer the question first." : null;
         }
 
         // ------------------------------------------------------------------ Photos

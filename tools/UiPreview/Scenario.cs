@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply" };
 
         public static Simulation Make(string name)
         {
@@ -19,6 +19,10 @@ namespace UiPreview
                 case "mid": return Mid();
                 case "midnight": { Simulation s = Mid(); ToMidnight(s); return s; }
                 case "late": return Late();
+                case "stories": return Stories(null, false);
+                case "story": return Stories("pip", false);
+                case "story2": return Stories("okafor", false);
+                case "reply": return Stories("okafor", true);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -90,6 +94,37 @@ namespace UiPreview
             }
             s.RunAd(StaffCatalog.AdPaper);
             Until(s, 13, 0);
+            return s;
+        }
+
+        /// <summary>Step 8.1: the mid game with many story cards answered; then perhaps one person's card up, or its reply.</summary>
+        private static Simulation Stories(string open, bool answered)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 5;
+            s.Mode.Rules.FastStories = true;
+            s.State.Wallet.Cash = 5000;
+            string only = open == null ? null : open + "_";
+            for (int day = 0; day < 6; day++)
+            {
+                if (day > 0) { ToMidnight(s); Night(s); }
+                for (int i = 0; i < 14; i++)
+                {
+                    for (int t = 0; t < 20; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                    StoryCardView v = s.StoryCardNow;
+                    if (v == null) break;
+                    if (only != null && day == 5 && v.Card.StartsWith(only)) break;
+                    // leave the asked-for story's next card for the end
+                    if (only != null && v.Card.StartsWith(only) && s.StoryOf(open) != null) { s.SkipStory(); continue; }
+                    s.ChooseStory(v.Options.FindIndex(o => o.DisabledReason == null));
+                    s.CloseStory();
+                }
+                if (s.StoryCardNow != null) break;
+            }
+            if (open == null) s.StoryHold = true;
+            Until(s, 13, 0);
+            if (open != null && answered) s.ChooseStory(0);
+            if (open == null) { s.SkipStory(); s.State.Stories.Away["okafor"] = new[] { s.Day, 0 }; }
             return s;
         }
 
