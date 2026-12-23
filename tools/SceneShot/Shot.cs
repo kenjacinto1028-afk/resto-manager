@@ -127,6 +127,20 @@ namespace Cafe.Unity
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
             while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
+            string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo (somebody eats standing) or courier (one carries your food)
+            if (wait != null)
+            {
+                if (wait == "courier") Console.WriteLine("delivery " + sim.SetDeliveryOn(true));
+                Func<string> found = () =>
+                {
+                    if (wait == "courier") { foreach (Courier c in sim.Couriers) if (c.Visible && c.Carrying && c.Moving) return "courier at " + c.Pos.X.ToString("0.0") + " " + c.Pos.Z.ToString("0.0"); }
+                    else foreach (Guest g in sim.Guests) if (g.State == GuestState.EatingStanding) return "standing guest at " + g.Pos.X.ToString("0.0") + " " + g.Pos.Z.ToString("0.0");
+                    return null;
+                };
+                for (int n = 0; n < 100000 && found() == null; n++) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); if (n % 10 == 0) Frame(root); }
+                for (int n = 0; n < 8 && wait == "courier"; n++) { sim.Advance(0.05); Frame(root); }
+                Console.WriteLine(found() ?? "nobody to show for " + wait);
+            }
             if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); }
             for (int i = 0; i < 40; i++) Frame(root);
             Console.WriteLine("truck today: " + (sim.TruckToday == null ? "none" : sim.TruckToday.Event.Id + " finished " + sim.TruckToday.Finished) + ", day " + sim.Day); Console.WriteLine($"{scene} at {sim.Clock.Hour:0.00}, guests {sim.Guests.Count}, frames {frames}");
