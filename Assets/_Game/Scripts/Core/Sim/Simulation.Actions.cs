@@ -374,6 +374,7 @@ namespace Cafe.Core
         private bool OnOffer(ProductDef p)
         {
             if (p.RestaurantOnly && !AtRestaurant) return false;
+            if (p.Id == Catalog.NanaStewPack && !Owns(Catalog.UpNanaStew)) return false;   // step 8.5
             if (Catalog.IsIngredient(p.ItemId)) return AtRestaurant;
             return OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId);
         }

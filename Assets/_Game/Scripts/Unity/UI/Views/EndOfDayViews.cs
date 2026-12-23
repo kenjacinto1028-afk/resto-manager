@@ -95,6 +95,8 @@ namespace Cafe.Unity
             add("Other places: sales", r.SiteSales);
             add("Franchise fees", r.FranchiseFees);
             add("Tips and fees", r.ExtraIncome);
+            add("Friends' places", r.FriendPlaces);   // step 8.3
+            add("Marco's share", r.MarcoShare);       // step 8.4
             add("Wages", -r.Wages);
             add("Rent", -r.Rent);
             add("Building upkeep", -r.Upkeep);
@@ -280,6 +282,7 @@ namespace Cafe.Unity
             if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
             if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned." + LeanTeamNote(r));
             if (r.SiteRent > 0) Kv(money, "Other places: rent", "-" + Ui.Money(r.SiteRent), "Rent of your other restaurants, taken at midnight.");
+            if (r.MarcoShare > 0) Kv(money, "Marco's share", "+" + Ui.Money(r.MarcoShare), "What your partnership with Marco paid you tonight.");   // step 8.4
             if (r.FriendPlaces > 0) Kv(money, "Friends' places", "+" + Ui.Money(r.FriendPlaces), "What former employees' places paid you tonight.");   // step 8.3
             if (r.FranchiseFees > 0) Kv(money, "Franchise fees", "+" + Ui.Money(r.FranchiseFees), "Your share of what your franchises sold.");   // step 5.5
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");

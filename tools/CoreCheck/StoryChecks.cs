@@ -84,6 +84,14 @@ namespace CoreCheck
         /// <summary>The regulars' stories (the other groups have their own checks).</summary>
         private static IEnumerable<StoryArc> ScRegularArcs() { return StoryCards.All.Where(a => a.Group == StoryGroup.Regulars && Simulation.StoryGroupOffered(a.Group)); }
 
+        /// <summary>Steps 8.4 to 8.6: family, rival and town cards come first and need no hearts. Checks about the regulars switch them off for a moment.</summary>
+        private sealed class ScRegularsOnly : IDisposable
+        {
+            private readonly StoryGroup[] _was = (StoryGroup[])Balance.Stories.Offered.Clone();
+            public ScRegularsOnly() { for (int i = 0; i < _was.Length; i++) if (_was[i] != StoryGroup.Staff) Balance.Stories.Offered[i] = StoryGroup.Regulars; }
+            public void Dispose() { Array.Copy(_was, Balance.Stories.Offered, _was.Length); }
+        }
+
         private static string ScStr(JToken t) { return t == null || t.Type == JTokenType.Null ? null : (string)t; }
 
         private static void CheckStoryData()
@@ -179,11 +187,12 @@ namespace CoreCheck
         {
             HashSet<string> reached = new HashSet<string>();
             int paths = 0;
-            foreach (StoryArc a in ScRegularArcs())
-            {
-                Simulation s = ScSim(81001);
-                ScWalk(s, a, "{}", reached, ref paths, 0);
-            }
+            using (new ScRegularsOnly())
+                foreach (StoryArc a in ScRegularArcs())
+                {
+                    Simulation s = ScSim(81001);
+                    ScWalk(s, a, "{}", reached, ref paths, 0);
+                }
             List<string> missed = ScRegularArcs().SelectMany(a => a.Cards).Where(c => !reached.Contains(c.Id)).Select(c => c.Id).ToList();
             Check("8.2: the engine reaches every regular's card through every branch", missed.Count == 0 && reached.Count == 80, reached.Count + " cards, " + paths + " endings; missed " + string.Join(",", missed));
 
@@ -249,7 +258,8 @@ namespace CoreCheck
                 Simulation x = Simulation.NewGame(seed), y = Simulation.NewGame(seed);
                 x.Mode.Rules.Stories = false;
                 bool came = false;
-                string p = ScPlay(x, 30, capped), q = ScPlay(y, 30, capped, s => came |= s.StoryCardNow != null);
+                string p, q;
+                using (new ScRegularsOnly()) { p = ScPlay(x, 30, capped); q = ScPlay(y, 30, capped, s => came |= s.StoryCardNow != null); }
                 Check("8.1: with no regular at 5 hearts, 30 days are the same and no card comes (seed " + seed + ")", p == q && !came && y.State.Stories.IsDefault, "");
 
                 // cards come but are never answered: still nothing moves
@@ -345,7 +355,7 @@ namespace CoreCheck
 
             Simulation fast = Simulation.NewGame(81206, Modes.Sandbox, new ModeRules { FastStories = true, UnlimitedMoney = true });
             int read = 0;
-            while (ScOpen(fast) != null && read < 200) { ScAnswer(fast, 0); read++; }
+            while (ScOpen(fast) != null && read < 200) { ScAnswer(fast, fast.StoryCardNow.Options.FindIndex(o => o.DisabledReason == null)); read++; }
             int left = StoryCards.All.Where(x => Simulation.StoryGroupOffered(x.Group)).SelectMany(x => x.Cards).Count(c => fast.State.Stories.Find(c.Id) == null && (c.AfterCard == null || fast.State.Stories.Find(c.AfterCard) != null));
             Check("8.1: Fast stories reads one card after another on the first morning, without hearts or visits", read >= 60 && fast.Day == 1 && SiLoad(SiNow(fast)).FastStories, read + " read, " + left + " on other branches");
         }
@@ -354,6 +364,7 @@ namespace CoreCheck
 
         private static void CheckStoryLetters()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = ScSim(81301, "okafor");
             ScSkip(s, 0);   // possible from day 10, gap 6
             Check("8.1: the first card waits its gap from the day the story became possible (also in an older save)", s.State.Stories.Ready["okafor_6"] == 16, "");
@@ -452,6 +463,7 @@ namespace CoreCheck
 
         private static void CheckStoryEffects()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = ScSim(81401, "okafor", "walter");
             ScGive(s, "okafor_6", 1);
             ScGive(s, "okafor_7", 0);
@@ -503,10 +515,10 @@ namespace CoreCheck
             ScApply(b, "clean-10");
             Check("8.1: morale for employees (not temps), cleanliness kept 0-100", hired.Morale == 55 && temp.Morale == 50 && up == 100 && b.Cleanliness == 90, "");
             int before = b.Cleanliness.GetHashCode();
-            foreach (string e in new[] { "bond+10", "xp:B:20", "mor:A+10", "off:A", "loan:A:80", "dream:stay", "mood+1", "marco:closed", "dish:nana_stew", "festival:truckday", "change:tram_stop:station", "hire:marco", "hire:dale" })
+            foreach (string e in new[] { "bond+10", "xp:B:20", "mor:A+10", "off:A", "loan:A:80", "dream:stay" })
                 ScApply(b, e);
             b.StoryApplicants();
-            Check("8.1: codes of later steps do nothing", b.Cleanliness.GetHashCode() == before && b.State.Staff.Applicants.Count == 0 && hired.Morale == 55, "");
+            Check("8.1: staff codes with nobody named do nothing", b.Cleanliness.GetHashCode() == before && b.State.Staff.Applicants.Count == 0 && hired.Morale == 55, "");
         }
 
         private static void ScApply(Simulation s, string effect)
@@ -519,6 +531,7 @@ namespace CoreCheck
 
         private static void CheckStoryAway()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation a = ScSim(81501), b = ScSim(81501);
             b.State.Stories.Away["pip"] = new[] { b.Day + 7, b.Day + 56 };
             List<string> diff = new List<string>();
@@ -595,6 +608,7 @@ namespace CoreCheck
 
         private static void CheckStoryHires()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = ScSim(81601, "sal", "novak");
             ScGive(s, "sal_6", 0); ScGive(s, "sal_7", 0);
             ScSkip(s, 40); ScSkip(s, 40); ScServe(s, "sal");
@@ -650,6 +664,7 @@ namespace CoreCheck
 
         private static void CheckStorySaves()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = ScSim(81701, "okafor", "walter", "pip");
             ScGive(s, "okafor_6", 0); ScGive(s, "okafor_7", 1); ScGive(s, "okafor_8", 0);
             ScSkip(s, 30); ScSkip(s, 30); ScServe(s, "okafor");

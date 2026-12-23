@@ -29,6 +29,7 @@ namespace Cafe.Unity
                     face.Add(second);
                 }
             }
+            else if (v.Who == "relative" && Sim.State.Staff.Find(Roster.RelativeId) != null) face = GameWindows.StaffFace(Roster.RelativeId, 116);   // step 8.5
             else
             {
                 face = GameWindows.StoryFace(v.Who);
@@ -40,6 +41,8 @@ namespace Cafe.Unity
 
             VisualElement body = Ui.Col("grow");
             body.style.flexBasis = 0;
+            bool paper = v.Who == "paper";
+            if (paper) card.Add(Masthead());   // step 8.6: a newspaper look
             body.Add(Ui.Bold(Ui.Text(v.Title, "modal-title", "t-wrap")));
             if (v.Reply == null)
             {
@@ -68,6 +71,27 @@ namespace Cafe.Unity
             }
             row.Add(body);
             card.Add(row);
+        }
+
+        private static VisualElement Rule()
+        {
+            VisualElement line = new VisualElement();
+            line.style.height = 2;
+            line.style.alignSelf = Align.Stretch;
+            line.style.backgroundColor = new Color(0.36f, 0.27f, 0.2f);
+            return line;
+        }
+
+        /// <summary>The town paper's head over a story: its name between two rules.</summary>
+        private static VisualElement Masthead()
+        {
+            VisualElement head = Ui.Col();
+            head.style.alignItems = Align.Center;
+            head.style.marginBottom = 14;
+            head.Add(Rule());
+            head.Add(Ui.BoldText(StoryCards.PersonName("paper").ToUpperInvariant(), "t-big"));
+            head.Add(Rule());
+            return head;
         }
     }
 

@@ -101,6 +101,8 @@ namespace Cafe.Core
             for (int d = State.Day + 1; d <= State.Day + Balance.Truck.BookAheadMax; d++)
                 for (int i = 0; i < TruckEvents.All.Length; i++)
                     if (TruckEvents.All[i].IsOn(d)) l.Add(new TruckDate { Day = d, Event = TruckEvents.All[i] });
+            for (int d = State.Day + 1; d <= State.Day + Balance.Truck.BookAheadMax; d++)
+                if (TruckDayOn(d)) l.Insert(l.FindLastIndex(x => x.Day <= d) + 1, new TruckDate { Day = d, Event = TruckEvents.TruckDay });   // step 8.4
             return l;
         }
 
@@ -109,7 +111,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (!Truck.Owned) return "Buy a truck first.";
             TruckEventDef ev = TruckEvents.Get(eventId);
-            if (ev == null || !ev.IsOn(day)) return "That event is not on that day.";
+            if (ev == null || !ev.IsOn(day) || (ev == TruckEvents.TruckDay && !TruckDayOn(day))) return "That event is not on that day.";
             if (day <= State.Day) return "Book at least a day ahead.";
             if (day > State.Day + Balance.Truck.BookAheadMax) return "Only two weeks ahead.";
             TruckBooking b = Truck.BookingOn(day);
@@ -389,6 +391,7 @@ namespace Cafe.Core
                 t.TinaHere = rng.Chance(Balance.StreetRival.EventChance) && Rules.Rival;
                 t.CriticToday = rng.Chance(Balance.StreetCritic.FestivalChance);
             }
+            if (t.Event == TruckEvents.TruckDay) t.TinaHere = Rules.Rival;   // step 8.4: it is her day too
             if (!t.TinaHere) return;
             StreetRival tina = State.StreetRivals.Get(Catalog.RivalTina);
             tina.Known = true;

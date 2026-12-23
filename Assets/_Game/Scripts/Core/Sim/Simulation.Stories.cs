@@ -76,6 +76,7 @@ namespace Cafe.Core
                 }
             }
             foreach (string id in home) s.Away.Remove(id);
+            if (MarcoDeal == "closed") { State.Rival.StopsByToday = false; State.Rival.PactDays = 0; }   // step 8.4
             RecordReadyStories();
         }
 
@@ -105,8 +106,9 @@ namespace Cafe.Core
             if (State.UnlockChapters < (c.Chapter > 0 ? c.Chapter : Balance.Stories.UnlockChapters)) return false;
             Regular r = State.Regulars.Get(c.Who);
             if (r != null && r.Hearts < (c.AfterCard == null ? Balance.Stories.FirstHearts : Balance.Stories.LaterHearts)) return false;
+            if (c.Arc.Group == StoryGroup.Rivals && !KnowsRival(c.Who)) return false;   // step 8.4
             if (c.Needs == null) return true;
-            if (c.Needs == "franchise") return State.Franchise.List.Count > 0;
+            if (c.Needs == "franchise") return State.Franchise.List.Exists(f => f.OpenOn(State.Day));
             string[] p = c.Needs.Split(':');
             Regular other = State.Regulars.Get(p[0]);
             return other != null && other.Hearts >= int.Parse(p[1], CultureInfo.InvariantCulture);
@@ -168,6 +170,7 @@ namespace Cafe.Core
                         // a regular tells you in person; post, a long wait and everyone else need no visit
                         if (r != null && !r.ServedToday && !c.Post && State.Day < ready + Balance.Stories.LetterDays) continue;
                     }
+                    if (!fast && c.Id == "flood_1" && !(RainyToday && Stories.RainDay == State.Day - 1)) continue;   // step 8.6
                     if (!CanPayStory(c)) continue;
                     if (best != null && (a.Group > best.Arc.Group || (a.Group == best.Arc.Group && ready >= bestReady))) continue;
                     best = c;
@@ -198,7 +201,7 @@ namespace Cafe.Core
             Stories.Snoozed.Remove(c.Id);
             Regular r = State.Regulars.Get(c.Who);
             string name = StoryCards.PersonName(c.Who);
-            string title = r != null ? (c.Post || !r.ServedToday ? "A letter from " + name : name) : c.Who == "relative" || c.Who == "marco" ? name : c.Arc.Title;
+            string title = r != null ? (c.Post || !r.ServedToday ? "A letter from " + name : name) : c.Who == "relative" ? RelativeTitle() : c.Who == "marco" ? name : c.Who == "paper" ? "Around town" : c.Arc.Title;
             string a = one == null ? null : one.Name, b = two == null ? null : two.Name;
             if (one != null) title = two == null ? a : a + " and " + b;
             StoryCardView v = new StoryCardView { Card = c.Id, Arc = c.Arc.Id, Who = c.Who, Title = title, Text = StoryCards.Named(c.Text, a, b), A = one == null ? null : one.Id, B = two == null ? null : two.Id };
@@ -251,12 +254,12 @@ namespace Cafe.Core
         private static double Dec(string s) { return double.Parse(s, CultureInfo.InvariantCulture); }
         private static int Whole(string s) { return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture); }
 
-        /// <summary>Money is paid in <see cref="ChooseStory"/>. Codes of steps 8.4 to 8.6 fall through and do nothing.</summary>
+        /// <summary>Money is paid in <see cref="ChooseStory"/>.</summary>
         private void ApplyStoryEffect(StoryCard c, string e, Employee one, Employee two)
         {
             string[] p = e.Split(':');
             string code = p[0];
-            if (ApplyStaffEffect(code, p, one, two)) return;
+            if (ApplyStaffEffect(code, p, one, two) || ApplyTownEffect(p)) return;
             if (code == "h+1")
             {
                 Regular r = State.Regulars.Get(p.Length > 1 ? p[1] : c.Who);
@@ -296,7 +299,7 @@ namespace Cafe.Core
 
         // ---------- people who come to work for you ----------
 
-        /// <summary>Theo (step 8.2) and Milo; Marco and Dale come with step 8.4.</summary>
+        /// <summary>Theo (step 8.2), Milo, and from step 8.4 Marco and Dale.</summary>
         private static Employee StoryPerson(string id)
         {
             double share;
@@ -310,6 +313,16 @@ namespace Cafe.Core
             {
                 e = new Employee { Id = id, Name = "Milo Novak", Role = "Weekends only", Cook = 1, Service = 2, Charm = 4, Quirk = StaffCatalog.QuirkTidy };
                 share = Balance.Stories.MiloWage;
+            }
+            else if (id == "marco")
+            {
+                e = new Employee { Id = id, Name = "Marco", Role = "Ran the stand across the road", Cook = 5, Service = 2, Charm = 3, Quirk = StaffCatalog.QuirkMultitasker };
+                share = 1.0;
+            }
+            else if (id == "dale")
+            {
+                e = new Employee { Id = id, Name = "Dale", Role = "Used to work for Big Bun", Cook = 1, Service = 4, Charm = 5, Quirk = StaffCatalog.QuirkChatterbox };
+                share = 1.0;
             }
             else return null;
             e.Wage = Roster.RoundWage(Roster.WageForSkills(e.Cook + e.Service + e.Charm) * share);

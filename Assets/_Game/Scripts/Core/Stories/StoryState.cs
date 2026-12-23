@@ -29,6 +29,12 @@ namespace Cafe.Core
         /// <summary>Passersby boost and rating boost with their last day.</summary>
         public double Pull, Rate;
         public int PullUntil, RateUntil;
+        /// <summary>How Marco's story ended: "", "partner", "closed" or "fight" (step 8.4).</summary>
+        public string MarcoEnd = "";
+        /// <summary>There is a yearly Truck Day (step 8.4).</summary>
+        public bool TruckDay;
+        /// <summary>The last rainy day, noted while the flood story waits for two in a row (step 8.6).</summary>
+        public int RainDay;
 
         public StoryDone Find(string card)
         {
@@ -36,7 +42,7 @@ namespace Cafe.Core
             return null;
         }
 
-        public bool IsDefault { get { return Done.Count == 0 && LastDay == 0 && Snoozed.Count == 0 && Ready.Count == 0 && Away.Count == 0 && PullUntil == 0 && RateUntil == 0; } }
+        public bool IsDefault { get { return Done.Count == 0 && LastDay == 0 && Snoozed.Count == 0 && Ready.Count == 0 && Away.Count == 0 && PullUntil == 0 && RateUntil == 0 && MarcoEnd == "" && !TruckDay && RainDay == 0; } }
 
         internal JToken Write()
         {
@@ -66,6 +72,9 @@ namespace Cafe.Core
             }
             if (PullUntil > 0) o["boost"] = new JArray(Pull, PullUntil);
             if (RateUntil > 0) o["rate"] = new JArray(Rate, RateUntil);
+            if (MarcoEnd != "") o["marcoEnd"] = MarcoEnd;
+            if (TruckDay) o["truckDay"] = true;
+            if (RainDay > 0) o["rainDay"] = RainDay;
             return o;
         }
 
@@ -81,6 +90,7 @@ namespace Cafe.Core
         {
             Done.Clear(); Snoozed.Clear(); Ready.Clear(); Away.Clear();
             LastDay = 0; Pull = 0; Rate = 0; PullUntil = 0; RateUntil = 0;
+            MarcoEnd = ""; TruckDay = false; RainDay = 0;
             JObject o = token as JObject;
             if (o == null) return;
             JArray done = o["done"] as JArray;
@@ -100,6 +110,11 @@ namespace Cafe.Core
                 Done.Add(entry);
             }
             LastDay = Int(o["lastDay"], 0, day);
+            JToken end = o["marcoEnd"], truck = o["truckDay"];
+            string how = end != null && end.Type == JTokenType.String ? (string)end : "";
+            if (how == "partner" || how == "closed" || how == "fight") MarcoEnd = how;
+            TruckDay = truck != null && truck.Type == JTokenType.Boolean && (bool)truck;
+            RainDay = Int(o["rainDay"], 0, day);
             ReadDays(o["snoozed"] as JObject, Snoozed, day);
             ReadDays(o["ready"] as JObject, Ready, day + Balance.Stories.MaxDaysAhead);
             JObject away = o["away"] as JObject;

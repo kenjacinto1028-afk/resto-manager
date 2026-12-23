@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner" };
 
         public static Simulation Make(string name)
         {
@@ -26,6 +26,10 @@ namespace UiPreview
                 case "team": return Team(null);
                 case "paircard": return Team("pair_friends");
                 case "onecard": return Team("one_exam");
+                case "rivalcard": return Card("marco_4");
+                case "familycard": return Card("fam_3");
+                case "towncard": return Card("tram_1");
+                case "partner": return Partner();
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -169,6 +173,51 @@ namespace UiPreview
             }
             if (s.StoryCardNow == null || s.StoryCardNow.Card != card) throw new InvalidOperationException("no staff card came: " + card + " " + s.StoryCardNow?.Card + " fast " + s.FastStories + " hands " + string.Join(",", s.State.Staff.People.Select(e => e.Id + e.Name)) + " bonds " + s.State.Bonds.Pairs.Count);
             return s;
+        }
+
+        /// <summary>Steps 8.4 to 8.6: the mid game with Marco known and this card up (the cards before it answered).</summary>
+        private static Simulation Card(string id)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 7;
+            s.State.Wallet.Cash = 5000;
+            Know(s);
+            s.SkipStory();
+            s.State.Stories.Snoozed.Clear();
+            StoryCard c = StoryCards.Card(id);
+            foreach (StoryCard before in c.Arc.Cards)
+            {
+                if (before.Id == id) break;
+                s.State.Stories.Done.Add(new StoryDone { Card = before.Id, Option = 0, Day = s.Day - 30 });
+            }
+            for (int day = 0; day < 6 && s.StoryCardNow == null; day++)
+            {
+                s.State.Stories.Ready.Clear();
+                s.State.Stories.Ready[id] = s.Day;
+                s.State.Stories.LastDay = 0;
+                for (int t = 0; t < 40 && s.StoryCardNow == null; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                if (s.StoryCardNow == null) { ToMidnight(s); Night(s); }
+            }
+            if (s.StoryCardNow == null || s.StoryCardNow.Card != id) throw new InvalidOperationException("no card came: " + id + " " + s.StoryCardNow?.Card);
+            return s;
+        }
+
+        /// <summary>Step 8.4: the night after becoming Marco's partner.</summary>
+        private static Simulation Partner()
+        {
+            Simulation s = Mid();
+            Know(s);
+            s.SkipStory();
+            s.State.Stories.Done.Add(new StoryDone { Card = "marco_4", Option = 0, Day = s.Day - 1 });
+            typeof(StoryState).GetField("MarcoEnd").SetValue(s.State.Stories, "partner");
+            s.StoryHold = true;
+            ToMidnight(s);
+            return s;
+        }
+
+        private static void Know(Simulation s)
+        {
+            foreach (string p in new[] { "Announced", "Active", "Known" }) typeof(Rival).GetProperty(p).SetValue(s.State.Rival, true);
         }
 
         /// <summary>About a day and a half of food for every dish that can be bought.</summary>

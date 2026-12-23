@@ -1352,7 +1352,7 @@ namespace Cafe.Core
             public const double RootBeerAnyChance = 0.03;       // any other order
             public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
             public const double PancakeUntilHour = 11.0;
-            public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+            public const double NanaStewFactor = 1.5, FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
 
             // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
             public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
@@ -1746,7 +1746,14 @@ namespace Cafe.Core
         public static class Stories
         {
             // step 8.1 and 8.2, docs/specs/8.1-story-engine.md
-            public static readonly StoryGroup[] Offered = { StoryGroup.Regulars, StoryGroup.Staff };   // steps 8.4 to 8.6 add the others
+            public static readonly StoryGroup[] Offered = { StoryGroup.Family, StoryGroup.Rivals, StoryGroup.Town, StoryGroup.Regulars, StoryGroup.Staff };
+            // step 8.4 to 8.6, docs/specs/8.4-8.6-rivals-family-town.md
+            public const int RivalNights = 14, TinaTrips = 5;     // how well you know a street rival before their story starts
+            public const int MarcoShare = 60;                     // a day, as his partner (printed on marco_4)
+            public const double CornerShowWalkers = 1.05;         // passersby at the corner once he is bought out, or keeps fighting
+            public const int NanaHearts = 3;
+            public const double NanaRating = 0.2;
+            public const int ChangeSeasons = 2;                   // a street change a story starts
             public const int UnlockChapters = 3;                  // chapters done, unless a card asks for more
             public const int FirstHearts = 5, LaterHearts = 4;    // a regular's first card, and the ones after
             public const int LetterDays = 14;                     // ready this long without a visit: it comes by post

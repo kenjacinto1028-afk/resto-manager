@@ -87,7 +87,7 @@ namespace Cafe.Core
                     new GoalDef { Id = "cash2000", Text = "Have $2,000 cash (not counting loans)", Target = 2000, Money = true, Value = s => s.CashNotCountingLoans },
                     new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
                     new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.FriendsAt(null) },   // step 4.5b: still the corner five
-                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.State.Rival.BestStreak }
+                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.MarcoBeaten ? 5 : s.State.Rival.BestStreak }
                 }
             },
             // step 4.2 (docs/specs/4.2-chapters-4-5.md): the restaurant chapters

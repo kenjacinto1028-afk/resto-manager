@@ -249,6 +249,7 @@ namespace Cafe.Core
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             f *= Rules.Guests;   // step 7.2
+            if (!AtRestaurant && (MarcoDeal == "closed" || MarcoDeal == "fight")) f *= Balance.Stories.CornerShowWalkers;   // step 8.4
             f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
             f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
             if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
@@ -565,7 +566,8 @@ namespace Cafe.Core
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
-            StaffMoneyMidnight();   // step 8.3: loans come back and friends' places pay, before the bankrupt check
+            StaffMoneyMidnight();
+            TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -651,8 +653,9 @@ namespace Cafe.Core
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.MarcoToday = marco;   // step 4.4
+            if (marco && MarcoDeal == "partner") LastReport.RivalWon = false;   // step 8.4: partners have no contest
             LastReport.StreetRivalId = competed != null ? competed.Id : "";
-            LastReport.RivalActive = marco || competed != null;
+            LastReport.RivalActive = (marco && MarcoDeal != "partner") || competed != null;
             LastReport.RivalName = marco ? Rival.ShopName : competed != null ? competed.Def.Shop : "";
             for (int i = 0; i < streetAnnounced.Count; i++) LastReport.StreetAnnounced.Add(streetAnnounced[i].Id);
             LastReport.Reviews.AddRange(reviews);
@@ -728,6 +731,7 @@ namespace Cafe.Core
             r.OtherSpending = l.Other;
             r.ExtraIncome = l.Extra;   // step 4.5
             r.FriendPlaces = l.FriendPlaces;   // step 8.3
+            r.MarcoShare = l.MarcoShare;   // step 8.4
             r.Rewards = l.Rewards;
             r.GoalsReached.AddRange(State.Progress.GoalsToday);
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);

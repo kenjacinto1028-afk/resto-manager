@@ -277,7 +277,7 @@ namespace Cafe.Core
                 if (!OwnsItem(d.Id))
                 {
                     UpgradeDef u = d.RequiresUpgrade == null ? null : Catalog.Upgrade(d.RequiresUpgrade);
-                    if (u == null || Owns(u.Id) || (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))) continue;
+                    if (u == null || u.Hidden || Owns(u.Id) || (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))) continue;
                     if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) continue;
                     cost = u.Price;
                 }

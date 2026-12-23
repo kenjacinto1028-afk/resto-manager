@@ -142,6 +142,7 @@ namespace CoreCheck
 
         private static void CheckStaffCards()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             List<string> bad = new List<string>();
             uint seed = 83100;
             foreach (StoryCard c in StoryCards.Arc("staffpair").Cards.Concat(StoryCards.Arc("staffone").Cards))
@@ -248,6 +249,7 @@ namespace CoreCheck
 
         private static void CheckStaffDreams()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = SfFor("one_dream", 83300);
             SfWait(s);
             double cash = s.Cash;
@@ -299,6 +301,7 @@ namespace CoreCheck
 
         private static void CheckBondSaves()
         {
+            using ScRegularsOnly only = new ScRegularsOnly();
             Simulation s = SfTeam(83400, 3);
             Check("8.3: an untouched game saves no bonds block", !SiNow(s).Contains("\"bonds\""), "");
             s.Bonds.Change("emp1", "emp2", 33);

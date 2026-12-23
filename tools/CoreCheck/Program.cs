@@ -145,6 +145,11 @@ namespace CoreCheck
             CheckStaffCards();
             CheckStaffDreams();
             CheckBondSaves();
+            CheckRivalStories();
+            CheckMarcoEndings();
+            CheckTruckDay();
+            CheckNanaStew();
+            CheckTownStories();
 
             Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");

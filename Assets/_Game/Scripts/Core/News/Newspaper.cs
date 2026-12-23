@@ -90,6 +90,10 @@ namespace Cafe.Core
                     Text = Rival.Owner + ", who ran a food truck for ten years, opens " + Rival.ShopName + " across the street. \"I'll be cheaper and I have a few tricks,\" he says."
                 });
             }
+            else if (r.MarcoToday && sim.MarcoDeal == "partner")   // step 8.4
+            {
+                paper.Add(new NewsStory { Section = "Across the street", Headline = "Marco's side did well too", Text = "Two stands, one corner, and nobody crossing the road in a huff. " + Rival.ShopName + " sent over your share: " + Wallet.Money(Balance.Stories.MarcoShare) + "." });
+            }
             else if (r.MarcoToday && rv.HasLast)
             {
                 string text = (rv.LastWon ? (sim.Brand.Set ? sim.BrandName : "Your stand") + " edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"

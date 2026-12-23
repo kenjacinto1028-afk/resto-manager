@@ -216,6 +216,7 @@ namespace Cafe.Core
                 case Catalog.Croissant: return Balance.Cuisine.CroissantFactor;
                 case Catalog.Brownie: return Balance.Cuisine.BrownieFactor;
                 case Catalog.BananaBread: return Balance.Cuisine.BananaBreadFactor;
+                case Catalog.NanaStew: return Balance.Cuisine.NanaStewFactor;   // step 8.5
                 case Catalog.FriedChicken: return Balance.Cuisine.FriedChickenFactor;   // menu pack 10
                 case Catalog.BbqRibs: return Balance.Cuisine.BbqRibsFactor;
                 case Catalog.Cheesesteak: return Balance.Cuisine.CheesesteakFactor;

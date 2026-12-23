@@ -65,6 +65,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
             if (args.Length > 0 && args[0] == "staff") return StaffMain(args.Length > 1 ? int.Parse(args[1]) : 40, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.3
+            if (args.Length > 0 && args[0] == "marco") return MarcoMain(args.Length > 1 ? int.Parse(args[1]) : 40);   // step 8.4
             if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
@@ -101,9 +102,20 @@ namespace BalanceSim
                         combosSet = true;
                     }
                 }
+                if (MarcoEnding != null && d == MarcoFromDay)   // step 8.4: the ending was chosen yesterday
+                {
+                    if (!sim.State.Rival.Active) MarcoLate++;
+                    _marcoCash = sim.Cash;
+                    if (MarcoEnding != "")
+                    {
+                        sim.State.Stories.Done.Add(new StoryDone { Card = "marco_4", Option = 0, Day = sim.Day - 1 });
+                        sim.State.Stories.MarcoEnd = MarcoEnding;
+                    }
+                }
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 s.Served += r.Served;
+                if (MarcoEnding != null && d >= MarcoFromDay) { _marcoServed += r.Served; _marcoSales += r.Sales; _marcoShare += r.MarcoShare; }
                 if (d > 30) { s.PerDayServedLate += r.Served; s.LateN++; }
                 s.Wages += r.Wages; s.Sales += r.Sales;
                 s.Spoiled += r.SpoiledPortions; s.SpoiledCost += r.SpoiledCost; s.StockCost += r.RestockPaidLastNight;
@@ -205,6 +217,33 @@ namespace BalanceSim
         }
 
         private static int _friends, _clashes;
+
+        private static string MarcoEnding;   // step 8.4: null = not a Marco run
+        private const int MarcoFromDay = 15;
+        private static int MarcoLate;
+        private static double _marcoCash, _marcoServed, _marcoSales, _marcoShare;
+
+        /// <summary>Step 8.4: each way Marco's story can end, over 28 days at the corner, on the same seeds. The $2,500 of the buy-out is not counted.</summary>
+        private static int MarcoMain(int seeds)
+        {
+            foreach (string end in new[] { "", "partner", "closed", "fight" })
+            {
+                MarcoEnding = end;
+                MarcoLate = 0;
+                Stats s = new Stats();
+                double profit = 0;
+                _marcoServed = _marcoSales = _marcoShare = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    _finalCash = 0;
+                    Play(Style.Normal, seed * 7919 + 3, MarcoFromDay + 27, s);
+                    profit += _finalCash - _marcoCash;
+                }
+                Console.WriteLine((end == "" ? "as before" : end).PadRight(10) + " " + seeds + " games, 28 days: profit " + F(profit / seeds) + ", sales " + F(_marcoSales / seeds) + ", served " + F(_marcoServed / seeds)
+                    + ", Marco's share " + F(_marcoShare / seeds) + ", bankrupt " + s.Bankrupt + (MarcoLate > 0 ? ", Marco not yet open in " + MarcoLate : ""));
+            }
+            return 0;
+        }
 
         /// <summary>Step 8.1 check 9: the normal bot over many seeds; run with STORIES unset, on and cheap and compare.</summary>
         private static int StoriesMain(int seeds, int days)
