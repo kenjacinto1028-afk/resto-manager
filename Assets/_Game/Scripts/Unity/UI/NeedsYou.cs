@@ -16,7 +16,6 @@ namespace Cafe.Unity
         /// <summary>The bottom button that gets a badge.</summary>
         public string Window;
         /// <summary>How many things this line stands for (the badge number).</summary>
-        public int Count = 1;
         public Action<UiRoot> Go;
     }
 
@@ -58,9 +57,9 @@ namespace Cafe.Unity
             return sorted;
         }
 
-        private static void Add(List<Need> l, Severity level, string icon, string title, string sub, string button, string window, Action<UiRoot> go, int count = 1)
+        private static void Add(List<Need> l, Severity level, string icon, string title, string sub, string button, string window, Action<UiRoot> go)
         {
-            l.Add(new Need { Level = level, Icon = icon, Title = title, Sub = sub, Button = button, Window = window, Go = go, Count = count });
+            l.Add(new Need { Level = level, Icon = icon, Title = title, Sub = sub, Button = button, Window = window, Go = go });
         }
 
         private static Action<UiRoot> Open(string page, string tab) { return ui => ui.Windows.Open(page, tab); }
@@ -100,10 +99,10 @@ namespace Cafe.Unity
             {
                 int asked = sim.Stats.SoldOut;
                 Add(l, Severity.Red, "package", gone.Count == 1 ? gone[0].Name + " is sold out" : AndMore(gone[0].Name, gone.Count) + " are sold out",
-                    asked > 0 ? asked + (asked == 1 ? " guest left: sold out" : " guests left: sold out") : "Guests cannot order it", "Restock", GameWindows.Stock, rush, gone.Count);
+                    asked > 0 ? asked + (asked == 1 ? " guest left: sold out" : " guests left: sold out") : "Guests cannot order it", "Restock", GameWindows.Stock, rush);
             }
             if (low.Count > 0 && !sim.Clock.Closed)
-                Add(l, Severity.Amber, "package", AndMore(low[0].Name, low.Count) + " running low", "Only " + sim.Avail(low[0].Id) + " left", "Restock", GameWindows.Stock, rush, low.Count);
+                Add(l, Severity.Amber, "package", AndMore(low[0].Name, low.Count) + " running low", "Only " + sim.Avail(low[0].Id) + " left", "Restock", GameWindows.Stock, rush);
 
             string use = sim.UseTodayText();
             if (use.Length > 0)
@@ -172,20 +171,20 @@ namespace Cafe.Unity
             List<Employee> a = sim.State.Staff.Applicants;
             if (a.Count > 0)
                 Add(l, Severity.Green, "userplus", AndMore(a[0].Name, a.Count) + (a.Count > 1 ? " want" : " wants") + " a job", a[0].Role + ", " + Ui.Money(a[0].Wage) + " an hour",
-                    "Meet", GameWindows.TeamWin, Open(GameWindows.Staff, "hire"), a.Count);
+                    "Meet", GameWindows.TeamWin, Open(GameWindows.Staff, "hire"));
         }
 
         private static void Person(List<Need> l, List<Employee> who, string title, string sub, string button)
         {
             string id = who[0].Id;
-            Add(l, Severity.Amber, "staff", title, sub, button, GameWindows.TeamWin, ui => { GameWindows.PickStaff(id); ui.Windows.Open(GameWindows.Staff, "team"); }, who.Count);
+            Add(l, Severity.Amber, "staff", title, sub, button, GameWindows.TeamWin, ui => { GameWindows.PickStaff(id); ui.Windows.Open(GameWindows.Staff, "team"); });
         }
 
         private static void Rest(Simulation sim, List<Need> l)
         {
             List<string> sites = sim.SiteToDoLines();
             if (sites.Count > 0)
-                Add(l, Severity.Amber, "building", AndMore(sites[0], sites.Count), "Your other places", "Open", GameWindows.TownWin, Open(GameWindows.City, "mine"), sites.Count);
+                Add(l, Severity.Amber, "building", AndMore(sites[0], sites.Count), "Your other places", "Open", GameWindows.TownWin, Open(GameWindows.City, "mine"));
 
             if (sim.TruckUnlocked && sim.Truck.Owned)
             {

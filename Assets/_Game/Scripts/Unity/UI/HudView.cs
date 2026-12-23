@@ -413,7 +413,7 @@ namespace Cafe.Unity
                 _ctx.Add(() =>
                 {
                     int n = 0;
-                    foreach (Need need in NeedsYou.Current(Sim)) if (need.Window == def.Id) n += need.Count;
+                    foreach (Need need in NeedsYou.Current(Sim)) if (need.Window == def.Id) n++;
                     Ui.Show(badge, n > 0);
                     string s = n.ToString();
                     if (badge.text != s) badge.text = s;
