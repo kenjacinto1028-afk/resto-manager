@@ -82,6 +82,7 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.NewGame(seed);
+            s._pointsSeen = s.PointsEarned;   // step 5B.1
             s.BeginMorning();
             return s;
         }
@@ -91,6 +92,7 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.Load(save);
+            s._pointsSeen = s.PointsEarned;   // step 5B.1: old points are not announced
             s.NoteLotDropped();   // step 5.4
             s.FitOldPot();   // menu pack 7
             s.BeginMorning();
@@ -223,7 +225,8 @@ namespace Cafe.Core
                 * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
                 * LabelStopMultiplier()      // step 3.7: what you are known as
                 * VegetarianStopMultiplier()   // menu pack 5: three or more vegetarian mains
-                * Moments2StopMultiplier();  // step 4.5: moment boosts
+                * Moments2StopMultiplier()  // step 4.5: moment boosts
+                * (OwnerHas(OwnerCatalog.Host4) ? Balance.Owner.StopFactor : 1.0);   // step 5B.1
         }
 
         /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
@@ -245,6 +248,7 @@ namespace Cafe.Core
             f *= TriviaWalkerMultiplier();   // step 4.8
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
+            if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
             return f;
         }
 
@@ -379,7 +383,7 @@ namespace Cafe.Core
             if (!clock.FastForward)
             {
                 TickGrowth(Math.Min(23, hourBefore), minutesAdded);   // step 2.1: XP and the day's tallies, same minutes as the wages
-                double pay = State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0;
+                double pay = PayNow(State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0);   // step 5B.1
                 if (pay > 0)
                 {
                     State.Wallet.Spend(pay);
@@ -590,6 +594,7 @@ namespace Cafe.Core
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             Moments2Staff();    // step 4.5: days worked, and a rest after going home ill
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
+            int skillPoints = OwnerMidnight();   // step 5B.1: after the chapters
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
             List<ReviewEffect> reviews = CriticsMidnight();   // step 4.4: after the label (a Specialist is reviewed sooner)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
@@ -610,6 +615,7 @@ namespace Cafe.Core
             }
 
             LastReport = BuildReport(over);
+            LastReport.SkillPoints = skillPoints;   // step 5B.1
             FillSpoilReport(LastReport);   // step 2.4
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
@@ -654,6 +660,7 @@ namespace Cafe.Core
             r.OpenCash = l.OpenCash;
             r.Sales = l.Sales;
             r.Wages = l.Wages;
+            r.LeanTeam = OwnerHas(OwnerCatalog.Ty4);   // step 5B.1
             r.RushDeliveries = l.Rush;
             r.AdsAndEquipment = l.Equipment;
             r.Borrowed = l.Borrowed;
@@ -838,7 +845,7 @@ namespace Cafe.Core
             GrowthDayLines();
             State.Progress.NewMorning();
             Critic.Reset(State.Day);
-            State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0, State.City.Here);   // who comes today (own dice, so a loaded save plays the same)
+            State.Regulars.PlanDay(State.Rng.State, State.Day, (StampActive ? Balance.Deals.RegularComeMultiplier : 1.0) * (OwnerHas(OwnerCatalog.Host2) ? Balance.Owner.RegularFactor : 1.0), State.City.Here);   // step 5B.1   // who comes today (own dice, so a loaded save plays the same)
             bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
             if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
             StreetChangesMorning();   // step 4.6

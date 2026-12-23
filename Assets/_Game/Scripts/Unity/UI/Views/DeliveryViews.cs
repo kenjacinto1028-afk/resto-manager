@@ -8,7 +8,7 @@ namespace Cafe.Unity
     // Menu window, Delivery tab (step 4.3): the app switch, its rating, today's counts and today's orders.
     public static partial class GameWindows
     {
-        private static string SigDelivery() { return (Sim.DeliveryUnlocked ? "u" : "l") + "," + Sim.Phase; }
+        private static string SigDelivery() { return (Sim.DeliveryUnlocked ? "u" : "l") + "," + Sim.Phase + Sim.AppFeeShare; }   // step 5B.1: the app's cut
 
         private static string DeliveryStatusText(DeliveryStatus s)
         {
@@ -37,7 +37,7 @@ namespace Cafe.Unity
             VisualElement sw = Ui.Segmented(c, new[] { "Off", "On" }, k => (k == 1) == sim.DeliveryOn, k => sim.SetDeliveryOn(k == 1));
             Tooltip.Add(sw, "Costs nothing to switch on. Off stops new orders; open ones are still finished.");
             card.Add(sw);
-            Label rules = Ui.Text(Balance.Delivery.AppName + " keeps " + Ui.Pct(Balance.Delivery.FeeShare) + " of each order. Everything costs " + Ui.Pct(Balance.Delivery.AppPrice - 1.0) + " more on the app. Pack within " + Balance.Delivery.LateMinutes + " minutes to keep your rating.", "t-wrap");
+            Label rules = Ui.Text(Balance.Delivery.AppName + " keeps " + Ui.Pct(sim.AppFeeShare) + " of each order. Everything costs " + Ui.Pct(Balance.Delivery.AppPrice - 1.0) + " more on the app. Pack within " + Balance.Delivery.LateMinutes + " minutes to keep your rating.", "t-wrap");
             rules.style.marginTop = 6;
             card.Add(rules);
             Label thai = Ui.Text("Thai food on the menu: " + Ui.Pct(Balance.Cuisine.ThaiDeliveryRate - 1.0) + " more orders.", "t-wrap");   // menu pack 6

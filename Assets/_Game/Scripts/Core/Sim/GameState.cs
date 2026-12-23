@@ -80,6 +80,8 @@ namespace Cafe.Core
         public readonly SiteBook Sites = new SiteBook();
         /// <summary>Step 5.5: your brand and the franchises.</summary>
         public readonly FranchiseState Franchise = new FranchiseState();
+        /// <summary>Step 5B.1: the owner's skills.</summary>
+        public readonly OwnerState Owner = new OwnerState();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
         public readonly TruckState Truck = new TruckState();
         /// <summary>The delivery app: on or off, its reviews and the orders delivered (step 4.3).</summary>
@@ -181,6 +183,7 @@ namespace Cafe.Core
             if (s.City != null && City.LotPaid > 0) s.City.Lot = LotSave.Of(City.LotPaid, Furniture.Plan);   // step 5.4
             Sites.Save(s);   // step 5.1
             Franchise.Save(s);   // step 5.5
+            Owner.Save(s);   // step 5B.1
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -225,6 +228,7 @@ namespace Cafe.Core
             g.Moments2.Load(s);
             g.Progress.Load(s);
             g.Franchise.Load(s, g.Day, g.Owned);   // step 5.5 (after the upgrades)
+            g.Owner.Load(s, g.Day, OwnerCatalog.PointsFor(g.ChaptersCompleted, g.LifetimeServed));   // step 5B.1 (after the chapters and guests served)
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
             if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);

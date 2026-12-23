@@ -130,6 +130,9 @@ namespace Cafe.Core
         /// <summary>Cost of the next portion to be taken (the oldest batch), or the last average when there is none.</summary>
         public double NextCost(string itemId) { StockEntry e = Get(itemId); return e.Batches.Count > 0 ? e.Batches[0].Cost : e.AvgCost; }
 
+        /// <summary>The most nights a batch can have: the walk-in's, one more for cooler food (step 5B.1; "Nothing wasted", or a batch bought before a skill reset).</summary>
+        private static int MaxNights(SpoilGroup g) { return g.WalkInNights + (g.Cooler ? Balance.Owner.ExtraNights : 0); }
+
         /// <summary>Put a new batch on the shelf.</summary>
         /// <param name="totalCost">What all of these portions cost together (the pack price x packs).</param>
         /// <param name="nights">Nights it keeps; 0 or less means the full shelf life of its group (at most the walk-in nights, step 3.6).</param>
@@ -138,7 +141,7 @@ namespace Cafe.Core
             if (portions <= 0) return;
             StockEntry e = Get(itemId);
             SpoilGroup group = Catalog.GroupOf(itemId);
-            int n = nights <= 0 ? group.Nights : Math.Min(nights, group.WalkInNights);
+            int n = nights <= 0 ? group.Nights : Math.Min(nights, MaxNights(group));
             double per = totalCost / portions;
             // the same delivery twice in one morning is one batch (same quality, cost and nights)
             for (int i = 0; i < e.Batches.Count; i++)
@@ -286,6 +289,7 @@ namespace Cafe.Core
 
         public void Load(SaveState s)
         {
+            bool skills = s.Owner != null;   // step 5B.1: only a game that has used owner skills can hold a batch a night older
             foreach (KeyValuePair<string, StockSave> kv in s.Stock)
             {
                 StockEntry e = Get(kv.Key);
@@ -307,7 +311,7 @@ namespace Cafe.Core
                     if (b == null || b.Qty <= 0) continue;
                     double q = double.IsNaN(b.Quality) ? 3.0 : Math.Max(1.0, Math.Min(5.0, b.Quality));
                     double c = double.IsNaN(b.Cost) ? 0.0 : Math.Max(0.0, b.Cost);
-                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(Catalog.GroupOf(kv.Key).WalkInNights, b.Nights)) });
+                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(skills ? MaxNights(Catalog.GroupOf(kv.Key)) : Catalog.GroupOf(kv.Key).WalkInNights, b.Nights)) });
                 }
             }
         }

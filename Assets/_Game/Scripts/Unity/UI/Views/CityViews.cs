@@ -48,6 +48,7 @@ namespace Cafe.Unity
             sb.Append('|').Append(sim.State.ChaptersCompleted).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
             SigFranchise(sb);   // step 5.5
+            sb.Append(sim.OwnerHas(OwnerCatalog.Ty3)).Append(sim.OwnerHas(OwnerCatalog.Ty4));   // step 5B.1: rent and wages shown
             return sb.ToString();
         }
 
@@ -109,7 +110,7 @@ namespace Cafe.Unity
             card.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
             if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
             bool owned = c.Sim.OwnsPlace(id);   // step 5.4
-            card.Add(Ui.Text(owned ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(p.RentPerNight) + " a night", "t-small"));
+            card.Add(Ui.Text(owned ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + " a night", "t-small"));   // step 5B.1
             if (!owned && c.Sim.State.ChaptersCompleted >= Balance.Lot.UnlockChapters) card.Add(Ui.Text("Lot " + Simulation.Dollars(Simulation.LotPrice(id)), "t-small", "t-soft"));
             VisualElement chips = Ui.Row();
             if (owned) chips.Add(Ui.Chip("Your building", "check", "good"));
@@ -140,7 +141,7 @@ namespace Cafe.Unity
             bool owned = sim.OwnsPlace(p.Id);   // step 5.4
             foreach (StreetChange ch in sim.StreetChanges.All)
                 if (ch.Street == p.Id)
-                    card.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + "." + (owned ? "" : " Rent " + Simulation.Dollars(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def)) + " a night while it lasts."), ch.Def.Good ? "t-good" : "t-bad", "t-wrap"));
+                    card.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + "." + (owned ? "" : " Rent " + Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def))) + " a night while it lasts."), ch.Def.Good ? "t-good" : "t-bad", "t-wrap"));
             if (owned)
             {
                 Ui.KeyValue(card, "Building", "Yours", "You bought this lot. No rent and no deposit.");
@@ -270,7 +271,7 @@ namespace Cafe.Unity
             System.Func<string> reason = () => buy ? sim.BuyLotReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null) : sim.CityRentReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null);
             card.Add(Ui.BoldText((buy ? "Buy the building in " : "Sign the lease for ") + p.TheName));
             if (buy) card.Add(Ui.Text("You pay " + price + " today and move in tomorrow morning. No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. It starts the size of a rented restaurant; grow it in the Shop, Build tab.", "t-wrap"));
-            else card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move in tomorrow morning. The first 7 nights have no rent. Then " + Simulation.Dollars(p.RentPerNight) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave, and you can leave after night 7 at midnight.", "t-wrap"));
+            else card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move in tomorrow morning. The first 7 nights have no rent. Then " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave, and you can leave after night 7 at midnight.", "t-wrap"));
             card.Add(Ui.BoldText("What about your stand?"));
             card.Add(Ui.Segmented(c, new[] { "Close it", "Let staff run it" }, i => (i == 1) == _cityKeep, i => { _cityKeep = i == 1; if (!_cityKeep) _cityRentStaff.Clear(); }));
             if (_cityKeep)
@@ -337,7 +338,7 @@ namespace Cafe.Unity
             t.Filter("Families", p => p.Weekend >= 1.3);
             t.Filter("Commuters", p => p.Commute >= 1.0);
             t.Col(new Column<PlaceDef>("Neighbourhood") { Grow = 1.4f, SortKey = p => p.Name, Text = p => p.Name, Tip = "Click a row to see it on the map." });
-            t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = true,SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : p.RentPerNight, Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(p.RentPerNight) + "/night", Tip = "Taken at midnight from the 8th night. None where you own the building." });
+            t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = true,SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : c.Sim.RentNow(p.RentPerNight), Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + "/night", Tip = "Taken at midnight from the 8th night. None where you own the building." });
             t.Col(new Column<PlaceDef>("Walkers", 70) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => p.Traffic.ToString("0.0#") + "x", Tip = "People walking by, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Morning", 66) { Right = true, DescFirst = true, SortKey = p => p.Commute, Text = p => p.Commute.ToString("0.0#") + "x", Tip = "The breakfast commute crowd." });
             t.Col(new Column<PlaceDef>("Lunch", 56) { Right = true, DescFirst = true, SortKey = p => p.Lunch, Text = p => p.Lunch.ToString("0.0#") + "x", Tip = "The lunchtime crowd, compared with the corner street." });
@@ -384,7 +385,7 @@ namespace Cafe.Unity
             t.Col(new Column<StreetChange>("Street") { Grow = 1.2f, SortKey = ch => Catalog.Place(ch.Street).Name, Text = ch => Catalog.Place(ch.Street).Name });
             t.Col(new Column<StreetChange>("What") { Grow = 1.4f, SortKey = ch => ch.Def.Name, Text = ch => ch.Def.Name, Sub = ch => ch.Def.Good ? "Good news" : "Bad news" });
             t.Col(new Column<StreetChange>("Effect") { Grow = 1.4f, Text = ch => ch.Def.Effect });
-            t.Col(new Column<StreetChange>("Rent", 90) { Right = true, DescFirst = true, SortKey = ch => Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def), Text = ch => Simulation.Dollars(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def)) + "/night", Sub = ch => sim.OwnsPlace(ch.Street) ? "you own: no rent" : "usually " + Simulation.Dollars(Catalog.Place(ch.Street).RentPerNight) });
+            t.Col(new Column<StreetChange>("Rent", 90) { Right = true, DescFirst = true, SortKey = ch => sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def)), Text = ch => Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def))) + "/night", Sub = ch => sim.OwnsPlace(ch.Street) ? "you own: no rent" : "usually " + Simulation.Dollars(sim.RentNow(Catalog.Place(ch.Street).RentPerNight)) });
             t.Col(new Column<StreetChange>("When", 110) { SortKey = ch => ch.From, Text = ch => ch.Running(sim.Day) ? "Now" : "Day " + ch.From, Sub = ch => "until day " + ch.Until });
             root.Add(t.Build(c, () => sim.StreetChanges.All.ToArray()));
         }

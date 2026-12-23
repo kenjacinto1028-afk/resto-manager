@@ -316,7 +316,7 @@ namespace Cafe.Core
                     {
                         // 8 hours at the stand like a normal day: pay, XP and stress (they are off the restaurant's grid, so nothing else pays them)
                         Employee e = staff[i];
-                        double pay = e.Wage * Balance.City.StandHours;
+                        double pay = PayNow(e.Wage * Balance.City.StandHours);   // step 5B.1
                         State.Wallet.Spend(pay);
                         l.Wages += pay;
                         e.WorkedMinutes += Balance.City.StandHours * 60.0;
@@ -334,20 +334,20 @@ namespace Cafe.Core
             }
             else if (c.NightsRented >= Balance.City.RentFromNight)
             {
-                double rent = HerePlace.RentPerNight;
+                double rent = RentNow(HerePlace.RentPerNight);   // step 5B.1
                 State.Wallet.Spend(rent);
                 l.Rent += rent;
             }
         }
 
         /// <summary>What the rent will be tonight (0 before the 8th night).</summary>
-        public double RentTonight { get { return City.AtRestaurant && City.LotPaid <= 0 && City.NightsRented + 1 >= Balance.City.RentFromNight ? HerePlace.RentPerNight : 0.0; } }
+        public double RentTonight { get { return City.AtRestaurant && City.LotPaid <= 0 && City.NightsRented + 1 >= Balance.City.RentFromNight ? RentNow(HerePlace.RentPerNight) : 0.0; } }
 
         /// <summary>"Rent is taken every midnight from night 8" and the lease facts for the Your places card.</summary>
         public string RentRuleText(PlaceDef p)
         {
             if (OwnsPlace(p.Id)) return OwnedRuleText;   // step 5.4
-            return "Rent " + Dollars(p.RentPerNight) + " every midnight from night " + Balance.City.RentFromNight + ".";
+            return "Rent " + Dollars(RentNow(p.RentPerNight)) + " every midnight from night " + Balance.City.RentFromNight + ".";
         }
 
         // ---------- the City window's numbers ----------

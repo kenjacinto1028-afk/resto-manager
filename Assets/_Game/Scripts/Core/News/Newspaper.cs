@@ -218,14 +218,14 @@ namespace Cafe.Core
             {
                 StreetChange c = sim.StreetChanges.All[i];
                 PlaceDef p = Catalog.Place(c.Street);
-                string rent = Simulation.Dollars(Simulation.ChangedRent(p, c.Def));
+                string rent = Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(p, c.Def)));   // step 5B.1
                 int ahead = c.From - r.Day, days = c.Until - c.From + 1;
                 if (ahead > 1 && c.From - Calendar.DaysPerSeason + Balance.StreetChange.AnnounceDayOfSeason - 1 == r.Day)
-                    paper.Add(new NewsStory { Section = "Around town", Headline = c.Def.Name + ": " + p.Name, Text = c.Def.Text + " From day " + c.From + ", for " + days + " days. " + c.Def.Effect + ". Rent there will be " + rent + " a night (usually " + Simulation.Dollars(p.RentPerNight) + ")." });
+                    paper.Add(new NewsStory { Section = "Around town", Headline = c.Def.Name + ": " + p.Name, Text = c.Def.Text + " From day " + c.From + ", for " + days + " days. " + c.Def.Effect + ". Rent there will be " + rent + " a night (usually " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + ")." });
                 else if (ahead == 1)
                     paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + ": " + c.Def.Name + " starts tomorrow", Text = c.Def.Effect + " for " + days + " days. Rent " + rent + " a night." });
                 else if (c.Until == r.Day && sim.StreetChanges.Running(c.Street, r.Day + 1) == null)
-                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + " is back to normal", Text = c.Def.Name + " is over. Rent returns to " + Simulation.Dollars(p.RentPerNight) + " a night." });
+                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + " is back to normal", Text = c.Def.Name + " is over. Rent returns to " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " a night." });
             }
         }
 

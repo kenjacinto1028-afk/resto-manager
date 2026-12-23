@@ -79,6 +79,7 @@
 }
 .card-warn { background-color: var(--berry-soft); border-color: #EDB3AC; }
 .card-tip { background-color: var(--mustard-soft); border-color: #EBD394; }
+.card-learned { border-color: var(--teal); }
 
 /* ---------- buttons ---------- */
 .btn {

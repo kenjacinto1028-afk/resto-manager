@@ -280,7 +280,7 @@ namespace Cafe.Core
             double sum = 0;
             List<Employee> crew = TruckCrewPeople();
             for (int i = 0; i < crew.Count; i++) sum += crew[i].Wage * (ev.Hours + Balance.Truck.CrewSetupHours);
-            return sum;
+            return PayNow(sum);   // step 5B.1
         }
 
         // ---------- the trip morning ----------
@@ -426,7 +426,7 @@ namespace Cafe.Core
             for (int i = 0; i < t.CrewList.Count; i++)
             {
                 Employee e = t.CrewList[i];
-                double pay = e.Wage * hours;
+                double pay = PayNow(e.Wage * hours);   // step 5B.1
                 State.Wallet.Spend(pay);
                 State.Ledger.TruckWages += pay;
                 e.WorkedMinutes += hours * 60.0;

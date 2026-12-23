@@ -39,15 +39,15 @@ namespace Cafe.Unity
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
             if (r.TruckCosts > 0) Kv(money, "Truck costs", "-" + Ui.Money(r.TruckCosts), "The event fee and fuel and parking, paid in the morning.");
-            if (r.TruckWages > 0) Kv(money, "Truck crew", "-" + Ui.Money(r.TruckWages), "The truck crew's pay for the event hours plus one.");
+            if (r.TruckWages > 0) Kv(money, "Truck crew", "-" + Ui.Money(r.TruckWages), "The truck crew's pay for the event hours plus one." + LeanTeamNote(r));
             if (r.TruckSold > 0) Kv(money, "Truck sold", "+" + Ui.Money(r.TruckSold), "Money back from selling the food truck.");
-            if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours.");
+            if (r.Wages > 0) Kv(money, "Wages", "-" + Ui.Money(r.Wages), "What your team earned for today's hours." + LeanTeamNote(r));
             if (r.Rent > 0) Kv(money, "Rent", "-" + Ui.Money(r.Rent), "The restaurant's rent, taken at midnight from the 8th night.");
             if (r.Upkeep > 0) Kv(money, "Building upkeep", "-" + Ui.Money(r.Upkeep), "Your own buildings, taken at midnight instead of rent.");   // step 5.4
             // step 5.1: the restaurants you were not in
             if (r.SiteSales > 0) Kv(money, "Other places: sales", "+" + Ui.Money(r.SiteSales), "What your other restaurants sold without you. One line per place below.");
             if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
-            if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned.");
+            if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned." + LeanTeamNote(r));
             if (r.SiteRent > 0) Kv(money, "Other places: rent", "-" + Ui.Money(r.SiteRent), "Rent of your other restaurants, taken at midnight.");
             if (r.FranchiseFees > 0) Kv(money, "Franchise fees", "+" + Ui.Money(r.FranchiseFees), "Your share of what your franchises sold.");   // step 5.5
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
@@ -230,7 +230,10 @@ namespace Cafe.Unity
             for (int i = 0; i < r.GoalsReached.Count; i++) chips.Add(Ui.Chip("Goal reached: " + r.GoalsReached[i], "check", "warm"));
             for (int i = 0; i < r.Achievements.Count; i++) chips.Add(Ui.Chip("Achievement: " + ProgressCatalog.Achievement(r.Achievements[i]).Name, "star", "cool"));
             if (chips.childCount > 0) root.Add(chips);
+            if (r.SkillPoints > 0) root.Add(Ui.Text(r.SkillPoints == 1 ? Simulation.SkillPointNotice : "You earned " + r.SkillPoints + " skill points. See Goals, My skills.", "t-small", "t-wrap"));   // step 5B.1
         }
+
+        private static string LeanTeamNote(DayReport r) { return r.LeanTeam ? " Paid after Lean team (" + Ui.Pct(1.0 - Balance.Owner.PayFactor) + " off)." : ""; }   // step 5B.1
 
         private static void BuildTruckBlock(UiCtx c, VisualElement root, DayReport r)
         {

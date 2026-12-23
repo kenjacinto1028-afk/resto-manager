@@ -196,7 +196,7 @@ namespace Cafe.Core
             g.Pos = o.Courier.Pos;
             g.OnTicket = false;
             double bill = Service.Charge(g);
-            double fee = bill * Balance.Delivery.FeeShare;
+            double fee = bill * AppFeeShare;   // step 5B.1
             State.Wallet.Spend(fee);
             State.Ledger.AppFees += fee;
             Stats.DeliveryOrders++;

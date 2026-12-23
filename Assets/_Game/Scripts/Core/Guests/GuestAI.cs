@@ -42,6 +42,7 @@ namespace Cafe.Core
                 g.PatienceLeft *= Balance.Regulars.PatienceMultiplier;
             }
             if (regular == null) _sim.TryMakeCritic(g);
+            if (_sim.OwnerHas(OwnerCatalog.Host1)) g.PatienceLeft *= Balance.Owner.PatienceFactor;   // step 5B.1
             g.MaxPatience = g.PatienceLeft;
             _sim.MaybeUmbrella(g);
             g.State = GuestState.Walking;
@@ -467,8 +468,15 @@ namespace Cafe.Core
             if (g.Order != null && g.Order.Dish == Catalog.WagyuBurger) extra += Balance.Import.WagyuRating;   // step 5.2
             extra += _sim.SpiceRatingBonus(g);   // menu pack 6
             extra += _sim.Moments2RatingBonus(g);   // step 4.5
+            if (_sim.OwnerHas(OwnerCatalog.Host5)) extra += Balance.Owner.RatingBonus;   // step 5B.1
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, _sim.PriceHighRatio);
             int stars = Rating.Stars(raw);
+            // step 5B.1: "Smooth it over" (before anything uses the number)
+            if (stars <= Balance.Owner.SmoothMaxStars && !g.IsCritic && _sim.Stats.Smoothed < Balance.Owner.SmoothedPerDay && _sim.OwnerHas(OwnerCatalog.Host3))
+            {
+                stars++;
+                _sim.Stats.Smoothed++;
+            }
             g.RatingGiven = stars;
             _sim.Stats.Ratings.Add(stars);
             if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner

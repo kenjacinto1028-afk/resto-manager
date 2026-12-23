@@ -102,7 +102,8 @@ namespace Cafe.Core
         private double PackPriceFor(ProductDef p, int tier, double extraDiscount)
         {
             double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))];
-            return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId) - extraDiscount), 2, MidpointRounding.AwayFromZero);
+            double haggle = OwnerHas(OwnerCatalog.Ty1) ? Balance.Owner.OrderDiscount : 0.0;   // step 5B.1
+            return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId) - extraDiscount - haggle), 2, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>The pack price tonight (with the picked tier and the level discount).</summary>

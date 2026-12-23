@@ -1530,6 +1530,32 @@ namespace Cafe.Core
             public const int FineCriticGap = 7;               // days between the street critic's visits
         }
 
+        /// <summary>Step 5B.1: owner skills (docs/specs/5b.1-owner-skills.md).</summary>
+        public static class Owner
+        {
+            public static readonly int[] GuestMilestones = { 250, 1000, 2500, 5000, 10000, 20000 };   // one point each, plus one per finished chapter
+            public static readonly int[] Costs = { 1, 1, 2, 2, 3 };       // by rung, the same on all three paths
+            public const double ResetPrice = 250;
+            public const int ResetEveryDays = 14;
+            public const double CookTimeFactor = 0.92;                    // chef1
+            public const double TasteQuality = 0.2;                       // chef2
+            public const int ExtraNights = 1;                             // chef3
+            public const int ExtraSlots = 2;                              // chef4
+            public const double SignatureQuality = 0.5;                   // chef5
+            public const double SignatureWeight = 1.5;
+            public const double PatienceFactor = 1.25;                    // host1
+            public const double RegularFactor = 1.25;                     // host2
+            public const int SmoothedPerDay = 5;                          // host3
+            public const int SmoothMaxStars = 2;
+            public const double StopFactor = 1.15;                        // host4
+            public const double RatingBonus = 0.30;                       // host5
+            public const double OrderDiscount = 0.03;                     // ty1
+            public const double AppFeeShare = 0.18;                       // ty2
+            public const double RentFactor = 0.90;                        // ty3
+            public const double PayFactor = 0.96;                         // ty4
+            public const double WalkerFactor = 1.06;                      // ty5
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {
