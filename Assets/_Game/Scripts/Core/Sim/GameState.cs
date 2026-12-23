@@ -99,6 +99,7 @@ namespace Cafe.Core
         public readonly SiteBook Sites = new SiteBook();
         /// <summary>Step 5.5: your brand and the franchises.</summary>
         public readonly FranchiseState Franchise = new FranchiseState();
+        public readonly BrandState Brand = new BrandState();   // step 6.10
         /// <summary>Step 5B.1: the owner's skills.</summary>
         public readonly OwnerState Owner = new OwnerState();
         /// <summary>Step 5B.2: the supplier market (prices start to move after Chapter 2).</summary>

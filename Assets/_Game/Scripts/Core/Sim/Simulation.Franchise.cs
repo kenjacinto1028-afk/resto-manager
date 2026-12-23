@@ -31,7 +31,6 @@ namespace Cafe.Core
         }
 
         /// <summary>The brand's name: the game has no name setting yet (D13).</summary>
-        public string BrandName { get { return "Your place"; } }
 
         /// <summary>When franchises may be signed, visited and the brand changed (D9): null = now.</summary>
         private string FranchisePhaseReason()
