@@ -24,6 +24,8 @@ namespace Cafe.Unity
         private static JObject _outlines;
         private static float _night;
 
+        internal static float Night { get { return _night; } }
+
         /// <summary>How strongly a light box menu board shines (0 by day, 1 at night). Called with the other lamps.</summary>
         public static void SetNight(float lamps)
         {
@@ -79,6 +81,36 @@ namespace Cafe.Unity
         public static GameObject SpawnLogo(BrandState b, Transform parent, Vector3 localPos, Quaternion localRot, float size, string name = "Brand logo", float depth = -1f)
         {
             return Show(name, parent, localPos, localRot, LogoMesh(b.Shape, size, depth < 0f ? size * 0.07f : depth, 0f), LogoItem(b));
+        }
+
+        /// <summary>The badge on a uniform: the whole 512 picture is this wide.</summary>
+        public const float BadgeSize = 0.2f;
+
+        /// <summary>
+        /// Where the badge sits on a model (the person's own space, metres, at rest): the flat part of the chest or apron, beside bows and
+        /// neckerchiefs, measured on the FBX files (front of the cloth, and how far the badge must be thick to clear what sticks out).
+        /// </summary>
+        public static void BadgeSpot(string model, out Vector3 back, out float depth)
+        {
+            // x, height, the cloth's surface and the highest thing under the badge, in the model's own units (game size is 0.8 of them)
+            float x = 0f, y = 1.07f, cloth = 0.187f, top = 0.188f;
+            switch (model)
+            {
+                case "Cook": case "Crew_Cat": case "Crew_Spooky": cloth = 0.204f; top = 0.205f; break;
+                case "Crew_Street": y = 1.04f; break;
+                case "Crew_Diner": y = 1.03f; break;
+                case "Crew_Barista": x = 0.07f; y = 1.01f; cloth = 0.204f; top = 0.205f; break;
+                case "Crew_Trattoria": x = 0.10f; y = 1.02f; top = 0.196f; break;
+                case "Crew_Taqueria": x = 0.10f; y = 0.99f; cloth = 0.204f; top = 0.224f; break;
+                case "Crew_Teahouse": x = 0.10f; break;
+                case "Crew_Izakaya": y = 1.04f; cloth = 0.205f; top = 0.207f; break;
+                case "Crew_Farm": cloth = 0.219f; top = 0.230f; break;
+                case "Crew_Bistro": x = 0.10f; y = 1.03f; cloth = 0.198f; top = 0.204f; break;
+                case "Crew_Winter": top = 0.206f; break;
+            }
+            const float s = 0.8f;
+            back = new Vector3(x * s, y * s, cloth * s - 0.001f);
+            depth = (top - cloth) * s + 0.008f;
         }
 
         /// <summary>curve: 0 = flat, otherwise the radius of the upright cylinder the badge is bent around (its axis is that far behind).</summary>

@@ -16,6 +16,42 @@ namespace Cafe.Unity
     {
         public static Vector3 Look = new Vector3(3.5f, 0f, 0f); public static float Zoom = 7.5f;
 
+        /// <summary>Step 6.10: the brand for "-brand" scenes and the stage. BRAND = ember, whisker or wide (18 W's).</summary>
+        private static BrandState Draft()
+        {
+            string which = Environment.GetEnvironmentVariable("BRAND") ?? "ember";
+            BrandState b = which == "whisker" ? Brand("Blue Whisker", "circle", "cat", "", "navy", "pink", BrandCatalog.Lightbox)
+                : which == "wide" ? Brand("WWWWWWWWWWWWWWWWWW", "shield", "onigiri", "WWW", "forest", "lemon", BrandCatalog.Paper) : Brand("Little Ember", "flower", "pepper", "", "tomato", "butter");
+            foreach (string off in (Environment.GetEnvironmentVariable("OFF") ?? "").Split(',')) if (off.Length > 0) b.Off.Add(off);
+            return b;
+        }
+
+        /// <summary>UNIFORM=u_diner:0 dresses every crew; EXTRAS=neon_sign,... puts extras up; SIGN=1 buys the street sign, CLOSED=1 has the inspector shut you.</summary>
+        private static void Cosmetics(Simulation s)
+        {
+            string u = Environment.GetEnvironmentVariable("UNIFORM");
+            if (!string.IsNullOrEmpty(u))
+            {
+                string[] p = u.Split(':');
+                Console.WriteLine("uniform " + p[0] + " " + s.BuyStyle(p[0]) + " " + s.WearUniform(StyleCrews.Everyone, p[0], p.Length > 1 ? int.Parse(p[1]) : 0));
+            }
+            foreach (string x in (Environment.GetEnvironmentVariable("EXTRAS") ?? "").Split(',')) if (x.Length > 0) Console.WriteLine("extra " + x + " " + s.BuyStyle(x) + s.SetExtra(x, true, 0));
+            if (Environment.GetEnvironmentVariable("SIGN") == "1") Console.WriteLine("sign " + s.BuyUpgrade(Catalog.UpSign));
+            if (Environment.GetEnvironmentVariable("CLOSED") == "1") typeof(Simulation).GetField("_closedByInspector", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(s, true);
+        }
+
+        private static void Stage(int view, string file)
+        {
+            GameObject root = new GameObject("GameRoot");
+            GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = Game("stand"); Cosmetics(runner.Sim);
+            Add<StyleView>(root).Bind(runner, null, null);
+            Frame(root);
+            Camera.OnRender = c => { Camera.main = c; Look = c.transform.position + c.transform.forward * 25f - new Vector3(0f, -500f, 0f); Zoom = c.orthographicSize; WriteAt = new Vector3(0f, -500f, 0f); Write(file, c.gameObject); };
+            BrandStage.Show(Draft(), view);
+        }
+
+        private static Vector3 WriteAt;   // taken off every position, so that the picture is drawn round the ground
+
         private static Simulation Game(string scene)
         {
             string place = scene.StartsWith("stand") || scene.StartsWith("truck") ? Balance.City.CornerId : scene.StartsWith("rival-") ? scene.Substring(6) : "office";   // rival-park, rival-station...
@@ -67,7 +103,11 @@ namespace Cafe.Unity
         {
             string scene = a[0]; double hour = double.Parse(a[1]); Resources.Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Resources"));
             if (scene.StartsWith("brand")) { BrandScene(scene, hour, a[2]); return; }
+            if (scene.StartsWith("stage")) { Stage(scene[5] - '0', a[2]); return; }
+            bool branded = scene.EndsWith("-brand"); if (branded) scene = scene.Substring(0, scene.Length - 6);
             Simulation sim = Game(scene);
+            Cosmetics(sim);
+            if (branded) Console.WriteLine("brand " + sim.UseBrand(Draft()));
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
             DishArt.OwnRecipe = id => { OwnDish d = sim.FindOwnDish(id); return d == null ? null : d.Recipe; };   // as in Bootstrap
@@ -87,6 +127,20 @@ namespace Cafe.Unity
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
             while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
+            string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo (somebody eats standing) or courier (one carries your food)
+            if (wait != null)
+            {
+                if (wait == "courier") Console.WriteLine("delivery " + sim.SetDeliveryOn(true));
+                Func<string> found = () =>
+                {
+                    if (wait == "courier") { foreach (Courier c in sim.Couriers) if (c.Visible && c.Carrying && c.Moving) return "courier at " + c.Pos.X.ToString("0.0") + " " + c.Pos.Z.ToString("0.0"); }
+                    else foreach (Guest g in sim.Guests) if (g.State == GuestState.EatingStanding) return "standing guest at " + g.Pos.X.ToString("0.0") + " " + g.Pos.Z.ToString("0.0");
+                    return null;
+                };
+                for (int n = 0; n < 100000 && found() == null; n++) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); if (n % 10 == 0) Frame(root); }
+                for (int n = 0; n < 8 && wait == "courier"; n++) { sim.Advance(0.05); Frame(root); }
+                Console.WriteLine(found() ?? "nobody to show for " + wait);
+            }
             if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); }
             for (int i = 0; i < 40; i++) Frame(root);
             Console.WriteLine("truck today: " + (sim.TruckToday == null ? "none" : sim.TruckToday.Event.Id + " finished " + sim.TruckToday.Finished) + ", day " + sim.Day); Console.WriteLine($"{scene} at {sim.Clock.Hour:0.00}, guests {sim.Guests.Count}, frames {frames}");
@@ -137,7 +191,7 @@ namespace Cafe.Unity
             foreach (GameObject g in GameObject.All.ToArray())
             {
                 if (!g.activeInHierarchy) continue;
-                Transform t = g.transform; Vector3 p = t.position; JArray m = new JArray(V(p), V(t.TransformPoint(Vector3.right) - p), V(t.TransformPoint(Vector3.up) - p), V(t.TransformPoint(Vector3.forward) - p));
+                Transform t = g.transform; Vector3 p = t.position; JArray m = new JArray(V(p - WriteAt), V(t.TransformPoint(Vector3.right) - p), V(t.TransformPoint(Vector3.up) - p), V(t.TransformPoint(Vector3.forward) - p));
                 Renderer r = g.GetComponent<Renderer>(); MeshFilter f = g.GetComponent<MeshFilter>();
                 if (r != null && r.enabled && (g.Model != null || f != null && f.sharedMesh != null))
                 {
@@ -145,6 +199,15 @@ namespace Cafe.Unity
                     if (f != null && f.sharedMesh != null) { Mesh q = f.sharedMesh; o["verts"] = new JArray(q.vertices.Select(V)); o["tris"] = new JArray(q.triangles); if (q.uv != null) o["uv"] = new JArray(q.uv.Select(u => new JArray(u.x, u.y))); } else o["model"] = g.Model;
                     o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
                     CharacterRig who = g.transform.parent?.GetComponent<CharacterRig>(); if (who != null) o["clip"] = who.Current;
+                    // step 6.10: what hangs on a chest bone follows the pose: draw.py moves it as the clip moves that bone
+                    for (Transform bone = g.transform.parent; bone != null; bone = bone.parent)
+                        if (bone.gameObject.name == "chest")
+                        {
+                            Transform rig = bone.parent.parent; Vector3 at = rig.position - WriteAt;
+                            o["pose"] = new JObject { ["rig"] = new JArray(V(at), V(rig.TransformPoint(Vector3.right) - rig.position), V(rig.TransformPoint(Vector3.up) - rig.position), V(rig.TransformPoint(Vector3.forward) - rig.position)),
+                                ["clip"] = rig.GetComponent<CharacterRig>().Current, ["model"] = bone.parent.gameObject.Model };
+                            break;
+                        }
                     items.Add(o);
                 }
                 Light l = g.GetComponent<Light>(); if (l != null && l.enabled) lights.Add(new JObject { ["type"] = l.type.ToString(), ["c"] = C(l.color), ["power"] = l.intensity, ["range"] = l.range, ["m"] = m, ["dir"] = V(t.forward), ["shadow"] = l.shadows != LightShadows.None ? l.shadowStrength : 0 });
