@@ -13,8 +13,9 @@ namespace BalanceSim
     /// and by (fair price - cost) x weight; no main or extra may be in more than half of either.
     /// Part B: the 3 best recipes by money that the city bot can cook (one per cuisine, different mains) replace the cuisine's weakest main
     /// (fewest sold in a pilot run). Same seeds with and without; station square 9-21, CITYLAYOUT=tidy, FOCUS=1; the dish gets the best secret
-    /// part (+6); the $190 to make it is given to the bot. Seeds run in 4 processes.
+    /// part (+6); the $190 to make it is given to the bot. Seeds run in 4 processes. Japanese and Vietnamese bots have the walk-in.
     /// Run: dotnet run -c Release --project tools/BalanceSim -- owndish [seeds]        (seeds 0 = part A only)
+    /// "owndish all [seeds]": part B with the best recipe of every cuisine (12 seeds by default).
     /// </summary>
     internal static partial class Program
     {
@@ -31,7 +32,7 @@ namespace BalanceSim
         {
             { "italian", "grilled baked" }, { "mexican", "grilled" }, { "filipino", "grilled stirfried" }, { "chinese", "grilled stirfried steamed" },
             { "korean", "grilled fried stirfried" }, { "indian", "grilled fried clayoven" }, { "japanese", "grilled fried" }, { "thai", "grilled stirfried" },
-            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }
+            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }, { "pub", "grilled fried" }
         };
 
         private sealed class Recipe
@@ -46,10 +47,10 @@ namespace BalanceSim
             }
         }
 
-        private static int OwnDishMain(int seeds)
+        private static int OwnDishMain(int seeds, bool all)
         {
             Stopwatch watch = Stopwatch.StartNew();
-            bool ok = OwnPure(out List<Recipe> picks);
+            bool ok = OwnPure(all, out List<Recipe> picks);
             if (seeds > 0) ok &= OwnBot(picks, seeds);
             Console.WriteLine((ok ? "OK" : "FAIL") + " (" + watch.Elapsed.TotalSeconds.ToString("0") + " s)");
             return ok ? 0 : 1;
@@ -57,7 +58,7 @@ namespace BalanceSim
 
         // ---------- part A ----------
 
-        private static bool OwnPure(out List<Recipe> picks)
+        private static bool OwnPure(bool all, out List<Recipe> picks)
         {
             string[] cuisines = OwnDishCatalog.Cuisines;
             // as OwnDishCatalog's home bonus: the ingredients the cuisine's built-in dishes use
@@ -122,7 +123,7 @@ namespace BalanceSim
             // part B's recipes: the best money the bot can cook, one per cuisine, different mains
             picks = new List<Recipe>();
             foreach (Recipe r in botBest.Values.OrderByDescending(x => x.Money).ThenBy(x => x.Draft.Key(), StringComparer.Ordinal))
-                if (picks.Count < 3 && picks.All(p => p.Draft.Cuisine != r.Draft.Cuisine && p.Draft.Main != r.Draft.Main)) picks.Add(r);
+                if (all ? picks.All(p => p.Draft.Cuisine != r.Draft.Cuisine) : picks.Count < 3 && picks.All(p => p.Draft.Cuisine != r.Draft.Cuisine && p.Draft.Main != r.Draft.Main)) picks.Add(r);
             return ok;
         }
 
@@ -185,6 +186,7 @@ namespace BalanceSim
                     string[] arm = arms[a].Split(';');   // "cuisine", or "cuisine|base|main|extras|style;dropped"
                     string[] k = arm[0].Split('|');
                     Menu = k[0];
+                    WalkIn = Menu == "japanese" || Menu == "vietnamese";   // the stock pot's bones fill the cooler; without it the bot cannot stock a new dish
                     OwnDrop = arm.Length > 1 ? arm[1] : null;
                     OwnRecipe = OwnDrop == null ? null : new OwnDishDraft { Cuisine = k[0], Base = k[1], Main = k[2], Extras = k[3].Split(',').Where(x => x.Length > 0).ToList(), Style = k[4] };
                     OwnArmSold = new Dictionary<string, int>();
