@@ -39,7 +39,7 @@ namespace Cafe.Unity
         /// <summary>True once <see cref="Build"/> worked.</summary>
         public bool Loaded { get; private set; }
 
-        /// <summary>Where the light of each street lamp should be (3.8 m above its foot).</summary>
+        /// <summary>Where the light of each street lamp should be (just under the lamp at the end of its arm).</summary>
         public IReadOnlyList<Vector3> StreetlightHeads { get { return _lampHeads; } }
 
         /// <summary>
@@ -99,7 +99,12 @@ namespace Cafe.Unity
                     if (go != null) modelsOk++;
                     if (go != null && model == "Own/Building/stand_awning_a" && tint == null) _stripeA.AddRange(go.GetComponentsInChildren<Renderer>());   // step 6.2
                     if (go != null && model == "Own/Building/stand_awning_b" && tint == null) _stripeB.AddRange(go.GetComponentsInChildren<Renderer>());
-                    if (go != null && model == "City/streetlight") _lampHeads.Add(pos + Vector3.up * 3.8f);
+                    if (go != null && model == "City/streetlight")   // the lamp hangs at the end of its arm, with a glowing glass under it
+                    {
+                        Vector3 head = pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.74f, 4.03f, 0f);
+                        ArtLibrary.Spawn("Own/Street/lamp_glass", holder.transform, head, yaw, Vector3.one);
+                        _lampHeads.Add(head - Vector3.up * 0.25f);
+                    }
                 }
                 else if (prim == "box" || prim == "cyl")
                 {

@@ -823,7 +823,7 @@
   {
    "model": "Restaurant/wall_half",
    "pos": [
-    0.8,
+    2.4,
     0,
     -0.45
    ],
@@ -901,7 +901,7 @@
    "model": "Restaurant/shelf_papertowel",
    "pos": [
     1.6,
-    2.2,
+    2.0,
     -0.25
    ],
    "when": "nofryer",
@@ -981,64 +981,13 @@
    "tint": "#f6d55c"
   },
   {
-   "prim": "box",
+   "model": "Own/Building/stand_frame",
    "pos": [
-    -2.12,
     0,
-    2.72
-   ],
-   "size": [
-    0.13,
-    2.22,
-    0.13
-   ],
-   "color": "#2f6f62",
-   "when": "roof"
-  },
-  {
-   "prim": "box",
-   "pos": [
-    -2.12,
     0,
-    2.72
+    0
    ],
-   "size": [
-    0.2,
-    0.16,
-    0.2
-   ],
-   "color": "#265a50",
-   "when": "roof"
-  },
-  {
-   "prim": "box",
-   "pos": [
-    2.12,
-    0,
-    2.72
-   ],
-   "size": [
-    0.13,
-    2.22,
-    0.13
-   ],
-   "color": "#2f6f62",
-   "when": "roof"
-  },
-  {
-   "prim": "box",
-   "pos": [
-    2.12,
-    0,
-    2.72
-   ],
-   "size": [
-    0.2,
-    0.16,
-    0.2
-   ],
-   "color": "#265a50",
-   "when": "roof"
+   "tint": "#2f6f62"
   },
   {
    "model": "Own/Building/stand_awning_a",
@@ -1188,6 +1137,22 @@
    "when": "rival"
   },
   {
+   "model": "Own/Building/stand_frame",
+   "pos": [
+    -3.5,
+    0,
+    18.8
+   ],
+   "tint": "#33506e",
+   "yaw": 180,
+   "scale": [
+    0.78,
+    1,
+    0.86
+   ],
+   "when": "rival"
+  },
+  {
    "model": "Own/Building/stand_awning_a",
    "pos": [
     -3.5,
@@ -1219,38 +1184,6 @@
    ],
    "when": "rival",
    "tint": "#f6efe0",
-   "layer": "roof"
-  },
-  {
-   "prim": "box",
-   "pos": [
-    -5.15,
-    0,
-    16.45
-   ],
-   "size": [
-    0.13,
-    2.36,
-    0.13
-   ],
-   "color": "#33506e",
-   "when": "rival",
-   "layer": "roof"
-  },
-  {
-   "prim": "box",
-   "pos": [
-    -1.85,
-    0,
-    16.45
-   ],
-   "size": [
-    0.13,
-    2.36,
-    0.13
-   ],
-   "color": "#33506e",
-   "when": "rival",
    "layer": "roof"
   }
  ]

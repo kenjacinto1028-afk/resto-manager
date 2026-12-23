@@ -478,7 +478,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _lamps.Count; i++)
             {
                 _lamps[i].enabled = night > 0.01f;
-                _lamps[i].intensity = 1.15f * night;
+                _lamps[i].intensity = 1.5f * night;
             }
         }
 
