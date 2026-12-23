@@ -385,7 +385,7 @@
 .window-foot { flex-direction: row; align-items: center; padding: 10px 18px 12px 18px; border-top-width: 2px; border-color: var(--track); flex-shrink: 0; }
 
 /* the card beside a window: one thing, big */
-.detail { position: absolute; left: 986px; top: 86px; width: 292px; max-height: 686px; padding: 14px 16px; }
+.detail { margin: 0; position: absolute; left: 986px; top: 86px; width: 292px; max-height: 686px; padding: 14px 16px; }
 .detail-in { position: relative; left: 0; top: 0; max-height: none; margin: 0 16px 12px 0; border-width: 0; border-radius: 16px; background-color: var(--inset); }
 .detail .card, .detail .card-sunken { margin: 5px 0; }
 .detail > .detail-close { position: absolute; top: 9px; right: 9px; width: 29px; min-height: 29px; margin: 0; border-radius: 10px; }
