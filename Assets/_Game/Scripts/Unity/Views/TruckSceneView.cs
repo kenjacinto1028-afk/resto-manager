@@ -224,27 +224,38 @@ namespace Cafe.Unity
         private void ApplyStyle()
         {
             _styleVersion = StyleView.Version;
-            StylePick paint = StyleView.Truck;
-            bool factory = paint.Id == StyleCatalog.TruckFactory;
-            Material body = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0));
-            Material trim = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1));
-            PaintOwnTruck(factory ? Rgb(_isNewTruck ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0), factory ? Rgb(_isNewTruck ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1));
+            BrandState brand = StyleView.BrandAt(BrandCatalog.Truck);
+            Color main, second;
+            Paint(StyleView.Truck, _isNewTruck, brand, out main, out second);
+            Material body = PlaceholderFactory.MakeMaterial(main), trim = PlaceholderFactory.MakeMaterial(second);
+            PaintOwnTruck(main, second, brand);
             for (int i = 0; i < _bodyParts.Count; i++) _bodyParts[i].sharedMaterial = body;
             for (int i = 0; i < _trimParts.Count; i++) _trimParts[i].sharedMaterial = trim;
             for (int i = 0; i < _crewRigs.Count; i++) _crewRigs[i] = StyleLooks.Redress(_crewRigs[i], StyleLooks.Dress(_crewPeople[i], StyleCrews.Cook));
         }
 
+        /// <summary>The truck's two colours: your brand's (step 6.10), else the paint you use, else its own.</summary>
+        internal static void Paint(StylePick paint, bool isNew, BrandState brand, out Color body, out Color trim)
+        {
+            bool factory = paint.Id == StyleCatalog.TruckFactory;
+            body = brand != null ? BrandArt.Main(brand) : factory ? Rgb(isNew ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0);
+            trim = brand != null ? BrandArt.Second(brand) : factory ? Rgb(isNew ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1);
+        }
+
         private Transform _ownTruck;
 
         /// <summary>Step 6.2: our own truck in three parts (body, counter, roof), made again when the paint changes.</summary>
-        private void PaintOwnTruck(Color body, Color trim)
+        private void PaintOwnTruck(Color body, Color trim, BrandState brand)
         {
             if (_ownTruck == null) return;
-            for (int i = _ownTruck.childCount - 1; i >= 0; i--) Object.Destroy(_ownTruck.GetChild(i).gameObject);
+            for (int i = _ownTruck.childCount - 1; i >= 0; i--)
+            {
+                GameObject old = _ownTruck.GetChild(i).gameObject;
+                old.SetActive(false);
+                Object.Destroy(old);
+            }
             _roofParts.Clear();
-            ArtLibrary.Spawn("Own/Street/my_truck", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(body));
-            ArtLibrary.Spawn("Own/Street/my_truck_counter", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(trim));
-            GameObject roof = ArtLibrary.Spawn("Own/Street/my_truck_roof", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(trim));
+            GameObject roof = BrandProps.Truck(brand, _ownTruck, body, trim);
             if (roof != null) _roofParts.Add(roof);
         }
 
