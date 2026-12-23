@@ -66,7 +66,7 @@ Turns the stand's own food into a full diner menu.
 | (own stock) root beer and ice cream | G | `corner_root_beer` | Corner store | 20 | $18 |
 
 **Rules**
-- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.45, 0.2 x number of these mains; it was 0.6 before the balance run below) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all.
+- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.45, 0.2 x number of these mains; it was 0.6 before the balance run below) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all. **All classics switched off:** a miss would send the guest away with nothing, so every American guest orders from the diner menu and no die is rolled.
 - `AvailableMains(american)` must leave out the wagyu burger (it has its own path since 5.2). `CuisineWeight(american)` is no longer 0 when only pack 10 mains are left; `NewMainLeft` counts them.
 - Regulars and critics keep their classic orders.
 - **Corn dog** uses the hot dog's own stock (id `hotdog`) plus batter: check that `Avail`, the storage view, `FlagsOf` (needs meat and gluten in `Adds`) and "Used for" accept a menu item as an ingredient.
@@ -215,6 +215,8 @@ BalanceSim `city`, `CITYMENU=cafe`, 3 seeds, 14 days, full restaurant with walk-
 - "Sells most before 15:00": only just. About half of the day's sales come before 15:00 (plain American: 46-52%). The time of day mostly follows how many people walk by, so the craving numbers cannot move it much.
 - A player who drops the hot dogs, burgers and fries and sells Café food only earns about $820, above the goal. The same switch raises other cuisines too (Middle Eastern $700 to $865, Italian $546 to $604). Left as it is.
 - "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
+- **It needs the walk-in cooler:** eggs, cream, cream cheese and chicken fill the normal fridge. Selling Café food only, on Station square from 9 to 21, the bot earns about $150 a day without the walk-in and about $690 with it (2 seeds).
+- An own dish in place of the bagel, 8 seeds: profit -13% (limit +12%).
 
 ## Pack 10 balance result
 BalanceSim `city`, `CITYMENU=diner` against `CITYMENU=american`, 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. The diner bot buys the fryer and all seven recipes and keeps hot dogs, burgers and fries on.

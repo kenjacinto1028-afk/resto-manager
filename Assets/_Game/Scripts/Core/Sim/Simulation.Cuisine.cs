@@ -24,7 +24,7 @@ namespace Cafe.Core
         private static bool IsCafeClassic(MenuItemDef d) { return d.Cuisine == Catalog.Cafe && !d.RestaurantOnly; }
 
         /// <summary>Menu pack 10: American diner food and the float: American, restaurant only, and not the imported wagyu burger.</summary>
-        internal static bool IsDinerItem(MenuItemDef d) { return d.Cuisine == Catalog.American && d.RestaurantOnly && d.Id != Catalog.WagyuBurger; }
+        internal static bool IsDinerItem(MenuItemDef d) { return d.Cuisine == Catalog.American && d.RestaurantOnly && d.Id != Catalog.WagyuBurger && d.Id != Catalog.CraftSoda; }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
         public static bool IsClassic(string itemId) { return itemId == Catalog.HotDog || itemId == Catalog.Burger || itemId == Catalog.Fries; }
