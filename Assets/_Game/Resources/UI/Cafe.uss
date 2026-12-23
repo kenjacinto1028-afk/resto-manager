@@ -636,3 +636,73 @@
 .trend-tiles > * { flex-grow: 1; flex-basis: 0; margin-right: 8px; }
 .trend-tip { flex-direction: row; align-items: center; margin-bottom: 4px; }
 .chart-bar.peak { background-color: var(--tomato); }
+
+/* ---------- Town and Build (city, truck, calendar, style, shop) ---------- */
+.city-street { flex-direction: row; align-items: stretch; margin-bottom: 4px; }
+.city-block, .city-gap { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 3px; }
+.city-block { flex-direction: row; align-items: flex-start; padding: 8px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.city-block > .pic { width: 38px; height: 38px; margin-right: 8px; }
+.city-block-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.city-block .t { margin: 0; padding: 0; }
+.city-block .chip { margin: 3px 3px 0 0; padding: 2px 8px; }
+.city-pick:hover { background-color: #FFF7E6; }
+.city-pick.on { border-color: var(--tomato); background-color: var(--sel); }
+.city-spot { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 3px; padding: 7px 10px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.city-hero { height: 76px; }
+.city-hero > .pic { width: 64px; height: 64px; }
+.city-hero > .pic-tile > .icon { width: 42px; height: 42px; }
+.detail .btn { min-height: 34px; margin-left: 0; margin-right: 0; }
+.detail .btn-label { white-space: normal; -unity-text-align: middle-center; flex-shrink: 1; }
+.detail .btn-small { min-height: 29px; }
+.detail .switch-label { font-size: 14px; }
+.detail .seg { margin-bottom: 4px; }
+.city-strip { flex-direction: row; align-items: flex-end; }
+.city-strip-col { width: 28px; align-items: center; justify-content: flex-end; }
+.city-strip-bar { width: 16px; border-radius: 3px; background-color: var(--amber); }
+.city-strip-name { font-size: 12px; color: var(--soft); margin: 0; padding: 0; }
+.city-head-name { flex-grow: 1; flex-shrink: 1; margin-left: 10px; }
+.city-cols { flex-direction: row; align-items: flex-start; }
+.city-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.city-col-side { margin-left: 16px; }
+.big3-box.city-loss .big3-val { color: var(--bad-text); }
+.city-need { width: 50%; min-height: 26px; }
+.city-need-text { margin-left: 6px; flex-shrink: 1; }
+.city-brand { flex-direction: row; align-items: flex-start; }
+.city-brand-dishes { flex-grow: 3; flex-shrink: 1; flex-basis: 0; }
+.city-brand-side { flex-grow: 2; flex-shrink: 1; flex-basis: 0; margin-left: 16px; }
+.city-venue-pic { width: 150px; height: 150px; margin: 0 14px 0 0; }
+.city-step { margin-top: 8px; }
+.city-step > .section-title { margin: 0; }
+.city-step-num { width: 28px; height: 28px; border-radius: 14px; margin: 0 8px 0 0; padding: 0; background-color: var(--ink); color: var(--card); font-size: 15px; -unity-text-align: middle-center; }
+.city-truck { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 6px; }
+.city-line { min-height: 36px; border-bottom-width: 1px; border-color: var(--track); }
+.city-line > .pic { margin-right: 8px; }
+.city-line-name { flex-grow: 1; flex-shrink: 1; margin-left: 8px; white-space: normal; }
+.city-days { margin-top: 8px; }
+.city-day { flex-grow: 1; flex-shrink: 1; flex-basis: 0; align-items: center; margin: 0 2px; padding: 3px 0; border-radius: 10px; background-color: var(--card); }
+.city-day .t { margin: 0; padding: 0; }
+.city-day-name { font-size: 12px; color: var(--soft); }
+.city-day-num { font-size: 17px; }
+.city-day.past { opacity: 0.5; }
+.city-day.holiday { background-color: var(--gold); }
+.city-day.today { background-color: var(--tomato); opacity: 1; }
+.city-day.today .t { color: #FFFFFF; }
+.city-season { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 6px; padding: 8px 10px; }
+.tbl-name > .style-pic, .tbl-name > .style-sample { margin-right: 10px; flex-shrink: 0; }
+.tbl-name > .style-pic { width: 64px; height: 64px; }
+.tbl-name > .style-sample { width: 64px; height: 48px; }
+.city-style-hero { height: 150px; }
+.city-style-hero > .style-pic { width: 140px; height: 140px; }
+.city-style-hero > .style-sample { width: 180px; height: 110px; }
+.city-dot { width: 30px; height: 30px; border-radius: 15px; margin: 3px 6px 3px 0; }
+
+.city-shop-tabs { width: 780px; align-self: center; padding: 4px; }
+.city-shop-tabs.seg-main .seg-item { min-height: 30px; font-size: 14px; }
+.build-panel .build-card { width: 190px; min-height: 218px; padding: 8px; align-items: stretch; }
+.build-panel .build-card .t { margin: 1px 0; padding: 0; white-space: normal; -unity-text-align: middle-left; }
+.build-card.poor { opacity: 1; background-color: var(--inset); }
+.build-card.owned { background-color: var(--good-box); }
+.build-card .build-swatch { height: 46px; margin-bottom: 6px; align-items: center; justify-content: center; flex-shrink: 0; }
+.build-card .build-pic { width: 100%; height: 46px; margin-bottom: 6px; }
+.build-card .build-state { margin-top: 4px; }
+.build-panel .build-room { min-height: 218px; }

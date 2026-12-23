@@ -85,23 +85,30 @@ namespace Cafe.Unity
         {
             Simulation sim = c.Sim;
             WatchRow(c, root);
-            root.Add(Ui.SectionTitle("Events in the next two weeks"));
-            if (!sim.Truck.Owned) root.Add(Ui.Note("Buy a truck on the Setup tab first."));
-            else root.Add(Ui.Note("Book a day ahead. The fee is paid the morning the truck leaves; cancelling before that is free."));
+            if (!sim.Truck.Owned)
+            {
+                VisualElement first = Ui.Card("card-tip");
+                VisualElement row = Ui.Row();
+                row.Add(Ui.Text("Buy a truck first, then book your days.", "t-wrap", "grow"));
+                row.Add(Ui.Btn("Go to Setup", () => c.Root.Windows.Open(TruckWin, "setup")));
+                first.Add(row);
+                root.Add(first);
+            }
+            Label title = Ui.SectionTitle("Events in the next two weeks");
+            Tooltip.Add(title, "Book a day ahead. The fee is paid the morning the truck leaves; cancelling before that is free.");
+            root.Add(title);
 
-            DataTable<TruckDate> t = new DataTable<TruckDate>("truck.events") { Empty = "No events in the next two weeks." };
+            DataTable<TruckDate> t = new DataTable<TruckDate>("truck.events") { Empty = "No events in the next two weeks. Look again tomorrow.", DetailFirst = true };
             t.Filter("All", x => true);
             t.Filter("Can go", x => c.Sim.TruckNeedProblem(x.Event) == null && (c.Sim.Truck.BookingOn(x.Day) == null || c.Sim.Truck.BookingOn(x.Day).EventId == x.Event.Id));
             t.Filter("Booked", x => IsBooked(c.Sim, x));
             t.Highlight = x => IsBooked(c.Sim, x);
             t.RowTip = x => x.Event.Blurb;
-            t.Col(new Column<TruckDate>("Day", 46) { Right = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
-            t.Col(new Column<TruckDate>("Weekday", 74) { SortKey = x => Simulation.Weekday(x.Day), Text = x => WeekdayShort[Simulation.Weekday(x.Day)] });
-            t.Col(new Column<TruckDate>("Event", 142) { BoldText = true, SortKey = x => x.Event.Name, Text = x => x.Event.Name });
-            t.Col(new Column<TruckDate>("Hours", 58) { SortKey = x => x.Event.OpenHour, Text = x => x.Event.HoursText });
-            t.Col(new Column<TruckDate>("Fee", 72) { Right = true, DescFirst = true, SortKey = x => x.Event.Fee, Text = x => Ui.Money(x.Event.Fee), Tip = "Paid the morning the truck leaves, with $" + (int)Balance.Truck.Upkeep + " for fuel and parking." });
-            t.Col(new Column<TruckDate>("Crowd", 56) { Right = true, DescFirst = true, SortKey = x => x.Event.Crowd, Text = x => "x" + x.Event.Crowd.ToString("0.0#"), Tip = "How many people walk up, compared with a quiet spot." });
-            t.Col(new Column<TruckDate>("Likes") { SortKey = x => TruckLikes(x.Event), Text = x => TruckLikes(x.Event) });
+            t.Detail(x => x.Day + "/" + x.Event.Id, (cx, x, card) => BuildEventCard(cx, card, x));
+            t.Col(new Column<TruckDate>("Event") { SortKey = x => x.Day, Cell = (cx, x) => TownNameCell(Ui.Pic("event_" + x.Event.Id, "orange", "truck"), x.Event.Name, WeekdayShort[Simulation.Weekday(x.Day)] + ", day " + x.Day) });
+            t.Col(new Column<TruckDate>("Hours", 70) { SortKey = x => x.Event.OpenHour, Text = x => x.Event.HoursText });
+            t.Col(new Column<TruckDate>("Fee", 90) { Right = true, DescFirst = true, SortKey = x => x.Event.Fee, Text = x => Ui.Money(x.Event.Fee), Tip = "Paid the morning the truck leaves, with $" + (int)Balance.Truck.Upkeep + " for fuel and parking." });
+            t.Col(new Column<TruckDate>("Crowd", 70) { Right = true, DescFirst = true, SortKey = x => x.Event.Crowd, Text = x => "x" + x.Event.Crowd.ToString("0.0#"), Tip = "How many people walk up, compared with a quiet spot." });
             t.Col(new Column<TruckDate>("Needs", 130)
             {
                 SortKey = x => TruckNeeds(x.Event),
@@ -113,24 +120,51 @@ namespace Cafe.Unity
                     return l;
                 }
             });
-            t.Col(new Column<TruckDate>("Booked", 96)
+            t.Col(new Column<TruckDate>("Booked", 100)
             {
                 SortKey = x => IsBooked(c.Sim, x) ? 0 : 1,
                 Cell = (cx, x) =>
                 {
-                    Button b = Ui.Btn("Book", () =>
-                    {
-                        if (IsBooked(cx.Sim, x)) cx.Sim.TruckCancel(x.Day);
-                        else cx.Sim.TruckBook(x.Day, x.Event.Id);
-                    });
-                    cx.BtnText(b, () => IsBooked(cx.Sim, x) ? "Cancel" : "Book");
-                    cx.Class(b, "btn-primary", () => !IsBooked(cx.Sim, x));
-                    cx.Enabled(b, () => IsBooked(cx.Sim, x) ? cx.Sim.TruckCancelReason(x.Day) == null : cx.Sim.TruckBookReason(x.Day, x.Event.Id) == null);
-                    Tooltip.Add(b, () => IsBooked(cx.Sim, x) ? "Cancel this booking (free before that morning)." : cx.Sim.TruckBookReason(x.Day, x.Event.Id) ?? "Book this day.");
-                    return b;
+                    VisualElement box = Ui.Col();
+                    VisualElement chip = Ui.Chip("Booked", "check", "good");
+                    cx.Visible(chip, () => IsBooked(cx.Sim, x));
+                    Label no = Ui.Text("", "t-small", "t-soft");
+                    cx.Text(no, () => cx.Sim.Truck.BookingOn(x.Day) != null ? "Day taken" : "-");
+                    cx.Visible(no, () => !IsBooked(cx.Sim, x));
+                    box.Add(chip);
+                    box.Add(no);
+                    return box;
                 }
             });
             root.Add(t.Build(c, () => TruckRows(c.Sim)));
+        }
+
+        private static void BuildEventCard(UiCtx c, VisualElement root, TruckDate x)
+        {
+            VisualElement hero = Ui.Hero(Ui.Pic("event_" + x.Event.Id, "orange", "truck"));
+            hero.AddToClassList("city-hero");
+            root.Add(hero);
+            root.Add(Ui.TitleText(x.Event.Name, "detail-title"));
+            root.Add(Ui.Lead(x.Event.Blurb));
+            root.Add(Ui.Big3(c, ("Fee", () => Ui.Money(x.Event.Fee)), ("Crowd", () => "x" + x.Event.Crowd.ToString("0.0#")), ("Hours", () => x.Event.HoursText)));
+            Ui.KeyValue(root, "When", WeekdayShort[Simulation.Weekday(x.Day)] + ", day " + x.Day);
+            Ui.KeyValue(root, "Needs", TruckNeeds(x.Event), "Checked again the morning of the trip.");
+            root.Add(Ui.Text("They like " + TruckLikes(x.Event) + ".", "t-small", "t-wrap"));
+            Label booked = Ui.Text("", "t-good", "t-wrap");
+            c.Text(booked, () => "You booked this day.");
+            c.Visible(booked, () => IsBooked(c.Sim, x));
+            root.Add(booked);
+
+            Button book = Ui.Btn("Book this day", () => c.Sim.TruckBook(x.Day, x.Event.Id), "primary");
+            Tooltip.Add(book, "The fee is paid the morning the truck leaves.");
+            VisualElement wrap = Ui.Why(c, book, () => IsBooked(c.Sim, x) ? null : c.Sim.TruckBookReason(x.Day, x.Event.Id));
+            c.Visible(wrap, () => !IsBooked(c.Sim, x));
+            root.Add(wrap);
+            Button cancel = Ui.Btn("Cancel booking", () => c.Sim.TruckCancel(x.Day), "danger");
+            Tooltip.Add(cancel, "Free before that morning.");
+            VisualElement cancelWrap = Ui.Why(c, cancel, () => IsBooked(c.Sim, x) ? c.Sim.TruckCancelReason(x.Day) : null);
+            c.Visible(cancelWrap, () => IsBooked(c.Sim, x));
+            root.Add(cancelWrap);
         }
 
         private static bool IsBooked(Simulation sim, TruckDate x)
@@ -160,64 +194,80 @@ namespace Cafe.Unity
         {
             Simulation sim = c.Sim;
             WatchRow(c, root);
-            root.Add(Ui.SectionTitle("Your truck"));
+            TruckStep(root, 1, "Your truck");
             VisualElement cards = Ui.Row();
+            cards.style.alignItems = Align.Stretch;
             cards.Add(TruckCard(c, Balance.Truck.Used, "Used truck", "3 food + 2 drinks, 150 portions. No fridge: leftovers lose a night."));
             cards.Add(TruckCard(c, Balance.Truck.New, "New truck", "4 food + 2 drinks, 200 portions, 15% faster, with a fridge."));
             root.Add(cards);
-            if (!sim.Truck.Owned) return;
+            if (!sim.Truck.Owned)
+            {
+                TruckStep(root, 2, "Menu and load");
+                root.Add(Ui.Text("Buy a truck first.", "t-soft"));
+                TruckStep(root, 3, "Crew");
+                root.Add(Ui.Text("Buy a truck first.", "t-soft"));
+                return;
+            }
 
+            TruckStep(root, 2, "Menu and load");
             BuildTruckMenu(c, root);
             BuildTruckLoad(c, root);
             BuildTruckPrices(c, root);
+            TruckStep(root, 3, "Crew");
             BuildTruckCrew(c, root);
+        }
+
+        private static void TruckStep(VisualElement root, int number, string title)
+        {
+            VisualElement row = Ui.Row("city-step");
+            row.Add(Ui.TitleText(number.ToString(), "city-step-num"));
+            row.Add(Ui.SectionTitle(title));
+            root.Add(row);
         }
 
         private static VisualElement TruckCard(UiCtx c, string model, string title, string text)
         {
-            VisualElement card = Ui.Card();
-            card.style.flexGrow = 1; card.style.flexBasis = 0;
-            card.style.marginRight = 4;
-            card.Add(Ui.BoldText(title, "t-big"));
-            card.Add(Ui.Text(text, "t-small", "t-soft", "t-wrap"));
+            VisualElement card = Ui.Card("city-truck");
+            VisualElement top = Ui.Row();
+            top.Add(Ui.Pic("truck_" + model, "purple", "truck"));
+            VisualElement col = Ui.Col("city-head-name");
+            col.Add(Ui.BoldText(title, "t-big"));
+            col.Add(Ui.Text(text, "t-small", "t-soft", "t-wrap"));
+            top.Add(col);
+            card.Add(top);
             if (c.Sim.Truck.Model == model)
             {
-                card.Add(Ui.Chip("You own this", "check", "good"));
+                card.Add(TownChips(Ui.Chip("You own this", "check", "good")));
                 Button sell = ConfirmBtn(c, "Sell", "Sure? Drops bookings", "danger", () => { c.Sim.TruckSell(); }, null, "Sells the truck for half its price.", () => "Sell for " + Ui.Money(c.Sim.TruckResale));
-                c.Enabled(sell, () => c.Sim.TruckSellReason() == null);
-                card.Add(sell);
+                card.Add(Ui.Why(c, sell, () => c.Sim.TruckSellReason()));
                 return card;
             }
-            Label price = Ui.Text("", "t-wrap");
+            Label price = Ui.BoldText("", "t-wrap");
             c.Text(price, () => c.Sim.TruckPriceText(model));
             card.Add(price);
-            Button buy = ConfirmBtn(c, c.Sim.Truck.Owned && model == Balance.Truck.New ? "Upgrade" : "Buy", "Sure?", "primary", () => { c.Sim.TruckBuy(model); }, null,
+            bool first = !c.Sim.Truck.Owned && model == Balance.Truck.Used;
+            Button buy = ConfirmBtn(c, c.Sim.Truck.Owned && model == Balance.Truck.New ? "Upgrade" : "Buy", "Sure?", first ? "primary" : "warm", () => { c.Sim.TruckBuy(model); }, null,
                 "Buy it. Upkeep is " + Ui.Money(Balance.Truck.Upkeep) + " per trip day.");
-            c.Enabled(buy, () => c.Sim.TruckBuyReason(model) == null);
-            card.Add(buy);
-            Label why = Ui.Text("", "t-small", "t-soft", "t-wrap");
-            c.Text(why, () => c.Sim.TruckBuyReason(model) ?? "");
-            card.Add(why);
+            card.Add(Ui.Why(c, buy, () => c.Sim.TruckBuyReason(model)));
             return card;
         }
 
         private static void BuildTruckMenu(UiCtx c, VisualElement root)
         {
-            Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Menu"));
             Label count = Ui.BoldText("");
-            c.Text(count, () => "Food " + c.Sim.Truck.MenuFood + "/" + c.Sim.Truck.FoodSlots + " \u00B7 Drinks " + c.Sim.Truck.MenuDrinks + "/" + Balance.Truck.DrinkMenu);
+            c.Text(count, () => "On the menu: food " + c.Sim.Truck.MenuFood + "/" + c.Sim.Truck.FoodSlots + ", drinks " + c.Sim.Truck.MenuDrinks + "/" + Balance.Truck.DrinkMenu);
             root.Add(count);
             VisualElement row = Ui.Row("wrap");
-            row.style.flexWrap = Wrap.Wrap;
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.RestaurantOnly) continue;
                 string id = d.Id;
-                Button b = Ui.Btn(d.Name, () => c.Sim.TruckSetMenu(id, !c.Sim.Truck.Menu.Contains(id)));
-                b.style.marginBottom = 4; b.style.marginRight = 4;
-                c.Class(b, "btn-primary", () => c.Sim.Truck.Menu.Contains(id));
+                Button b = new Button();
+                b.AddToClassList("chip-btn");
+                b.text = d.Name;
+                b.clicked += () => { Ui.Click(); c.Sim.TruckSetMenu(id, !c.Sim.Truck.Menu.Contains(id)); UiRoot.MarkDirty(); };
+                c.Class(b, "on", () => c.Sim.Truck.Menu.Contains(id));
                 c.Enabled(b, () => c.Sim.Truck.Menu.Contains(id) || c.Sim.TruckMenuReason(id) == null);
                 Tooltip.Add(b, () => c.Sim.Truck.Menu.Contains(id) ? "On the truck. Click to take it off." : c.Sim.TruckMenuReason(id) ?? "Put it on the truck.");
                 row.Add(b);
@@ -228,11 +278,11 @@ namespace Cafe.Unity
         private static void BuildTruckLoad(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Load"));
+            VisualElement card = Ui.Card();
             VisualElement top = Ui.Row();
             Label total = Ui.BoldText("");
-            total.style.width = 100;
-            c.Text(total, () => c.Sim.Truck.LoadTotal + " / " + c.Sim.Truck.Capacity);
+            total.style.width = 140;
+            c.Text(total, () => "Load " + c.Sim.Truck.LoadTotal + " / " + c.Sim.Truck.Capacity);
             top.Add(total);
             VisualElement bar = Ui.Bar(0f);
             bar.style.flexGrow = 1; bar.style.height = 10;
@@ -241,19 +291,17 @@ namespace Cafe.Unity
             Button fill = Ui.Btn("Fill evenly", () => c.Sim.TruckFillEvenly(), "warm");
             Tooltip.Add(fill, "Split the whole space over the menu; food gets twice a drink's share.");
             top.Add(fill);
-            root.Add(top);
-            root.Add(Ui.Note("Food comes off your shelves in the morning, oldest first. What is left comes back at midnight."));
-            if (sim.Truck.Menu.Count == 0) { root.Add(Ui.Text("Pick something for the menu first.", "t-small", "t-soft")); return; }
-            VisualElement card = Ui.Card();
+            Tooltip.Add(total, "Food comes off your shelves in the morning, oldest first. What is left comes back at midnight.");
+            card.Add(top);
+            if (sim.Truck.Menu.Count == 0) card.Add(Ui.Text("Pick something for the menu first.", "t-small", "t-soft"));
             for (int i = 0; i < sim.Truck.Menu.Count; i++)
             {
                 string id = sim.Truck.Menu[i];
-                VisualElement row = Ui.Row();
-                Label name = Ui.Text(Catalog.Item(id).Name);
-                name.style.flexGrow = 1;
-                row.Add(name);
+                VisualElement row = Ui.Row("city-line");
+                row.Add(TownSmallPic(Ui.DishPic(id)));
+                row.Add(Ui.Text(Catalog.Item(id).Name, "city-line-name"));
                 Label info = Ui.Text("", "t-small", "t-soft");
-                info.style.width = 200;
+                info.style.marginRight = 12;
                 c.Text(info, () => Ui.Money(c.Sim.TruckItemPrice(id)) + " each, " + c.Sim.State.Stock.Qty(id) + " on the shelf");
                 row.Add(info);
                 row.Add(Ui.Stepper(c, () => c.Sim.Truck.LoadOf(id).ToString(),
@@ -268,7 +316,7 @@ namespace Cafe.Unity
 
         private static void BuildTruckPrices(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Prices"));
+            root.Add(Ui.BoldText("Price level"));
             string[] names = new string[(int)Math.Round((Balance.Truck.LevelMax - Balance.Truck.LevelMin) / Balance.Truck.LevelStep) + 1];
             for (int i = 0; i < names.Length; i++) names[i] = Ui.Pct(Balance.Truck.LevelMin + i * Balance.Truck.LevelStep);
             root.Add(Ui.Segmented(c, names, i => Math.Abs(c.Sim.Truck.Level - (Balance.Truck.LevelMin + i * Balance.Truck.LevelStep)) < 0.001,
@@ -288,8 +336,7 @@ namespace Cafe.Unity
         private static void BuildTruckCrew(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Crew"));
-            root.Add(Ui.Note("2 or 3 people, one of them a Shift lead or higher. They are away from your place on trip days and are paid for the event hours plus one."));
+            root.Add(Ui.Text("2 or 3 people, one of them a Shift lead or higher. They are away from your place on trip days and are paid for the event hours plus one.", "t-small", "t-soft", "t-wrap"));
             Label problem = Ui.Text("", "t-wrap", "t-bad");
             c.Text(problem, () => c.Sim.TruckCrewReason() ?? "");
             root.Add(problem);
@@ -299,23 +346,25 @@ namespace Cafe.Unity
                 Employee e = sim.Staff.People[i];
                 if (e.IsRelative || e.IsTemp) continue;   // step 5.2
                 string id = e.Id;
-                VisualElement row = Ui.Row();
-                Label name = Ui.Text(e.Name + (e.Title.Length > 0 ? "  (" + GrowthRules.TitleName(e.Title) + ")" : ""));
-                name.style.flexGrow = 1;
-                row.Add(name);
+                VisualElement row = Ui.Row("city-line");
+                row.Add(Ui.Text(e.Name + (e.Title.Length > 0 ? "  (" + GrowthRules.TitleName(e.Title) + ")" : ""), "city-line-name"));
                 Label info = Ui.Text("", "t-small", "t-soft");
                 c.Text(info, () => { Employee x = c.Sim.Staff.Find(id); return x == null ? "" : "Service " + x.Service + ", " + Ui.Money(x.Wage) + "/h" + (x.Resting ? ", resting today" : ""); });
                 info.style.marginRight = 8;
                 row.Add(info);
-                Button b = Ui.Btn("Add", () => c.Sim.TruckSetCrew(id, !c.Sim.Truck.Crew.Contains(id)));
-                c.BtnText(b, () => c.Sim.Truck.Crew.Contains(id) ? "In the crew" : "Add");
-                c.Class(b, "btn-primary", () => c.Sim.Truck.Crew.Contains(id));
+                VisualElement b = Ui.Switch(c, "In the crew", () => c.Sim.Truck.Crew.Contains(id), () => c.Sim.TruckSetCrew(id, !c.Sim.Truck.Crew.Contains(id)));
                 c.Enabled(b, () => c.Sim.Truck.Crew.Contains(id) || c.Sim.TruckCrewPersonReason(id) == null);
                 Tooltip.Add(b, () => c.Sim.Truck.Crew.Contains(id) ? "Click to take them off the truck." : c.Sim.TruckCrewPersonReason(id) ?? "Put them on the truck.");
                 row.Add(b);
                 card.Add(row);
             }
-            if (card.childCount == 0) card.Add(Ui.Text("Hire people first (Team, Hire).", "t-small", "t-soft"));
+            if (card.childCount == 0)
+            {
+                card.Add(Ui.Text("Hire people first.", "t-small", "t-soft"));
+                Button hire = Ui.Btn("Go to Hire", () => c.Root.Windows.Open(Staff, "hire"));
+                hire.style.alignSelf = Align.FlexStart;
+                card.Add(hire);
+            }
             root.Add(card);
         }
 
@@ -325,7 +374,7 @@ namespace Cafe.Unity
         {
             WatchRow(c, root);
             root.Add(Ui.SectionTitle("Last " + Balance.Truck.HistoryMax + " trips"));
-            DataTable<TruckTrip> t = new DataTable<TruckTrip>("truck.trips") { Empty = "No trips yet. Book an event on the Events tab.", DefaultSort = 0, DefaultDesc = true };
+            DataTable<TruckTrip> t = new DataTable<TruckTrip>("truck.trips") { Empty = "No trips yet. Book an event and your trips show up here.", DefaultSort = 0, DefaultDesc = true, EmptyButton = "See events", EmptyClick = () => c.Root.Windows.Open(TruckWin, "events") };
             t.Col(new Column<TruckTrip>("Day", 56) { Right = true, DescFirst = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
             t.Col(new Column<TruckTrip>("Event") { BoldText = true, SortKey = x => TruckEvents.Get(x.EventId).Name, Text = x => TruckEvents.Get(x.EventId).Name });
             t.Col(new Column<TruckTrip>("Served", 70) { Right = true, DescFirst = true, SortKey = x => x.Served, Text = x => x.Served.ToString() });

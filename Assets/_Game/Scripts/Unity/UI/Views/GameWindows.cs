@@ -202,11 +202,21 @@ namespace Cafe.Unity
         private static void BuildShopCard(UiCtx c, VisualElement root)
         {
             VisualElement card = Ui.Card();
-            card.Add(Ui.BoldText("The Shop", "t-big"));
-            card.Add(Ui.Lead("Buy equipment, tables, seats and decor, then place, move and sell them. The game waits while you are in the Shop."));
+            VisualElement top = Ui.Row();
+            VisualElement hero = Ui.Hero(Ui.Pic("armchair"));
+            hero.AddToClassList("city-venue-pic");
+            top.Add(hero);
+            VisualElement col = Ui.Col("grow");
+            col.Add(Ui.BoldText("The Shop", "t-big"));
+            col.Add(Ui.Lead("Buy and arrange equipment, tables, seats and decor. The game waits while you are in the Shop."));
+            VisualElement boxes = Ui.Big3(c, ("Seats", () => c.Sim.Seats.Count.ToString()), ("Cozy", () => Simulation.PointsText(c.Sim.CozyPoints)), ("Cash", () => Ui.Money(c.Sim.Cash)));
+            Tooltip.Add(boxes, () => c.Sim.CozyText());
+            col.Add(boxes);
             Button open = Ui.Btn("Open the Shop (B)", () => { if (ShopMode.Instance != null) ShopMode.Instance.Enter(); }, "primary", "plus");
             open.style.alignSelf = Align.FlexStart;
-            card.Add(Ui.Why(c, open, () => c.Sim.ShopBlockReason()));
+            col.Add(Ui.Why(c, open, () => c.Sim.ShopBlockReason()));
+            top.Add(col);
+            card.Add(top);
             root.Add(card);
 
             VisualElement view = Ui.Card();
