@@ -16,7 +16,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
-- **6.1 / 6.7 look approval (Kenneth):** UI style picked: **A Toy Box** (2026-12-23), guide for builders in `docs/specs/6.8-ui-toy-box.md`. Still to approve: the world look and the model ratings (227 keep, 28 touch up, 64 remake). List: `docs/specs/6.1-art-audit.md`. Pictures: project files, `ui-styles/` and `art-audit/`. The game itself is unchanged.
+- **6.1 / 6.7 look approval (Kenneth):** UI style picked: **A Toy Box** (2026-12-23), guide for builders in `docs/specs/6.8-ui-toy-box.md`. World look and model ratings approved as shown (2026-12-23): 227 keep, 28 touch up, 64 remake, plus a model for every dish. Next: build it, Sonnet, food first. List: `docs/specs/6.1-art-audit.md`. Pictures: project files, `ui-styles/`, `world-look/` and `art-audit/`. The game itself is unchanged.
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
 - **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
 - **0.4c check in Unity (Kenneth):** people should be our new toy-style characters, upright and animating.
