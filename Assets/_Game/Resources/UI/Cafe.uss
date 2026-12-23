@@ -937,3 +937,49 @@
 
 /* a choice inside a detail card must not look like plain text */
 .detail .seg, .detail .card .seg { background-color: var(--track); }
+
+/* ---------- Food: menu (prices, known as, deals, delivery, needs) ---------- */
+.food-top > .chip { margin: 0 6px 4px 0; }
+.food-head { font-size: 18px; color: var(--ink); white-space: normal; margin: 0 0 4px 0; padding: 0; }
+.food-fill { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.food-switch { flex-shrink: 0; margin-left: 10px; }
+.food-locked { opacity: 0.75; }
+.food-special .food-rule { min-height: 30px; }
+.food-pick { width: 74px; flex-shrink: 0; margin: 2px 10px 2px 0; }
+.food-rule { min-height: 30px; margin-top: 3px; }
+.food-mark { width: 88px; white-space: nowrap; justify-content: center; flex-shrink: 0; margin: 0 8px 0 0; }
+.food-key { margin-right: 8px; }
+.food-cols { flex-direction: row; align-items: flex-start; }
+.food-pair { align-items: stretch; margin: 0 -4px; }
+.food-pair > .card { margin: 4px; }
+.food-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.food-cols > .food-col { margin-right: 14px; }
+.food-pair > .food-col { margin-right: 4px; }
+.food-share { margin: 8px 0 2px 0; }
+.food-mix { min-height: 22px; }
+.food-mix-name { width: 112px; flex-shrink: 0; margin: 0; padding: 0; }
+.food-mix > .bar { flex-shrink: 1; margin: 0 6px; }
+.food-mix-pct { width: 40px; flex-shrink: 0; margin: 0; padding: 0; }
+.food-spice { min-height: 36px; }
+.food-spice > .seg { flex-shrink: 0; margin-left: 8px; padding: 3px; }
+.food-parts > .seg { margin: 4px 6px 0 0; }
+.food-add { align-self: flex-start; margin-top: 6px; }
+.food-stamps { flex-direction: row; align-items: center; }
+.food-stamp { width: 16px; height: 16px; border-radius: 8px; margin-right: 5px; background-color: var(--track); }
+.food-stamp.on { background-color: var(--tomato); }
+.food-prices .tbl-tools { align-items: flex-start; }
+.food-prices .tbl-tools > .chips-row { flex-basis: 0; flex-grow: 1; }
+.food-prices .tbl-tools > .spacer { display: none; }
+.food-prices .chip-btn { min-height: 26px; padding: 0 9px; margin: 2px 4px 2px 0; font-size: 12px; }
+.food-prices .tbl-searchbox { width: 150px; margin-left: 8px; }
+.food-prices .tbl-td .chip { margin: 0; }
+.food-scale { margin: 6px 0 2px 0; }
+.food-scale-track { flex-direction: row; align-items: stretch; height: 10px; border-radius: 5px; overflow: hidden; margin: 5px 0; }
+.food-seg { flex-basis: 0; }
+.food-seg-cheap { background-color: #7CC8E8; }
+.food-seg-fair { background-color: #7DC27A; }
+.food-seg-pricey { background-color: #F0A458; }
+.food-knob { position: absolute; top: 0; width: 20px; height: 20px; border-radius: 10px; border-width: 4px; border-color: var(--ink); background-color: #FFFFFF; translate: -10px 0; }
+.food-scale-words > .tbl-sub { margin: 0; padding: 0; }
+.food-stats > .big3-box { background-color: var(--card); }
+.food-diet > .chip { background-color: var(--inset); margin-right: 4px; }

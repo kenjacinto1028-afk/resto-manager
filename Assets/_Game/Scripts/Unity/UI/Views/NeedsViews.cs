@@ -13,46 +13,52 @@ namespace Cafe.Unity
         private static void BuildNeeds(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Guest needs"));
             if (!sim.AtRestaurant)
             {
-                root.Add(Ui.Text(Simulation.NeedsStandText, "t-wrap"));
+                VisualElement none = Ui.Card("tbl-empty-box");
+                none.Add(Ui.Text(Simulation.NeedsStandText, "t-wrap", "t-center"));
+                none.Add(Ui.Btn("Find a restaurant", () => c.Root.Windows.Open(City, "map"), "primary"));
+                root.Add(none);
                 return;
             }
-            root.Add(Ui.Text("Some guests cannot or will not eat everything. Cover a need well and more of those guests stop.", "t-small", "t-soft", "t-wrap"));
+            VisualElement card = Ui.Card();
+            VisualElement sw = Ui.Switch(c, "Offer it", () => sim.State.Needs.KidsMenu, () => sim.SetKidsMenu(!sim.State.Needs.KidsMenu));
+            string kids = "Children get your cheapest main dish at " + Ui.Pct(Balance.Needs.KidsPlatePrice) + " of its price, and more families stop.";
+            Tooltip.Add(sw, "Costs nothing. Off: fewer families stop.");
+            card.Add(CardHead("Kids' menu", sw));
+            card.Add(Ui.Text(kids, "t-wrap"));
+            root.Add(card);
 
-            VisualElement row = Ui.Row();
-            row.Add(Ui.BoldText("Kids' menu", "t"));
-            VisualElement sw = Ui.Segmented(c, new[] { "Off", "On" }, k => (k == 1) == sim.State.Needs.KidsMenu, k => sim.SetKidsMenu(k == 1));
-            sw.style.marginLeft = 8;
-            row.Add(sw);
-            Tooltip.Add(row, "Costs nothing. Children get your cheapest main dish at " + Ui.Pct(Balance.Needs.KidsPlatePrice) + " of its price, and more families stop. Off: fewer families stop.");
-            root.Add(row);
-
-            Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.NeedsHint());
+            VisualElement hint = Ui.Tip(" ");
+            Label hintText = hint.Q<Label>();
+            c.Text(hintText, () => c.Sim.NeedsHint());
             c.Visible(hint, () => c.Sim.NeedsHint().Length > 0);
             root.Add(hint);
+            root.Add(Ui.Note("Some guests cannot eat everything. Cover a need well and more of them stop."));
 
             DataTable<NeedDef> t = new DataTable<NeedDef>("menu.needs");
-            t.Col(new Column<NeedDef>("Need") { Grow = 1.3f, BoldText = true, SortKey = n => n.Name, Text = n => n.Name });
-            t.Col(new Column<NeedDef>("Dishes that fit", 170)
+            t.Col(new Column<NeedDef>("Need")
             {
+                SortKey = n => n.Name,
+                Cell = (cx, n) => StockNameCell(cx, Ui.Pic("need_" + n.Id, n.Food ? "green" : "pink", n.Food ? "fork" : n.Id == Needs.Family ? "users" : "star"), n.Name, () => NeedTip(cx.Sim, n))
+            });
+            t.Col(new Column<NeedDef>("Dishes that fit", 130)
+            {
+                Right = true,
                 DescFirst = true,
                 SortKey = n => n.Food ? c.Sim.FitCount(n.Id, c.Sim.TableServiceOn) : -1,
-                Tip = "Main dishes on your menu and in stock that these guests can eat. Point at a number to see them.",
+                Tip = "Main dishes on your menu and in stock that these guests can eat.",
                 Cell = (cx, n) =>
                 {
-                    Label l = Ui.Text("");
+                    Label l = Ui.Text("", "t-right", "t-wrap");
                     cx.Text(l, () => n.Food ? cx.Sim.FitCount(n.Id, cx.Sim.TableServiceOn).ToString()
                         : n.Id == Needs.Family ? "Kids' menu " + (cx.Sim.State.Needs.KidsMenu ? "on" : "off")
                         : QualityText(cx.Sim.MenuFoodQuality()));
-                    Tooltip.Add(l, () => NeedTip(cx.Sim, n));
                     return l;
                 }
             });
-            t.Col(new Column<NeedDef>("Served (7 days)", 110) { Right = true, DescFirst = true, SortKey = n => c.Sim.NeedServedWeek(n.Id), Cell = (cx, n) => NeedNumber(cx, () => cx.Sim.NeedServedWeek(n.Id)) });
-            t.Col(new Column<NeedDef>("Walked on (7 days)", 130)
+            t.Col(new Column<NeedDef>("Served, 7 days", 112) { Right = true, DescFirst = true, SortKey = n => c.Sim.NeedServedWeek(n.Id), Cell = (cx, n) => NeedNumber(cx, () => cx.Sim.NeedServedWeek(n.Id)) });
+            t.Col(new Column<NeedDef>("Walked on, 7 days", 128)
             {
                 Right = true,
                 DescFirst = true,
@@ -62,16 +68,11 @@ namespace Cafe.Unity
             });
             t.Col(new Column<NeedDef>("How you do", 120)
             {
+                Right = true,
                 SortKey = n => NeedLevel(c.Sim, n),
-                Cell = (cx, n) =>
-                {
-                    Label l = Ui.BoldText("", "t-small");
-                    cx.Text(l, () => { int level = NeedLevel(cx.Sim, n); return level >= 2 ? "Well covered" : level == 1 ? "Some choice" : n.Food ? "Nothing" : "Needs work"; });
-                    cx.Class(l, "t-good", () => NeedLevel(cx.Sim, n) >= 2);
-                    cx.Class(l, "t-warn", () => NeedLevel(cx.Sim, n) == 1);
-                    cx.Class(l, "t-bad", () => NeedLevel(cx.Sim, n) == 0);
-                    return l;
-                }
+                Cell = (cx, n) => LivePill(cx,
+                    () => { int level = NeedLevel(cx.Sim, n); return level >= 2 ? "Well covered" : level == 1 ? "Some choice" : n.Food ? "Nothing" : "Needs work"; },
+                    () => { int level = NeedLevel(cx.Sim, n); return level >= 2 ? "good" : level == 1 ? "warm" : "bad"; })
             });
             root.Add(t.Build(c, () => Needs.All));
         }
