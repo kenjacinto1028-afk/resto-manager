@@ -29,7 +29,7 @@ namespace CoreCheck
         private static void CheckPack11Catalogue()
         {
             string[] names = { "Udon soup", "Katsu curry", "Okonomiyaki", "Shrimp tempura", "Takoyaki", "Onigiri", "Taiyaki" };
-            double[] price = { 10, 12, 10, 8, 6, 4, 4 }, lo = { 3.5, 4, 3.5, 2.5, 2, 1.5, 1.5 }, hi = { 25, 30, 25, 20, 15, 10, 10 }, recipe = { 0, 160, 150, 110, 100, 50, 70 };
+            double[] price = { 10, 11, 9, 8, 6, 4, 4 }, lo = { 3.5, 3.5, 3, 2.5, 2, 1.5, 1.5 }, hi = { 25, 27.5, 22.5, 20, 15, 10, 10 }, recipe = { 0, 160, 150, 110, 100, 50, 70 };
             string[] kind = { "main", "main", "main", "side", "side", "side", "dessert" };
             string[] machine = { "noodle", "fryer", "grill", "fryer", "grill", null, "grill" };
             string[] uses = { "udon_noodles,broth,eggs,bok_choy", "chicken,panko,jasmine_rice,curry_spices", "takoyaki_mix,pork_belly,eggs", "shrimp,panko", "takoyaki_mix", "jasmine_rice,miso", "taiyaki_mix" };
