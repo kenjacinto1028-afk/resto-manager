@@ -237,7 +237,7 @@ namespace CoreCheck
             Check("6.14: changing costs $75, keeps name, sales, reviews and age, and takes the new fair price", changed && Near(cash - s.Cash, 75, 1e-9) && one.Name == "Golden Bowl" && one.Sold == 7 && one.StarsCount == 2 && one.MadeDay == made
                 && def.Cuisine == Catalog.Mexican && def.Machine == "oven" && Near(s.State.Prices.Get("own_1"), def.DefaultPrice, 1e-9), F(s.State.Prices.Get("own_1")));
             double cost = new[] { Catalog.Tortillas, Catalog.Chicken, Catalog.Corn }.Sum(id => Catalog.Products.Where(p => p.ItemId == id).Min(p => p.PackPrice / p.Portions));
-            double fair = Math.Floor((3.5 + 2.9 * cost) * (0.9 + one.Score / 500.0) * 4 + 0.5) / 4;
+            double fair = Math.Floor((7 + 0.94 * cost) * (0.9 + one.Score / 500.0) * 4 + 0.5) / 4;
             Check("6.14: fair price from the cheapest packs and the score, limits a third and 2.5 times", Near(def.DefaultPrice, fair, 1e-9) && def.MinPrice >= fair / 3 - 1e-9 && def.MinPrice < fair / 3 + 0.25 && def.MaxPrice <= fair * 2.5 + 1e-9 && def.MaxPrice > fair * 2.5 - 0.25, F(def.DefaultPrice) + " want " + F(fair));
 
             Simulation box = Simulation.NewGame(61423, Modes.Sandbox, new ModeRules { AllUnlocked = true });

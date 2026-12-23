@@ -297,10 +297,12 @@ namespace BalanceSim
                 if (Tidy && sim.AtRestaurant) { if (Full) { cell.Capex += BuyFull(sim); cashBefore += Gift; Gift = 0; } TidyKitchen(sim); }
                 if (sim.AtRestaurant && (Menu != "american" || WalkIn)) { Gift = 0; cell.Capex += BuyCuisine(sim); cashBefore += Gift; Gift = 0; }   // step 3.8: the cuisine's machines and recipes
                 if (FineMenu && sim.AtRestaurant) { Gift = 0; cell.Capex += FineDay(sim); cashBefore += Gift; Gift = 0; }   // step 5.3
+                AddOwn(sim);   // step 6.14: only in the owndish mode
                 if (Delivery && sim.AtRestaurant && !sim.DeliveryOn) sim.SetDeliveryOn(true);
                 if (Kids && sim.AtRestaurant && !sim.State.Needs.KidsMenu) sim.SetKidsMenu(true);   // step 5B.3
                 RunDay(sim);
                 DayReport r = sim.LastReport;
+                if (OwnArmSold != null && d > PreDays + 1) foreach (KeyValuePair<string, int> kv in r.SoldByItem) { int was; OwnArmSold.TryGetValue(kv.Key, out was); OwnArmSold[kv.Key] = was + kv.Value; }
                 PickSignature(sim, r);   // step 5B.1
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
                     Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0") + RivalTrace(sim, place));

@@ -1712,8 +1712,8 @@ namespace Cafe.Core
             // how often it is picked
             public const double WeightBase = 0.7, WeightPerScore = 0.7, NewWeight = 1.3;
             public const int NewDays = 7;
-            // fair price = (3.5 + 2.9 x cost) x (0.9 + score / 500)
-            public const double FairBase = 3.5, FairPerCost = 2.9, FairScoreBase = 0.9, FairScoreDivisor = 500, MinPriceShare = 1.0 / 3.0, MaxPriceShare = 2.5;
+            // fair price = (7 + 0.94 x cost) x (0.9 + score / 500): about the same money a plate whatever the parts, so dear ones are not the only good choice (BalanceSim owndish)
+            public const double FairBase = 7, FairPerCost = 0.94, FairScoreBase = 0.9, FairScoreDivisor = 500, MinPriceShare = 1.0 / 3.0, MaxPriceShare = 2.5;
             public const double ExtraCookFactor = 0.1;
             // being talked about
             public const double RegularLineChance = 0.25, CriticStars = 0.25;
