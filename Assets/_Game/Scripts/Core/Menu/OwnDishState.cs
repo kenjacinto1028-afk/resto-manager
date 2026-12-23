@@ -165,7 +165,7 @@ namespace Cafe.Core
                 OwnDish dish = new OwnDish
                 {
                     Slot = x.Slot, Recipe = r, Score = OwnDishCatalog.Score(Salt, r), MadeDay = Math.Max(0, Math.Min(today, x.MadeDay)),
-                    Sold = Math.Max(0, x.Sold), StarsSum = Math.Min(sum, count * Balance.Rating.Max), StarsCount = count,
+                    Sold = Math.Max(0, Math.Min(1000000000, x.Sold)), StarsSum = Math.Min(sum, count * Balance.Rating.Max), StarsCount = count,
                     FirstSaleDay = Math.Max(0, Math.Min(today, x.FirstDay)), FirstSalePlace = x.FirstPlace ?? "", Told500 = x.Told500
                 };
                 Predicate<string> taken = n => names.Contains(n.ToLowerInvariant()) || Array.Exists(Catalog.BuiltInItems, b => string.Equals(b.Name, n, StringComparison.OrdinalIgnoreCase));
