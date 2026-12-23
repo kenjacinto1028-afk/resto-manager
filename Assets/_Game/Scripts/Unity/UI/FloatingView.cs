@@ -503,7 +503,7 @@ namespace Cafe.Unity
         private void TickModal()
         {
             object want = null;
-            Sim.StoryHold = _ui.Windows.AnyOpen || ShopMode.Active || PhotoMode.Active;   // step 8.1: no story card over a window
+            Sim.StoryHold = _ui.Windows.AnyOpen || _ui.Find.IsOpen || ShopMode.Active || PhotoMode.Active;   // step 8.1: no story card over a window
             bool choosing = _ui.Windows.IsOpen(GameWindows.NewGame) || _ui.Windows.IsOpen(GameWindows.SandboxSetup) || _ui.Windows.IsOpen(GameWindows.ChallengesWin);
             if (Sim.ChallengeFinished)
             {
