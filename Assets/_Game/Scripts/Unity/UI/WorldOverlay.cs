@@ -119,7 +119,7 @@ namespace Cafe.Unity
                 Place(_doorChip, p, true);
             }
             else Ui.Show(_doorChip, false);
-            if (open && sim.ClosedByInspector && ToPanel(new Vector3(0.3f, 1.9f, 2.4f), out p)) Place(_closed, p, false);
+            if (open && sim.ClosedByInspector && (!sim.AtRestaurant || ViewToggles.WallsOn) && ToPanel(sim.AtRestaurant ? new Vector3((float)(Balance.Lot.DoorGapX0 + Balance.Lot.DoorGapX1) * 0.5f, 1.75f, 3.1f) : new Vector3(0f, 1.65f, 2.8f), out p)) Place(_closed, p, false);
             else Ui.Show(_closed, false);
         }
 

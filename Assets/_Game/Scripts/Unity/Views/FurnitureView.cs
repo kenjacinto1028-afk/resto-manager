@@ -162,7 +162,8 @@ namespace Cafe.Unity
                     Model("Restaurant/table_round_A_small_decorated", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
                     Chairs(d, body, "Restaurant/chair_A", tint, flat);
                     break;
-                case Catalog.FurnTableBistro:
+                case Catalog.FurnTableBistro:   // marble and iron, so it is never mistaken for the wooden classic table
+                    if (Own("Furniture/bistro_table", body, flat, ghost, tint)) { Chairs(d, body, "Own/Furniture/bistro_chair", tint, flat, ghost); break; }
                     Model("Restaurant/table_round_A_small", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
                     Chairs(d, body, "Restaurant/chair_B", tint, flat);
                     break;
@@ -542,14 +543,14 @@ namespace Cafe.Unity
         }
 
         /// <summary>One chair per seat spot, turned to face the middle of the table.</summary>
-        private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat)
+        private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat, bool ghost = false)
         {
             for (int i = 0; i < d.SeatSpots.Length; i++)
             {
                 SeatSpot s = d.SeatSpots[i];
                 float yaw = Mathf.Atan2(-(float)s.Dx, -(float)s.Dz) * Mathf.Rad2Deg;
                 Vector3 pos = new Vector3((float)s.Dx, 0f, (float)s.Dz);
-                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint);
+                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint, ghost);
                 if (c == null) PlaceholderFactory.Box("Chair", parent, pos + new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.5f, 0.45f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
             }
         }

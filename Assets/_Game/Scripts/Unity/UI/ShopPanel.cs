@@ -291,6 +291,16 @@ namespace Cafe.Unity
             return sw;
         }
 
+        /// <summary>The picture of a thing you can place (Resources/UI/Pics/item_id, made with tools/SceneShot), or the coloured bar if there is none.</summary>
+        private static VisualElement ItemPicture(FurnitureDef def, Color colour, string icon = null)
+        {
+            Texture2D t = def == null ? null : Resources.Load<Texture2D>("UI/Pics/item_" + def.Id);
+            if (t == null) return Swatch(colour, icon);
+            VisualElement e = Ui.El("build-item");
+            e.style.backgroundImage = new StyleBackground(t);
+            return e;
+        }
+
         /// <summary>The bottom line of a card: what you can do with it, or why not.</summary>
         private static Label State(VisualElement card) { return CardAdd(card, Ui.BoldText("", "t-small", "t-wrap", "build-state")); }
 
@@ -382,7 +392,7 @@ namespace Cafe.Unity
 
         private VisualElement MakeCard(FurnitureDef def)
         {
-            Button card = ShopCard(Swatch(FurnitureView.Swatch(def, 0)));
+            Button card = ShopCard(ItemPicture(def, FurnitureView.Swatch(def, 0)));
             CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
             Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(def.Price)), "t"));
             _ctx.Text(price, () => Wallet.Money(Cost(def.Price)));
@@ -798,7 +808,7 @@ namespace Cafe.Unity
         private VisualElement MakeMachineCard(string role)
         {
             FurnitureDef def = Catalog.MachineFor(role);
-            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            Button card = ShopCard(ItemPicture(def, new Color(0.62f, 0.66f, 0.70f), "kitchen"));
             CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
             CardAdd(card, Ui.Text("Comes with the kitchen", "t-small", "t-soft", "t-wrap"));
             Label status = State(card);
@@ -820,7 +830,7 @@ namespace Cafe.Unity
         /// <summary>Step 3.4: the Second till / grill / fryer cards. Clicking buys it and puts it at the best free spot; the reason it cannot be bought is shown greyed.</summary>
         private VisualElement MakeCopyCard(string role, string title)
         {
-            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            Button card = ShopCard(ItemPicture(Catalog.MachineFor(role), new Color(0.62f, 0.66f, 0.70f), "kitchen"));
             CardAdd(card, Ui.BoldText(title, "t", "t-wrap"));
             Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(Catalog.CopyPrice(role))), "t"));
             _kctx.Text(price, () => Wallet.Money(Cost(Catalog.CopyPrice(role))));

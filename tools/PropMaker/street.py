@@ -238,8 +238,8 @@ def market_stall():
         p.box(-.6 + i * .3, -.31, .06, .27, .025, .72, 0xB77A45, bev=.008)
     p.box(0, 0, .83, 1.66, .74, .07, WOOD3)
     for x in (-.75, .75):
-        p.cyl(x, .3, 0, .042, 2.0, WOOD2)
-        p.cyl(x, -.34, .8, .03, 1.02, WOOD2)
+        p.cyl(x, .3, 0, .042, 2.07, WOOD2)
+        p.cyl(x, -.34, .8, .03, 1.08, WOOD2)
     awning(p, 0, .42, 2.12, 1.92, 1.0, .3, 8, TINTW, WHITE, tint1=True)
     p.box(0, .43, 2.08, 1.96, .07, .08, WOOD2)
     rnd = random.Random(3)
@@ -288,7 +288,7 @@ def festival_stage():
     p.box(0, -1.68, 0, 1.2, .36, .33, WOOD); p.box(0, -1.58, .32, 1.2, .18, .33, WOOD2)
     p.cyl(0, -.5, .99, .17, .04, TYRE); p.cyl(0, -.5, 1.0, .02, 1.05, STEEL)
     p.ball(0, -.5, 2.08, .08, TYRE, sc=(1, 1, 1.25))
-    p.prism(0, 1.12, 2.0, [(.36 * math.cos(PI / 2 + i * PI / 5) * (1 if i % 2 == 0 else .45), .36 * math.sin(PI / 2 + i * PI / 5) * (1 if i % 2 == 0 else .45)) for i in range(10)], .05, YELLOW, rot=(PI / 2, 0, 0), glow=True)
+    p.prism(0, 1.145, 2.0, [(.36 * math.cos(PI / 2 + i * PI / 5) * (1 if i % 2 == 0 else .45), .36 * math.sin(PI / 2 + i * PI / 5) * (1 if i % 2 == 0 else .45)) for i in range(10)], .05, YELLOW, rot=(PI / 2, 0, 0), glow=True)
     return p
 
 
@@ -373,7 +373,7 @@ def tina_truck():
     for x, c in ((-.15, RED), (.15, YELLOW), (1.05, GREEN)):
         p.cyl(x, -.77, 1.3, .06, .18, c, n=10)
     p.box(.45, -.86, 1.08, 1.98, .34, .07, WOOD)
-    awning(p, .45, -.72, 2.2, 2.04, .5, .17, 8, 0x3FA796, CREAM)
+    awning(p, .45, -.68, 2.1, 2.04, .54, .17, 8, 0x3FA796, CREAM)
     for x in (.0, .34):     # tacos on the counter
         p.lathe(x + .35, -.86, 1.15, [(0, 0), (.09, .02), (.12, .11), (.09, .1), (0, .07)], CHEESE, sc=(1, .55, 1), n=12)
         p.ball(x + .35, -.86, 1.24, .065, GREEN, sc=(1.2, .6, .6), n=10); p.ball(x + .37, -.89, 1.26, .032, RED, n=8)
@@ -660,12 +660,16 @@ def specials_board():
     return p
 
 
+def lamp_glass():
+    """The glass under the head of a street lamp; origin = its top."""
+    p = P(); p.ball(0, 0, 0, .13, 0xFFE0A0, sc=(1.7, .85, .6), n=16, glow=True); return p
+
+
 def closed_sign():
     p = P()
     for x in (-.62, .62):
-        for i in range(6):
+        for i in range(4):
             p.ring(x, 0, 1.83 + i * .1, .045, .014, STEEL2, rot=(PI / 2, 0, 0) if i % 2 else (PI / 2, 0, PI / 2), n=10, m=6)
-        p.ring(x, 0, 2.43, .06, .018, BRASS, n=12, m=6)
     p.box(0, 0, 1.38, 1.64, .08, .44, 0xC9443F, bev=.035)
     p.box(0, -.045, 1.41, 1.54, .012, .38, CREAM, bev=.005)
     p.box(0, -.053, 1.435, 1.49, .012, .33, 0xD9493F, bev=.005)
@@ -677,7 +681,7 @@ def closed_sign():
 
 MODELS = {f.__name__: f for f in (
     tree_a, tree_b, tree_c, tree_autumn, pine, bush_a, bush_b, bush_c, hedge_box,
-    litter_bin, trash_a, trash_b, lamp_pole, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board,
+    litter_bin, trash_a, trash_b, lamp_pole, lamp_glass, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board,
     market_stall, festival_stage, my_truck, my_truck_counter, my_truck_roof, tina_truck,
     shop_bigbun, shop_bigbun_walls, shop_bigbun_roof, shop_quicktrack, shop_quicktrack_walls, shop_quicktrack_roof,
     shop_velvet, shop_velvet_walls, shop_velvet_roof, shop_generic, shop_generic_walls, shop_generic_roof)}

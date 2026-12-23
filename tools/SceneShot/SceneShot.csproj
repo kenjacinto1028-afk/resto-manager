@@ -8,7 +8,7 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="../../Assets/_Game/Scripts/Core/**/*.cs" />
-    <Compile Include="../../Assets/_Game/Scripts/Unity/Views/*.cs" />
+    <Compile Include="../../Assets/_Game/Scripts/Unity/Views/*.cs" Exclude="../../Assets/_Game/Scripts/Unity/Views/PictureLook.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>
