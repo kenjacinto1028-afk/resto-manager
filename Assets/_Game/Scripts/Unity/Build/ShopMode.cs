@@ -102,6 +102,10 @@ namespace Cafe.Unity
         public IList<int> Selected { get { return _selected; } }
         /// <summary>Step 6.12: the "Select several" switch: a click adds or takes away, without Shift.</summary>
         public bool Several;
+        /// <summary>Step 6.15: an equipment card was picked and waits for "Confirm purchase" (equipment cannot be undone).</summary>
+        public string PickedUpgrade;
+        /// <summary>Step 6.15: you tried to leave with something pending: the bar is highlighted.</summary>
+        public bool PendingWarn;
         /// <summary>Step 6.12: the layout shown as ghosts (its index), or -1.</summary>
         public int PlanIndex { get { return _planIndex; } }
         public LayoutPlan Plan { get; private set; }
@@ -129,7 +133,7 @@ namespace Cafe.Unity
 
         public void Toggle()
         {
-            if (_active) Exit(); else Enter();
+            if (_active) TryExit(); else Enter();
         }
 
         public void Enter()
@@ -146,6 +150,7 @@ namespace Cafe.Unity
             _active = true;
             _holdDef = null; _movingUid = 0; _groupUids = null; _selected.Clear();
             _tool = null; _wallTool = null; _dragging = false; _boxDragging = false; Several = false;
+            PickedUpgrade = null; PendingWarn = false;
             BuildGrid();
             _gridRoot.gameObject.SetActive(true);
             ui.SetShopUi(true);
@@ -168,9 +173,19 @@ namespace Cafe.Unity
                 : "Pick something from the list. Esc or Done leaves the Shop.";
         }
 
+        /// <summary>Done, B, Esc and the dock button: they do not leave while something is pending.</summary>
+        public void TryExit()
+        {
+            Simulation sim = _runner != null ? _runner.Sim : null;
+            if (_active && sim != null && sim.InShop && sim.ShopPending > 0) { PendingWarn = true; SetHint("Confirm or cancel first.", true); UiRoot.MarkDirty(); return; }
+            Exit();
+        }
+
+        /// <summary>Leaves at once (day over, another game loaded): what is pending stays bought.</summary>
         public void Exit()
         {
             if (!_active) return;
+            PickedUpgrade = null; PendingWarn = false;
             if (UiRoot.Instance != null) UiRoot.Instance.DropTextFocus();   // step 5.4b: keep a typed room name
             PickTool(null);
             ClosePlan();
@@ -554,7 +569,12 @@ namespace Cafe.Unity
             if (reason != null) { _runner.AddToast(reason); return; }
             int index = _planIndex;
             ClosePlan();
-            if (sim.UseLayout(index) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+            bool had = sim.ShopPending > 0;
+            if (sim.UseLayout(index))
+            {
+                if (!had) sim.ConfirmPending();   // step 6.15: the plan was confirmed already
+                if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+            }
             UiRoot.MarkDirty();
         }
 
@@ -863,10 +883,11 @@ namespace Cafe.Unity
                         else if (_planIndex >= 0) ClosePlan();
                         else if (HasTool) PickTool(null);
                         else if (_selected.Count > 0) { Select(0); SetHint(IdleHint(), false); }
-                        else Exit();
+                        else if (PickedUpgrade != null) { PickedUpgrade = null; UiRoot.MarkDirty(); }
+                        else TryExit();
                         e.Use();
                         return true;
-                    case KeyCode.B: Exit(); e.Use(); return true;
+                    case KeyCode.B: TryExit(); e.Use(); return true;
                     case KeyCode.R:
                         if (_holdDef != null && _movingUid == 0) { _holdRot = (_holdRot + 1) & 3; }
                         else if (HoldingGroup || _selected.Count > 1) _runner.AddToast("A group cannot be turned.");
