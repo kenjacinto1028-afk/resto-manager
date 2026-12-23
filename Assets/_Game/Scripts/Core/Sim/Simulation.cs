@@ -248,6 +248,7 @@ namespace Cafe.Core
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             f *= Rules.Guests;   // step 7.2
+            f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
             f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
             if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
             return f;
