@@ -29,6 +29,7 @@ namespace UiPreview
         private static VisualElement _doc;
         private static Renderer _render;
         private static readonly List<Task> Shots = new List<Task>();
+        private static readonly HashSet<string> HudLints = new HashSet<string>();
         private static readonly List<string> Clicks = new List<string>();
         private static string _find, _work;
         private static int _width = 1600, _height = 900, _scroll, _job;
@@ -183,7 +184,10 @@ namespace UiPreview
         {
             JsonElement a = await shot;
             if (a.TryGetProperty("error", out JsonElement err)) { Fail(label + ": " + err.GetString()); return; }
-            foreach (JsonElement l in a.GetProperty("lint").EnumerateArray()) Console.WriteLine("LINT " + label + ": " + l.GetString());
+            foreach (string l in a.GetProperty("lint").EnumerateArray().Select(x => x.GetString()).Distinct()) {
+                if (!l.StartsWith("HUD ")) Console.WriteLine("LINT " + label + ": " + l);
+                else if (HudLints.Add(l)) Console.WriteLine("LINT hud: " + l.Substring(4));
+            }
         }
 
         private static string Save(string html)
