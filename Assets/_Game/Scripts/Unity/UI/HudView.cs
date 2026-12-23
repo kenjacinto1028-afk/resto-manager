@@ -72,7 +72,7 @@ namespace Cafe.Unity
             bar.Add(clock);
 
             // cash
-            VisualElement cash = Stat("coins", "icon-mustard", "CASH", () => Ui.Money(Sim.Cash), out Label cashVal);
+            VisualElement cash = Stat("coins", "icon-mustard", "CASH", () => Sim.State.Wallet.Unlimited ? "\u221E" : Ui.Money(Sim.Cash), out Label cashVal);
             _ctx.Class(cashVal, "t-bad", () => Sim.Cash < 0);
             Tooltip.Add(cash, () =>
             {
@@ -177,10 +177,24 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ status chips
 
+        private string ModeTip()
+        {
+            List<string> d = Sim.Mode.Rules.Differences();
+            string text = d.Count == 0 ? "The same rules as Story." : "Different from Story: " + string.Join(", ", d) + ".";
+            return Sim.Mode.Pending != null ? text + " Your rule changes count from tomorrow." : text;
+        }
+
         private VisualElement BuildChips()
         {
             VisualElement row = Ui.El("top-chips");
             row.pickingMode = PickingMode.Ignore;
+
+            // step 7.2: a game that is not Story says so; the tooltip lists what differs
+            VisualElement mode = Ui.Chip("", "game", "cool");
+            _ctx.Visible(mode, () => !Sim.Mode.IsStory);
+            _ctx.Add(() => Ui.SetChipText(mode, Modes.Name(Sim.Mode.Id)));
+            Tooltip.Add(mode, ModeTip);
+            row.Add(mode);
 
             VisualElement ev = Ui.Chip("", "news");
             _ctx.Add(() => Ui.SetChipText(ev, "Today: " + Sim.TodayEvent.TodayTitle));

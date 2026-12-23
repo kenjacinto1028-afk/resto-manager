@@ -468,7 +468,7 @@ namespace Cafe.Unity
                 bool owned = sim.Owns(u.Id);
                 string reason = sim.BuyBlockReason(u.Id);
                 LblStyle(x, y, 300, u.Name, _labelBold);
-                string btnText = owned ? "Owned" : "Buy " + M(u.Price);
+                string btnText = owned ? "Owned" : "Buy " + M(sim.UpgradeCost(u));
                 if (Btn(x + w - 140, y, 140, 30, btnText, reason == null)) sim.BuyUpgrade(u.Id);
                 y += 28;
                 Wrap(x + 8, y - 2, w - 16, 40, u.Description + (owned || reason == null ? "" : "  (" + reason + ")"));
@@ -529,6 +529,7 @@ namespace Cafe.Unity
         private void DrawGamePanel(float x, float y, float w)
         {
             Simulation sim = Sim;
+            if (_slotsGeneration != _runner.Generation) RefreshSlots();
             LblStyle(x, y, w, "Game", _title); y += 34;
             Wrap(x, y, w, 70, "A save keeps your stand as it was this morning (Day " + sim.Day + "): cash, stock, prices, upgrades. Loading starts that morning again. The autosave updates every morning.");
             y += 76;
@@ -538,7 +539,7 @@ namespace Cafe.Unity
                 LblStyle(x, y, 120, GameRunner.SlotTitle(s.Name), _labelBold);
                 Small(x + 120, y + 2, w - 120, s.Exists ? s.Label : "Empty");
                 y += 28;
-                bool manual = s.Name != Balance.Save.AutoSlot;
+                bool manual = SaveService.BaseOf(s.Name) != Balance.Save.AutoSlot;
                 float bx = x;
                 if (manual)
                 {
@@ -740,7 +741,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             LblStyle(x, y, 200, "Goals", _title);
-            string title = ProgressCatalog.TitleFor(sim.State.ChaptersCompleted).Length > 0 ? "  |  Title: " + ProgressCatalog.TitleFor(sim.State.ChaptersCompleted) : "";
+            string title = sim.PlayerTitle.Length > 0 ? "  |  Title: " + sim.PlayerTitle : "";
             Lbl(x + 200, y, w - 200, "Chapter " + Mathf.Min(ProgressCatalog.Chapters.Length, sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length + title);
             y += 34;
             string[] names = { "Chapters", "Achievements (" + sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length + ")", "Rival" };
@@ -1321,7 +1322,7 @@ namespace Cafe.Unity
             DayReport r = sim.LastReport;
             Wrap(x, y, w, 64, r != null && r.RedWarning != null ? r.RedWarning : "The bank has closed the stand.");
             y += 70;
-            y = Row(x, y, w, "Days open", sim.Day.ToString(), false);
+            y = Row(x, y, w, "Days open", sim.DaysPlayed.ToString(), false);
             y = Row(x, y, w, "Guests served", sim.State.LifetimeServed.ToString(), false);
             y = Row(x, y, w, "Best day", sim.State.BestDayServed + " guests", false);
             y = Row(x, y, w, "Money earned in total", Wallet.Money(sim.GameOverInfo().TotalEarned), false);

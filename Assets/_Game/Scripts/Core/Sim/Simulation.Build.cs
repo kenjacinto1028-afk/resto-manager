@@ -212,11 +212,11 @@ namespace Cafe.Core
         /// <summary>Step 4.5: "Unlocks with Chapter 4" while the item is not in the Shop yet, else null.</summary>
         public string FurnitureLockedReason(FurnitureDef d)
         {
-            return State.ChaptersCompleted >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
+            return State.UnlockChapters >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
         }
 
         /// <summary>What buying this item costs: its price, or for a second till, grill or fryer the price of the copy.</summary>
-        private static double PriceOf(FurnitureDef d) { return d.IsMachine ? Catalog.CopyPrice(d.Machine) : d.Price; }
+        private double PriceOf(FurnitureDef d) { return BuildCost(d.IsMachine ? Catalog.CopyPrice(d.Machine) : d.Price); }
 
         private string PlaceCheck(FurnitureDef d, int rot, double cx, double cz, double price, bool needCash)
         {
@@ -246,7 +246,7 @@ namespace Cafe.Core
             PlacedItem p = new PlacedItem
             {
                 Uid = f.NextUid++, Id = d.Id, X = c.X, Z = c.Z, Rot = rot,
-                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = price, Original = false
+                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = d.IsMachine ? Catalog.CopyPrice(d.Machine) : price, Original = false   // a bought machine copy is told apart by what it is worth
             };
             HashSet<string> before = d.Big ? SellableSet() : null;   // step 3.7
             f.Items.Add(p);
@@ -334,7 +334,7 @@ namespace Cafe.Core
             if (color == p.Color) return "It already has that colour.";
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
-            if (!State.Wallet.CanAfford(Balance.Build.RecolourPrice)) return "Not enough cash.";
+            if (!State.Wallet.CanAfford(BuildCost(Balance.Build.RecolourPrice))) return "Not enough cash.";
             return null;
         }
 
@@ -344,9 +344,10 @@ namespace Cafe.Core
             PlacedItem p = State.Furniture.ByUid(uid);
             PlacedItem before = p.Copy();
             p.Color = color;
-            State.Wallet.Spend(Balance.Build.RecolourPrice);
-            State.Ledger.Equipment += Balance.Build.RecolourPrice;
-            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = -Balance.Build.RecolourPrice, Text = "recolouring " + p.Def.Name });
+            double cost = BuildCost(Balance.Build.RecolourPrice);
+            State.Wallet.Spend(cost);
+            State.Ledger.Equipment += cost;
+            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = -cost, Text = "recolouring " + p.Def.Name });
             return true;
         }
 
@@ -356,7 +357,7 @@ namespace Cafe.Core
         public double SellPrice(int uid)
         {
             PlacedItem p = State.Furniture.ByUid(uid);
-            return p == null ? 0.0 : p.Paid * Balance.Build.SellBackFactor;
+            return p == null ? 0.0 : BuildCost(p.Paid * Balance.Build.SellBackFactor);
         }
 
         public string SellBlockReason(int uid)
@@ -385,7 +386,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             int idx = f.IndexOf(uid);
             PlacedItem p = f.Items[idx];
-            double refund = p.Paid * Balance.Build.SellBackFactor;
+            double refund = SellPrice(uid);
             f.Items.RemoveAt(idx);
             State.Wallet.Add(refund);
             FurnitureChanged();

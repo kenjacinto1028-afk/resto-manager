@@ -72,12 +72,13 @@ namespace Cafe.Core
             {
                 Employee e = st.People[i];
                 if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
+                if (!Rules.StaffMood) CalmDown(e);   // step 7.2
                 if (e.IsRelative || e.IsTemp || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
                 if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
                 if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
                 if (e.ForcedRest > 0) e.RestToday = 3;
                 else if (e.OffTomorrow) e.RestToday = 1;
-                else if (GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
+                else if (Rules.StaffMood && GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
                 {
                     e.RestToday = 2;
                     Events.RaiseNotice(e.Name + " called in sick.");
@@ -146,7 +147,7 @@ namespace Cafe.Core
                 if (e.Morale < Balance.Growth.MoraleSettleBelow) d += Balance.Growth.MoraleSettleGain;
                 if (hours >= Balance.Growth.BusyMinHours && e.BusyMinutes >= Balance.Growth.BusyShare * e.WorkedMinutes) d += Balance.Growth.MoraleBusyLine;
                 if (training) d += Balance.Hr.MoraleTraining;
-                e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
+                if (Rules.StaffMood) e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
 
                 // days in a row, hours of the week
                 if (worked) e.Streak++; else if (!training) e.Streak = 0;
@@ -163,12 +164,13 @@ namespace Cafe.Core
                 }
                 else if (rested && !forced) e.Stress += Balance.Growth.StressRest;
                 e.Stress = Math.Max(0, Math.Min(Balance.Growth.StressMax, e.Stress));
+                if (!Rules.StaffMood) CalmDown(e);   // step 7.2: no burnout, raise requests or notice
                 if (forced)
                 {
                     e.ForcedRest = Math.Max(0, e.ForcedRest - 1);
                     if (e.ForcedRest == 0) e.Stress = Balance.Growth.StressAfterBurnout;
                 }
-                else if (e.Stress >= Balance.Growth.StressMax - 1e-9 && e.ForcedRest == 0)
+                else if (e.Stress >= Balance.Growth.StressMax - 1e-9 && e.ForcedRest == 0 && Rules.StaffMood)
                 {
                     e.ForcedRest = Balance.Growth.ForcedRestDays;
                     ChangeMorale(e, Balance.Growth.MoraleBurnedOut);
@@ -217,7 +219,7 @@ namespace Cafe.Core
                         Stats.StaffLines.Add(e.Name + " has left.");
                     }
                 }
-                else if (e.Morale < Balance.Growth.MoraleQuitBelow)
+                else if (e.Morale < Balance.Growth.MoraleQuitBelow && Rules.StaffMood)
                 {
                     e.NoticeDays = Balance.Growth.QuitNoticeDays;
                     Events.RaiseNotice(e.Name + " has handed in their notice and leaves in " + Balance.Growth.QuitNoticeDays + " days.");
@@ -259,9 +261,15 @@ namespace Cafe.Core
             return "Team: " + string.Join(", ", bits.ToArray()) + ".";
         }
 
+        /// <summary>Step 7.2, "staff trouble" off: nobody is stressed, burned out, asking for more or leaving.</summary>
+        private static void CalmDown(Employee e)
+        {
+            e.Stress = 0; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+        }
+
         private void ChangeMorale(Employee e, int delta)
         {
-            if (e.IsRelative || e.IsTemp) return;
+            if (e.IsRelative || e.IsTemp || !Rules.StaffMood) return;
             e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + delta));
         }
 
@@ -375,7 +383,7 @@ namespace Cafe.Core
             if (e.IsRelative) return "Family. Not going anywhere.";
             if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
-            if (State.ChaptersCompleted < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
+            if (State.UnlockChapters < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
             if (titleId == Balance.Growth.TitleManager && !City.HasLease && State.Sites.Parked.Count == 0) return "Needs a restaurant";
             if (e.Title != "") return "Already " + GrowthRules.TitleName(e.Title) + ". Remove the title first.";
             if (titleId == Balance.Growth.TitleLead)

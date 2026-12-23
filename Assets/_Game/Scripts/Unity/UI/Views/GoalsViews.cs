@@ -41,7 +41,7 @@ namespace Cafe.Unity
         private static void BuildChapters(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            string title = ProgressCatalog.TitleFor(sim.State.ChaptersCompleted);   // step 4.2: Street Legend after Chapter 3, Talk of the Town after Chapter 5
+            string title = sim.PlayerTitle;   // step 7.1: titles are for Story   // step 4.2: Street Legend after Chapter 3, Talk of the Town after Chapter 5
             if (title.Length > 0)
             {
                 VisualElement tip = Ui.Card("card-tip");
@@ -111,6 +111,7 @@ namespace Cafe.Unity
         private static void BuildAchievements(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Achievements"));
+            if (!c.Sim.Mode.IsStory) root.Add(Ui.Note("Achievements are only earned in Story mode."));
             DataTable<AchievementDef> t = new DataTable<AchievementDef>("goals.ach") { Empty = "No achievements." };
             t.Filter("All", a => true);
             t.Filter("Earned", a => c.Sim.Progress.Earned(a.Id));

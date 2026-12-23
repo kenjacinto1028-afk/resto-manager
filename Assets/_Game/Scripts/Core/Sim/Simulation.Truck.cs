@@ -24,7 +24,7 @@ namespace Cafe.Core
         public TruckDay TruckToday { get; private set; }
         /// <summary>The truck is away at an event right now.</summary>
         public bool TruckOut { get { return TruckToday != null && !TruckToday.Finished; } }
-        public bool TruckUnlocked { get { return State.ChaptersCompleted >= Balance.Truck.ChaptersNeeded; } }
+        public bool TruckUnlocked { get { return State.UnlockChapters >= Balance.Truck.ChaptersNeeded; } }
 
         private TruckBooking _truckPlan;
         private TruckReport _truckReport;
@@ -385,7 +385,7 @@ namespace Cafe.Core
             unchecked
             {
                 Rng rng = new Rng(_tasteSeed ^ ((uint)State.Day * 0x85EBCA77u) ^ 0x5BE0CD19u);
-                t.TinaHere = rng.Chance(Balance.StreetRival.EventChance);
+                t.TinaHere = rng.Chance(Balance.StreetRival.EventChance) && Rules.Rival;
                 t.CriticToday = rng.Chance(Balance.StreetCritic.FestivalChance);
             }
             if (!t.TinaHere) return;

@@ -35,3 +35,4 @@ In GitHub Desktop click **Fetch origin** → **Pull**. Then go back to Unity; it
 ## If something goes wrong
 - Red errors in the **Console** tab (bottom): copy the first red line and send it to Claude.
 - Where saves live: Unity menu **Help → Show Logs** opens a folder near it; saves are in the game's "persistent data" folder under `saves/`.
+- Testing later chapters: instead of editing a save file, use the shortcut. Quicker: New game > Sandbox > Tester (Chapter 5, $20,000, everything unlocked; your Story saves are not touched).

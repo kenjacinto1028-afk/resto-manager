@@ -612,8 +612,12 @@ namespace Cafe.Core
         }
 
         /// <summary>Change everybody's morale (hired people only), kept between 0 and 100.</summary>
+        /// <summary>Step 7.2: the sandbox rule "staff trouble" is off.</summary>
+        internal bool MoodOff;
+
         internal void AddMorale(int delta)
         {
+            if (MoodOff) return;
             for (int i = 0; i < People.Count; i++) if (!People[i].IsRelative && !People[i].IsTemp) People[i].Morale = Math.Max(0, Math.Min(100, People[i].Morale + delta));
         }
 

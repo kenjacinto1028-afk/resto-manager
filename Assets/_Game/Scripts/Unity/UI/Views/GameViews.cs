@@ -13,72 +13,92 @@ namespace Cafe.Unity
 
         private static string SigSaves()
         {
-            string slots = "";
-            if (_ui != null && _ui.Runner != null && _ui.Runner.Saves != null)
-            {
-                List<SlotInfo> l = _ui.Runner.Saves.List();
-                for (int i = 0; i < l.Count; i++) slots += l[i].Name + (l[i].Exists ? l[i].Label : "-") + (l[i].Damaged ? "!" : "") + ";";
-            }
-            return _savesBump + "|" + (_ui != null && _ui.Runner != null ? _ui.Runner.Generation : 0) + "|" + slots;
+            GameRunner r = _ui != null ? _ui.Runner : null;
+            // the files only change when a day starts, a game is loaded or a button here is pressed
+            return _savesBump + "|" + (r != null ? r.Generation : 0) + "|" + (r != null && r.Sim != null ? r.Sim.Day + "" + r.Sim.Phase : "");
         }
 
         private static void BuildSaves(UiCtx c, VisualElement root)
         {
             GameRunner runner = c.Runner;
-            root.Add(Ui.SectionTitle("Save and load"));
+            root.Add(Ui.SectionTitle("Save"));
             Label info = Ui.Note("");
             c.Text(info, () => "A save keeps your stand as it was this morning (Day " + c.Sim.Day + "): cash, stock, prices, upgrades. Loading starts that morning again. The autosave updates every morning.");
             root.Add(info);
 
-            List<SlotInfo> slots = runner.Saves.List();
+            List<SlotInfo> slots = runner.Saves.List();   // this mode's autosave and slots
             for (int i = 0; i < slots.Count; i++)
             {
                 SlotInfo s = slots[i];
                 string name = s.Name;
-                bool manual = name != Balance.Save.AutoSlot;
+                if (SaveService.BaseOf(name) == Balance.Save.AutoSlot) continue;
 
                 VisualElement card = Ui.Card();
                 card.style.marginTop = 6;
                 VisualElement head = Ui.Row();
                 Label title = Ui.BoldText(GameRunner.SlotTitle(name), "t-big");
-                title.style.width = 120;
+                title.style.width = 160;
                 head.Add(title);
                 Label what = Ui.Text(s.Exists ? s.Label + (s.Damaged ? " (damaged)" : "") : "Empty", "t-soft");
                 what.style.flexShrink = 1;
+                what.style.flexGrow = 1;
                 head.Add(what);
+                Button save = ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
+                    "Save your stand as it was this morning in this slot.");
+                head.Add(save);
                 card.Add(head);
-
-                VisualElement buttons = Ui.Row();
-                buttons.style.marginTop = 6;
-                if (manual)
-                {
-                    Button save = ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
-                        "Save your stand as it was this morning in this slot.");
-                    save.style.marginLeft = 0;
-                    buttons.Add(save);
-                }
-                Button load = ConfirmBtn(c, "Load", "Sure?", "", () =>
-                {
-                    if (!runner.LoadSlot(name)) _savesBump++;
-                }, () => true);
-                load.SetEnabled(s.Exists && !s.Damaged);
-                Tooltip.Add(load, s.Damaged ? "This save cannot be read." : s.Exists ? "Go back to the morning of this save. Today's progress is lost." : "This slot is empty.");
-                buttons.Add(load);
-                if (manual && s.Exists)
-                {
-                    Button del = ConfirmBtn(c, "Delete", "Sure?", "", () => { runner.DeleteSlot(name); _savesBump++; }, null, "Delete this save for good.");
-                    buttons.Add(del);
-                }
-                card.Add(buttons);
                 root.Add(card);
             }
 
-            Button fresh = ConfirmBtn(c, "New game", "Start over? (click again)", "", () => runner.StartNewGame(), null, "Throw away this stand and begin again on day 1.");
+            root.Add(Ui.SectionTitle("Load"));
+            List<SlotInfo> all = runner.Saves.ListAll();
+            DataTable<SlotInfo> t = new DataTable<SlotInfo>("game.saves") { Empty = "No saves yet." };
+            t.Filter("All", s => true);
+            t.Filter("Story", s => s.Mode == Modes.Story);
+            t.Filter("Sandbox", s => s.Mode == Modes.Sandbox);
+            t.Filter("Challenges", s => s.Mode == Modes.Challenge);
+            t.Col(new Column<SlotInfo>("Save") { Grow = 1.2f, Text = s => SaveService.BaseOf(s.Name) == Balance.Save.AutoSlot ? "Autosave" : GameRunner.SlotTitle(SaveService.BaseOf(s.Name)), Sub = s => s.Damaged ? "Damaged" : "" });
+            t.Col(new Column<SlotInfo>("Mode", 90) { SortKey = s => s.Mode, Text = s => Modes.Name(s.Mode) });
+            t.Col(new Column<SlotInfo>("Day", 56) { Right = true, DescFirst = true, SortKey = s => s.Day, Text = s => s.Damaged ? "" : s.Day.ToString() });
+            t.Col(new Column<SlotInfo>("Cash", 90) { Right = true, DescFirst = true, SortKey = s => s.Cash, Text = s => s.Damaged ? "" : s.Unlimited ? "\u221E" : Ui.Money(s.Cash) });
+            t.Col(new Column<SlotInfo>("Saved", 130) { Right = true, DescFirst = true, SortKey = s => s.SavedAtUtc ?? "", Text = s => SavedText(s.SavedAtUtc) });
+            t.Col(new Column<SlotInfo>("", 170)
+            {
+                Cell = (cx, s) =>
+                {
+                    VisualElement row = Ui.Row();
+                    Button load = ConfirmBtn(cx, "Load", "Sure?", "", () => { if (!runner.LoadSlot(s.Name)) _savesBump++; }, () => true);
+                    load.AddToClassList("btn-small");
+                    load.SetEnabled(!s.Damaged);
+                    Tooltip.Add(load, s.Damaged ? "This save cannot be read." : "Go back to the morning of this save. Today's progress is lost.");
+                    row.Add(load);
+                    if (SaveService.BaseOf(s.Name) != Balance.Save.AutoSlot)
+                    {
+                        Button del = ConfirmBtn(cx, "Delete", "Sure?", "", () => { runner.DeleteSlot(s.Name); _savesBump++; }, null, "Delete this save for good.");
+                        del.AddToClassList("btn-small");
+                        row.Add(del);
+                    }
+                    return row;
+                }
+            });
+            t.DefaultSort = 4;
+            t.DefaultDesc = true;
+            root.Add(t.Build(c, () => all));
+
+            Button fresh = Ui.Btn("New game", () => c.Root.Windows.Open(NewGame), "");
             fresh.style.marginLeft = 0;
             fresh.style.marginTop = 12;
             fresh.style.alignSelf = Align.FlexStart;
             root.Add(fresh);
-            root.Add(Ui.Note("Manual saves are kept until you delete them. New game starts over from day 1; your saves stay on disk."));
+            root.Add(Ui.Note("Manual saves are kept until you delete them. Story, Sandbox and Challenges each have their own saves."));
+        }
+
+        /// <summary>"2026-12-23T10:15:00Z" as your local "2026-12-23 11:15".</summary>
+        private static string SavedText(string utc)
+        {
+            System.DateTime d;
+            return System.DateTime.TryParse(utc, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out d)
+                ? d.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "";
         }
 
         private static void BuildSound(UiCtx c, VisualElement root)

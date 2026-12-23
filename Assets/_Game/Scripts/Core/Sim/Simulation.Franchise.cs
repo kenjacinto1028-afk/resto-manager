@@ -23,7 +23,7 @@ namespace Cafe.Core
         public const string FranchiseTakenText = "You already have a franchise there.";
         public const string NoFranchiseText = "There is no franchise there.";
 
-        public bool FranchisingLocked { get { return State.ChaptersCompleted < Balance.Franchise.UnlockChapters; } }
+        public bool FranchisingLocked { get { return State.UnlockChapters < Balance.Franchise.UnlockChapters; } }
 
         public int FranchisesOpen
         {
@@ -326,7 +326,7 @@ namespace Cafe.Core
         /// <summary>D5: from Chapter 5 done, one number a night: the average over where you are and your open parked places.</summary>
         private void RecordRatingDay()
         {
-            if (State.ChaptersCompleted < Balance.Lot.UnlockChapters) return;
+            if (State.UnlockChapters < Balance.Lot.UnlockChapters) return;
             double sum = 0;
             int n = 0;
             if (Stats.Ratings.Count > 0) { sum += Stats.AverageRating + State.Franchise.DeltaOn(State.Day); n++; }

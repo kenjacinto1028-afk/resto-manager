@@ -12,7 +12,7 @@ namespace Cafe.Core
     {
         public DealsState Deals { get { return State.Deals; } }
 
-        public bool DealsUnlocked { get { return State.ChaptersCompleted >= Balance.Deals.UnlockChapter; } }
+        public bool DealsUnlocked { get { return State.UnlockChapters >= Balance.Deals.UnlockChapter; } }
         public string DealsLockedText { get { return "Unlocks with Chapter " + Balance.Deals.UnlockChapter; } }
 
         /// <summary>The card is on and unlocked: it counts stamps and the multipliers apply.</summary>

@@ -662,6 +662,8 @@ namespace Cafe.Core
         [JsonProperty("bank")] public BankSave Bank = new BankSave();
         [JsonProperty("lifetime")] public LifetimeSave Lifetime = new LifetimeSave();
         [JsonProperty("chaptersCompleted")] public int ChaptersCompleted;
+        // step 7.1: the game mode and its rules; left out for Story
+        [JsonProperty("mode", NullValueHandling = NullValueHandling.Ignore)] public JToken Mode;
         [JsonProperty("staff")] public List<EmployeeSave> Staff = new List<EmployeeSave>();
         [JsonProperty("applicants")] public List<EmployeeSave> Applicants = new List<EmployeeSave>();
         [JsonProperty("pendingAd")] public string PendingAd = "";

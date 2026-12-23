@@ -16,13 +16,14 @@ namespace Cafe.Core
         // ---------- levels ----------
 
         /// <summary>Do levels, discounts and tiers work yet? (Chapter 2 done.)</summary>
-        public bool LoyaltyOn { get { return State.ChaptersCompleted >= Balance.Loyalty.UnlockChapter; } }
+        public bool LoyaltyOn { get { return State.UnlockChapters >= Balance.Loyalty.UnlockChapter; } }
 
         public int SupplierPoints(string supplierId) { return State.Suppliers.Points(supplierId); }
 
         /// <summary>The level that counts right now: 0 New customer ... 3 Partner (always 0 before Chapter 2).</summary>
         public int SupplierLevel(string supplierId)
         {
+            if (Rules.AllUnlocked) return Balance.Loyalty.ReserveLevel;   // step 7.2: everything unlocked = Partner
             return LoyaltyOn ? SupplierBook.LevelForPoints(SupplierPoints(supplierId)) : 0;
         }
 

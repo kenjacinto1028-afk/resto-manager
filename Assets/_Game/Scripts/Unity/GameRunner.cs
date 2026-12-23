@@ -45,7 +45,8 @@ namespace Cafe.Unity
             string folder = Path.Combine(Application.persistentDataPath, "saves");
             Saves = new SaveService(new FileSaveStore(folder));
             // Continue where the player left off if there is an autosave, else start fresh.
-            Simulation loaded = Saves.Load(Balance.Save.AutoSlot);
+            string newest = Saves.NewestAutosave();   // step 7.1: of any mode
+            Simulation loaded = newest != null ? Saves.Load(newest) : null;
             if (loaded != null) Attach(loaded, false);
             else StartNewGame();
         }
@@ -75,10 +76,24 @@ namespace Cafe.Unity
 
         // ---------- game lifecycle ----------
 
+        /// <summary>Start over in the mode you are playing, with the same start rules.</summary>
         public void StartNewGame()
         {
+            if (Sim == null) StartNewGame(Modes.Story, null);
+            else StartNewGame(Sim.Mode.Id, Sim.Mode.Upcoming);
+        }
+
+        public void StartNewGame(string modeId, ModeRules rules)
+        {
             uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
-            Attach(Simulation.NewGame(seed), true);
+            Saves.ClearDaily(modeId);   // only ever a sandbox or challenge ring
+            Attach(Simulation.NewGame(seed, modeId, rules), true);
+        }
+
+        /// <summary>Change the sandbox rules and keep them in the autosave.</summary>
+        public void SetRules(ModeRules rules)
+        {
+            if (Sim != null && Sim.SetRules(rules)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
 
         public bool LoadSlot(string slot)
@@ -89,7 +104,8 @@ namespace Cafe.Unity
                 AddToast("Could not load: " + Saves.LastError);
                 return false;
             }
-            Attach(s, slot != Balance.Save.AutoSlot);
+            // Rewrite the autosave unless this mode's own autosave was just loaded (the other mode's is rewritten so it counts as newest).
+            Attach(s, slot != Saves.Slot(Balance.Save.AutoSlot));
             AddToast("Loaded. Day " + s.Day + " starts now.");
             return true;
         }
@@ -125,6 +141,8 @@ namespace Cafe.Unity
 
         public static string SlotTitle(string slot)
         {
+            string prefix = SaveService.PrefixOf(slot);
+            if (prefix.Length > 0) return Modes.Name(prefix.TrimEnd('-')) + " " + SlotTitle(SaveService.BaseOf(slot)).ToLowerInvariant();
             switch (slot)
             {
                 case "autosave": return "Autosave";
@@ -144,19 +162,20 @@ namespace Cafe.Unity
                 Sim.Events.TutorialFinished -= OnTutorialFinished;
             }
             Sim = sim;
+            Saves.Prefix = Modes.Prefix(sim.Mode.Id);   // step 7.1: each mode has its own save files
             Sim.Events.TutorialFinished += OnTutorialFinished;
             Generation++;
             Sim.Events.DayStarted += OnDayStarted;
             Sim.Events.Notice += AddToast;
             Paused = false;
-            if (autosaveNow) { Saves.Save(Balance.Save.AutoSlot, Sim); Saves.SaveDaily(Sim); }
+            if (autosaveNow) { Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); Saves.SaveDaily(Sim); }
         }
 
         private void OnTutorialFinished() { GoalsRequested = true; }
 
         private void OnDayStarted(int day)
         {
-            Saves.Save(Balance.Save.AutoSlot, Sim); // autosave each morning
+            Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); // autosave each morning
             Saves.SaveDaily(Sim);                   // step 1.6: and into the rolling daily ring (last 7 mornings)
             EventDef ev = Sim.TodayEvent;
             AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.TodayTitle + "."));   // step 4.5: the short name

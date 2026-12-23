@@ -135,7 +135,7 @@ namespace Cafe.Unity
             foreach (Button b in new[] { _selMove, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
             Tooltip.Add(_selMove, () => ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
             Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (R)."));
-            Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Balance.Build.RecolourPrice) + "."));
+            Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) + "."));
             Tooltip.Add(_selSell, () => ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);
 
@@ -191,6 +191,9 @@ namespace Cafe.Unity
         }
 
         /// <summary>The Equipment tab: the non-recipe upgrades (street sign, litter bin, second fridge...). Bought exactly like in the old Upgrades window.</summary>
+        /// <summary>A price as it counts under today's rules (step 7.2: free building).</summary>
+        private double Cost(double price) { return Sim != null ? Sim.BuildCost(price) : price; }
+
         private void RebuildEquipment()
         {
             List<UpgradeDef> list = new List<UpgradeDef>();
@@ -215,9 +218,10 @@ namespace Cafe.Unity
             Label name = Ui.BoldText(def.Name, "t");
             name.pickingMode = PickingMode.Ignore;
             card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(def.Price), "t");
+            Label price = Ui.BoldText(Wallet.Money(Sim != null ? Sim.UpgradeCost(def) : def.Price), "t");
             price.pickingMode = PickingMode.Ignore;
             card.Add(price);
+            _ctx.Text(price, () => Wallet.Money(Sim != null ? Sim.UpgradeCost(def) : def.Price));   // step 7.2: free building
             Label desc = Ui.Text(def.Description, "t-small", "t-soft", "t-wrap");
             desc.pickingMode = PickingMode.Ignore;
             card.Add(desc);
@@ -233,7 +237,7 @@ namespace Cafe.Unity
                 UiRoot.MarkDirty();
             };
             _ctx.Class(card, "poor", () => Sim != null && (Sim.Owns(d.Id) || Sim.BuyBlockReason(d.Id) != null));
-            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + d.Description + (Sim != null && Sim.Owns(d.Id) ? " You own this." : ""));
+            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(Sim != null ? Sim.UpgradeCost(d) : d.Price) + ". " + d.Description + (Sim != null && Sim.Owns(d.Id) ? " You own this." : ""));
             return card;
         }
 
@@ -249,9 +253,10 @@ namespace Cafe.Unity
             Label name = Ui.BoldText(def.Name, "t");
             name.pickingMode = PickingMode.Ignore;
             card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(def.Price), "t");
+            Label price = Ui.BoldText(Wallet.Money(Cost(def.Price)), "t");
             price.pickingMode = PickingMode.Ignore;
             card.Add(price);
+            _ctx.Text(price, () => Wallet.Money(Cost(def.Price)));
             string facts = (def.HasSeats ? def.Seats + " seats  " : "") + "Cozy " + Simulation.PointsText(def.Cozy);
             Label f = Ui.Text(facts, "t-small", "t-soft");
             f.pickingMode = PickingMode.Ignore;
@@ -292,8 +297,8 @@ namespace Cafe.Unity
                 UiRoot.MarkDirty();
             };
             _ctx.Class(card, "on", () => BM != null && BM.Holding && !BM.Moving && BM.HoldDef == d);
-            _ctx.Class(card, "poor", () => Sim != null && (Sim.Cash < d.Price || Sim.FurnitureLockedReason(d) != null));
-            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(d.Price) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (d.Effect.Length > 0 ? d.Effect + " " : "") + (Sim != null && Sim.FurnitureLockedReason(d) != null ? Sim.FurnitureLockedReason(d) + "." : Sim != null && Sim.Cash < d.Price ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
+            _ctx.Class(card, "poor", () => Sim != null && (Sim.Cash < Cost(d.Price) && Cost(d.Price) > 0 || Sim.FurnitureLockedReason(d) != null));
+            Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(Cost(d.Price)) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (d.Effect.Length > 0 ? d.Effect + " " : "") + (Sim != null && Sim.FurnitureLockedReason(d) != null ? Sim.FurnitureLockedReason(d) + "." : Sim != null && Sim.Cash < Cost(d.Price) && Cost(d.Price) > 0 ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
             return card;
         }
 
@@ -581,9 +586,10 @@ namespace Cafe.Unity
             Label name = Ui.BoldText(title, "t");
             name.pickingMode = PickingMode.Ignore;
             card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(Catalog.CopyPrice(role)), "t-small");
+            Label price = Ui.BoldText(Wallet.Money(Cost(Catalog.CopyPrice(role))), "t-small");
             price.pickingMode = PickingMode.Ignore;
             card.Add(price);
+            _kctx.Text(price, () => Wallet.Money(Cost(Catalog.CopyPrice(role))));
             Label status = Ui.Text("", "t-small", "t-soft", "t-wrap");
             status.pickingMode = PickingMode.Ignore;
             card.Add(status);
@@ -598,7 +604,7 @@ namespace Cafe.Unity
                 UiRoot.MarkDirty();
             };
             _kctx.Class(card, "poor", () => Sim == null || Sim.CopyBlockReason(r) != null);
-            Tooltip.Add(card, () => title + " " + Wallet.Money(Catalog.CopyPrice(r)) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : r == FurnitureDef.MachineWalkIn ? "Walk-in cooler, $1,200: " + WalkInPitch + ". It goes behind the kitchen's back wall." : Catalog.MachineFor(r).Big ? BigPitch(r) + " Bought at the best free spot in the kitchen." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
+            Tooltip.Add(card, () => title + " " + Wallet.Money(Cost(Catalog.CopyPrice(r))) + ". " + (Sim == null ? "" : Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "A second window on the counter: a second cook line, with its own queue." : r == FurnitureDef.MachineWalkIn ? "Walk-in cooler, $1,200: " + WalkInPitch + ". It goes behind the kitchen's back wall." : Catalog.MachineFor(r).Big ? BigPitch(r) + " Bought at the best free spot in the kitchen." : "Bought at the best free spot in the kitchen. Move it afterwards if you like.")));
             return card;
         }
 
@@ -688,7 +694,7 @@ namespace Cafe.Unity
                 _selBar.style.left = pp.x - 150;
                 _selBar.style.top = Mathf.Max(8f, pp.y - 46f);
                 _selName.text = p.Def.Name;
-                Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Balance.Build.RecolourPrice) : "Colour");
+                Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) : "Colour");
                 bool walkIn = p.Def.Machine == FurnitureDef.MachineWalkIn;   // step 3.6: it can only be sold
                 Ui.Show(_selMove, !walkIn); Ui.Show(_selTurn, !walkIn); Ui.Show(_selColour, !walkIn);
                 Ui.SetBtnText(_selSell, walkIn ? "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)) : p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));

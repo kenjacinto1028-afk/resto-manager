@@ -13,7 +13,7 @@ namespace Cafe.Core
         public CriticBook Critics { get { return State.Critics; } }
 
         /// <summary>Marco's stand is open for you: only while you are at the corner.</summary>
-        public bool MarcoHere { get { return State.Rival.Active && !AtRestaurant; } }
+        public bool MarcoHere { get { return Rules.Rival && State.Rival.Active && !AtRestaurant; } }
 
         /// <summary>Is this rival at your truck's event today?</summary>
         public bool AtYourEvent(StreetRival r) { return r.Def.Events && TruckToday != null && TruckToday.Day == State.Day && TruckToday.TinaHere; }
@@ -23,7 +23,7 @@ namespace Cafe.Core
         {
             get
             {
-                if (!AtRestaurant) return null;
+                if (!AtRestaurant || !Rules.Rival) return null;
                 StreetRival r = State.StreetRivals.OnStreet(City.Here);
                 if (r == null || !r.Active || AtYourEvent(r)) return null;
                 RivalSpot spot = r.Def.SpotOn(City.Here);
@@ -101,7 +101,7 @@ namespace Cafe.Core
         private void StreetMorning()
         {
             uint seed = State.Rng.State;
-            for (int i = 0; i < State.StreetRivals.All.Count; i++)
+            for (int i = 0; Rules.Rival && i < State.StreetRivals.All.Count; i++)
             {
                 StreetRival r = State.StreetRivals.All[i];
                 if (r.Morning(seed, State.Day, i) && r.Def.SpotOn(City.Here) != null)
@@ -134,6 +134,7 @@ namespace Cafe.Core
         private StreetRival StreetRivalsMidnight(List<StreetRival> announced)
         {
             StreetRival competed = null;
+            if (!Rules.Rival) return null;   // step 7.2
             for (int i = 0; i < State.StreetRivals.All.Count; i++)
             {
                 StreetRival r = State.StreetRivals.All[i];

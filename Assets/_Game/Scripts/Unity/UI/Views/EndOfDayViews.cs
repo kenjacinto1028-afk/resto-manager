@@ -34,7 +34,8 @@ namespace Cafe.Unity
 
             VisualElement money = Ui.Card();
             money.Add(Ui.BoldText(r.Sites.Count > 0 ? "Money, all your places" : "Money", "t-big"));
-            Kv(money, "Opening cash", Ui.Money(r.OpenCash), "What you had when the day began.");
+            bool unlimited = c.Sim.State.Wallet.Unlimited;   // step 7.2
+            Kv(money, "Opening cash", unlimited ? "\u221E" : Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
@@ -61,7 +62,7 @@ namespace Cafe.Unity
             if (r.FranchiseSigned > 0) Kv(money, "Franchises signed", "+" + Ui.Money(r.FranchiseSigned), "What new owners paid for your name. It is a one-time sale, so it is not counted in the day's profit.");   // step 5.5
             double building = r.Property + r.FranchiseSigned;
             if (building != 0) Kv(money, "Building", (building > 0 ? "-" : "+") + Ui.Money(System.Math.Abs(building)), "Lots and floor you bought, minus refunds and sales. It is property, so it is not counted in the day's profit.");
-            Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
+            Kv(money, "Closing cash", unlimited ? "\u221E" : Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
             if (!string.IsNullOrEmpty(r.MarketLine))   // step 5B.2

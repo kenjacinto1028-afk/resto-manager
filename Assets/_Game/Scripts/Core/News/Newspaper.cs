@@ -104,7 +104,7 @@ namespace Cafe.Core
             paper.AddRange(sim.MarketStories);   // step 5B.2
 
             // day 1: grand opening and the critic
-            if (r.Day == 1)
+            if (r.Day == sim.State.Mode.FirstDay && !sim.AtRestaurant)   // step 7.1: your first day, at the stand
             {
                 int n = r.Served;
                 paper.Add(new NewsStory

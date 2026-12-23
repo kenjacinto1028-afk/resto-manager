@@ -10,7 +10,7 @@ namespace Cafe.Core
     public sealed partial class Simulation
     {
         /// <summary>Everything new in step 4.5 starts with Chapter 4.</summary>
-        public bool NewContentUnlocked { get { return State.ChaptersCompleted >= Balance.Moments2.UnlockChapters; } }
+        public bool NewContentUnlocked { get { return State.UnlockChapters >= Balance.Moments2.UnlockChapters; } }
 
         public Spell Spell { get { return State.Spell; } }
         public Moments2State Moments2 { get { return State.Moments2; } }

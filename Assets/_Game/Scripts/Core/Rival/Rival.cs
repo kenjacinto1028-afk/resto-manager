@@ -102,10 +102,10 @@ namespace Cafe.Core
         }
 
         /// <summary>The paper announces him at the end of a day (RULES §13). Returns true if it just happened.</summary>
-        internal bool MaybeAnnounce(int day, bool tutorialOn = false)
+        internal bool MaybeAnnounce(int day, bool tutorialOn = false, int daysPlayed = -1)
         {
             int from = tutorialOn ? Math.Max(Balance.Rival.AnnounceFromDay, Balance.Tutorial.RivalWaitsUntilDay) : Balance.Rival.AnnounceFromDay;
-            if (Active || Announced || day < from) return false;
+            if (Active || Announced || (daysPlayed < 0 ? day : daysPlayed) < from) return false;
             Announced = true;
             OpensDay = day + 1;
             return true;

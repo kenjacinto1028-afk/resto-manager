@@ -110,7 +110,7 @@ namespace Cafe.Core
         // ---------- photos ----------
 
         /// <summary>Photo mode is open once the tutorial is finished or skipped, or from day 3.</summary>
-        public bool PhotoModeUnlocked { get { return !State.Tutorial.On || State.Day >= Balance.Scrapbook.PhotoUnlockDay; } }
+        public bool PhotoModeUnlocked { get { return !State.Tutorial.On || DaysPlayed >= Balance.Scrapbook.PhotoUnlockDay; } }
 
         /// <summary>Record a photo the Unity side just saved. An unknown filter becomes "none".</summary>
         public PhotoRecord AddPhoto(string file, string filter)

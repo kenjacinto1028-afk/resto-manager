@@ -40,7 +40,10 @@ namespace Cafe.Core
         public MarketShock Shock;
         public readonly List<MarketLock> Locks = new List<MarketLock>();
         /// <summary>Not saved: tests and BalanceSim set it so that nothing is rolled and every price is the usual one.</summary>
-        public bool Frozen;
+        public bool Frozen { get { return _frozen || RuleOff; } set { _frozen = value; } }
+        private bool _frozen;
+        /// <summary>Step 7.2: the sandbox rule "needs and market" is off (not saved here: it comes from the rules).</summary>
+        internal bool RuleOff;
 
         /// <summary>The group's numbers, made when first asked for.</summary>
         public MarketGroupState Of(string groupId)

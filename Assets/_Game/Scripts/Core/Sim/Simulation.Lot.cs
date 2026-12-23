@@ -94,7 +94,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The game is over.";
             SiteBook b = State.Sites;
             if (OwnsPlace(p.Id) || (b.NewLease == p.Id && b.NewLotPaid > 0)) return AlreadyOwnText;
-            if (State.ChaptersCompleted < Balance.Lot.UnlockChapters) return "Finish Chapter " + Balance.Lot.UnlockChapters + " first.";
+            if (State.UnlockChapters < Balance.Lot.UnlockChapters) return "Finish Chapter " + Balance.Lot.UnlockChapters + " first.";
             if (b.NewLease == p.Id || (City.Rented == p.Id && !City.AtRestaurant)) return MovingTomorrowText;
             bool rentHere = (City.HasLease && City.Rented == p.Id) || b.Find(p.Id) != null;
             bool first = !City.HasLease;
@@ -104,7 +104,7 @@ namespace Cafe.Core
                 if (second != null) return second;
             }
             if (RescueOpen) return "Sort out the money trouble first.";
-            if (first && State.Day <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
+            if (first && DaysPlayed <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
             double price = LotPrice(p.Id);
             if (CashNotCountingLoans < price - 1e-9) return "You need " + Dollars(price) + " not counting loans.";
             if (first && keepStand) return StandStaffReason(staff);

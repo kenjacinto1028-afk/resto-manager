@@ -39,7 +39,7 @@ namespace Cafe.Core
         /// <summary>How many restaurants you may rent at once.</summary>
         public int MaxSites
         {
-            get { return State.ChaptersCompleted >= Balance.Sites.ThirdChapters ? Balance.Sites.MaxThird : State.ChaptersCompleted >= Balance.Sites.UnlockChapters ? Balance.Sites.MaxSecond : 1; }
+            get { return State.UnlockChapters >= Balance.Sites.ThirdChapters ? Balance.Sites.MaxThird : State.UnlockChapters >= Balance.Sites.UnlockChapters ? Balance.Sites.MaxSecond : 1; }
         }
 
         /// <summary>The restaurants you rent but are not in, in the order their leases were signed.</summary>
@@ -277,8 +277,8 @@ namespace Cafe.Core
         private string SecondLeaseReason(PlaceDef p, IList<string> coming)
         {
             // below Chapter 4 done the game reads exactly as before
-            if (State.ChaptersCompleted < Balance.Sites.UnlockChapters - 1) return "You already rent a restaurant.";
-            if (State.ChaptersCompleted < Balance.Sites.UnlockChapters) return "Finish Chapter " + Balance.Sites.UnlockChapters + " to run a second restaurant.";
+            if (State.UnlockChapters < Balance.Sites.UnlockChapters - 1) return "You already rent a restaurant.";
+            if (State.UnlockChapters < Balance.Sites.UnlockChapters) return "Finish Chapter " + Balance.Sites.UnlockChapters + " to run a second restaurant.";
             if (p.Id == City.Rented || State.Sites.Find(p.Id) != null || p.Id == State.Sites.NewLease) return "You already have a restaurant on this street.";
             if (SiteCount >= MaxSites)
                 return MaxSites < Balance.Sites.MaxThird ? "You can run " + MaxSites + " restaurants. Finish Chapter " + Balance.Sites.ThirdChapters + " for a third." : "You can run " + MaxSites + " restaurants.";
@@ -525,7 +525,7 @@ namespace Cafe.Core
             for (int i = 0; i < s.Room.Furniture.Count; i++)
             {
                 double paid = s.Room.Furniture[i].Paid;
-                if (paid > 0 && !double.IsInfinity(paid)) sum += paid * Balance.Build.SellBackFactor;
+                if (paid > 0 && !double.IsInfinity(paid)) sum += BuildCost(paid * Balance.Build.SellBackFactor);
             }
             return sum;
         }
@@ -562,7 +562,7 @@ namespace Cafe.Core
             double deposit = City.Deposit, furniture = 0;
             double lot = LotMoneyBack(City.LotPaid, State.Furniture.Plan);   // step 5.4
             bool owned = City.LotPaid > 0;
-            for (int i = 0; i < State.Furniture.Items.Count; i++) furniture += State.Furniture.Items[i].Paid * Balance.Build.SellBackFactor;
+            for (int i = 0; i < State.Furniture.Items.Count; i++) furniture += BuildCost(State.Furniture.Items[i].Paid * Balance.Build.SellBackFactor);
             Inventory dry = new Inventory();
             MoveDryGoods(State.Stock, dry);
             string old = HerePlace.TheName;
@@ -649,7 +649,7 @@ namespace Cafe.Core
         /// <summary>A day you ran the restaurant yourself goes into its history (from Chapter 5 done, days with guests).</summary>
         internal void RecordSiteDay()
         {
-            if (State.ChaptersCompleted < Balance.Sites.UnlockChapters || !City.HasLease || City.Here != City.Rented || Stats.Served <= 0) return;
+            if (State.UnlockChapters < Balance.Sites.UnlockChapters || !City.HasLease || City.Here != City.Rented || Stats.Served <= 0) return;
             double minutes = 0;
             // the same people the estimate counts: not your relative (the away share stands for you two) and not a manager (who runs the floor when you are away)
             for (int i = 0; i < State.Staff.People.Count; i++)

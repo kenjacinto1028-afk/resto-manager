@@ -1629,6 +1629,17 @@ namespace Cafe.Core
         }
 
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
+        /// <summary>Step 7.1 game modes (docs/specs/7.1-modes-sandbox.md).</summary>
+        public static class Modes
+        {
+            public const double UnlimitedCash = 999999.0;        // unlimited money: the cash always reads this
+            public const double MinStartCash = 100.0, MaxStartCash = 100000.0;
+            public static readonly double[] CashChoices = { 100, 120, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000 };
+            public static readonly double[] GuestChoices = { 0.5, 0.75, 1.0, 1.5, 2.0, 3.0 };
+            public const int KitchenFromChapter = 3;             // starting here or later gives the fryer, burger and lemonade
+            public const string RainEvent = "rain";             // the event behind "always rain"
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

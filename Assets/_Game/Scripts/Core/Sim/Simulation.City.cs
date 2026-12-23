@@ -53,8 +53,8 @@ namespace Cafe.Core
                 keepStand = false;                              // the stand stays as it is
             }
             if (RescueOpen) return "Sort out the money trouble first.";
-            if (State.ChaptersCompleted < p.UnlockChapters) return "Finish Chapter " + p.UnlockChapters + " first.";
-            if (State.Day <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
+            if (State.UnlockChapters < p.UnlockChapters) return "Finish Chapter " + p.UnlockChapters + " first.";
+            if (DaysPlayed <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
             if (CashNotCountingLoans < Balance.City.SignCost - 1e-9) return "You need " + Dollars(Balance.City.SignCost) + " not counting loans.";
             if (keepStand) return StandStaffReason(staff);
             return null;
@@ -77,18 +77,24 @@ namespace Cafe.Core
             State.Wallet.Spend(Balance.City.SignCost);
             State.Ledger.Equipment += Balance.City.SignCost;   // "Ads and equipment": the rent and deposit are not a loss of profit twice
             if (City.HasLease) { SignSecondLease(p, coming); return true; }   // step 5.1
+            SignFirstLease(p, keepStand, staff, p.DepositAmount);
+            return true;
+        }
+
+        /// <summary>Write the lease of your first restaurant (the money and the checks are the caller's). You move in tomorrow.</summary>
+        private void SignFirstLease(PlaceDef p, bool keepStand, IList<string> staff, double deposit)
+        {
             CityState c = City;
             State.Sites.Active.Clear();
             State.Sites.ActiveSigned = 0;
             c.Rented = p.Id;
             c.MovesInDay = State.Day + 1;
             c.NightsRented = 0;
-            c.Deposit = p.DepositAmount;
+            c.Deposit = deposit;
             c.StandMode = keepStand ? Balance.City.ModeStaff : Balance.City.ModeClosed;
             c.StandStaff.Clear();
             if (keepStand) AddStaffIds(staff);
             Events.RaiseNotice("You rented a restaurant in " + p.TheName + ". You move in tomorrow morning.");
-            return true;
         }
 
         private void AddStaffIds(IList<string> staff)
@@ -129,7 +135,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             if (f.AtRestaurant)
             {
-                for (int i = 0; i < f.Items.Count; i++) furniture += f.Items[i].Paid * Balance.Build.SellBackFactor;
+                for (int i = 0; i < f.Items.Count; i++) furniture += BuildCost(f.Items[i].Paid * Balance.Build.SellBackFactor);
                 f.Items.Clear();
                 _undo.Clear(); _redo.Clear();
                 State.Furniture.Plan = null;   // step 5.4

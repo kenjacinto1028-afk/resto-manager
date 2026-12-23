@@ -15,12 +15,12 @@ namespace Cafe.Core
             if (i == null) return "Unknown item.";
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (State.Style.Owns(id)) return "You already own it.";
-            if (State.ChaptersCompleted < i.UnlockChapters) return "Unlocks after Chapter " + i.UnlockChapters + ".";
+            if (State.UnlockChapters < i.UnlockChapters) return "Unlocks after Chapter " + i.UnlockChapters + ".";
             if (i.Season.HasValue && Calendar.SeasonOf(State.Day) != i.Season.Value) return "Sold in " + Calendar.Name(i.Season.Value).ToLowerInvariant() + " only.";
             if (i.Kind == StyleKinds.Truck && !State.Truck.Owned) return "Needs a food truck.";
             if (i.Kind == StyleKinds.Room && !State.City.HasLease) return "Needs a rented restaurant.";
             if (i.Kind == StyleKinds.Paint && !OwnsBuilding) return "Needs a building you own.";   // step 5.4b
-            if (State.Wallet.Cash < i.Price) return "You need " + Wallet.Money(i.Price - State.Wallet.Cash) + " more.";
+            if (State.Wallet.Cash < BuildCost(i.Price) && BuildCost(i.Price) > 0) return "You need " + Wallet.Money(BuildCost(i.Price) - State.Wallet.Cash) + " more.";
             return null;
         }
 
@@ -29,8 +29,8 @@ namespace Cafe.Core
         {
             if (StyleBlockReason(id) != null) return false;
             StyleItem i = StyleCatalog.Get(id);
-            State.Wallet.Spend(i.Price);
-            State.Ledger.Equipment += i.Price;
+            State.Wallet.Spend(BuildCost(i.Price));
+            State.Ledger.Equipment += BuildCost(i.Price);
             State.Style.Owned.Add(id);
             Events.RaiseNotice(i.Name + " bought.");
             return true;

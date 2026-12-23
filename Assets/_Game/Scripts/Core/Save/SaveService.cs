@@ -15,6 +15,9 @@ namespace Cafe.Core
         public int Day;
         public double Cash;
         public int Chapter;
+        /// <summary>Which game mode this save belongs to (step 7.1).</summary>
+        public string Mode = Modes.Story;
+        public bool Unlimited;    // a save with unlimited money shows the infinity sign
         public string Label = "";
         public string SavedAtUtc = "";
     }
@@ -44,8 +47,34 @@ namespace Cafe.Core
 
         private static string DefaultNow() { return DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture); }
 
+        // ---------- save names per mode (step 7.1) ----------
+
+        /// <summary>
+        /// The current mode's prefix ("" for Story, "sandbox-", "challenge-"). The lists and "Restart from last week" stay
+        /// inside it. A game of one mode can never be written under another mode's name (see <see cref="SaveSnapshot"/>).
+        /// </summary>
+        public string Prefix = "";
+
+        /// <summary>The mode prefix a save name starts with, "" for story names.</summary>
+        public static string PrefixOf(string name)
+        {
+            for (int i = 0; name != null && i < Modes.All.Length; i++)
+            {
+                string p = Modes.Prefix(Modes.All[i]);
+                if (p.Length > 0 && name.StartsWith(p, StringComparison.Ordinal)) return p;
+            }
+            return "";
+        }
+
+        /// <summary>The name without its mode prefix: "autosave", "slot1", "day-3".</summary>
+        public static string BaseOf(string name) { return name == null ? null : name.Substring(PrefixOf(name).Length); }
+
+        /// <summary>The current mode's name for "autosave", "slot1" ...</summary>
+        public string Slot(string baseName) { return Prefix + baseName; }
+
         public static bool IsValidSlot(string name)
         {
+            name = BaseOf(name);
             if (name == Balance.Save.AutoSlot) return true;
             if (DailyIndex(name) > 0) return true;
             for (int i = 0; i < Balance.Save.ManualSlots.Length; i++) if (Balance.Save.ManualSlots[i] == name) return true;
@@ -57,6 +86,7 @@ namespace Cafe.Core
         /// <summary>1-7 for "day-1" ... "day-7", else 0.</summary>
         public static int DailyIndex(string name)
         {
+            name = BaseOf(name);
             if (name == null || !name.StartsWith(Balance.Save.DailyPrefix, StringComparison.Ordinal)) return 0;
             int n;
             if (!int.TryParse(name.Substring(Balance.Save.DailyPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out n)) return 0;
@@ -73,7 +103,16 @@ namespace Cafe.Core
         /// <summary>Write this morning into the daily ring (replaces the day from a week ago).</summary>
         public bool SaveDaily(Simulation sim)
         {
-            return SaveSnapshot(DailySlotFor(sim.MorningSnapshot.Day), sim.MorningSnapshot);
+            SaveState m = sim.MorningSnapshot;
+            return SaveSnapshot(Modes.Prefix(Modes.IdOf(m)) + DailySlotFor(m.Day), m);
+        }
+
+        /// <summary>A new sandbox or challenge game starts with an empty daily ring of its own. Story saves are never touched.</summary>
+        public void ClearDaily(string modeId)
+        {
+            string prefix = Modes.Prefix(modeId);
+            if (prefix.Length == 0) return;
+            for (int i = 1; i <= Balance.Save.DailySlots; i++) Delete(prefix + Balance.Save.DailyPrefix + i.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>The daily autosaves that exist and can be read, oldest day first.</summary>
@@ -82,7 +121,7 @@ namespace Cafe.Core
             List<SlotInfo> l = new List<SlotInfo>();
             for (int i = 1; i <= Balance.Save.DailySlots; i++)
             {
-                SlotInfo si = Info(Balance.Save.DailyPrefix + i.ToString(CultureInfo.InvariantCulture));
+                SlotInfo si = Info(Slot(Balance.Save.DailyPrefix) + i.ToString(CultureInfo.InvariantCulture));
                 if (si.Exists && !si.Damaged) l.Add(si);
             }
             l.Sort((a, b) => a.Day.CompareTo(b.Day));
@@ -157,6 +196,11 @@ namespace Cafe.Core
         public bool SaveSnapshot(string slot, SaveState morning)
         {
             if (!IsValidSlot(slot) || morning == null) return false;
+            if (PrefixOf(slot) != Modes.Prefix(Modes.IdOf(morning)))
+            {
+                LastError = "Could not save: that slot belongs to another game mode.";
+                return false;
+            }
             try
             {
                 _store.Write(slot, ToJson(CreateFile(morning)));
@@ -187,6 +231,10 @@ namespace Cafe.Core
         {
             SaveFile f = ReadFile(slot);
             if (f == null) return null;
+            // A story game found under another mode's name becomes a game of that mode, so it can never save over the story.
+            string prefix = PrefixOf(slot);
+            if (prefix.Length > 0 && Modes.Prefix(Modes.IdOf(f.State)) != prefix)
+                f.State.Mode = new JObject { ["id"] = prefix.TrimEnd('-') };
             return Simulation.FromSave(f.State);
         }
 
@@ -200,14 +248,50 @@ namespace Cafe.Core
         public List<SlotInfo> List()
         {
             List<SlotInfo> l = new List<SlotInfo>();
-            l.Add(Info(Balance.Save.AutoSlot));
-            for (int i = 0; i < Balance.Save.ManualSlots.Length; i++) l.Add(Info(Balance.Save.ManualSlots[i]));
+            l.Add(Info(Slot(Balance.Save.AutoSlot)));
+            for (int i = 0; i < Balance.Save.ManualSlots.Length; i++) l.Add(Info(Slot(Balance.Save.ManualSlots[i])));
             return l;
+        }
+
+        /// <summary>The autosaves and slots of every mode that hold a file (the Load table).</summary>
+        public List<SlotInfo> ListAll()
+        {
+            List<SlotInfo> l = new List<SlotInfo>();
+            for (int m = 0; m < Modes.All.Length; m++)
+            {
+                string prefix = Modes.Prefix(Modes.All[m]);
+                for (int i = -1; i < Balance.Save.ManualSlots.Length; i++)
+                {
+                    SlotInfo si = Info(prefix + (i < 0 ? Balance.Save.AutoSlot : Balance.Save.ManualSlots[i]));
+                    if (si.Exists) l.Add(si);
+                }
+            }
+            return l;
+        }
+
+        /// <summary>Would a new game of this mode replace an autosave?</summary>
+        public bool HasAutosave(string modeId)
+        {
+            try { return _store.Exists(Modes.Prefix(modeId) + Balance.Save.AutoSlot); } catch (Exception) { return false; }
+        }
+
+        /// <summary>The newest readable autosave of any mode (what the game opens with), or null.</summary>
+        public string NewestAutosave()
+        {
+            string best = null, when = null;
+            for (int m = 0; m < Modes.All.Length; m++)
+            {
+                SlotInfo si = Info(Modes.Prefix(Modes.All[m]) + Balance.Save.AutoSlot);
+                if (!si.Exists || si.Damaged) continue;
+                if (best == null || string.CompareOrdinal(si.SavedAtUtc ?? "", when) > 0) { best = si.Name; when = si.SavedAtUtc ?? ""; }
+            }
+            return best;
         }
 
         private SlotInfo Info(string name)
         {
-            SlotInfo si = new SlotInfo { Name = name };
+            string prefix = PrefixOf(name);
+            SlotInfo si = new SlotInfo { Name = name, Mode = prefix.Length == 0 ? Modes.Story : prefix.TrimEnd('-') };
             bool exists = false;
             try { exists = _store.Exists(name); } catch (Exception) { exists = false; }
             if (!exists) return si;
@@ -218,6 +302,7 @@ namespace Cafe.Core
             si.Cash = f.Summary.Cash;
             si.Chapter = f.Summary.Chapter;
             si.Label = f.Summary.Label;
+            si.Unlimited = prefix.Length > 0 && f.Summary.Cash == Balance.Modes.UnlimitedCash;
             si.SavedAtUtc = f.SavedAtUtc;
             return si;
         }

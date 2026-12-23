@@ -44,6 +44,7 @@ namespace Cafe.Core
         /// <summary>Plan the next visit 12-20 days after this day, at a random time between 11:00 and 16:00.</summary>
         private void InspectorPlan(int fromDay)
         {
+            if (!Rules.Inspector) return;   // step 7.2: nothing is planned; the grade you have stays
             Rng rng = InspectorDice(fromDay, 0x7A3B1D55u);
             InspectorState ins = State.Inspector;
             ins.NextDay = fromDay + rng.Int(Balance.Inspector.MinGapDays, Balance.Inspector.MaxGapDays);
@@ -72,8 +73,9 @@ namespace Cafe.Core
         {
             _inspectorToday = false;
             _closedByInspector = false;
-            InspectorChapterCheck();
             InspectorState ins = State.Inspector;
+            if (!Rules.Inspector) { ins.NextDay = 0; ins.NextMinute = 0; ins.MovedSooner = false; return; }   // step 7.2
+            InspectorChapterCheck();
             if (ins.NextDay <= 0) return;
             if (ins.NextDay < State.Day) ins.NextDay = State.Day;
             if (ins.NextDay != State.Day) return;

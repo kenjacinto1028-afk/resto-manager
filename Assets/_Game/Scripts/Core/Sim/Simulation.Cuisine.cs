@@ -346,7 +346,7 @@ namespace Cafe.Core
             m.Days.Add(new Dictionary<string, int>(Stats.CuisineSold));
             while (m.Days.Count > Balance.Cuisine.MixDays) m.Days.RemoveAt(0);
             string old = m.Name, name = "", label = "";
-            if (State.ChaptersCompleted >= Balance.Cuisine.LabelChapter) label = LabelFor(m.Totals(), out name);
+            if (State.UnlockChapters >= Balance.Cuisine.LabelChapter) label = LabelFor(m.Totals(), out name);
             EarnedMidnight(ref label, ref name);   // step 5.3: Bistro and Fine dining replace the normal label
             SpecialMidnight();                     // step 5.3: Sunday night brings new offers
             m.Label = label;
@@ -423,7 +423,7 @@ namespace Cafe.Core
         /// <summary>One line on what would change the label.</summary>
         public string KnownAsHint()
         {
-            if (State.ChaptersCompleted < Balance.Cuisine.LabelChapter) return "Labels start once Chapter " + Balance.Cuisine.LabelChapter + " is done.";
+            if (State.UnlockChapters < Balance.Cuisine.LabelChapter) return "Labels start once Chapter " + Balance.Cuisine.LabelChapter + " is done.";
             int total = CountedSales;
             if (total < Balance.Cuisine.MinSales) return "Too new to be known for anything (" + total + " / " + Balance.Cuisine.MinSales + " sales).";
             if (State.MenuMix.Label.Length == 0) return "Your label is worked out at midnight.";

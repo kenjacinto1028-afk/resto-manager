@@ -10,7 +10,7 @@ namespace Cafe.Core
     {
         public const string HrLockedText = "Unlocks with Chapter 3";
 
-        public bool HrUnlocked { get { return State.ChaptersCompleted >= Balance.Hr.UnlockChapter; } }
+        public bool HrUnlocked { get { return State.UnlockChapters >= Balance.Hr.UnlockChapter; } }
 
         /// <summary>The checks every HR action on one person starts with (null = fine).</summary>
         private string HrPersonReason(Employee e, string familyText)

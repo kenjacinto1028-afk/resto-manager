@@ -261,7 +261,11 @@ namespace Cafe.Unity
         private void TickModal()
         {
             object want = null;
-            if (Sim.Phase == DayPhase.GameOver) want = "gameover";
+            if (Sim.Phase == DayPhase.GameOver)
+            {
+                // step 7.1: the pop-up lies over the windows, so it steps aside while you set up a new game
+                if (!_ui.Windows.IsOpen(GameWindows.NewGame) && !_ui.Windows.IsOpen(GameWindows.SandboxSetup)) want = "gameover";
+            }
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
             if (want == _modalFor) return;
             _modalFor = want;
@@ -314,7 +318,7 @@ namespace Cafe.Unity
             DayReport r = sim.LastReport;
             card.Add(Ui.Text(r != null && r.RedWarning != null ? r.RedWarning : "The bank has closed the stand.", "modal-text"));
             VisualElement stats = Ui.El("card-sunken");
-            Ui.KeyValue(stats, "Days open", sim.Day.ToString());
+            Ui.KeyValue(stats, "Days open", sim.DaysPlayed.ToString());
             Ui.KeyValue(stats, "Guests served", sim.State.LifetimeServed.ToString());
             Ui.KeyValue(stats, "Best day", sim.State.BestDayServed + " guests");
             GameOverStats go = sim.GameOverInfo();
@@ -346,7 +350,7 @@ namespace Cafe.Unity
             VisualElement foot = Ui.Row();
             foot.style.marginTop = 12;
             foot.Add(Ui.Spacer());
-            foot.Add(Ui.Btn("Start a new stand", () => _ui.Runner.StartNewGame(), ""));
+            foot.Add(Ui.Btn("Start a new stand", () => _ui.Windows.Open(GameWindows.NewGame), ""));
             card.Add(foot);
         }
     }

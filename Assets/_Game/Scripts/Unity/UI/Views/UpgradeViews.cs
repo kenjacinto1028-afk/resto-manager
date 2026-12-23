@@ -51,7 +51,7 @@ namespace Cafe.Unity
                 Right = true,
                 DescFirst = true,
                 SortKey = u => u.Price,
-                Text = u => Ui.Money(u.Price),
+                Text = u => Ui.Money(c.Sim.UpgradeCost(u)),
                 Tip = "What it costs once. Paid from your cash."
             });
             t.Col(new Column<UpgradeDef>("", 136)
@@ -59,7 +59,7 @@ namespace Cafe.Unity
                 Cell = (cx, u) =>
                 {
                     VisualElement box = Ui.Row();
-                    Button buy = ReasonBtn(cx, "Buy " + Ui.Money(u.Price), () => cx.Sim.BuyUpgrade(u.Id), () => cx.Sim.BuyBlockReason(u.Id), "warm", u.Description);
+                    Button buy = ReasonBtn(cx, "Buy " + Ui.Money(cx.Sim.UpgradeCost(u)), () => cx.Sim.BuyUpgrade(u.Id), () => cx.Sim.BuyBlockReason(u.Id), "warm", u.Description);
                     buy.AddToClassList("btn-small");
                     cx.Visible(buy, () => !cx.Sim.Owns(u.Id));
                     VisualElement owned = Ui.Chip("Owned", "check", "good");

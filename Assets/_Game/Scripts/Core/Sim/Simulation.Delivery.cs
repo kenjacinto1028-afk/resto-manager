@@ -49,7 +49,7 @@ namespace Cafe.Core
         private Rng _deliveryRng;                 // own dice: arrivals and couriers
         private double _ratingThisMorning;
 
-        public bool DeliveryUnlocked { get { return AtRestaurant && State.ChaptersCompleted >= Balance.Delivery.ChaptersNeeded; } }
+        public bool DeliveryUnlocked { get { return AtRestaurant && State.UnlockChapters >= Balance.Delivery.ChaptersNeeded; } }
         public bool DeliveryOn { get { return State.Delivery.On; } }
         public double AppRating { get { return State.Delivery.Rating; } }
         public int AppReviews { get { return State.Delivery.Reviews.Count; } }
