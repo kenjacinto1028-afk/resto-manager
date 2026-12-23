@@ -21,6 +21,7 @@
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\GameRunner.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Save\FileSaveStore.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Views\StyleLooks.cs" />
+    <Compile Include="..\..\Assets\_Game\Scripts\Unity\Views\CharacterLooks.cs" />
     <!-- the balance bot plays the long game for the "late" scenario -->
     <Compile Include="..\BalanceSim\*.cs" />
   </ItemGroup>

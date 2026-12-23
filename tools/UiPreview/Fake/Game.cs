@@ -158,16 +158,9 @@ namespace Cafe.Unity
     }
 }
 
-// Only so that the real StyleLooks.cs (the style colours) compiles.
+// Only so that the real StyleLooks.cs and CharacterLooks.cs compile.
 namespace Cafe.Unity
 {
-    public sealed class CharacterLook
-    {
-        public string Model;
-        public Color Skin, Hair, Top, Bottom, Shoes, Hat, Apron, Accent;
-        public static Color Hex(int rgb) { return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f); }
-    }
-
     public sealed class CharacterRig : MonoBehaviour
     {
         public string Model, Current;

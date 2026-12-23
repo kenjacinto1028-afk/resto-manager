@@ -10,8 +10,7 @@ namespace Cafe.Unity
     // Step 7.3 and 7.4: the Challenges window and the challenge tab of Goals (docs/specs/7.3-challenges.md).
     public static partial class GameWindows
     {
-        /// <summary>The challenge whose card is shown (null = none yet) and the street picked for "Fresh start".</summary>
-        private static string _chPick;
+        /// <summary>The street picked for "Fresh start".</summary>
         private static string _chPlace = "office";
         /// <summary>The "By place" filter ("" = every place).</summary>
         private static string _chWhere = "";
@@ -28,7 +27,7 @@ namespace Cafe.Unity
             wm.Register(w);
         }
 
-        private static string SigChallengeList() { return _chPick + "|" + _chPlace + "|" + _chWhere + "|" + GameRunner.ThisWeek + "|" + _ui.Runner.Generation + "|" + _ui.Runner.Records.Version; }
+        private static string SigChallengeList() { return _chWhere + "|" + GameRunner.ThisWeek + "|" + _ui.Runner.Generation + "|" + _ui.Runner.Records.Version; }
 
         private static int Medal(UiCtx c, ChallengeDef d)
         {
@@ -42,6 +41,13 @@ namespace Cafe.Unity
             return r == null ? "not tried" : d.ScoreText(r.Score) + ", " + ChallengeDef.MedalName(r.Medal).ToLowerInvariant();
         }
 
+        private static readonly string[] MedalColours = { "none", "bronze", "silver", "gold" };
+
+        private static VisualElement MedalPic(int medal)
+        {
+            return Ui.Pic("medal_" + MedalColours[medal], MedalColours[medal], "trophy");
+        }
+
         private static void BuildChallengeList(UiCtx c, VisualElement root)
         {
             // the weekly challenge, on top
@@ -49,50 +55,43 @@ namespace Cafe.Unity
             int left = GameRunner.DaysLeftThisWeek;
             VisualElement wide = Ui.Card("card-tip");
             VisualElement head = Ui.Row();
-            Label name = Ui.BoldText("Weekly challenge", "t-big");
-            name.style.flexGrow = 1;
-            head.Add(name);
+            head.Add(Ui.TitleText("Weekly challenge", "t-big", "grow"));
             head.Add(Ui.Chip(left + (left == 1 ? " day left" : " days left"), "news", "warm"));
+            Button show = Ui.Btn("Details", () => c.Root.Windows.ShowDetail("modes.challenges/this-week", (cx, r) => ChallengeCard(cx, r, week)));
+            show.AddToClassList("btn-small");
+            head.Add(show);
             wide.Add(head);
             wide.Add(Ui.Text(week.Text, "t-wrap"));
             wide.Add(Ui.Text(week.Days + " days, " + week.ScoreName + ". Best this week: " + BestText(c, week) + ".", "t-small", "t-soft", "t-wrap"));
-            Button show = Ui.Btn("Details", () => { _chPick = ChallengeCatalog.Weekly; UiRoot.MarkDirty(); }, "primary");
-            show.AddToClassList("btn-small");
-            VisualElement showRow = Ui.Row();
-            showRow.Add(show);
-            wide.Add(showRow);
             root.Add(wide);
-
-            ChallengeDef picked = _chPick == ChallengeCatalog.Weekly ? week : ChallengeCatalog.Get(_chPick);
-            if (picked != null) ChallengeCard(c, root, picked);
 
             // "By place": works together with the medal filters of the table
             List<string> where = new List<string> { "" };
             foreach (ChallengeDef d in ChallengeCatalog.All) if (!where.Contains(d.PlaceName)) where.Add(d.PlaceName);
             string[] whereNames = where.ToArray();
             whereNames[0] = "Every place";
-            root.Add(Ui.SectionTitle("By place"));
-            root.Add(Ui.Segmented(c, whereNames, i => _chWhere == where[i], i => { _chWhere = where[i]; UiRoot.MarkDirty(); }, true));
+            VisualElement places = Ui.Segmented(c, whereNames, i => _chWhere == where[i], i => { _chWhere = where[i]; UiRoot.MarkDirty(); }, true);
+            places.AddToClassList("street-pick");
+            root.Add(places);
 
-            DataTable<ChallengeDef> t = new DataTable<ChallengeDef>("modes.challenges") { Empty = "Nothing here yet." };
+            DataTable<ChallengeDef> t = new DataTable<ChallengeDef>("modes.challenges") { Empty = "Nothing here yet.", DetailFirst = true };
             t.Filter("All", d => true);
             t.Filter("Not tried", d => c.Runner.Records.Best(d) == null);
             t.Filter("Bronze", d => Medal(c, d) == 1);
             t.Filter("Silver", d => Medal(c, d) == 2);
             t.Filter("Gold", d => Medal(c, d) == 3);
             t.Search = d => d.Name + " " + d.Text + " " + d.PlaceName;
-            t.Col(new Column<ChallengeDef>("Challenge") { Grow = 1.8f, BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => d.Text });
-            t.Col(new Column<ChallengeDef>("Place", 130) { SortKey = d => d.PlaceName, Text = d => d.PlaceName });
-            t.Col(new Column<ChallengeDef>("Days", 60) { Right = true, SortKey = d => d.Days, Text = d => d.Days.ToString() });
-            t.Col(new Column<ChallengeDef>("Best medal", 100) { DescFirst = true, SortKey = d => Medal(c, d), Text = d => c.Runner.Records.Best(d) == null ? "not tried" : ChallengeDef.MedalName(Medal(c, d)) });
-            t.RowClick = d => { _chPick = d.Id; UiRoot.MarkDirty(); };
-            t.RowTip = d => "Click to see the rules and start.";
+            t.Col(new Column<ChallengeDef>("Challenge") { SortKey = d => d.Name, Cell = (cx, d) => NameCell(cx, MedalPic(Medal(c, d)), () => d.Name, () => d.Text) });
+            t.Col(new Column<ChallengeDef>("Place", 110) { SortKey = d => d.PlaceName, Text = d => d.PlaceName });
+            t.Col(new Column<ChallengeDef>("Days", 56) { Right = true, SortKey = d => d.Days, Text = d => d.Days.ToString() });
+            t.Col(new Column<ChallengeDef>("Best medal", 100) { Right = true, DescFirst = true, SortKey = d => Medal(c, d), Text = d => c.Runner.Records.Best(d) == null ? "not tried" : ChallengeDef.MedalName(Medal(c, d)) });
+            t.Detail(d => d.Id, (cx, d, r) => ChallengeCard(cx, r, d));
             root.Add(t.Build(c, () => Array.FindAll(ChallengeCatalog.All, d => _chWhere.Length == 0 || d.PlaceName == _chWhere)));
 
             if (c.Runner.Records.Weeks.Count > 0)
             {
-                root.Add(Ui.SectionTitle("Your last weeks"));
                 VisualElement past = Ui.Card("card-sunken");
+                past.Add(Ui.SectionTitle("Your last weeks"));
                 List<int> weeks = new List<int>(c.Runner.Records.Weeks.Keys);
                 for (int i = weeks.Count - 1; i >= 0; i--)
                 {
@@ -104,31 +103,27 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>The detail card of one challenge: its rules, medals and Start.</summary>
         private static void ChallengeCard(UiCtx c, VisualElement root, ChallengeDef d)
         {
-            VisualElement card = Ui.Card();
-            card.style.marginTop = 6;
-            card.style.marginBottom = 6;
-            card.Add(Ui.BoldText(d.Name, "t-big"));
-            card.Add(Ui.Text(d.Text, "t-soft", "t-wrap"));
+            root.Add(Ui.Hero(MedalPic(Medal(c, d))));
+            root.Add(Ui.TitleText(d.Name, "detail-title"));
+            root.Add(Ui.Lead(d.Text));
             if (d.PickPlace)
             {
                 PlaceDef[] streets = Array.FindAll(Catalog.Neighbourhoods, p => !p.IsCorner);
                 string[] names = new string[streets.Length];
                 for (int i = 0; i < names.Length; i++) names[i] = streets[i].Name;
-                card.Add(Ui.Segmented(c, names, i => _chPlace == streets[i].Id, i => { _chPlace = streets[i].Id; UiRoot.MarkDirty(); }, true));
+                root.Add(Ui.Segmented(c, names, i => _chPlace == streets[i].Id, i => _chPlace = streets[i].Id, true));
             }
-            string place = d.PickPlace ? _chPlace : null;
-            card.Add(Ui.Text("Rules: " + string.Join(", ", d.Rules(place).Differences()) + ".", "t-small", "t-wrap"));
-            card.Add(Ui.Text(d.Days + " days. Score: " + d.ScoreName + ".", "t-small", "t-wrap"));
-            card.Add(Ui.Text("Bronze " + d.ScoreText(d.Bronze) + ", silver " + d.ScoreText(d.Silver) + ", gold " + d.ScoreText(d.Gold) + ". Best so far: " + BestText(c, d) + ".", "t-small", "t-wrap"));
-            VisualElement row = Ui.Row();
-            row.Add(Ui.Spacer());
-            row.Add(ConfirmBtn(c, "Start", "Replace your challenge autosave?", "primary",
-                () => c.Runner.StartChallenge(d, place),
-                () => c.Runner.Saves.HasAutosave(Modes.Challenge), "Start this challenge. Your Story and Sandbox saves are not touched."));
-            card.Add(row);
-            root.Add(card);
+            VisualElement start = ConfirmBtn(c, "Start", "Replace your challenge autosave?", "primary",
+                () => c.Runner.StartChallenge(d, d.PickPlace ? _chPlace : null),
+                () => c.Runner.Saves.HasAutosave(Modes.Challenge), "Start this challenge. Your Story and Sandbox saves are not touched.");
+            root.Add(start);
+            Fact(root, "Length and score", d.Days + " days, " + d.ScoreName);
+            c.Text(Fact(root, "Rules", ""), () => string.Join(", ", d.Rules(d.PickPlace ? _chPlace : null).Differences()));
+            Fact(root, "Medals", "Gold " + d.ScoreText(d.Gold) + "\nSilver " + d.ScoreText(d.Silver) + "\nBronze " + d.ScoreText(d.Bronze));
+            Fact(root, "Best so far", BestText(c, d));
         }
 
         // ---------- Goals > Challenge (in place of the chapters) ----------
@@ -136,28 +131,42 @@ namespace Cafe.Unity
         private static void BuildChallengeGoals(UiCtx c, VisualElement root)
         {
             ChallengeDef d = c.Sim.Challenge;
-            VisualElement card = Ui.Card();
-            card.Add(Ui.BoldText(d.Name, "t-big"));
+            VisualElement card = Ui.Card("chap-now");
+            VisualElement head = Ui.Row();
+            head.Add(Ui.TitleText(d.Name, "detail-title", "t-wrap", "grow"));
+            VisualElement days = Ui.Chip("", "clock", "warm");
+            c.Add(() => Ui.SetChipText(days, "Days left: " + c.Sim.ChallengeDaysLeft));
+            Tooltip.Add(days, "The challenge ends at midnight of the last day.");
+            head.Add(days);
+            card.Add(head);
             card.Add(Ui.Text(d.Text, "t-soft", "t-wrap"));
             c.Text(Ui.KeyValue(card, d.ScoreName, "", "Your score as it stands now."), () => d.ScoreText(c.Sim.ChallengeScoreNow()));
-            c.Text(Ui.KeyValue(card, "Days left", "", "The challenge ends at midnight of the last day."), () => c.Sim.ChallengeDaysLeft.ToString());
             c.Text(Ui.KeyValue(card, "Next medal", "", "How far the next medal is."), () => NextMedalText(c.Sim));
             if (d.Score == ChallengeScore.AStreak) c.Text(Ui.KeyValue(card, "Cash", "", "Only breaks a tie."), () => Ui.Money(c.Sim.Cash));
             if (d.Score == ChallengeScore.Rating) c.Text(Ui.KeyValue(card, "Guests served", "", "The rating counts from " + Balance.Weekly.RatingGuests + " guests."), () => c.Sim.State.LifetimeServed.ToString());
-            root.Add(card);
 
             for (int m = 1; m <= 3; m++)
             {
                 int medal = m;
-                VisualElement line = Ui.Col();
-                line.style.marginTop = 6;
-                line.Add(Ui.Text(ChallengeDef.MedalName(medal) + ": " + d.ScoreText(d.MedalScore(medal)), "t-wrap"));
+                VisualElement goal = Ui.Col("goal");
+                VisualElement line = Ui.Row();
+                Func<bool> got = () => d.MedalFor(c.Sim.ChallengeScoreNow()) >= medal;
+                VisualElement tick = Ui.Icon("check", "chap-tick");
+                c.Visible(tick, got);
+                line.Add(tick);
+                VisualElement ring = Ui.El("tick-ring");
+                c.Visible(ring, () => !got());
+                line.Add(ring);
+                line.Add(Ui.Text(ChallengeDef.MedalName(medal) + ": " + d.ScoreText(d.MedalScore(medal)), "goal-text", "t-wrap"));
+                goal.Add(line);
                 VisualElement bar = Ui.Bar(0f, "warm");
+                bar.AddToClassList("goal-bar");
                 c.BarValue(bar, () => (float)Math.Max(0.0, Math.Min(1.0, c.Sim.ChallengeScoreNow() / d.MedalScore(medal))));
-                c.Class(bar, "bar-good", () => d.MedalFor(c.Sim.ChallengeScoreNow()) >= medal);
-                line.Add(bar);
-                root.Add(line);
+                c.Class(bar, "bar-good", got);
+                goal.Add(bar);
+                card.Add(goal);
             }
+            root.Add(card);
             root.Add(Ui.Note("Rules: " + string.Join(", ", c.Sim.Mode.Rules.Differences()) + "."));
             Button result = Ui.Btn("Show the result", () => FloatingView.ShowResultAgain(), "primary");
             c.Visible(result, () => c.Sim.ChallengeFinished);

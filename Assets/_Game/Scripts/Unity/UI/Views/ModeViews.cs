@@ -43,34 +43,30 @@ namespace Cafe.Unity
 
         private static void BuildNewGame(UiCtx c, VisualElement root)
         {
-            VisualElement row = Ui.Row();
-            row.style.alignItems = Align.Stretch;
+            VisualElement row = Ui.Row("mode-row");
 
-            VisualElement story = ModeCard(row, "Story", "Start with a small stand and grow.");
+            VisualElement story = ModeCard(row, "book", "red", "Story", "Start with a small stand and grow it chapter by chapter.");
             story.Add(ConfirmBtn(c, "Start", "Replace your story autosave?", "primary",
                 () => c.Runner.StartNewGame(Modes.Story, null),
                 () => c.Runner.Saves.HasAutosave(Modes.Story), "A new story from day 1. Your manual saves are kept."));
 
-            VisualElement sandbox = ModeCard(row, "Sandbox", "Your rules. Play how you like.");
-            sandbox.Add(Ui.Btn("Set up", () => c.Root.Windows.Open(SandboxSetup, "start"), "primary"));
+            VisualElement sandbox = ModeCard(row, "gear", "blue", "Sandbox", "Your rules. Money, streets and seasons are yours to pick.");
+            sandbox.Add(Ui.Btn("Set up", () => c.Root.Windows.Open(SandboxSetup, "start")));
 
-            VisualElement challenges = ModeCard(row, "Challenges", "Short games with a goal and medals.");
-            challenges.Add(Ui.Btn("Choose", () => c.Root.Windows.Open(ChallengesWin), "primary"));
+            VisualElement challenges = ModeCard(row, "trophy", "purple", "Challenges", "Short games with a goal and medals to win.");
+            challenges.Add(Ui.Btn("Choose", () => c.Root.Windows.Open(ChallengesWin)));
 
             root.Add(row);
         }
 
-        private static VisualElement ModeCard(VisualElement row, string title, string text)
+        private static VisualElement ModeCard(VisualElement row, string icon, string colour, string title, string text)
         {
-            VisualElement card = Ui.Card();
-            card.style.flexGrow = 1;
-            card.style.flexBasis = 0;
-            card.style.marginRight = 8;
-            card.style.minHeight = 200;
-            card.Add(Ui.BoldText(title, "t-big"));
-            Label l = Ui.Text(text, "t-soft", "t-wrap");
-            l.style.flexGrow = 1;
-            card.Add(l);
+            VisualElement card = Ui.Card("mode-card");
+            VisualElement pic = Ui.Pic("mode_" + title.ToLowerInvariant(), colour, icon);
+            pic.AddToClassList("mode-pic");
+            card.Add(pic);
+            card.Add(Ui.TitleText(title, "detail-title"));
+            card.Add(Ui.Text(text, "t-soft", "t-wrap", "mode-text"));
             row.Add(card);
             return card;
         }
@@ -79,15 +75,13 @@ namespace Cafe.Unity
 
         private static void PresetChips(VisualElement root)
         {
-            VisualElement row = Ui.Row();
-            row.style.flexWrap = Wrap.Wrap;
-            row.Add(Ui.Text("Presets", "t-soft"));
+            VisualElement row = Ui.Row("wrap", "preset-row");
+            row.Add(Ui.Text("Presets", "t-soft", "preset-label"));
             for (int i = 0; i < ModePreset.All.Length; i++)
             {
                 ModePreset p = ModePreset.All[i];
                 Button b = Ui.Btn(p.Name, () => _setup = p.Make());
                 b.AddToClassList("btn-small");
-                b.style.marginLeft = 6;
                 Tooltip.Add(b, p.Text);
                 row.Add(b);
             }
@@ -98,39 +92,48 @@ namespace Cafe.Unity
             root.Add(row);
         }
 
+        /// <summary>A card with a title, its choices and an optional one-line explanation.</summary>
+        private static VisualElement ChoiceCard(VisualElement root, string title, VisualElement choice, string note = null)
+        {
+            VisualElement card = Ui.Card("choice-card");
+            card.Add(Ui.SectionTitle(title));
+            card.Add(choice);
+            if (note != null) card.Add(Ui.Note(note));
+            root.Add(card);
+            return card;
+        }
+
         private static void BuildSetupStart(UiCtx c, VisualElement root)
         {
             PresetChips(root);
-            root.Add(Ui.SectionTitle("Starting money"));
             string[] cash = new string[Balance.Modes.CashChoices.Length];
-            for (int i = 0; i < cash.Length; i++) cash[i] = Ui.Money(Balance.Modes.CashChoices[i]);
-            root.Add(Ui.Segmented(c, cash, i => _setup.StartCash == Balance.Modes.CashChoices[i], i => _setup.StartCash = Balance.Modes.CashChoices[i], true));
+            for (int i = 0; i < cash.Length; i++) cash[i] = Ui.Money(Balance.Modes.CashChoices[i]).Replace(".00", "");
+            ChoiceCard(root, "Starting money", Ui.Segmented(c, cash, i => _setup.StartCash == Balance.Modes.CashChoices[i], i => _setup.StartCash = Balance.Modes.CashChoices[i], true));
 
-            root.Add(Ui.SectionTitle("Start at chapter"));
             string[] chapters = new string[ProgressCatalog.Chapters.Length + 1];
             for (int i = 0; i < chapters.Length; i++) chapters[i] = i.ToString();
-            root.Add(Ui.Segmented(c, chapters, i => _setup.StartChapter == i, i => _setup.StartChapter = i, true));
-            root.Add(Ui.Note("Chapters before it count as done, without their rewards. From Chapter " + Balance.Modes.KitchenFromChapter + " you start with the fryer, burgers and lemonade."));
+            ChoiceCard(root, "Start at chapter", Ui.Segmented(c, chapters, i => _setup.StartChapter == i, i => _setup.StartChapter = i, true),
+                "Chapters before it count as done, without their rewards. From Chapter " + Balance.Modes.KitchenFromChapter + " you start with the fryer, burgers and lemonade.");
 
-            root.Add(Ui.SectionTitle("Start on"));
             PlaceDef[] places = Catalog.Neighbourhoods;
             string[] names = new string[places.Length];
             for (int i = 0; i < names.Length; i++) names[i] = places[i].Name;
-            root.Add(Ui.Segmented(c, names, i => _setup.StartPlace == places[i].Id, i => _setup.StartPlace = places[i].Id, true));
-            root.Add(Ui.Note("On a street other than the corner you start in a rented restaurant, first week paid, with your stand closed."));
+            ChoiceCard(root, "Start on", Ui.Segmented(c, names, i => _setup.StartPlace == places[i].Id, i => _setup.StartPlace = places[i].Id, true),
+                "Off the corner you start in a rented restaurant, first week paid, with your stand closed.");
 
-            root.Add(Ui.SectionTitle("Season"));
-            root.Add(Ui.Segmented(c, new[] { "Spring", "Summer", "Autumn", "Winter" }, i => _setup.StartSeason == i, i => _setup.StartSeason = i, true));
+            ChoiceCard(root, "Season", Ui.Segmented(c, new[] { "Spring", "Summer", "Autumn", "Winter" }, i => _setup.StartSeason == i, i => _setup.StartSeason = i, true));
 
-            root.Add(Ui.SectionTitle("Unlocks"));
-            RuleRow(c, root, "Everything unlocked", "Every chapter lock is open and suppliers treat you as a Partner.", () => _setup.AllUnlocked, v => _setup.AllUnlocked = v);
+            VisualElement unlocks = Ui.Col();
+            RuleRow(c, unlocks, "Everything unlocked", "Every chapter lock is open and suppliers treat you as a Partner.", () => _setup.AllUnlocked, v => _setup.AllUnlocked = v);
+            ChoiceCard(root, "Unlocks", unlocks);
         }
 
         private static void BuildSetupRules(UiCtx c, VisualElement root)
         {
             PresetChips(root);
-            root.Add(Ui.SectionTitle("Rules"));
-            RuleSwitches(c, root, () => _setup, f => f(_setup));
+            VisualElement grid = Ui.Row("wrap", "rule-grid");
+            RuleSwitches(c, grid, () => _setup, f => f(_setup));
+            ChoiceCard(root, "Rules", grid);
         }
 
         private static void BuildSetupWorld(UiCtx c, VisualElement root)
@@ -143,7 +146,9 @@ namespace Cafe.Unity
 
         private static void RuleRow(UiCtx c, VisualElement root, string label, string tip, Func<bool> get, Action<bool> set)
         {
-            root.Add(LabeledRow(label, Ui.Segmented(c, new[] { "On", "Off" }, i => get() == (i == 0), i => set(i == 0), true), tip));
+            VisualElement s = Ui.Switch(c, label, get, () => set(!get()));
+            Tooltip.Add(s, tip);
+            root.Add(s);
         }
 
         private static void RuleSwitches(UiCtx c, VisualElement root, Func<ModeRules> get, Action<Action<ModeRules>> change)
@@ -160,17 +165,13 @@ namespace Cafe.Unity
 
         private static void WorldChoices(UiCtx c, VisualElement root, Func<ModeRules> get, Action<Action<ModeRules>> change)
         {
-            root.Add(Ui.SectionTitle("Guests"));
             double[] g = Balance.Modes.GuestChoices;
             string[] labels = new string[g.Length];
             for (int i = 0; i < g.Length; i++) labels[i] = "x" + g[i].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            root.Add(Ui.Segmented(c, labels, i => get().Guests == g[i], i => change(r => r.Guests = g[i]), true));
-            root.Add(Ui.Note("How many people walk past."));
+            ChoiceCard(root, "Guests", Ui.Segmented(c, labels, i => get().Guests == g[i], i => change(r => r.Guests = g[i]), true), "How many people walk past.");
 
-            root.Add(Ui.SectionTitle("Weather"));
-            root.Add(Ui.Segmented(c, new[] { "As it comes", "Always sunny", "Always rain", "Always snow" },
-                i => get().WeatherLock == ModeRules.WeatherChoices[i], i => change(r => r.WeatherLock = ModeRules.WeatherChoices[i]), true));
-            root.Add(Ui.Note("Holidays still happen."));
+            ChoiceCard(root, "Weather", Ui.Segmented(c, new[] { "As it comes", "Always sunny", "Always rain", "Always snow" },
+                i => get().WeatherLock == ModeRules.WeatherChoices[i], i => change(r => r.WeatherLock = ModeRules.WeatherChoices[i]), true), "Holidays still happen.");
         }
 
         // ---------- Game > Rules (sandbox only) ----------
@@ -186,11 +187,13 @@ namespace Cafe.Unity
                 f(r);
                 c.Runner.SetRules(r);
             };
+            BackToGame(c, root);
             root.Add(Ui.Note("Guests and unlimited money change at once. Everything else counts from tomorrow morning."));
 
-            root.Add(Ui.SectionTitle("Rules"));
-            RuleSwitches(c, root, get, change);
-            RuleRow(c, root, "Everything unlocked", "Every chapter lock is open and suppliers treat you as a Partner.", () => get().AllUnlocked, v => change(r => r.AllUnlocked = v));
+            VisualElement grid = Ui.Row("wrap", "rule-grid");
+            RuleSwitches(c, grid, get, change);
+            RuleRow(c, grid, "Everything unlocked", "Every chapter lock is open and suppliers treat you as a Partner.", () => get().AllUnlocked, v => change(r => r.AllUnlocked = v));
+            ChoiceCard(root, "Rules", grid);
             WorldChoices(c, root, get, change);
 
             root.Add(Ui.SectionTitle("Only at the start"));
