@@ -119,6 +119,7 @@ namespace Cafe.Unity
             VisualElement start = ConfirmBtn(c, "Start", "Replace your challenge autosave?", "primary",
                 () => c.Runner.StartChallenge(d, d.PickPlace ? _chPlace : null),
                 () => c.Runner.Saves.HasAutosave(Modes.Challenge), "Start this challenge. Your Story and Sandbox saves are not touched.");
+            start.AddToClassList("ch-start");
             root.Add(start);
             Fact(root, "Length and score", d.Days + " days, " + d.ScoreName);
             c.Text(Fact(root, "Rules", ""), () => string.Join(", ", d.Rules(d.PickPlace ? _chPlace : null).Differences()));

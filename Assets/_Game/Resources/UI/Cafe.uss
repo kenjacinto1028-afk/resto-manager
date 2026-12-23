@@ -730,3 +730,4 @@
 .pic-none { background-color: var(--track); } .pic-none > .icon { -unity-background-image-tint-color: var(--faint); }
 .pic-bronze { background-color: #F1D3BC; } .pic-bronze > .icon { -unity-background-image-tint-color: #94531F; }
 .pic-silver { background-color: #E4E6EA; } .pic-silver > .icon { -unity-background-image-tint-color: #5F6873; }
+.detail .btn-primary.ch-start { margin-bottom: 8px; }
