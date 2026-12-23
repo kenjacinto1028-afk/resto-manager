@@ -375,7 +375,7 @@ namespace Cafe.Unity
             WatchRow(c, root);
             root.Add(Ui.SectionTitle("Last " + Balance.Truck.HistoryMax + " trips"));
             DataTable<TruckTrip> t = new DataTable<TruckTrip>("truck.trips") { Empty = "No trips yet. Book an event and your trips show up here.", DefaultSort = 0, DefaultDesc = true, EmptyButton = "See events", EmptyClick = () => c.Root.Windows.Open(TruckWin, "events") };
-            t.Col(new Column<TruckTrip>("Day", 56) { Right = true, DescFirst = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
+            t.Col(new Column<TruckTrip>("Day", 70) { Right = true, DescFirst = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
             t.Col(new Column<TruckTrip>("Event") { BoldText = true, SortKey = x => TruckEvents.Get(x.EventId).Name, Text = x => TruckEvents.Get(x.EventId).Name });
             t.Col(new Column<TruckTrip>("Served", 70) { Right = true, DescFirst = true, SortKey = x => x.Served, Text = x => x.Served.ToString() });
             t.Col(new Column<TruckTrip>("Sales", 90) { Right = true, DescFirst = true, SortKey = x => x.Sales, Text = x => Ui.Money(x.Sales) });

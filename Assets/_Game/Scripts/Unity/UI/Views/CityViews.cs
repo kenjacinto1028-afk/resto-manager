@@ -306,7 +306,7 @@ namespace Cafe.Unity
             double deposit = parked != null ? parked.Deposit : sim.City.Deposit;
             VisualElement card = Ui.Card("card-tip");
             card.style.marginTop = 8;
-            card.Add(Ui.BoldText("Buy the building in " + p.TheName));
+            card.Add(Ui.BoldText("Buy the building in " + p.TheName, "t-wrap"));
             card.Add(Ui.Text("You pay " + Simulation.Dollars(Simulation.LotPrice(p.Id)) + " and get your " + Simulation.Dollars(deposit) + " deposit back. Everything stays where it is. No rent from tonight: you pay " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight.", "t-wrap"));
             VisualElement row = Ui.Row("wrap");
             row.style.marginTop = 6;
@@ -351,10 +351,10 @@ namespace Cafe.Unity
             bool buy = _cityBuy;   // step 5.4: the same card buys the lot
             string price = Simulation.Dollars(buy ? Simulation.LotPrice(p.Id) : Balance.City.SignCost);
             System.Func<string> reason = () => buy ? sim.BuyLotReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null) : sim.CityRentReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null);
-            card.Add(Ui.BoldText((buy ? "Buy the building in " : "Sign the lease for ") + p.TheName));
+            card.Add(Ui.BoldText((buy ? "Buy the building in " : "Sign the lease for ") + p.TheName, "t-wrap"));
             if (buy) card.Add(Ui.Text("You pay " + price + " today and move in tomorrow morning. No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. It starts the size of a rented restaurant; grow it in the Shop, Build tab.", "t-wrap"));
             else card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move in tomorrow morning. The first 7 nights have no rent. Then " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave, and you can leave after night 7 at midnight.", "t-wrap"));
-            card.Add(Ui.BoldText("What about your stand?"));
+            card.Add(Ui.BoldText("What about your stand?", "t-wrap"));
             card.Add(Ui.Segmented(c, new[] { "Close it", "Let staff run it" }, i => (i == 1) == _cityKeep, i => { _cityKeep = i == 1; if (!_cityKeep) _cityRentStaff.Clear(); }));
             if (_cityKeep)
             {

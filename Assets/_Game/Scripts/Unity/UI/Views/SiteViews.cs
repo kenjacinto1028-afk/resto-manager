@@ -358,7 +358,7 @@ namespace Cafe.Unity
 
             VisualElement card = Ui.Card("card-tip");
             card.style.marginTop = 8;
-            card.Add(Ui.BoldText(lot ? "Buy the building in " + p.TheName : newLease ? "Sign the lease for " + p.TheName : "Go to " + p.Name, "t-big"));
+            card.Add(Ui.BoldText(lot ? "Buy the building in " + p.TheName : newLease ? "Sign the lease for " + p.TheName : "Go to " + p.Name, "t-big", "t-wrap"));
             if (lot)
                 card.Add(Ui.Text("You pay " + price + " today and move there " + (now ? "right now" : "tonight") + ". No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. Your stand stays as it is.", "t-wrap"));
             else if (newLease)

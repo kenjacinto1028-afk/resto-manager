@@ -641,7 +641,7 @@
 .city-street { flex-direction: row; align-items: stretch; margin-bottom: 4px; }
 .city-block, .city-gap { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 3px; }
 .city-block { flex-direction: row; align-items: flex-start; padding: 8px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
-.city-block > .pic { width: 38px; height: 38px; margin-right: 8px; }
+.city-block > .pic { width: 36px; height: 36px; margin-right: 6px; }
 .city-block-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .city-block .t { margin: 0; padding: 0; }
 .city-block .chip { margin: 3px 3px 0 0; padding: 2px 8px; }
@@ -698,11 +698,11 @@
 
 .city-shop-tabs { width: 780px; align-self: center; padding: 4px; }
 .city-shop-tabs.seg-main .seg-item { min-height: 30px; font-size: 14px; }
-.build-panel .build-card { width: 190px; min-height: 218px; padding: 8px; align-items: stretch; }
+.build-panel .build-card { width: 190px; min-height: 232px; padding: 8px; align-items: stretch; }
 .build-panel .build-card .t { margin: 1px 0; padding: 0; white-space: normal; -unity-text-align: middle-left; }
 .build-card.poor { opacity: 1; background-color: var(--inset); }
 .build-card.owned { background-color: var(--good-box); }
 .build-card .build-swatch { height: 46px; margin-bottom: 6px; align-items: center; justify-content: center; flex-shrink: 0; }
 .build-card .build-pic { width: 100%; height: 46px; margin-bottom: 6px; }
 .build-card .build-state { margin-top: 4px; }
-.build-panel .build-room { min-height: 218px; }
+.build-panel .build-room { min-height: 232px; }

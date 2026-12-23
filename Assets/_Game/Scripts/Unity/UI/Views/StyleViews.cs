@@ -173,7 +173,7 @@ namespace Cafe.Unity
                 Text = i => StylePriceText(c.Sim, i),
                 Tip = "What it costs once. Every colour is included."
             });
-            table.Col(new Column<StyleItem>("Yours", 110)
+            table.Col(new Column<StyleItem>("Yours", 130)
             {
                 Right = true,
                 Cell = (cx, i) =>
