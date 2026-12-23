@@ -45,7 +45,7 @@ namespace Cafe.Unity
             if (r.SkillPoints > 0) root.Add(Ui.Text(r.SkillPoints == 1 ? Simulation.SkillPointNotice : "You earned " + r.SkillPoints + " skill points. See Goals, My skills.", "t-small", "t-wrap"));   // step 5B.1
 
             VisualElement top = Ui.El("two-col", "eod-cols");
-            top.Add(MoneyBars(r));
+            top.Add(MoneyBars(c.Sim, r));
             top.Add(GuestsChart(c, r));
             root.Add(top);
             VisualElement low = Ui.El("two-col", "eod-cols");
@@ -83,7 +83,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>Only the lines that count in the day's profit, so they add up to the title.</summary>
-        private static VisualElement MoneyBars(DayReport r)
+        private static VisualElement MoneyBars(Simulation sim, DayReport r)
         {
             VisualElement card = ReportCard(r.Sites.Count > 0 ? "Where the money went, all places" : "Where the money went");
             List<KeyValuePair<string, double>> lines = new List<KeyValuePair<string, double>>();
@@ -107,7 +107,8 @@ namespace Cafe.Unity
             add("Ads and equipment", -r.AdsAndEquipment);
             add("App fee", -r.AppFees);
             add("Other", -r.OtherSpending);
-            double profit = DayProfit();
+            // after the next day has started the game no longer has that number, so the lines are added up instead
+            double profit = r == _profitFor || sim.Phase != DayPhase.Open ? DayProfit() : System.Math.Round(sum, 2);
             // a loan payment counts only for its interest
             double rest = System.Math.Round(profit - sum, 2);
             add(r.LoanPayment > 0 ? "Loan interest" : "Other changes", rest);
@@ -129,7 +130,7 @@ namespace Cafe.Unity
             total.Add(Ui.BoldText("Profit", "t-big", "grow"));
             total.Add(Ui.BoldText((profit < 0 ? "\u2212" : "") + Ui.Money(System.Math.Abs(profit)), "t-big", profit < 0 ? "t-bad" : "t-good"));
             card.Add(total);
-            Label food = Ui.Text("Food used: " + Ui.Money(r.StockUsedAtCost) + ", paid when you ordered it.", "tbl-sub", "t-wrap");
+            Label food = Ui.Text("Food used: " + Ui.Money(r.StockUsedAtCost) + ", paid when you ordered it.", "t-small", "t-soft", "t-wrap");
             Tooltip.Add(food, "Stock is paid for on the night you order it, so it is not taken off again here.");
             card.Add(food);
             return card;
@@ -138,7 +139,7 @@ namespace Cafe.Unity
         private static VisualElement GuestsChart(UiCtx c, DayReport r)
         {
             VisualElement card = ReportCard(r.Sites.Count > 0 ? "Guests each hour in " + r.PlaceName : "Guests served each hour");
-            card.Add(Ui.Text(r.Served + " of " + r.Passersby + " people who walked by", "tbl-sub", "t-wrap"));
+            card.Add(Ui.Text(r.Served + " of " + r.Passersby + " people who walked by", "t-small", "t-soft", "t-wrap"));
             TrendDay day = c.Sim.State.Trends.Days.Find(d => d.Day == r.Day);
             int first = 24, last = -1, most = 0;
             for (int h = 0; day != null && h < 24; h++)
@@ -213,7 +214,7 @@ namespace Cafe.Unity
                 row.Add(tile);
                 VisualElement col = Ui.Col("grow");
                 col.Add(Ui.BoldText(title, "t-wrap"));
-                col.Add(Ui.Text(text, "tbl-sub", "t-wrap"));
+                col.Add(Ui.Text(text, "t-small", "t-soft", "t-wrap"));
                 row.Add(col);
                 row.Add(Ui.Btn(button, () => GoToStep(c, step)));
                 card.Add(row);

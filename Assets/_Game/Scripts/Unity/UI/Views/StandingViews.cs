@@ -58,7 +58,7 @@ namespace Cafe.Unity
             Tooltip.Add(summary, "What the lines that can be delivered cost in one week, at today's prices.");
             top.Add(summary);
             top.Add(Ui.Segmented(c, new[] { "Running", "Pause all" }, i => c.Sim.State.Standing.Paused == (i == 1), i => c.Sim.SetStandingPaused(i == 1), true));
-            Button add = Ui.Btn(_standingAdd ? "Done adding" : "Add", () => { _standingAdd = !_standingAdd; c.Root.Windows.Rebuild(); }, _standingAdd ? "" : "primary", _standingAdd ? null : "plus");
+            Button add = Ui.Btn(_standingAdd ? "Done adding" : "Add", () => { _standingAdd = !_standingAdd; c.Root.Windows.Rebuild(); }, _standingAdd ? "" : "warm", _standingAdd ? null : "plus");
             add.style.marginLeft = 8;
             top.Add(add);
             root.Add(top);
@@ -150,7 +150,7 @@ namespace Cafe.Unity
             });
             t.Col(new Column<ProductDef>("Supplier", 150) { SortKey = p => SupplierOrder(p.SupplierId), Text = p => p.Supplier });
             t.Col(new Column<ProductDef>("Pack", 90) { Right = true, SortKey = p => c.Sim.PackPriceNow(p), Text = p => Ui.Money(c.Sim.PackPriceNow(p)) });
-            t.Col(new Column<ProductDef>("", 100)
+            t.Col(new Column<ProductDef>("", 116)
             {
                 Cell = (cx, p) =>
                 {

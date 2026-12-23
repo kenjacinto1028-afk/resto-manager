@@ -94,7 +94,8 @@ namespace Cafe.Unity
             return q > 0 && q < Math.Max(8, sold);
         }
 
-        private static int StockLevel(Simulation sim, string itemId) { return sim.State.Stock.Qty(itemId) == 0 ? 0 : StockLow(sim, itemId) ? 1 : 2; }
+        /// <summary>Sort order: sold out, low, never bought, fine.</summary>
+        private static int StockLevel(Simulation sim, string itemId) { return sim.NeverBought(itemId) ? 2 : sim.State.Stock.Qty(itemId) == 0 ? 0 : StockLow(sim, itemId) ? 1 : 3; }
 
         /// <summary>The number on the shelf with "low" or "sold out" under it.</summary>
         private static VisualElement StockLeftCell(UiCtx c, string itemId)
@@ -106,7 +107,7 @@ namespace Cafe.Unity
             c.Text(tag, () => c.Sim.NeverBought(itemId) ? "none yet" : c.Sim.State.Stock.Qty(itemId) == 0 ? "sold out" : StockLow(c.Sim, itemId) ? "low" : "good");
             c.Class(tag, "t-bad", () => !c.Sim.NeverBought(itemId) && c.Sim.State.Stock.Qty(itemId) == 0);
             c.Class(tag, "t-warn", () => StockLow(c.Sim, itemId));
-            c.Class(tag, "t-good", () => StockLevel(c.Sim, itemId) == 2);
+            c.Class(tag, "t-good", () => StockLevel(c.Sim, itemId) == 3);
             col.Add(n);
             col.Add(tag);
             return col;
@@ -217,7 +218,7 @@ namespace Cafe.Unity
                     VisualElement chip = Ui.Chip(bs[i].Qty + " \u00b7 " + (today ? "use today" : bs[i].Nights + " nights"), null, today ? "warm" : "");
                     chip.style.alignSelf = Align.FlexStart;
                     batches.Add(chip);
-                    batches.Add(Ui.Text(Ui.StarsText(bs[i].Quality) + ", " + Ui.Money(bs[i].Cost) + " each. " + (today ? "Thrown out at midnight." : "Thrown out after " + Plural(bs[i].Nights, "more night", "more nights") + "."), "tbl-sub", "t-wrap"));
+                    batches.Add(Ui.Text(Ui.StarsText(bs[i].Quality) + ", " + Ui.Money(bs[i].Cost) + " each. " + (today ? "Thrown out at midnight." : "Thrown out after " + Plural(bs[i].Nights, "more night", "more nights") + "."), "t-small", "t-soft", "t-wrap"));
                 }
             });
             root.Add(batches);
@@ -225,7 +226,7 @@ namespace Cafe.Unity
             RushDef rush = Catalog.RushFor(id);
             if (rush != null && c.Sim.OwnsItem(id))
             {
-                Button buy = Ui.Btn("", () => c.Sim.RushBuy(id), "primary", "truck");
+                Button buy = Ui.Btn("Rush", () => c.Sim.RushBuy(id), "primary", "truck");
                 c.BtnText(buy, () =>
                 {
                     double left = c.Sim.RushSecondsLeft(id);
@@ -315,7 +316,7 @@ namespace Cafe.Unity
             {
                 Cell = (cx, d) =>
                 {
-                    Button buy = Ui.Btn("", () => cx.Sim.RushBuy(d.ItemId), "warm", "truck");
+                    Button buy = Ui.Btn("Order", () => cx.Sim.RushBuy(d.ItemId), "warm", "truck");
                     cx.BtnText(buy, () =>
                     {
                         double left = cx.Sim.RushSecondsLeft(d.ItemId);
@@ -445,7 +446,7 @@ namespace Cafe.Unity
             {
                 Right = true,
                 // running low first, locked last
-                SortKey = p => (LockReason(c.Sim, p) != null ? 3 : StockLevel(c.Sim, p.ItemId)) * 100000 + c.Sim.State.Stock.Qty(p.ItemId),
+                SortKey = p => (LockReason(c.Sim, p) != null ? 4 : StockLevel(c.Sim, p.ItemId)) * 100000 + c.Sim.State.Stock.Qty(p.ItemId),
                 Tip = "Portions on the shelf now.",
                 Cell = (cx, p) => StockLeftCell(cx, p.ItemId)
             });
