@@ -43,6 +43,10 @@ namespace Cafe.Core
             if (muddledMenu) bits.Insert(0, "Menu felt all over the place.");   // step 3.7: a Food Court label
             if (bits.Count == 0 && dish) bits.Add("A decent " + DishWord(o) + ".");
             if (bits.Count == 0) bits.Add(o.Dog ? "A decent hot dog." : o.Burger ? "A decent burger." : "Decent fries.");
+            // step 5B.3
+            if (g.Need == Needs.Foodie && g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) bits.Insert(0, "They recommend you.");
+            else if (g.Need == Needs.Foodie && g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) bits.Insert(0, "Expected more from the kitchen.");
+            if (g.Mistake) return Simulation.MistakeText(g.Need);
             string text = bits[0];
             if (bits.Count > 1) text += " " + bits[1];
             return text;

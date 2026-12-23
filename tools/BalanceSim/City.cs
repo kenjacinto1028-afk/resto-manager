@@ -298,6 +298,7 @@ namespace BalanceSim
                 if (sim.AtRestaurant && (Menu != "american" || WalkIn)) { Gift = 0; cell.Capex += BuyCuisine(sim); cashBefore += Gift; Gift = 0; }   // step 3.8: the cuisine's machines and recipes
                 if (FineMenu && sim.AtRestaurant) { Gift = 0; cell.Capex += FineDay(sim); cashBefore += Gift; Gift = 0; }   // step 5.3
                 if (Delivery && sim.AtRestaurant && !sim.DeliveryOn) sim.SetDeliveryOn(true);
+                if (Kids && sim.AtRestaurant && !sim.State.Needs.KidsMenu) sim.SetKidsMenu(true);   // step 5B.3
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 PickSignature(sim, r);   // step 5B.1

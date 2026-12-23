@@ -70,6 +70,9 @@ namespace Cafe.Core
         public double FreeWorth;         // what they would have cost
         public readonly Dictionary<string, int> CombosSold = new Dictionary<string, int>();   // combo name to number sold
         public readonly Dictionary<string, int> CuisineSold = new Dictionary<string, int>();   // step 3.7: cuisine to sales
+        public readonly Dictionary<string, int> NeedServed = new Dictionary<string, int>();   // step 5B.3: need id to guests served
+        public readonly Dictionary<string, int> NeedMissed = new Dictionary<string, int>();   // ...and turned away for want of a fitting dish
+        public int HappyFoodies;                                                             // ...food lovers who recommend you
         public InspectionResult Inspection;   // today's health inspection, or null (step 2.5)
         public int LevelUps;             // skill level-ups today (step 2.1)
         public int RaisesAsked;          // raise requests made at midnight
@@ -304,6 +307,8 @@ namespace Cafe.Core
         public string SuppliersLine = "";
         /// <summary>Step 5B.2: "Market since last night: ..." ("" when nothing you use moved much).</summary>
         public string MarketLine = "";
+        /// <summary>Step 5B.3: "Needs: 9 served, 6 walked on (4 vegan, 2 milk allergy)." ("" when nobody with a need came).</summary>
+        public string NeedsLine = "";
         public List<string> SupplierLines = new List<string>();
         /// <summary>Step 2.5: today's health inspection (null = no visit) and its Day summary line ("" = no visit).</summary>
         public InspectionResult Inspection;

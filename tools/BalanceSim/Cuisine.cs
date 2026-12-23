@@ -17,12 +17,15 @@ namespace BalanceSim
         private static bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
         private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
         private static bool Bistro { get { return Menu == "bistro"; } }   // step 5.6: Chef + Italian + American, the best ingredients
-        private static bool Italian { get { return Menu == "italian" || Menu == "both" || Bistro; } }
+        private static bool Italian { get { return Menu == "italian" || Menu == "both" || Menu == "needs" || Bistro; } }
         private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
         private static bool Filipino { get { return Menu == "filipino"; } }
         private static bool Chinese { get { return Menu == "chinese"; } }
         private static bool Korean { get { return Menu == "korean"; } }
-        private static bool Indian { get { return Menu == "indian"; } }
+        private static bool Indian { get { return Menu == "indian" || Menu == "needs"; } }
+        // step 5B.3: "needs" = a pasta cooker and a tandoor with dal and biryani (3+ mains for every food need); "meat" = hot dogs and burgers only
+        private static bool NeedsMenu { get { return Menu == "needs"; } }
+        private static bool MeatMenu { get { return Menu == "meat"; } }
         private static bool Japanese { get { return Menu == "japanese"; } }
         private static bool PubMenu { get { return Menu == "pub"; } }
         private static bool Thai { get { return Menu == "thai"; } }
@@ -75,14 +78,16 @@ namespace BalanceSim
             if (!sim.AtRestaurant) return 0;
             if (ChaptersSet > 0 || ChefMenu) sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, ChaptersSet > 0 ? ChaptersSet : Balance.Chef.UnlockChapters);
             List<string> roles = new List<string>(), recipes = new List<string>();
-            if (Italian) { roles.Add(FurnitureDef.MachineOven); roles.Add(FurnitureDef.MachinePasta); recipes.Add(Catalog.UpCalzone); recipes.Add(Catalog.UpTiramisu); }
+            if (MeatMenu) sim.SetOnMenu(Catalog.Fries, false);
+            if (NeedsMenu) { roles.Add(FurnitureDef.MachinePasta); roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpBiryani }); }
+            if (Italian && !NeedsMenu) { roles.Add(FurnitureDef.MachineOven); roles.Add(FurnitureDef.MachinePasta); recipes.Add(Catalog.UpCalzone); recipes.Add(Catalog.UpTiramisu); }
             if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
             if (Pack1 && Italian) recipes.AddRange(new[] { Catalog.UpCarbonara, Catalog.UpMinestrone, Catalog.UpBruschetta, Catalog.UpPannaCotta });
             if (Pack1 && Mexican) recipes.AddRange(new[] { Catalog.UpEnchiladas, Catalog.UpTamales, Catalog.UpElote, Catalog.UpGuacamole, Catalog.UpTresLeches });
             if (Filipino) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpLechonKawali, Catalog.UpSisig, Catalog.UpSinigang, Catalog.UpTapsilog, Catalog.UpHaloHalo, Catalog.UpCalamansi }); }   // menu pack 2
             if (Chinese) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineBamboo); recipes.AddRange(new[] { Catalog.UpFriedRice, Catalog.UpChowMein, Catalog.UpSpringRolls, Catalog.UpMapoTofu, Catalog.UpPekingDuck, Catalog.UpCharSiuBao, Catalog.UpDimSum, Catalog.UpEggTarts, Catalog.UpJasmineTea }); }   // menu pack 3
             if (Korean) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineKoreanGrill); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpVentilation, Catalog.UpKimchiFriedRice, Catalog.UpTteokbokki, Catalog.UpKimchiPlate, Catalog.UpKoreanChicken, Catalog.UpBulgogi, Catalog.UpJapchae, Catalog.UpKoreanBbq, Catalog.UpBingsu, Catalog.UpBarleyTea }); }   // menu pack 4
-            if (Indian) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
+            if (Indian && !NeedsMenu) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
             if (Japanese) { roles.Add(FurnitureDef.MachineStockPot); roles.Add(FurnitureDef.MachineNoodle); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpMisoRamen, Catalog.UpKaraage, Catalog.UpMochi }); }   // step 4.7
             if (PubMenu) { roles.Add(FurnitureDef.MachineBar); roles.Add(FurnitureDef.MachineTaps); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFishChips, Catalog.UpHouseBrew }); sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, Balance.Pub.LicenceChapters); }   // step 4.8
             if (Thai) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpPadThai, Catalog.UpGreenCurry, Catalog.UpTomYum, Catalog.UpMassaman, Catalog.UpSatay, Catalog.UpSomTam, Catalog.UpMangoStickyRice, Catalog.UpThaiIcedTea }); }   // menu pack 6

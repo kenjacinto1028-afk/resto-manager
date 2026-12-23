@@ -29,7 +29,8 @@ namespace Cafe.Core
         /// <summary>What is being made right now (for a bubble above the stand), or "".</summary>
         public string CurrentOrderText { get { return Current == null || Current.Order == null ? "" : Current.Order.Text; } }
         /// <summary>Step 3.3 (for the looks): the order being made has a dog or burger cooked to order (the cook walks to the grill).</summary>
-        public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)); } }
+        public bool CurrentNeedsGrill { get { return Current != null && Current.Order != null && ((Current.Order.Dog && !Current.Order.DogPre) || (Current.Order.Burger && !Current.Order.BurgerPre)
+            || ((Current.Order.Kids == Catalog.HotDog || Current.Order.Kids == Catalog.Burger) && !Current.Order.KidsPre)); } }
         /// <summary>Step 3.3 (for the looks): the order being made has fries cooked to order (somebody walks to the fryer).</summary>
         public bool CurrentNeedsFryer { get { return Current != null && Current.Order != null && ((Current.Order.Fries && !Current.Order.FriesPre) || Current.Order.DishMachines().Contains(FurnitureDef.MachineFryer)); } }
         /// <summary>Step 3.7 (for the looks): the big machine the order's first new dish is made on, or null.</summary>
@@ -116,6 +117,10 @@ namespace Cafe.Core
                     AddDish(o.Dish, o.DishCount, lead, fryer, walk, ref dT, ref fT);
                     AddDish(o.Side, 1, lead, fryer, walk, ref dT, ref fT);
                     AddDish(o.Dessert, 1, lead, fryer, walk, ref dT, ref fT);
+                    // step 5B.3: the kids' plate cooks quicker
+                    if (o.Kids == Catalog.HotDog) dT += o.KidsPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor + gx;
+                    else if (o.Kids == Catalog.Burger) dT += o.KidsPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor + gx;
+                    else AddDish(o.Kids, Balance.Needs.KidsCookFactor, lead, fryer, walk, ref dT, ref fT);
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
                     return Math.Max(Balance.Service.MinCookSeconds, cook * (walk != null ? walk.CookPenalty : 1.0));
                 }
@@ -217,7 +222,7 @@ namespace Cafe.Core
             }
         }
 
-        private static void AddDish(string id, int count, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
+        private static void AddDish(string id, double count, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
         {
             if (id == null) return;
             MenuItemDef d = Catalog.Item(id);
@@ -397,8 +402,7 @@ namespace Cafe.Core
             if (!RollOrder(f, crew.Helper != null ? crew.Helper : crew.Lead, crew.Lead))
             {
                 _sim.RemoveFromQueue(f);
-                _sim.Stats.SoldOut++;
-                _sim.Say(f, "Sold out!", 2.6);
+                _sim.CouldNotOrder(f);   // step 5B.3: "Sold out!" or nothing left that they can eat
                 _sim.Ai.Leave(f);
                 return;
             }
@@ -432,7 +436,11 @@ namespace Cafe.Core
                 f.OffList = true;
                 reg = null;
             }
-            bool wagyu = f.Regular == null && _sim.WagyuLeft();   // step 5.2: strangers only (never a named or street regular)
+            // step 5B.3: a food need has its own path; the kid takes the kids' plate when there is one
+            if (Needs.IsFood(f.Need)) return RollNeedOrder(f, server, lead);
+            string plate = f.IsKid ? _sim.KidsPlate() : null;
+            if (plate != null) return RollKidsOrder(f, server, lead, plate);
+            bool wagyu = f.Regular == null && !f.IsKid && _sim.WagyuLeft();   // step 5.2: strangers only (never a named or street regular)
             // step 3.7: with an Italian or Mexican main to sell, the guest first picks a cuisine (no new dice without one)
             bool chefLeft = _sim.ChefMainLeft();   // step 5.3: only a group at a table can order it
             if (reg == null && !f.IsCritic && (_sim.NewMainLeft() || (f.Group != null && chefLeft)))
@@ -496,8 +504,8 @@ namespace Cafe.Core
 
             // day-old specials on the board: 40% pick them (RULES §6). Only rolls the dice when there is one. Regulars stick to their usual.
             Specials sp = _sim.State.Specials;
-            bool spD = reg == null && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance * Balance.Seasons.ChiliPick[(int)_sim.Season]);   // step 1.2: autumn x1.15
-            bool spF = reg == null && sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
+            bool spD = reg == null && !f.IsKid && sp.On && sp.Dog > 0 && rng.Chance(Balance.Specials.PickChance * Balance.Seasons.ChiliPick[(int)_sim.Season]);   // step 1.2: autumn x1.15
+            bool spF = reg == null && !f.IsKid && sp.On && sp.Fries > 0 && fo && rng.Chance(Balance.Specials.PickChance);
 
             string sub = null;
             bool declined = false;
@@ -530,7 +538,7 @@ namespace Cafe.Core
 
             // step 2.2: a stranger whose main matches an active combo may take it (dice only roll when one matches). Combo buyers get every part.
             Combo combo = null;
-            if (reg == null && (dog || bur) && !(dog && spD) && !(fr && spF))
+            if (reg == null && !f.IsKid && (dog || bur) && !(dog && spD) && !(fr && spF))
             {
                 List<Combo> match = _sim.MatchingCombos(bur ? Catalog.Burger : Catalog.HotDog);
                 for (int i = 0; i < match.Count && combo == null; i++) if (rng.Chance(_sim.ComboTakeChance(match[i]))) combo = match[i];
@@ -574,6 +582,55 @@ namespace Cafe.Core
             if (reg != null && sub == null && !dogSwap && !od.Chili && !od.Loaded) combo = _sim.RegularCombo(od);   // a regular's usual that exactly matches a combo pays the combo price
             FinishOrder(f, od, f.Regular, combo, sub, quality, server, lead);
             return true;
+        }
+
+        /// <summary>Step 5B.3: a dish that fits: the hot dog or fries (like the wagyu order), or a fitting main with fitting extras. False when nothing is left.</summary>
+        private bool RollNeedOrder(Guest f, Employee server, Employee lead)
+        {
+            string cuisine = PickCuisine(f);
+            if (cuisine == null) return false;
+            if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+            Order od = new Order();
+            bool stale = false;
+            double quality;
+            if (_sim.ClassicFits(Catalog.HotDog, f.Need)) { od.Dog = true; quality = TakeFood(Catalog.HotDog, out od.DogPre, ref stale); }
+            else if (_sim.ClassicFits(Catalog.Fries, f.Need))
+            {
+                od.Fries = true;
+                if (Simulation.PlainFries(f.Need))
+                {
+                    double cost;
+                    quality = _sim.State.Stock.TakeOne(Catalog.Fries, out cost);
+                    _sim.State.Ledger.StockUsedCost += cost;
+                }
+                else quality = TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
+            }
+            else return false;
+            f.Stale = stale;
+            if (stale) _sim.Stats.StaleServed++;
+            PourDrink(f, od, null, null, Catalog.American);
+            FinishOrder(f, od, f.Regular, null, null, quality, server, lead);
+            return true;
+        }
+
+        /// <summary>Step 5B.3: the kid at a table: the kids' plate and maybe a soft drink.</summary>
+        private bool RollKidsOrder(Guest f, Employee server, Employee lead, string plate)
+        {
+            Order od = new Order { Kids = plate };
+            bool stale = false;
+            double quality = TakePlate(od, ref stale);
+            f.Stale = stale;
+            if (stale) _sim.Stats.StaleServed++;
+            PourDrink(f, od, null, null, null);
+            FinishOrder(f, od, null, null, null, quality, server, lead);
+            return true;
+        }
+
+        /// <summary>Step 5B.3: one full portion for the kids' plate.</summary>
+        private double TakePlate(Order od, ref bool stale)
+        {
+            MenuItemDef d = Catalog.Item(od.Kids);
+            return d.Uses != null ? TakeDish(d, 1) : TakeFood(d.Id, out od.KidsPre, ref stale);
         }
 
         /// <summary>Step 5.2: one wagyu burger (a dish), maybe fries and a drink. Never a combo.</summary>
@@ -626,7 +683,7 @@ namespace Cafe.Core
             Inventory stock = _sim.State.Stock;
             bool fo = _sim.HasFryer;
             // step 4.8: alcohol on offer to this guest (empty, so no dice, before 12:00, on a delivery or for a regular)
-            List<MenuItemDef> alc = f.Delivery || f.Regular != null || _sim.State.Clock.Hour < Balance.Cuisine.AlcoholFromHour ? new List<MenuItemDef>() : _sim.AlcoholOnHand();
+            List<MenuItemDef> alc = f.Delivery || f.IsKid || f.Regular != null || _sim.State.Clock.Hour < Balance.Cuisine.AlcoholFromHour ? new List<MenuItemDef>() : _sim.AlcoholOnHand();
             if (f.Group == null) alc.RemoveAll(d => d.Id == Catalog.HouseWine);   // step 5.3: wine is for guests at a table
             bool pub = cuisine == Catalog.Pub;
             bool chimaek = cuisine == Catalog.Korean && (od.Dish == Catalog.KoreanChicken || od.Dish == Catalog.KoreanBbq);
@@ -639,7 +696,8 @@ namespace Cafe.Core
             {
                 string pref = Catalog.Soda;
                 string fancy = null;
-                if (pub) fancy = PickAlcohol(alc, Balance.Cuisine.PubAlcoholChance);   // step 4.8
+                if (f.IsKid) { }   // step 5B.3: only soda or lemonade
+                else if (pub) fancy = PickAlcohol(alc, Balance.Cuisine.PubAlcoholChance);   // step 4.8
                 else if (chimaek) fancy = PickAlcohol(alc, Balance.Cuisine.ChimaekChance);
                 else if (cuisine == Catalog.Chef) fancy = PickAlcohol(alc.FindAll(d => d.Id == Catalog.HouseWine), Balance.Chef.WineChance);   // step 5.3
                 if (fancy != null) { }
@@ -656,7 +714,7 @@ namespace Cafe.Core
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(_sim.GuestPrice(Catalog.Soda), _sim.GuestPrice(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
                 // step 5.2: a soda drinker may take the craft one, and always when soda is out (own die, only while it can be sold)
-                if (pref == Catalog.Soda && f.Regular == null && combo == null && _sim.CraftSodaLeft()
+                if (pref == Catalog.Soda && !f.IsKid && f.Regular == null && combo == null && _sim.CraftSodaLeft()
                     && (stock.Qty(Catalog.Soda) <= 0 || _sim.RollCraftSoda(f.Id))) pref = Catalog.CraftSoda;
                 string drink = null;
                 if (stock.Qty(pref) > 0) drink = pref;
@@ -700,7 +758,7 @@ namespace Cafe.Core
 
             // step 2.2: stamp card. A regular's 10th visit is free; a stranger has a card 40% of the time and a card holder eats free 10%. Dice only while the card is on.
             f.Free = false;
-            f.OnCard = _sim.StampActive && !f.Delivery;   // step 4.3: no stamp card on an app order
+            f.OnCard = _sim.StampActive && !f.Delivery && !f.IsKid;   // step 4.3: no stamp card on an app order (step 5B.3: nor for a kid)
             if (f.OnCard)
             {
                 if (reg != null) f.Free = _sim.StampsOf(reg.Def.Id) >= Balance.Deals.StampsNeeded - 1;
@@ -711,6 +769,15 @@ namespace Cafe.Core
                     f.Free = hasCard && lucky;
                 }
             }
+            // step 5B.3: a family at the counter takes one kids' plate on top; an allergy can go wrong (own die)
+            if (f.Need == Needs.Family && f.Group == null && !f.Delivery && (od.Kids = _sim.KidsPlate()) != null)
+            {
+                bool stale = false;
+                quality = (quality * (od.FoodCount - 1) + TakePlate(od, ref stale)) / od.FoodCount;
+                if (stale && !f.Stale) { f.Stale = true; _sim.Stats.StaleServed++; }
+            }
+            f.Mistake = _sim.RollAllergyMistake(f);
+            if (f.Mistake) f.Free = false;   // no charge, but not a stamp card meal
             f.Combo = combo;
             f.ComboPrice = combo != null ? _sim.ComboPriceNow(combo) : 0.0;
 
@@ -740,12 +807,31 @@ namespace Cafe.Core
             {
                 if (all[i] == Catalog.Chef && f.Group == null) continue;   // step 5.3: table service only
                 double x = _sim.CuisineWeight(all[i]);
-                if (x <= 0) continue;
+                if (x <= 0 || !CuisineFits(f, all[i])) continue;   // step 5B.3
                 if (all[i] == Catalog.Filipino && f.GroupSize >= 2) x *= Balance.Cuisine.FilipinoGroupWeight;   // menu pack 2: shared plates for company
                 if (all[i] == Catalog.Thai && f.Delivery) x *= Balance.Cuisine.ThaiDeliveryWeight;   // menu pack 6: great for delivery
                 ids.Add(all[i]); w.Add(x); total += x;
             }
+            if (ids.Count == 0) return null;   // step 5B.3: nothing that fits
             return ids[WeightedIndex(w, total)];
+        }
+
+        /// <summary>Step 5B.3: has this cuisine a main this guest can have? (Without a food need: yes.)</summary>
+        private bool CuisineFits(Guest f, string cuisine)
+        {
+            if (!Needs.IsFood(f.Need)) return true;
+            if (cuisine == Catalog.American) return _sim.ClassicFits(Catalog.HotDog, f.Need) || _sim.ClassicFits(Catalog.Fries, f.Need);
+            return Mains(f, cuisine).Count > 0;
+        }
+
+        /// <summary>The mains of this cuisine this guest can choose from.</summary>
+        private List<MenuItemDef> Mains(Guest f, string cuisine)
+        {
+            List<MenuItemDef> mains = _sim.AvailableMains(cuisine);
+            List<MenuItemDef> table = _sim.AvailableTableMains(cuisine);
+            for (int i = 0; i < table.Count; i++) if (f.GroupSize >= table[i].MinGroup) mains.Add(table[i]);   // menu pack 4: Korean BBQ, only for company at a table
+            if (Needs.IsFood(f.Need)) mains.RemoveAll(d => !Simulation.Fits(d.Id, f.Need));   // step 5B.3
+            return mains;
         }
 
         private int WeightedIndex(List<double> weights, double total)
@@ -759,9 +845,7 @@ namespace Cafe.Core
         private bool RollDishOrder(Guest f, Employee server, Employee lead, string cuisine)
         {
             Rng rng = _sim.State.Rng;
-            List<MenuItemDef> mains = _sim.AvailableMains(cuisine);
-            List<MenuItemDef> table = _sim.AvailableTableMains(cuisine);
-            for (int i = 0; i < table.Count; i++) if (f.GroupSize >= table[i].MinGroup) mains.Add(table[i]);   // menu pack 4: Korean BBQ, only for company at a table
+            List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
             for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id); w.Add(x); total += x; }
@@ -773,9 +857,9 @@ namespace Cafe.Core
 
             // menu pack 1: a cuisine can have several sides and desserts. One die for "wants a side" as before; a second die picks
             // which one only when there are two or more, so with one side the dice are exactly the 3.7 dice.
-            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance);
+            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance, f.Need);
             if (side != null) { od.Side = side.Id; qSum += TakeDish(side, 1); }
-            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance);
+            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance, f.Need);
             if (dessert != null) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
 
             double quality = qSum / od.FoodCount;
@@ -786,9 +870,10 @@ namespace Cafe.Core
         }
 
         /// <summary>Menu pack 1: maybe a side (or dessert) of this cuisine: one chance die, then a pick weighted by price when there is more than one.</summary>
-        private MenuItemDef PickExtra(string cuisine, string kind, double chance)
+        private MenuItemDef PickExtra(string cuisine, string kind, double chance, string need)
         {
             List<MenuItemDef> l = _sim.AvailableDishes(cuisine, kind);
+            if (Needs.IsFood(need)) l.RemoveAll(d => !Simulation.Fits(d.Id, need));   // step 5B.3
             if (l.Count == 0 || !_sim.State.Rng.Chance(chance)) return null;
             if (l.Count == 1) return l[0];
             List<double> w = new List<double>();
@@ -950,24 +1035,28 @@ namespace Cafe.Core
             if (o.Dish != null) { dishP += pr.Get(o.Dish) * o.DishCount; dishFair += Pricing.Fair(o.Dish) * o.DishCount; }
             if (o.Side != null) { dishP += pr.Get(o.Side); dishFair += Pricing.Fair(o.Side); }
             if (o.Dessert != null) { dishP += pr.Get(o.Dessert); dishFair += Pricing.Fair(o.Dessert); }
+            // step 5B.3: the kids' plate at 60%
+            double kidsP = o.Kids != null ? pr.Get(o.Kids) * Balance.Needs.KidsPlatePrice : 0.0;
+            double kidsFair = o.Kids != null ? Pricing.Fair(o.Kids) * Balance.Needs.KidsPlatePrice : 0.0;
             double bill;
             Combo cb = g.Combo;
             if (cb != null)
             {
                 // step 2.2: the combo price replaces the price of its parts; anything extra is charged as usual
-                food = g.ComboPrice + (cb.Fries ? 0.0 : friesPaid);
-                fair = mainFair + friesFair + (cb.Drink ? drinkFair : 0.0);
+                food = g.ComboPrice + (cb.Fries ? 0.0 : friesPaid) + kidsP;
+                fair = mainFair + friesFair + (cb.Drink ? drinkFair : 0.0) + kidsFair;
                 bill = food + (cb.Drink ? 0.0 : drinkP);
             }
             else
             {
-                food = mainP + friesPaid + dishP;
-                fair = mainFair + friesFair + dishFair;
+                food = mainP + friesPaid + dishP + kidsP;
+                fair = mainFair + friesFair + dishFair + kidsFair;
                 bill = food + drinkP;
             }
             if (g.Delivery) bill *= Balance.Delivery.AppPrice;   // step 4.9: app prices are a bit higher
             double wouldCost = bill;
-            if (g.Free)
+            if (g.Mistake) { bill = 0.0; food = 0.0; }   // step 5B.3: the meal is free
+            else if (g.Free)
             {
                 // step 2.2: a free meal on the stamp card: the whole order, drink included. A price of 0 counts as a low price for the rating.
                 bill = 0.0; food = 0.0;
@@ -998,6 +1087,8 @@ namespace Cafe.Core
             if (o.Dish != null) for (int i = 0; i < o.DishCount; i++) st.CountItem(o.Dish);
             if (o.Side != null) st.CountItem(o.Side);
             if (o.Dessert != null) st.CountItem(o.Dessert);
+            if (o.Kids != null) { st.CountItem(o.Kids); st.CountCuisine(o.Kids); }   // step 5B.3
+            if (g.Need != null) Simulation.Count(st.NeedServed, g.Need);
             if (o.Dog) st.CountCuisine(Catalog.HotDog);
             if (o.Burger) st.CountCuisine(Catalog.Burger);
             if (o.Fries) st.CountCuisine(Catalog.Fries);

@@ -214,6 +214,7 @@ namespace CoreCheck
         private static string DOffRun(uint seed)
         {
             Simulation s = WResto(seed, true);
+            s.State.Needs.Frozen = true;   // step 5B.3: the recorded numbers were made without guest needs
             CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
             WStaff(s, "c2", Stations.Counter2);
             WStaff(s, "w1", Stations.Waiter1);

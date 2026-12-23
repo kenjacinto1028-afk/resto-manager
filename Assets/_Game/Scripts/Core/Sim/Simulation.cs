@@ -224,7 +224,6 @@ namespace Cafe.Core
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
                 * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
                 * LabelStopMultiplier()      // step 3.7: what you are known as
-                * VegetarianStopMultiplier()   // menu pack 5: three or more vegetarian mains
                 * Moments2StopMultiplier()  // step 4.5: moment boosts
                 * (OwnerHas(OwnerCatalog.Host4) ? Balance.Owner.StopFactor : 1.0);   // step 5B.1
         }
@@ -248,6 +247,7 @@ namespace Cafe.Core
             f *= TriviaWalkerMultiplier();   // step 4.8
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
+            f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
             if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
             return f;
         }
@@ -550,6 +550,8 @@ namespace Cafe.Core
             // guests still eating give their rating now
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
 
+            NeedsMidnight();   // step 5B.3: after the last ratings
+
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
@@ -620,6 +622,7 @@ namespace Cafe.Core
             LastReport.SkillPoints = skillPoints;   // step 5B.1
             FillSpoilReport(LastReport);   // step 2.4
             LastReport.MarketLine = over ? "" : MarketReportLine();   // step 5B.2
+            LastReport.NeedsLine = NeedsReportLine();   // step 5B.3
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.Inspection = Stats.Inspection;

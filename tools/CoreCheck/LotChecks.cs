@@ -105,6 +105,7 @@ namespace CoreCheck
         private static string LoRentedDays()
         {
             Simulation s = CMove(5401, "office");
+            s.State.Needs.Frozen = true;   // step 5B.3: recorded before guests had needs
             string l = "";
             for (int d = 0; d < 10; d++)
             {
@@ -357,6 +358,7 @@ namespace CoreCheck
 
             // two places: selling the one you are in moves you to the other
             Simulation two = LoRented(5412);
+            two.State.Needs.Frozen = true;   // step 5B.3: the other restaurant has no food credit left over, as recorded
             SiHistory(two);
             two.BuyLot("office");
             SiRun(two);
@@ -782,6 +784,7 @@ namespace CoreCheck
         private static int LoBestDay(uint seed, string place, double priceShare, int wantSeats, out int seats)
         {
             Simulation s = LoOwn(seed, place);
+            s.State.Needs.Frozen = true;   // step 5B.3: the goal was set before guests had needs
             LoAll(s);
             LoSeat(s, wantSeats);
             s.State.Wallet.Cash = 100000;

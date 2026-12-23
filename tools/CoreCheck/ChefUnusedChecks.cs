@@ -11,6 +11,7 @@ namespace CoreCheck
         private static string ChOldDays(uint seed)
         {
             Simulation s = IResto(seed);
+            s.State.Needs.Frozen = true;   // step 5B.3: recorded before guests had needs
             s.State.ChaptersCompleted = 5;
             s.BuyUpgrade("fryer"); s.BuyUpgrade("burger"); s.BuyUpgrade("lemonade"); s.BuyUpgrade(Catalog.UpLicence);
             IMachines(s, "oven", "bar", "taps");

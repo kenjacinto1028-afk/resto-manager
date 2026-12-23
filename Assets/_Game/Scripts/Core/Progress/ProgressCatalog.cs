@@ -175,7 +175,8 @@ namespace Cafe.Core
             new AchievementDef { Id = "spotless", Name = "Spotless week", Description = "End 7 days in a row at cleanliness 90 or more.", Story = "has kept its counter spotless for a week", Check = s => s.State.Clean.SpotlessStreak >= Balance.Clean.SpotlessDays },
             new AchievementDef { Id = "storykeeper", Name = "Story keeper", Description = "Hear a regular's whole story.", Story = "has heard a regular's whole story", Check = s => s.StoriesFinished >= 1 },
             new AchievementDef { Id = "family", Name = "Part of the family", Description = "Hear all five regulars' stories.", Story = "is now part of the neighbourhood family", Check = s => s.StoriesFinished >= StoryCatalog.All.Length },
-            new AchievementDef { Id = "streets", Name = "Know every street", Description = "Meet all " + RegularCatalog.All.Length + " regulars.", Story = "now knows people on every street", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count }   // step 4.5b
+            new AchievementDef { Id = "streets", Name = "Know every street", Description = "Meet all " + RegularCatalog.All.Length + " regulars.", Story = "now knows people on every street", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count },   // step 4.5b
+            new AchievementDef { Id = "everyone", Name = "Something for everyone", Description = "Serve all six guest needs in one day.", Story = "has something for everyone on the menu", Check = s => s.ServedEveryNeed }   // step 5B.3
         };
 
         public static AchievementDef Achievement(string id)

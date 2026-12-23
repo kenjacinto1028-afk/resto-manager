@@ -69,12 +69,15 @@ namespace Cafe.Core
         public int DishCount = 1;
         public string Side;
         public string Dessert;
+        /// <summary>Step 5B.3: the kids' plate (an item id) for the kid at a table, or the extra plate of a family at the counter.</summary>
+        public string Kids;
+        public bool KidsPre;   // it came out of the warmer
 
         /// <summary>The machines the new dishes are made on, each once (step 3.7).</summary>
         public List<string> DishMachines()
         {
             List<string> l = new List<string>();
-            string[] ids = { Dish, Side, Dessert };
+            string[] ids = { Dish, Side, Dessert, Kids };
             for (int i = 0; i < ids.Length; i++)
             {
                 MenuItemDef d = ids[i] != null ? Catalog.Item(ids[i]) : null;
@@ -99,7 +102,7 @@ namespace Cafe.Core
             }
         }
 
-        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0) + (Dish != null ? 1 : 0) + (Side != null ? 1 : 0) + (Dessert != null ? 1 : 0); } }
+        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0) + (Dish != null ? 1 : 0) + (Side != null ? 1 : 0) + (Dessert != null ? 1 : 0) + (Kids != null ? 1 : 0); } }
 
         /// <summary>Text for a speech bubble, e.g. "Hot dog + fries + soda".</summary>
         public string Text
@@ -113,6 +116,7 @@ namespace Cafe.Core
                 if (Dish != null) parts.Add(Dish == Catalog.Tacos ? DishCount + (DishCount == 1 ? " taco" : " tacos") : Catalog.Item(Dish).Name);
                 if (Side != null) parts.Add(Catalog.Item(Side).Name.ToLowerInvariant());
                 if (Dessert != null) parts.Add(Catalog.Item(Dessert).Name.ToLowerInvariant());
+                if (Kids != null) parts.Add(parts.Count == 0 ? "Kids' plate" : "kids' plate");   // step 5B.3
                 if (Drink != null) parts.Add(DrinkWord(Drink));
                 return string.Join(" + ", parts.ToArray());
             }
@@ -169,6 +173,11 @@ namespace Cafe.Core
         public bool ReadingPaper { get; internal set; }
         /// <summary>Ducked in from a rain shower.</summary>
         public bool DuckedIn { get; internal set; }
+        /// <summary>Step 5B.3: this guest's need ("vegan", "family"...), or null.</summary>
+        public string Need { get; internal set; }
+        /// <summary>Step 5B.3: the child of a family: drawn small, never rates.</summary>
+        public bool IsKid { get; internal set; }
+        internal bool Mistake;   // step 5B.3: the allergy was not respected
 
         /// <summary>What a seated guest is doing right now (view state, not saved). Eat when not seated.</summary>
         public SeatActivity Activity

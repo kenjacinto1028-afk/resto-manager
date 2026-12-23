@@ -305,6 +305,7 @@ namespace CoreCheck
             for (int si = 0; si < seeds.Length; si++)
             {
                 Simulation s = KResto(seeds[si]);
+                s.State.Needs.Frozen = true;   // step 5B.3: the recorded numbers were made without guest needs
                 CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
                 string line = "";
                 for (int d = 0; d < 3; d++)

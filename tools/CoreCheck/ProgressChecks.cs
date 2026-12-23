@@ -24,7 +24,7 @@ namespace CoreCheck
             int avail = 0;
             HashSet<string> ids = new HashSet<string>();
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) { ids.Add(ProgressCatalog.Achievements[i].Id); if (ProgressCatalog.Achievements[i].Available) avail++; }
-            Check("23 achievements with different ids (RULES §18 + Spotless week in step 1.3 + Story keeper and Part of the family in step 1.4), all 22 can be earned now", ProgressCatalog.Achievements.Length == 23 && ids.Count == 23 && avail == 23, avail + " available");
+            Check("24 achievements with different ids (RULES §18 + Spotless week in step 1.3 + Story keeper and Part of the family in step 1.4 + Something for everyone in step 5B.3), all can be earned now", ProgressCatalog.Achievements.Length == 24 && ids.Count == 24 && avail == 24, avail + " available");
         }
 
         private static void CheckChapters()

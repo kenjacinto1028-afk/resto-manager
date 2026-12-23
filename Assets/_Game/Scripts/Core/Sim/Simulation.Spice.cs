@@ -70,7 +70,7 @@ namespace Cafe.Core
         internal double SpiceWeight(string itemId) { return SpiceOf(itemId) == SpiceLevel.Mild ? Balance.Spice.MildWeight : 1.0; }
 
         /// <summary>Does this order hold a dish made Hot?</summary>
-        internal bool HasHotDish(Order o) { return IsHot(o.Dish) || IsHot(o.Side) || IsHot(o.Dessert); }
+        internal bool HasHotDish(Order o) { return IsHot(o.Dish) || IsHot(o.Side) || IsHot(o.Dessert) || IsHot(o.Kids); }
 
         private bool IsHot(string itemId) { return itemId != null && SpiceOf(itemId) == SpiceLevel.Hot; }
 
