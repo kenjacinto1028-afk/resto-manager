@@ -100,6 +100,8 @@ namespace Cafe.Core
         /// <summary>Step 5.5: your brand and the franchises.</summary>
         public readonly FranchiseState Franchise = new FranchiseState();
         public readonly BrandState Brand = new BrandState();   // step 6.10
+        /// <summary>Step 6.10: the day 2 invitation was opened or closed.</summary>
+        public bool BrandInviteClosed;
         /// <summary>Step 5B.1: the owner's skills.</summary>
         public readonly OwnerState Owner = new OwnerState();
         /// <summary>Step 5B.2: the supplier market (prices start to move after Chapter 2).</summary>
@@ -215,6 +217,8 @@ namespace Cafe.Core
             if (s.City != null && City.LotPaid > 0) s.City.Lot = LotSave.Of(City.LotPaid, Furniture.Plan);   // step 5.4
             Sites.Save(s);   // step 5.1
             Franchise.Save(s);   // step 5.5
+            s.Brand = Brand.Write();   // step 6.10
+            s.BrandInviteClosed = BrandInviteClosed && !Brand.Set;
             Owner.Save(s);   // step 5B.1
             Market.Save(s);   // step 5B.2
             Needs.Save(s);   // step 5B.3
@@ -267,6 +271,8 @@ namespace Cafe.Core
             g.Moments2.Load(s);
             g.Progress.Load(s);
             g.Franchise.Load(s, g.Day, g.Owned);   // step 5.5 (after the upgrades)
+            g.Brand.Load(s.Brand);   // step 6.10
+            g.BrandInviteClosed = s.BrandInviteClosed;
             g.Owner.Load(s, g.Day, OwnerCatalog.PointsFor(g.ChaptersCompleted, g.LifetimeServed));   // step 5B.1 (after the chapters and guests served)
             g.Market.Load(s, g.Day, g.UnlockChapters);   // step 5B.2 (after the chapters)
             g.Needs.Load(s, g.Day);   // step 5B.3

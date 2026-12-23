@@ -290,7 +290,7 @@ namespace Cafe.Core
                 Franchise x = f.List[i];
                 if (!x.OpenOn(day)) continue;
                 if (x.OpensDay == day)
-                    Stats.FranchiseStories.Add(FranchiseStory(BrandName + " opens " + x.Where, "A new franchise under your name served its first guests " + x.Where + " today."));
+                    Stats.FranchiseStories.Add(FranchiseStory(BrandName + " opens " + x.Where, (Brand.Set ? "A new " + BrandName + " franchise" : "A new franchise under your name") + " served its first guests " + x.Where + " today."));
                 FranchiseNight(x, f.Price, f.Standard, FranchiseBase, _tasteSeed, day);
                 State.Wallet.Add(x.LastFee);
                 State.Ledger.FranchiseFees += x.LastFee;
@@ -303,7 +303,7 @@ namespace Cafe.Core
             if (struggling != null && f.PatchUntil <= day)   // D4: one at a time, a new one may start on the last night
             {
                 f.PatchUntil = day + Balance.Franchise.PatchDays;
-                Stats.FranchiseStories.Add(FranchiseStory("Bad patch " + struggling.Where, "Guests complain about the franchise " + struggling.Where + ", and people remember whose name is on the door. Your rating drops " + Balance.Franchise.PatchStars.ToString("0.0", CultureInfo.InvariantCulture) + " for " + Balance.Franchise.PatchDays + " days."));
+                Stats.FranchiseStories.Add(FranchiseStory("Bad patch " + struggling.Where, "Guests complain about the franchise " + struggling.Where + ", and people remember " + (Brand.Set ? "that it says " + BrandName : "whose name is") + " on the door. Your rating drops " + Balance.Franchise.PatchStars.ToString("0.0", CultureInfo.InvariantCulture) + " for " + Balance.Franchise.PatchDays + " days."));
                 Events.RaiseNotice("The franchise " + struggling.Where + " is doing badly. Your rating suffers for a week.");
             }
             for (int i = f.List.Count - 1; i >= 0; i--)
