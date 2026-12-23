@@ -1221,7 +1221,10 @@ namespace Cafe.Core
             // menu pack 2: Filipino (docs/specs/pack-2-filipino.md)
             public const double WokPrice = 700.0;
             public const double AppealFilipino = 0.85;
-            public static readonly double[] CraveFilipino = { 0.5, 1.1, 0.8, 1.2, 0.9 };   // Breakfast, Lunch, Afternoon, Dinner, Late (silog is sold all day for now)
+            public static readonly double[] CraveFilipino = { 0.5, 1.1, 0.8, 1.2, 0.9 };   // Breakfast, Lunch, Afternoon, Dinner, Late (silog moves it, see below)
+            public const double SilogMorningWalkers = 1.25;      // 06-10 with tapsilog on sale: early birds come for silog
+            public const double SilogMorningWeight = 4.0;        // tapsilog against the other Filipino mains, 06-10
+            public const double SilogLaterWeight = 0.4;          // ... the rest of the day
             public const double FilipinoGroupWeight = 1.25;      // a guest with company: big shared plates
             public const double FilipinoWinterWeight = 1.15;     // Christmas season
             public const double CalamansiChance = 0.35;          // a Filipino order

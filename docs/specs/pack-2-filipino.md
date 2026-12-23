@@ -5,7 +5,7 @@ Spec by Opus, 2026-12-22. The second pack of the "more food" track (plan `docs/s
 ## 0. Decisions (Opus readings of the plan)
 - **A whole new cuisine:** `filipino` "Filipino", restaurant only, with one new machine (the **wok burner**, the plan's "deep wok burner") and one new supplier (the **Sari-sari grocer**). Plan limit: at most 1 machine and 1 supplier per pack.
 - **Size:** 10 items (plan: 6-10): 9 dishes and 1 drink. Starter dishes come with the machine (like the pizza oven); signatures are recipes.
-- **Silog and the early-morning crowd: not decided yet.** Kenneth dropped the breakfast menu earlier, and the plan says silog plates bring an early-morning crowd. Until he answers, **Tapsilog is sold all day** like any other main, and Filipino has only a modest breakfast craving (0.5, below lunch and dinner). No extra morning guests are added.
+- **Silog and the early-morning crowd (decided by Kenneth, 2026-12-23):** "more early-morning guest, after that less guest look for it". Tapsilog brings extra guests from 06:00 to 10:00 and is wanted less the rest of the day (section 4).
 - **Shared plates for groups:** a guest who comes with company (a table group of 2+) weighs Filipino x1.25 when picking a cuisine.
 - **Christmas season:** in winter Filipino weighs x1.15. Bibingka and puto bumbong (the holiday desserts) are left for a later pack, as is ube cake (two desserts would be the 11th and 12th item).
 - **Known as:** American + Filipino is a new good pair, **"Pinoy Diner"**. Filipino with Café, Italian or Mexican is "ok" (counts as Mixed, no clash). A Filipino Specialist works like any other specialist.
@@ -54,6 +54,7 @@ Role `wok`, item `m_wok`, $700, 2 x 2 cells, big machine (one, restaurant only, 
 - Filipino joins the cuisine die **last** (American, Italian, Mexican, Filipino). With no Filipino main to sell its weight is 0 and no die changes, so old games play the same.
 - Weight = Appeal 0.85 x Crave[band] x fans 1.3 x price factor, then x1.25 for a guest with company, x1.15 in winter.
 - Crave (Breakfast, Lunch, Afternoon, Dinner, Late): 0.5, 1.1, 0.8, 1.2, 0.9.
+- **Silog:** from 06 to 10, with tapsilog on the menu and in stock, passersby x1.25. Tapsilog's weight among the Filipino mains is x4 from 06 to 10 and x0.4 after. The Filipino weight is multiplied by the average of its available mains' silog weights, so Filipino is picked more in the early morning and a little less later.
 - Sides (lumpia, garlic rice) and dessert (halo-halo) use the pack-1 rule (one "wants it" die, a second die to pick when there are two).
 - **Drink:** a Filipino order first rolls 35% for calamansi juice (when on sale and in stock), like horchata for a Mexican order; calamansi also joins any order's drink pick at 8%, after horchata. The horchata code now takes the order's cuisine instead of a yes/no "Mexican" flag.
 
@@ -67,7 +68,7 @@ Nothing new to build: the Menu window's cuisine chips, shares bars and Known-as 
 Nothing new: the machine is furniture, recipes are upgrades, ingredients are stock, labels are saved by id. Old saves load unchanged.
 
 ## 8. Left for later
-Silog early-morning crowd (waiting for Kenneth), ube cake, bibingka and puto bumbong (Christmas desserts), family-party bookings for big groups (needs events), food models (Phase 6).
+Ube cake, bibingka and puto bumbong (Christmas desserts), family-party bookings for big groups (needs events), food models (Phase 6).
 
 ## 9. Checks (CoreCheck `Pack2Checks.cs`)
 Catalogue (10 items, starters vs recipes, supplier, wok, prices, cook factors, fans); stand refusal; nothing on sale before the wok burner; the burner puts the 4 starters on; family recipe gate text; all recipes; no-machine items; switch off; Filipino-only orders reach every main, side and dessert, take every ingredient and bill correctly; calamansi share; out of pork belly; group and winter weights; cook times; Pinoy Diner, Filipino Specialist, Food Court with five cuisines, Italian + Filipino is not a clash. The 3.7 catalogue check now counts 31 dishes and 24 ingredients; the supplier check counts 12 suppliers.

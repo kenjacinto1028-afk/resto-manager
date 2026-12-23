@@ -19,6 +19,7 @@ namespace CoreCheck
             CheckPack2Orders();
             CheckPack2Cooking();
             CheckPack2Label();
+            CheckPack2Silog();
         }
 
         private static void CheckPack2Catalogue()
@@ -195,6 +196,54 @@ namespace CoreCheck
             Check("Filipino alone: Filipino Specialist", P2Label(s, 0, 0, 0, 0, 40) == "Filipino Specialist", s.KnownAsName);
             Check("Italian + Mexican + Filipino + American, 10%+ each: Food Court", P2Label(s, 10, 0, 10, 10, 10) == "Food Court", s.KnownAsName);
             Check("Italian + Filipino is not a poor pair (no clash)", P2Label(s, 0, 0, 25, 0, 20) == "Neighbourhood Eatery" && s.State.MenuMix.Label == MenuMixState.Mixed, s.State.MenuMix.Label);
+        }
+
+        private static double P2TapsilogShare(Simulation s, int n)
+        {
+            int tap = 0, all = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Guest g = IOrder(s);
+                if (g == null || g.Order.Dish == null) continue;
+                all++;
+                if (g.Order.Dish == Catalog.Tapsilog) tap++;
+            }
+            return all == 0 ? 0 : (double)tap / all;
+        }
+
+        /// <summary>Silog (Kenneth, 2026-12-23): more early-morning guests, then fewer people look for it.</summary>
+        private static void CheckPack2Silog()
+        {
+            Simulation s = P2Resto(9915);
+            double[] on = new double[24], off = new double[24], wOn = new double[24], wOff = new double[24];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                s.SetOnMenu("tapsilog", pass == 0);
+                for (int h = 0; h < 24; h++)
+                {
+                    s.State.Clock.Minute = h * 60;
+                    (pass == 0 ? on : off)[h] = s.WalkerFactor();
+                    (pass == 0 ? wOn : wOff)[h] = s.CuisineWeight(Catalog.Filipino);
+                }
+            }
+            s.SetOnMenu("tapsilog", true);
+            bool walk = true, weight = true;
+            for (int h = 0; h < 24; h++)
+            {
+                bool early = h >= 6 && h < 10;
+                if (!Near(on[h], off[h] * (early ? 1.25 : 1.0), 1e-9)) walk = false;
+                if (early ? wOn[h] <= wOff[h] : wOn[h] >= wOff[h]) weight = false;
+            }
+            Check("Silog: x1.25 passersby from 06 to 10 with tapsilog on the menu, no change in any other hour", walk, F(off[7]) + " -> " + F(on[7]));
+            Check("Silog: tapsilog lifts the Filipino pick from 06 to 10 and lowers it after", weight, F(wOn[7]) + " / " + F(wOn[13]));
+            s.State.Clock.Minute = 7 * 60;
+            double am = P2TapsilogShare(s, 800);
+            s.State.Clock.Minute = 13 * 60;
+            double pm = P2TapsilogShare(s, 800);
+            Check("Silog: tapsilog is about half of early Filipino orders and under 15% at lunch (still sold)", am > 0.4 && am < 0.6 && pm > 0.02 && pm < 0.15, am.ToString("0.000") + " vs " + pm.ToString("0.000"));
+            s.State.Clock.Minute = 7 * 60;
+            s.State.Stock.Get(Catalog.Tapa).Qty = 0;
+            Check("Silog: out of beef tapa, no extra early guests", Near(s.WalkerFactor(), off[7], 1e-9), "");
         }
 
         private static string P2Label(Simulation s, int american, int cafe, int italian, int mexican, int filipino)
