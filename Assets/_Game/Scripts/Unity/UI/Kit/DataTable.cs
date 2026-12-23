@@ -216,6 +216,7 @@ namespace Cafe.Unity.UI
                     int idx = i;
                     int n = 0;
                     for (int k = 0; k < all.Count; k++) if (Filters[i].Value(all[k])) n++;
+                    if (n == 0 && i > 0 && _state.Filter != i) continue;   // a filter that would show nothing
                     Button b = new Button();
                     b.AddToClassList("chip-btn");
                     b.text = Filters[i].Key + "  " + n;

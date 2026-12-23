@@ -369,7 +369,7 @@
 .window-chips { flex-direction: row; flex-wrap: wrap; padding: 0 18px 8px 18px; flex-shrink: 0; }
 .window-split { flex-direction: row; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
 .window-body { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
-.window-body > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { padding: 4px 18px 18px 18px; }
+.window-body .unity-scroll-view__content-container { padding: 4px 18px 18px 18px; }
 .window-foot { flex-direction: row; align-items: center; padding: 10px 18px 12px 18px; border-top-width: 2px; border-color: var(--track); flex-shrink: 0; }
 
 /* the card beside a window: one thing, big */
