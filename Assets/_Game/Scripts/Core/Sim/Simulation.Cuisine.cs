@@ -193,6 +193,7 @@ namespace Cafe.Core
                 double fair = 0, price = 0;
                 for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += GuestPrice(mains[i].Id); }
                 w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+                if (cuisine == Catalog.Filipino) { double silog = 0; for (int i = 0; i < mains.Count; i++) silog += SilogWeight(mains[i].Id); w *= silog / mains.Count; }   // menu pack 2: more in the early morning, a little less later
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
                 if (cuisine == Catalog.Japanese && (Raining || Season == Season.Winter)) w *= Balance.Cuisine.JapaneseWetWinterWeight;   // step 4.7: ramen weather
@@ -201,6 +202,19 @@ namespace Cafe.Core
             }
             if (State.TodayEvent.CuisineBoostId == cuisine) w *= State.TodayEvent.CuisineBoost;   // step 4.5: Lunar New Year
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
+        }
+
+        /// <summary>Menu pack 2: silog is breakfast food: tapsilog is wanted much more from 06 to 10 and less after that. 1 for every other dish.</summary>
+        internal double SilogWeight(string itemId)
+        {
+            if (itemId != Catalog.Tapsilog) return 1.0;
+            return Demand.CraveIndex(State.Clock.Hour) == 0 ? Balance.Cuisine.SilogMorningWeight : Balance.Cuisine.SilogLaterWeight;
+        }
+
+        /// <summary>Menu pack 2: extra passersby from 06 to 10 while tapsilog is on the menu and in stock.</summary>
+        private double SilogWalkerMultiplier()
+        {
+            return Demand.CraveIndex(State.Clock.Hour) == 0 && AtRestaurant && Sellable(Catalog.Tapsilog) && Avail(Catalog.Tapsilog) > 0 ? Balance.Cuisine.SilogMorningWalkers : 1.0;
         }
 
         private static double Appeal(string cuisine)
