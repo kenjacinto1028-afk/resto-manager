@@ -14,9 +14,10 @@ namespace Cafe.Unity
         private static readonly string[] StyleWhoNames = { "Everyone", "Cooks", "Counter", "Waiters" };
         private static readonly Dictionary<string, int> StyleColours = new Dictionary<string, int>();   // the colour clicked per item
 
-        private static void RegisterStyle(WindowManager wm)
+        private static void RegisterStyle(WindowDef build)
         {
-            WindowDef style = new WindowDef { Id = StyleWin, Title = "Style", Icon = "style", Wide = true, Help = "Style: uniforms, paint and decorations. Looks only, so pick what you like." };
+            PageDef style = build.Page(StyleWin, "Style");
+            style.Help = "Style: uniforms, paint and decorations. Looks only, so pick what you like.";
             style.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
             style.Tab("uniforms", "Uniforms", (c, r) => BuildStyle(c, r, StyleKinds.Uniform, "uniforms"));
             style.Tab("awning", "Awning", (c, r) => BuildStyle(c, r, StyleKinds.Awning, "awning"));
@@ -24,7 +25,6 @@ namespace Cafe.Unity
             style.Tab("room", "Dining room", (c, r) => BuildStyle(c, r, StyleKinds.Room, "room"));
             style.Tab("outside", "Outside", (c, r) => BuildStyle(c, r, StyleKinds.Paint, "outside"));   // step 5.4b
             style.Tab("extras", "Extras", (c, r) => BuildStyle(c, r, StyleKinds.Extra, "extras"));
-            wm.Register(style);
         }
 
         private static string StyleCrew { get { return _styleWho == 0 ? StyleCrews.Everyone : StyleCrews.All[_styleWho - 1]; } }

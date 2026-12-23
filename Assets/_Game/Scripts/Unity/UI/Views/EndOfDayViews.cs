@@ -68,7 +68,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.MarketLine))   // step 5B.2
             {
                 Label ml = Small(r.MarketLine);
-                Tooltip.Add(ml, "Supplier prices you use that moved a lot tonight. Tonight's order already has the new prices. See the Market tab.");
+                Tooltip.Add(ml, "Supplier prices you use that moved a lot tonight. Tonight's order already has the new prices. See Market.");
                 money.Add(ml);
             }
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
@@ -142,7 +142,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.NeedsLine))   // step 5B.3
             {
                 Label needs = Ui.Text(r.NeedsLine, "t-wrap");
-                Tooltip.Add(needs, "Guests with special food wishes. See Menu, Needs.");
+                Tooltip.Add(needs, "Guests with special food wishes. See Food, Needs.");
                 kit.Add(needs);
             }
             Label k1 = Ui.Text("Kitchen: " + r.FromWarmer + " served from the warmer, " + r.Tossed + " thrown out (" + Ui.Money(r.TossedCost) + "), " + r.SavedForTomorrow + " saved for tomorrow's specials", "t-wrap");
@@ -157,7 +157,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.DeliveryLine))   // step 4.3
             {
                 Label dv = Ui.Text(r.DeliveryLine, "t-wrap");
-                Tooltip.Add(dv, "Orders from the delivery app. See Menu, Delivery.");
+                Tooltip.Add(dv, "Orders from the delivery app. See Food, Delivery.");
                 kit.Add(dv);
             }
             if (!string.IsNullOrEmpty(r.Window2Line)) kit.Add(Ui.Text(r.Window2Line, "t-wrap"));   // step 3.4
@@ -186,13 +186,13 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.TeamLine))   // step 2.1
             {
                 Label tl = Ui.Text(r.TeamLine, "t-wrap");
-                Tooltip.Add(tl, "What happened to your team today. The Staff tab has the details.");
+                Tooltip.Add(tl, "What happened to your team today. Team has the details.");
                 kit.Add(tl);
             }
             if (!string.IsNullOrEmpty(r.DealsLine))   // step 2.2
             {
                 Label dl = Ui.Text(r.DealsLine, "t-wrap");
-                Tooltip.Add(dl, "Combos sold and free meals given on the stamp card today. See Menu, Deals.");
+                Tooltip.Add(dl, "Combos sold and free meals given on the stamp card today. See Food, Deals.");
                 kit.Add(dl);
                 foreach (KeyValuePair<string, int> kv in r.CombosSold) kit.Add(Small("  " + kv.Key + ": " + kv.Value + " sold"));
                 if (!string.IsNullOrEmpty(r.FreeMealsLine)) kit.Add(Small("  " + r.FreeMealsLine));
@@ -200,7 +200,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.SuppliersLine))   // step 2.3
             {
                 Label sl = Ui.Text(r.SuppliersLine, "t-wrap");
-                Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See Stock, Restock.");
+                Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See the Restock step.");
                 kit.Add(sl);
             }
             if (!string.IsNullOrEmpty(r.SpoiledLine))   // step 2.4
@@ -288,8 +288,13 @@ namespace Cafe.Unity
 
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
+            WindowManager wm = c.Root.Windows;
+            System.Func<bool> last = () => wm.GroupIndex >= wm.GroupCount - 1;
+            System.Func<bool> canStart = () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen;
+            System.Func<string> startTip = () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock step so you can pay for it.");
+
             Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report step first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock step first." : "");
             c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
             c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
             hint.style.flexShrink = 1;
@@ -300,10 +305,23 @@ namespace Cafe.Unity
             c.Visible(build, () => c.Sim.OwnsHere);
             Tooltip.Add(build, "Add or remove floor before you open tomorrow. You come back here when you press Done.");
             foot.Add(build);
+            Button back = Ui.Btn("Back", () => wm.OpenGroup(wm.GroupIndex - 1));
+            c.Visible(back, () => wm.GroupIndex > 0);
+            foot.Add(back);
+            Button skip = Ui.Btn("Skip to open", () => c.Sim.StartNextDay(), "ghost");
+            c.Enabled(skip, canStart);
+            c.Visible(skip, () => !last() && !c.Sim.ChallengeFinished);
+            Tooltip.Add(skip, startTip);
+            foot.Add(skip);
+            Button next = Ui.Btn("Next", () => wm.OpenGroup(wm.GroupIndex + 1, true), "primary");
+            c.BtnText(next, () => "Next: " + wm.GroupName(wm.GroupIndex + 1).ToLowerInvariant());
+            c.Class(next, "btn-primary", () => !c.Sim.ChallengeFinished);   // "Show the result" is the main button then
+            c.Visible(next, () => !last());
+            foot.Add(next);
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
-            c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
-            Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));
-            c.Visible(go, () => !c.Sim.ChallengeFinished);
+            c.Enabled(go, canStart);
+            Tooltip.Add(go, startTip);
+            c.Visible(go, () => last() && !c.Sim.ChallengeFinished);
             foot.Add(go);
             Button result = Ui.Btn("Show the result", () => FloatingView.ShowResultAgain(), "primary");   // step 7.3
             c.Visible(result, () => c.Sim.ChallengeFinished);

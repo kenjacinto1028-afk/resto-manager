@@ -496,7 +496,7 @@ namespace Cafe.Unity
                 VisualElement locked = Ui.Card("card-sunken");
                 locked.Add(Ui.BoldText("Locked", "t-big"));
                 locked.Add(Ui.Text(Simulation.BuildLockedText, "t-wrap"));
-                locked.Add(Ui.Text("Lots are in the City window, on each street's card.", "t-small", "t-soft", "t-wrap"));
+                locked.Add(Ui.Text("Lots are in Town, City, on each street's card.", "t-small", "t-soft", "t-wrap"));
                 _cards.Add(locked);
                 return;
             }
@@ -636,13 +636,13 @@ namespace Cafe.Unity
             {
                 DiningRoom r = RoomNo(index);
                 StyleItem item = r == null ? null : StyleCatalog.Get(r.StyleId);
-                if (item == null) return "Style: same as Style window";
+                if (item == null) return "Style: same as Build, Style";
                 return "Style: " + item.Name + (item.ColorNames.Length > 1 ? ", " + item.ColorNames[Mathf.Clamp(r.StyleColor, 0, item.ColorNames.Length - 1)] : "");
             });
             card.Add(style);
 
             VisualElement row = Ui.Row("build-styles");
-            Button same = Ui.Btn("Same as Style window", () => { if (Sim != null) Sim.SetRoomStyle(index, ""); });
+            Button same = Ui.Btn("Same as Build, Style", () => { if (Sim != null) Sim.SetRoomStyle(index, ""); });
             same.AddToClassList("btn-small");
             _kctx.Class(same, "btn-on", () => { DiningRoom r = RoomNo(index); return r != null && r.StyleId.Length == 0; });
             row.Add(same);

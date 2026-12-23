@@ -95,7 +95,7 @@ namespace Cafe.Unity
                 {
                     Ui.SetBtnText(b, e.Name + " at " + Catalog.PlaceName(e.SiteId));
                     b.SetEnabled(false);
-                    Tooltip.Add(b, e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ". Move them here in Staff, Team.");
+                    Tooltip.Add(b, e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ". Move them here in Team.");
                     people.Add(b);
                     continue;
                 }

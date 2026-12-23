@@ -21,16 +21,17 @@ namespace Cafe.Unity
         private static bool _cityWeekend;                  // traffic chart: weekday or weekend
         private static readonly List<string> _cityStandPick = new List<string>();   // "Your places": staff picked to run the stand
 
-        private static void RegisterCity(WindowManager wm)
+        private static PageDef RegisterCity(WindowDef town)
         {
-            WindowDef w = new WindowDef { Id = City, Title = "City", Icon = "map", Wide = true, Help = "City: the neighbourhoods you can rent a restaurant in, or buy a lot on. Rent is $0 for the first 7 nights, then every night; your own building costs no rent. Press C to open this." };
+            PageDef w = town.Page(City, "City");
+            w.Help = "City: the neighbourhoods you can rent a restaurant in, or buy a lot on. Rent is $0 for the first 7 nights, then every night; your own building costs no rent. Press C to open this.";
             w.Subtitle = () => Sim.AtRestaurant ? (TwoPlaces(Sim) ? "You run " + Sim.SiteCount + " restaurants. You are in " : "You work in ") + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
             w.Tab("changes", "Changes", BuildCityChanges, SigCity);
             w.Tab("mine", "Your places", BuildCityMine, SigCity);
             w.Tab("franchises", "Franchises", BuildFranchises, SigCity);   // step 5.5
-            wm.Register(w);
+            return w;
         }
 
         private static string SigCity()

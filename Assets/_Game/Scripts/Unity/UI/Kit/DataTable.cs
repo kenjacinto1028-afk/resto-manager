@@ -30,6 +30,28 @@ namespace Cafe.Unity.UI
         public Column(string title, float width = 0f) { Title = title; Width = width; }
     }
 
+    /// <summary>The sort, filter and search of every table (by id), kept while the game runs.</summary>
+    public static class DataTableState
+    {
+        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; }
+        private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
+
+        internal static State Get(string tableId)
+        {
+            State s;
+            if (!States.TryGetValue(tableId, out s)) { s = new State(); States[tableId] = s; }
+            return s;
+        }
+
+        /// <summary>Prefill a table's search box (Find anything), showing all rows that match.</summary>
+        public static void SetSearch(string tableId, string text)
+        {
+            State s = Get(tableId);
+            s.Search = text ?? "";
+            s.Filter = 0;
+        }
+    }
+
     /// <summary>
     /// A sortable, filterable table: filter chips (with counts), an optional search box, clickable column
     /// headers (click again to flip the order) and an empty-state message. The chosen sort, filter and
@@ -37,15 +59,17 @@ namespace Cafe.Unity.UI
     /// </summary>
     public sealed class DataTable<T>
     {
-        private sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; }
-        private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
-
         public string Id;
         public readonly List<Column<T>> Columns = new List<Column<T>>();
         public readonly List<KeyValuePair<string, Func<T, bool>>> Filters = new List<KeyValuePair<string, Func<T, bool>>>();
         /// <summary>When set, a search box filters rows whose text contains what was typed.</summary>
         public Func<T, string> Search;
         public string Empty = "Nothing to show here yet.";
+        /// <summary>Optional button under the Empty text (what to do next).</summary>
+        public string EmptyButton;
+        public Action EmptyClick;
+        /// <summary>With Detail set: open the first row's card when the tab opens.</summary>
+        public bool DetailFirst;
         public int DefaultSort = -1;
         public bool DefaultDesc;
         public Func<T, bool> Dim;
@@ -56,10 +80,15 @@ namespace Cafe.Unity.UI
         /// <summary>Most rows shown before "and N more" (keeps long lists quick).</summary>
         public int MaxRows = 60;
 
+        private Func<T, string> _detailKey;
+        private Action<UiCtx, T, VisualElement> _detailBuild;
+        private WindowManager _windows;
+        private readonly List<T> _shown = new List<T>();
+
         private UiCtx _ctx;
         private Func<IEnumerable<T>> _source;
         private VisualElement _body, _head, _filterBar;
-        private State _state;
+        private DataTableState.State _state;
 
         public DataTable(string id) { Id = id; }
 
@@ -67,31 +96,47 @@ namespace Cafe.Unity.UI
 
         public DataTable<T> Filter(string label, Func<T, bool> test) { Filters.Add(new KeyValuePair<string, Func<T, bool>>(label, test)); return this; }
 
+        /// <summary>A row click opens the row's detail card. key names the row (it survives rebuilds).</summary>
+        public DataTable<T> Detail(Func<T, string> key, Action<UiCtx, T, VisualElement> build)
+        {
+            _detailKey = key;
+            _detailBuild = build;
+            return this;
+        }
+
+        private string DetailId(T r) { return Id + "/" + _detailKey(r); }
+
+        private bool Find(string id, out T row)
+        {
+            foreach (T r in _source()) if (DetailId(r) == id) { row = r; return true; }
+            row = default(T);
+            return false;
+        }
+
+        private void OpenDetail(T r)
+        {
+            string id = DetailId(r);
+            _windows.ShowDetail(id, (c, root) => { T row; if (Find(id, out row)) _detailBuild(c, row, root); }, () => { T row; return Find(id, out row); });
+        }
+
         /// <summary>Builds the table. rows is read again whenever the sort, filter or search changes.</summary>
         public VisualElement Build(UiCtx parent, Func<IEnumerable<T>> rows)
         {
-            if (!States.TryGetValue(Id, out _state)) { _state = new State(); States[Id] = _state; }
+            _state = DataTableState.Get(Id);
             if (_state.Sort == -2) { _state.Sort = DefaultSort; _state.Desc = DefaultDesc; }
             if (_state.Filter >= Filters.Count) _state.Filter = 0;
             _ctx = parent.Child();
             _source = rows;
+            _windows = parent.Root != null ? parent.Root.Windows : null;
 
             VisualElement root = Ui.Col("tbl");
             if (Filters.Count > 0 || Search != null)
             {
                 VisualElement tools = Ui.El("tbl-tools");
-                _filterBar = Ui.Row("seg", "seg-small");
+                _filterBar = Ui.Row("chips-row");
                 if (Filters.Count > 0) tools.Add(_filterBar);
                 tools.Add(Ui.Spacer());
-                if (Search != null)
-                {
-                    TextField tf = new TextField();
-                    tf.AddToClassList("tbl-search");
-                    tf.value = _state.Search;
-                    tf.RegisterValueChangedCallback(ev => { _state.Search = ev.newValue ?? ""; Render(); });
-                    tools.Add(Ui.Icon("search", "icon-soft"));
-                    tools.Add(tf);
-                }
+                if (Search != null) tools.Add(SearchBox());
                 root.Add(tools);
             }
             _head = Ui.El("tbl-head");
@@ -99,9 +144,37 @@ namespace Cafe.Unity.UI
             _body = Ui.Col("tbl-body");
             root.Add(_body);
             Render();
+            if (_detailKey != null && _windows != null)
+            {
+                T row;
+                if (_windows.PendingDetailKey != null && Find(_windows.PendingDetailKey, out row)) OpenDetail(row);
+                else if (DetailFirst && _windows.FreshBuild && !_windows.DetailOpen && _shown.Count > 0) OpenDetail(_shown[0]);
+                _ctx.Refresh();
+            }
             // keep filter counts and the sort order right while the game runs (re-render only when they change)
             parent.Add(() => { if (root.panel != null && DataKey() != _lastKey) Render(); });
             return root;
+        }
+
+        /// <summary>The search field with its icon and a "Search" hint (2021 TextField has no placeholder).</summary>
+        private VisualElement SearchBox()
+        {
+            VisualElement box = Ui.Row("tbl-searchbox");
+            box.Add(Ui.Icon("search", "icon-soft"));
+            TextField tf = new TextField();
+            tf.AddToClassList("tbl-search");
+            tf.value = _state.Search;
+            Label hint = Ui.Text("Search", "tbl-search-hint");
+            hint.pickingMode = PickingMode.Ignore;
+            bool focused = false;
+            Action show = () => Ui.Show(hint, !focused && string.IsNullOrEmpty(tf.value));
+            tf.RegisterValueChangedCallback(ev => { _state.Search = ev.newValue ?? ""; Render(); show(); });
+            tf.RegisterCallback<FocusInEvent>(ev => { focused = true; show(); });
+            tf.RegisterCallback<FocusOutEvent>(ev => { focused = false; show(); });
+            show();
+            tf.Add(hint);
+            box.Add(tf);
+            return box;
         }
 
         private static void Size(VisualElement e, Column<T> c)
@@ -144,7 +217,7 @@ namespace Cafe.Unity.UI
                     int n = 0;
                     for (int k = 0; k < all.Count; k++) if (Filters[i].Value(all[k])) n++;
                     Button b = new Button();
-                    b.AddToClassList("seg-item");
+                    b.AddToClassList("chip-btn");
                     b.text = Filters[i].Key + "  " + n;
                     b.EnableInClassList("on", _state.Filter == i);
                     b.clicked += () => { Ui.Click(); _state.Filter = idx; Render(); };
@@ -218,9 +291,17 @@ namespace Cafe.Unity.UI
 
             // rows
             _body.Clear();
+            _shown.Clear();
+            _shown.AddRange(list);
             if (list.Count == 0)
             {
                 _body.Add(Ui.Text(all.Count > 0 ? "Nothing matches this filter." : Empty, "tbl-empty"));
+                if (all.Count == 0 && EmptyButton != null)
+                {
+                    Button next = Ui.Btn(EmptyButton, EmptyClick, "primary");
+                    next.style.alignSelf = Align.Center;
+                    _body.Add(next);
+                }
                 return;
             }
             int shown = Mathf.Min(list.Count, MaxRows);
@@ -231,7 +312,13 @@ namespace Cafe.Unity.UI
                 if (Dim != null) _ctx.Class(row, "dim", () => Dim(r));
                 if (Highlight != null) _ctx.Class(row, "hi", () => Highlight(r));
                 if (RowTip != null) Tooltip.Add(row, () => RowTip(r));
-                if (RowClick != null)
+                bool detail = _detailKey != null && _windows != null;
+                if (detail)
+                {
+                    string id = DetailId(r);
+                    _ctx.Class(row, "sel", () => _windows.DetailKey == id);
+                }
+                if (RowClick != null || detail)
                 {
                     row.AddToClassList("clickable");
                     row.RegisterCallback<ClickEvent>(ev =>
@@ -239,7 +326,8 @@ namespace Cafe.Unity.UI
                         VisualElement ve = ev.target as VisualElement;
                         if (ve != null && (ve is Button || ve.GetFirstAncestorOfType<Button>() != null)) return;
                         Ui.Click();
-                        RowClick(r);
+                        if (detail) { OpenDetail(r); UiRoot.MarkDirty(); }
+                        if (RowClick != null) RowClick(r);
                     });
                 }
                 for (int k = 0; k < Columns.Count; k++)

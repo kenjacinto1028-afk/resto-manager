@@ -17,15 +17,15 @@ namespace Cafe.Unity
         private static string _sbPhoto;                // file name of the photo in the big view, or null
         private static bool _sbConfirmDelete;
 
-        private static void RegisterScrapbook(WindowManager wm)
+        private static void RegisterScrapbook(WindowDef guests)
         {
-            WindowDef sb = new WindowDef { Id = Scrapbook, Title = "Scrapbook", Icon = "book", Wide = true, Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took." };
+            PageDef sb = guests.Page(Scrapbook, "Scrapbook");
+            sb.Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took.";
             sb.Subtitle = () => "Stories " + TotalStoryParts() + " of " + StoryPartCount() + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
             sb.Tab("regulars", "Regulars", BuildScrapbookRegulars, SigScrapbookRegulars);
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
             sb.Tab("franchises", "Franchises", BuildScrapbookFranchises, SigScrapbookFranchises).Available = () => Sim.State.Franchise.List.Count > 0;   // step 5.5
-            wm.Register(sb);
         }
 
         private static int TotalStoryParts()

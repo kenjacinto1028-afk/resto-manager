@@ -17,13 +17,13 @@ namespace Cafe.Unity
 
         private static readonly string[] Weekdays = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
 
-        private static void RegisterTrends(WindowManager wm)
+        private static void RegisterTrends(WindowDef money)
         {
-            WindowDef w = new WindowDef { Id = Trends, Title = "Trends", Icon = "chart", Wide = true, Help = "Trends: how your days went, which dishes earn and when people come. A day is added at midnight; the last 56 days are kept." };
+            PageDef w = money.Page(Trends, "Trends");
+            w.Help = "Trends: how your days went, which dishes earn and when people come. A day is added at midnight; the last 56 days are kept.";
             w.Tab("overview", "Overview", BuildTrendOverview, SigTrends);
             w.Tab("dishes", "Dishes", BuildTrendDishes, SigTrends);
             w.Tab("hours", "Hours", BuildTrendHours, SigTrends);
-            wm.Register(w);
         }
 
         private static string SigTrends()

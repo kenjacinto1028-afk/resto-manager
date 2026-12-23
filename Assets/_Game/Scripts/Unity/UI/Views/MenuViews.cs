@@ -291,7 +291,7 @@ namespace Cafe.Unity
             label.Add(lt);
             Tooltip.Add(label, "Passersby judge your prices at a glance. Cheap and Fair bring more people; Pricey and Steep bring fewer but earn more per sale.");
             root.Add(label);
-            root.Add(Ui.Note("Specials (chili dog, loaded fries) have their own prices in Kitchen, Specials board. Opening and closing times are in Staff, Hours."));
+            root.Add(Ui.Note("Specials (chili dog, loaded fries) have their own prices in Food, Kitchen, Specials board. Opening and closing times are in Team, Hours."));
         }
     }
 }

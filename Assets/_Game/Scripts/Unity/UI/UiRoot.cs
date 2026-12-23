@@ -242,6 +242,7 @@ namespace Cafe.Unity
             {
                 // a different game was loaded or started
                 _lastGeneration = _runner.Generation;
+                _menuPaused = false;
                 CardGuestId = -1;
                 StopFollow();   // step 6.11
                 Windows.ForceClose();
@@ -274,6 +275,8 @@ namespace Cafe.Unity
                 _runner.GoalsRequested = false;   // the tutorial just finished: show the goals (RULES §16)
                 Windows.Open(GameWindows.Goals, "chapters");
             }
+
+            TickMenuPause();
 
             TickFollow();   // step 6.11: before the card, so a goodbye is said before the card closes
 
@@ -335,12 +338,40 @@ namespace Cafe.Unity
             if (TextFocused) _root.panel.focusController.focusedElement.Blur();
         }
 
-        /// <summary>Esc: close the guest card first, then the open window.</summary>
+        /// <summary>Esc: close the guest card first, then the open window, else open the pause menu.</summary>
         public void Escape()
         {
             Tooltip.Hide();
             if (CardGuestId >= 0) { CardGuestId = -1; return; }
-            if (Windows.AnyOpen && Windows.OpenIsClosable) Windows.Close();
+            if (Windows.AnyOpen) { if (Windows.OpenIsClosable) Windows.Close(); return; }
+            if (Sim.Phase == DayPhase.Open && Sim.PendingMoment == null) { Windows.Open(GameWindows.Game); MarkDirty(); }
+        }
+
+        // ------------------------------------------------------------------ the pause menu
+
+        private bool _menuPaused, _pausedBefore;
+        private int _speedBefore;
+
+        /// <summary>The pause menu (and the new game screens opened from it) stops the game until it closes.</summary>
+        private void TickMenuPause()
+        {
+            if (Sim.Phase != DayPhase.Open) { _menuPaused = false; return; }
+            string open = Windows.OpenId;
+            if (!_menuPaused)
+            {
+                if (open != GameWindows.Game) return;
+                _menuPaused = true;
+                _pausedBefore = _runner.Paused;
+                _speedBefore = _runner.SpeedIndex;
+                _runner.Paused = true;
+            }
+            else if (open != GameWindows.Game && open != GameWindows.NewGame && open != GameWindows.SandboxSetup && open != GameWindows.ChallengesWin
+                     && !ShopMode.Active && !PhotoMode.Active)   // they pause too; wait until they give it back
+            {
+                _menuPaused = false;
+                // leave it alone if the player changed the speed meanwhile
+                if (_runner.Paused && _runner.SpeedIndex == _speedBefore) _runner.Paused = _pausedBefore;
+            }
         }
 
         // ------------------------------------------------------------------ follow a guest (step 6.11)

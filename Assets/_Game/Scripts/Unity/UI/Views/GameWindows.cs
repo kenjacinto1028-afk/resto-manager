@@ -6,15 +6,13 @@ using Cafe.Unity.UI;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The list of every window, its tabs and its dock button. The content of each tab lives in the other
-    /// files of this folder (one partial file per subject: MenuViews, KitchenViews, StockViews...).
+    /// The list of every window, its pages and tabs, and its dock button. The content of each tab lives in the
+    /// other files of this folder (one partial file per subject: MenuViews, KitchenViews, StockViews...).
     ///
-    /// Layout (step 0.4b, docs/UI-STYLE.md):
-    ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery, Market) ·
-    ///   Staff (Team, Hire, Hours) · Trends (Overview, Dishes, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · Style (Uniforms, Awning, Food truck, Dining room, Extras) · City (Map, Listings, Your places; key C) ·
-    ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
-    ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rivals, Reviews, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
-    ///   End of day (Report, News, Restock, Market, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
+    /// Layout (step 6.8, docs/specs/6.8b-toy-box-build.md): eight windows (Food, Stock, Team, Build, Guests,
+    /// Town, Money, Goals). Each old window id ("menu", "bank"...) is now a page inside one of them, so
+    /// Open("menu", "prices") still works. Plus Paused (saves, sound, controls) and the end of the day in
+    /// four steps, which opens by itself at midnight.
     /// </summary>
     public static partial class GameWindows
     {
@@ -33,8 +31,16 @@ namespace Cafe.Unity
         public const string ChallengesWin = "challenges";   // step 7.3
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
+        // the windows of the bottom bar that are not also a page's name (stock and goals are both)
+        public const string FoodWin = "food";
+        public const string TeamWin = "team";
+        public const string BuildWin = "build";
+        public const string GuestsWin = "guests";
+        public const string TownWin = "town";
+        public const string MoneyWin = "money";
+        public const string PhotoPage = "photo";
 
-        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, StyleWin, BankWin, Trends, Regulars, Goals, Scrapbook, City, TruckWin, Game };
+        private static readonly string[] Dock = { FoodWin, Stock, TeamWin, BuildWin, GuestsWin, TownWin, MoneyWin, Goals };
 
         private static UiRoot _ui;
         private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
@@ -48,76 +54,102 @@ namespace Cafe.Unity
             }
         }
 
+        private static WindowDef Area(string id, string title, string icon, string pic, string color, string help)
+        {
+            return new WindowDef { Id = id, Title = title, Icon = icon, Pic = pic, Color = color, Help = help, Wide = true };
+        }
+
         public static void Register(WindowManager wm, UiRoot ui)
         {
             _ui = ui;
 
-            WindowDef menu = new WindowDef { Id = Menu, Title = "Menu", Icon = "menu", Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale." };
+            WindowDef food = Area(FoodWin, "Food", "fork", "burger", "food", "Food: your menu and prices, new recipes, and the kitchen.");
+            PageDef menu = food.Page(Menu, "Menu");
+            menu.Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale.";
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
             menu.Tab("prices", "Prices", BuildPrices, SigPrices);
             menu.Tab("knownas", "Known as", BuildKnownAsTab, SigKnownAs);   // step 5.3
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
             menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
             menu.Tab("needs", "Needs", BuildNeeds, SigNeeds);   // step 5B.3
-            menu.Wide = true;   // play test 1: its columns no longer fit 600 px
-            wm.Register(menu);
-
-            WindowDef kitchen = new WindowDef { Id = Kitchen, Title = "Kitchen", Icon = "kitchen", Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials." };
+            PageDef upg = food.Page(Upgrades, "Recipes");
+            upg.Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B).";
+            upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
+            PageDef kitchen = food.Page(Kitchen, "Kitchen");
+            kitchen.Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials.";
             kitchen.Tab("prep", "Prep ahead", BuildPrep, SigPrep);
             kitchen.Tab("specials", "Specials board", BuildSpecials, SigOwnedItems);
-            wm.Register(kitchen);
+            wm.Register(food);
 
-            WindowDef stock = new WindowDef { Id = Stock, Title = "Stock", Icon = "stock", Help = "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight." };
-            stock.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
-            stock.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
-            stock.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
-            stock.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
-            stock.Wide = true;   // step 3.6: the standing orders table needs the room
+            WindowDef stock = Area(Stock, "Stock", "crate", "crate", "stock", "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight.");
+            PageDef shelves = stock.Page(Stock, "Stock");
+            shelves.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
+            shelves.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
+            shelves.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
+            shelves.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
             wm.Register(stock);
 
-            WindowDef staff = new WindowDef { Id = Staff, Title = "Staff", Icon = "staff", Help = "Staff: your team, job ads and applicants, and the hour-by-hour schedule.", Wide = true };
+            WindowDef team = Area(TeamWin, "Team", "users", "cook", "team", "Team: your people, job ads and applicants, and the hour-by-hour schedule.");
+            team.Badge = () => Sim.Staff.Applicants.Count;
+            PageDef staff = team.Page(Staff, "Team");
             staff.Subtitle = () => Sim.TeamText + " on the team" + (TwoPlaces(Sim) ? " in " + Sim.HerePlace.TheName : "");
-            staff.Badge = () => Sim.Staff.Applicants.Count;
             staff.Tab("team", "Team", BuildTeam, SigTeam);
             staff.Tab("hire", () => "Hire" + (Sim.Staff.Applicants.Count > 0 ? " (" + Sim.Staff.Applicants.Count + ")" : ""), BuildHire, SigHire);
             staff.Tab("hours", "Hours", BuildHours, SigHours);
             staff.Tab("hr", "HR", BuildHr, SigHr);   // step 3.5
-            wm.Register(staff);
+            wm.Register(team);
 
-            WindowDef upg = new WindowDef { Id = Upgrades, Title = "Recipes", Icon = "shop", Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B)." };
-            upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
-            upg.Tab("venue", "Rent a restaurant", BuildVenue, null);
-            wm.Register(upg);
+            WindowDef build = Area(BuildWin, "Build", "armchair", "armchair", "build", "Build: the Shop (B), the look of your place, and what you see of it.");
+            build.Page(BuildWin, "Shop").Tab("shop", "Shop", BuildShopCard, () => "" + Sim.AtRestaurant);
+            RegisterStyle(build);       // step 4.7b
+            wm.Register(build);
 
-            RegisterStyle(wm);       // step 4.7b
-
-            WindowDef bank = new WindowDef { Id = BankWin, Title = "Bank", Icon = "bank", Help = "Bank: cash, loans and payments. Below $0 at midnight two nights in a row means bankruptcy." };
-            bank.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
-            bank.Tab("loans", "Loans", BuildBank, SigBank);
-            wm.Register(bank);
-            RegisterTrends(wm);   // step 6.13
-
-            WindowDef regs = new WindowDef { Id = Regulars, Title = "Regulars", Icon = "people", Wide = true, Help = "Regulars: five locals who come by wherever you are, and five more on each street you rent in. Keep them happy and greet them to make friends." };
+            WindowDef guests = Area(GuestsWin, "Guests", "heart", "regular", "guests", "Guests: your regulars, their stories, the critics and your photos.");
+            PageDef regs = guests.Page(Regulars, "Regulars");
+            regs.Help = "Regulars: five locals who come by wherever you are, and five more on each street you rent in. Keep them happy and greet them to make friends.";
             regs.Subtitle = () => Sim.State.Regulars.MetCount + " of " + Sim.State.Regulars.All.Count + " met";
             regs.Tab("people", "Regulars", (c, r) => BuildRegulars(c, r, false), SigRegulars);
-            wm.Register(regs);
+            RegisterScrapbook(guests);   // step 1.4
+            PageDef reviews = guests.Page(Goals, "Reviews");
+            reviews.Help = "Reviews: what the critics wrote about each street you work on.";
+            reviews.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4
+            guests.Page(PhotoPage, "Photo").Tab("photo", "Photo", BuildPhotoCard).Available = () => Sim.PhotoModeUnlocked;
+            wm.Register(guests);
 
-            WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Wide = true, Help = "Goals: chapters with rewards, achievements, how you are doing against the rivals, the critics' reviews, and the calendar of seasons and holidays." };
-            goals.Subtitle = () => Sim.Challenge != null ? "Day " + System.Math.Min(Sim.Challenge.Days, Sim.DaysPlayed) + " of " + Sim.Challenge.Days : "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
-            goals.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
-            goals.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
-            goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
-            goals.Tab("rival", "Rivals", BuildRivals, SigRival);
-            goals.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4
-            goals.Tab("calendar", "Calendar", BuildCalendar, SigCalendar);
+            WindowDef town = Area(TownWin, "Town", "building", "building", "town", "Town: the map and your places, the food truck, the rivals and the calendar.");
+            PageDef city = RegisterCity(town);        // step 3.2
+            PageDef venue = town.Page(Upgrades, city.Group);
+            venue.Help = city.Help;
+            venue.Tab("venue", "Rent a restaurant", BuildVenue, null);
+            RegisterTruck(town);       // step 4.1
+            PageDef rivals = town.Page(Goals, "Rivals");
+            rivals.Help = "Rivals: how you are doing against the other food sellers.";
+            rivals.Tab("rival", "Rivals", BuildRivals, SigRival);
+            PageDef calendar = town.Page(Goals, "Calendar");
+            calendar.Help = "Calendar: seasons and holidays.";
+            calendar.Tab("calendar", "Calendar", BuildCalendar, SigCalendar);
+            wm.Register(town);
+
+            WindowDef money = Area(MoneyWin, "Money", "coins", "till", "money", "Money: the last day's report, trends and loans.");
+            PageDef last = money.Page(MoneyWin, "Last day");
+            last.Subtitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day : "";
+            last.Tab("report", "Last day", BuildLastDay, () => Sim.LastReport != null ? Sim.LastReport.Day + " " + SigReport() : "");
+            RegisterTrends(money);   // step 6.13
+            PageDef bank = money.Page(BankWin, "Loans");
+            bank.Help = "Loans: cash, loans and payments. Below $0 at midnight two nights in a row means bankruptcy.";
+            bank.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
+            bank.Tab("loans", "Loans", BuildBank, SigBank);
+            wm.Register(money);
+
+            WindowDef goals = Area(Goals, "Goals", "trophy", "trophy", "goals", "Goals: chapters with rewards, your skills and achievements.");
+            PageDef chapters = goals.Page(Goals, "Goals");
+            chapters.Subtitle = () => Sim.Challenge != null ? "Day " + System.Math.Min(Sim.Challenge.Days, Sim.DaysPlayed) + " of " + Sim.Challenge.Days : "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
+            chapters.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
+            chapters.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
+            chapters.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
             wm.Register(goals);
 
-            RegisterScrapbook(wm);   // step 1.4
-            RegisterCity(wm);        // step 3.2
-            RegisterTruck(wm);       // step 4.1
-
-            WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
-            game.Wide = true;   // step 7.1: the Load table needs the room
+            WindowDef game = new WindowDef { Id = Game, Title = "Paused", Icon = "game", Centered = true, InDock = false, Wide = true, Help = "Save and load, sound volume, and the controls." };
             game.Tab("saves", "Saves", BuildSaves, SigSaves);
             game.Tab("rules", "Rules", BuildRules, SigRules).Available = () => Sim.Mode.IsSandbox;   // step 7.2
             game.Tab("sound", "Sound", BuildSound, null);
@@ -127,23 +159,99 @@ namespace Cafe.Unity
             RegisterModes(wm);
             RegisterChallenges(wm);   // step 7.1 and 7.2
 
-            WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
-            eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" + (Sim.LastReport.Holiday != null ? " (" + Sim.LastReport.Holiday + ")" : "") : "End of day";
+            RegisterEndOfDay(wm);
+        }
+
+        private static void RegisterEndOfDay(WindowManager wm)
+        {
+            WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false, Steps = true };
+            eod.DynamicTitle = DayTitle;
+            eod.Path = () =>
+            {
+                DayReport r = Sim.LastReport;
+                return r == null ? "" : r.Season + " \u203A Day " + r.Day + (r.Holiday != null ? " (" + r.Holiday + ")" : "");
+            };
             eod.Subtitle = () => "Plan tomorrow (" + Calendar.Describe(Sim.Day + 1).ToLowerInvariant() + "), then open the " + (Sim.AtRestaurant ? "restaurant" + (TwoPlaces(Sim) ? " in " + Sim.HerePlace.TheName : "") : "stand");
-            eod.Tab(TabReport, "Report", BuildReport, SigReport);
-            eod.Tab("news", "News", BuildNews, null);
-            eod.Tab("places", "Places", BuildCityMine, SigCity).Available = () => Sim.City.HasLease;   // step 5.1: move and end leases at midnight
-            eod.Tab("restock", "Restock", BuildOrder, SigRestock);
-            eod.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
-            eod.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
-            eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
-            eod.Tab("staff", "Staff", BuildTeamAndHire, SigTeamAndHire);
-            eod.Tab("hours", "Hours", BuildHours, SigHours);
-            eod.Tab("bank", "Bank", BuildBank, SigBank);
-            eod.Tab("regulars", "Regulars", (c, r) => BuildRegulars(c, r, true), SigRegulars);
-            eod.Tab("rival", "Rival", BuildRivalToday, SigRival);
+
+            PageDef report = eod.Page(EndOfDay, "Report");
+            report.Tab(TabReport, "Report", BuildReport, SigReport);
+            report.Tab("bank", "Bank", BuildBank, SigBank);
+            report.Tab("places", "Places", BuildCityMine, SigCity).Available = () => Sim.City.HasLease;   // step 5.1: move and end leases at midnight
+
+            PageDef restock = eod.Page(EndOfDay, "Restock");
+            restock.Tab("restock", "Restock", BuildOrder, SigRestock);
+            restock.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
+            restock.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
+            restock.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
+
+            PageDef shifts = eod.Page(EndOfDay, "Shifts");
+            shifts.Tab("hours", "Hours", BuildHours, SigHours);
+            shifts.Tab("staff", "Team and hire", BuildTeamAndHire, SigTeamAndHire);
+
+            PageDef news = eod.Page(EndOfDay, "News");
+            news.Tab("news", "News", BuildNews, null);
+            news.Tab("rival", "Rival", BuildRivalToday, SigRival);
+            news.Tab("regulars", "Regulars", (c, r) => BuildRegulars(c, r, true), SigRegulars);
+
             eod.Footer = BuildEndOfDayFooter;
             wm.Register(eod);
+        }
+
+        // ------------------------------------------------------------------ cards for the new tabs
+
+        private static void BuildShopCard(UiCtx c, VisualElement root)
+        {
+            VisualElement card = Ui.Card();
+            card.Add(Ui.BoldText("The Shop", "t-big"));
+            card.Add(Ui.Lead("Buy equipment, tables, seats and decor, then place, move and sell them. The game waits while you are in the Shop."));
+            Button open = Ui.Btn("Open the Shop (B)", () => { if (ShopMode.Instance != null) ShopMode.Instance.Enter(); }, "primary", "plus");
+            open.style.alignSelf = Align.FlexStart;
+            card.Add(Ui.Why(c, open, () => c.Sim.ShopBlockReason()));
+            root.Add(card);
+
+            VisualElement view = Ui.Card();
+            view.Add(Ui.BoldText("What you see", "t-big"));
+            view.Add(Ui.Switch(c, "Roof (R)", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof));
+            view.Add(Ui.Switch(c, "Walls (V)", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls));
+            if (c.Sim.AtRestaurant) view.Add(Ui.Switch(c, "Kitchen heat map (H)", () => HeatMapView.On, HeatMapView.Toggle));
+            root.Add(view);
+        }
+
+        private static void BuildPhotoCard(UiCtx c, VisualElement root)
+        {
+            VisualElement card = Ui.Card();
+            card.Add(Ui.BoldText("Photo mode", "t-big"));
+            card.Add(Ui.Lead("The game pauses, the screen clears and you move the camera freely. Your pictures go in the Scrapbook."));
+            Button take = Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
+            take.style.alignSelf = Align.FlexStart;
+            card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.PendingMoment != null ? "Answer the question first." : null));
+            root.Add(card);
+        }
+
+        private static void BuildLastDay(UiCtx c, VisualElement root)
+        {
+            if (c.Sim.LastReport != null) { BuildReport(c, root); return; }
+            VisualElement card = Ui.Card();
+            card.Add(Ui.Lead("No day has finished yet. Play today to the end and its report shows up here."));
+            Button back = Ui.Btn("Back to the day", () => c.Root.Windows.Close(), "primary");
+            back.style.alignSelf = Align.FlexStart;
+            card.Add(back);
+            root.Add(card);
+        }
+
+        // ------------------------------------------------------------------ the day's result
+
+        private static DayReport _profitFor;
+        private static double _profit;
+
+        private static string DayTitle()
+        {
+            DayReport r = Sim.LastReport;
+            if (r == null) return "End of day";
+            // taken once at midnight, so shopping afterwards does not change the day's result
+            if (r != _profitFor) { _profitFor = r; _profit = System.Math.Round(Sim.TotalProfitToday, 2); }
+            if (_profit < 0) return "A hard day. You lost " + Ui.Money(-_profit);
+            return (_profit < 50 ? "A quiet day" : "A good day") + ". You made " + Ui.Money(_profit);
         }
 
         // ------------------------------------------------------------------ tutorial "Show me"

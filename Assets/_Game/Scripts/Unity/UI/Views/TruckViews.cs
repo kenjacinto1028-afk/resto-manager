@@ -32,15 +32,15 @@ namespace Cafe.Unity
             return _truckRows;
         }
 
-        private static void RegisterTruck(WindowManager wm)
+        private static void RegisterTruck(WindowDef town)
         {
-            WindowDef w = new WindowDef { Id = TruckWin, Title = "Truck", Icon = "truck", Wide = true, Help = "Food truck: buy a truck, pick its menu, load and crew, and book event days up to two weeks ahead. Press T to open this." };
+            PageDef w = town.Page(TruckWin, "Truck");
+            w.Help = "Food truck: buy a truck, pick its menu, load and crew, and book event days up to two weeks ahead. Press T to open this.";
             w.Locked = () => Sim.TruckUnlocked ? null : Simulation.TruckLockedText;
             w.Subtitle = () => Sim.TruckOut ? "At the " + Sim.TruckToday.Event.Name + " today" : (Sim.Truck.Owned ? "Your " + Sim.Truck.Model + " truck is at home" : "No truck yet");
             w.Tab("events", "Events", BuildTruckEvents, SigTruck);
             w.Tab("setup", "Setup", BuildTruckSetup, SigTruck);
             w.Tab("trips", "Trips", BuildTruckTrips, SigTruck);
-            wm.Register(w);
         }
 
         private static string SigTruck()
@@ -315,7 +315,7 @@ namespace Cafe.Unity
                 row.Add(b);
                 card.Add(row);
             }
-            if (card.childCount == 0) card.Add(Ui.Text("Hire people first (Staff, Hire).", "t-small", "t-soft"));
+            if (card.childCount == 0) card.Add(Ui.Text("Hire people first (Team, Hire).", "t-small", "t-soft"));
             root.Add(card);
         }
 

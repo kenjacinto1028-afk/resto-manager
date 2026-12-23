@@ -24,7 +24,7 @@ namespace Cafe.Unity
         private static void BuildUpgrades(UiCtx c, VisualElement root, bool recipes)
         {
             root.Add(Ui.SectionTitle("Recipes"));
-            root.Add(Ui.Note("Equipment, tables, benches and decor are bought in the Shop (the Shop button or the B key)."));
+            root.Add(Ui.Note("Equipment, tables, benches and decor are bought in the Shop (under Build, or the B key)."));
             DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here." };
             t.Filter("All", u => true);
             t.Filter("Available", u => !c.Sim.Owns(u.Id));
@@ -86,7 +86,7 @@ namespace Cafe.Unity
             c.Text(cash, () => Ui.Money(c.Sim.Cash));
             Label status = Ui.Text("", "t-wrap");
             status.style.marginTop = 6;
-            c.Text(status, () => c.Sim.City.HasLease ? "You have " + Plural(c.Sim.SiteCount, "restaurant", "restaurants") + ". See City, Your places." : c.Sim.VenueStatusText());
+            c.Text(status, () => c.Sim.City.HasLease ? "You have " + Plural(c.Sim.SiteCount, "restaurant", "restaurants") + ". See Town, City, Your places." : c.Sim.VenueStatusText());
             card.Add(status);
             Tooltip.Add(status, "What is still missing before you can rent.");
             card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "map"));

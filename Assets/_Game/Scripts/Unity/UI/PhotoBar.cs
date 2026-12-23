@@ -67,7 +67,7 @@ namespace Cafe.Unity
             Button exit = Ui.Btn("Exit", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Exit(); }, "", "close");
             exit.style.marginLeft = 8;
             _bar.Add(exit);
-            Tooltip.Add(take, "Save a picture of what you see (Space). It goes to the Scrapbook, Photos tab.");
+            Tooltip.Add(take, "Save a picture of what you see (Space). It goes to Guests, Scrapbook, Photos.");
             layer.Add(_bar);
             _ctx.Refresh();
         }

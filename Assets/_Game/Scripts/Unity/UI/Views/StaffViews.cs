@@ -395,7 +395,7 @@ namespace Cafe.Unity
             if (e.IsTemp)   // step 5.2: no contract, training, rest days, raises or titles
             {
                 card.Add(Ui.Text(TempTag + ". Cook " + e.Cook + ", Service " + e.Service + ", Charm " + e.Charm + ".", "t-wrap"));
-                card.Add(Ui.Text(Ui.Money(e.Wage) + " an hour on the schedule, paid at midnight. Change their hours in Staff, Hours.", "t-small", "t-soft", "t-wrap"));
+                card.Add(Ui.Text(Ui.Money(e.Wage) + " an hour on the schedule, paid at midnight. Change their hours in Team, Hours.", "t-small", "t-soft", "t-wrap"));
                 root.Add(card);
                 return;
             }
