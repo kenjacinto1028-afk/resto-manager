@@ -59,12 +59,10 @@ namespace Cafe.Core
             StyleItem i = UsableStyle(id, color);
             if (i == null || i.Kind != StyleKinds.Uniform) return false;
             if (crew == StyleCrews.Everyone)
-            {
                 for (int k = 0; k < StyleCrews.All.Length; k++) State.Style.SetUniform(StyleCrews.All[k], new StylePick(id, color));
-                return true;
-            }
-            if (System.Array.IndexOf(StyleCrews.All, crew) < 0) return false;
-            State.Style.SetUniform(crew, new StylePick(id, color));
+            else if (System.Array.IndexOf(StyleCrews.All, crew) >= 0) State.Style.SetUniform(crew, new StylePick(id, color));
+            else return false;
+            BrandGivesWay(BrandCatalog.Uniforms, "Your team now wears " + i.Name);
             return true;
         }
 
@@ -75,8 +73,14 @@ namespace Cafe.Core
             if (i == null) return false;
             switch (i.Kind)
             {
-                case StyleKinds.Awning: State.Style.Awning = new StylePick(id, color); return true;
-                case StyleKinds.Truck: State.Style.Truck = new StylePick(id, color); return true;
+                case StyleKinds.Awning:
+                    State.Style.Awning = new StylePick(id, color);
+                    BrandGivesWay(BrandCatalog.Awning, "Your awning now shows " + i.Name);
+                    return true;
+                case StyleKinds.Truck:
+                    State.Style.Truck = new StylePick(id, color);
+                    BrandGivesWay(BrandCatalog.Truck, "Your food truck now shows " + i.Name);
+                    return true;
                 case StyleKinds.Room: State.Style.Room = new StylePick(id, color); return true;
                 case StyleKinds.Paint: return SetPaint(id);   // step 5.4b
                 default: return false;

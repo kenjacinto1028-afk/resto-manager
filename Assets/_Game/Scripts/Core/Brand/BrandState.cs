@@ -18,6 +18,28 @@ namespace Cafe.Core
         /// <summary>True when a brand is in use and shows at this place (BrandCatalog.Places).</summary>
         public bool Shows(string place) { return Set && !Off.Contains(place); }
 
+        /// <summary>The save block; null while there is no brand, so such a save looks as it always did.</summary>
+        internal BrandSave Write()
+        {
+            if (!Set) return null;
+            BrandSave o = new BrandSave { Name = Name, Shape = Shape, Picture = Picture, Letters = Letters, Main = Main, Second = Second, Board = Board };
+            if (Off.Count > 0) o.Off = new List<string>(Array.FindAll(BrandCatalog.Places, Off.Contains));
+            return o;
+        }
+
+        /// <summary>A missing block, or a name with nothing left after cleaning, is no brand.</summary>
+        internal void Load(BrandSave o)
+        {
+            BrandState b = new BrandState();
+            if (o != null)
+            {
+                b.Name = o.Name; b.Shape = o.Shape; b.Picture = o.Picture; b.Letters = o.Letters; b.Main = o.Main; b.Second = o.Second; b.Board = o.Board;
+                for (int i = 0; o.Off != null && i < o.Off.Count; i++) if (o.Off[i] != null) b.Off.Add(o.Off[i]);
+                b.Clean();
+            }
+            TakeFrom(b.Set ? b : new BrandState());
+        }
+
         public BrandState Copy()
         {
             BrandState b = new BrandState();
