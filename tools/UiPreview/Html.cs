@@ -26,11 +26,8 @@ namespace UiPreview
             order.Clear();
             Dump(root, body, order, sheets);
             var css = new StringBuilder();
-            foreach (string w in new[] { "Regular:400", "Bold:700" })
-            {
-                string[] p = w.Split(':');
-                css.Append("@font-face{font-family:Nunito;font-weight:").Append(p[1]).Append(";src:url('").Append(Url(Path.Combine(Repo, "Assets/_Game/Resources/UI/Fonts/Nunito-" + p[0] + ".ttf"))).Append("')}\n");
-            }
+            foreach (string f in Directory.GetFiles(Path.Combine(Repo, "Assets/_Game/Resources/UI/Fonts"), "*.ttf"))
+                css.Append("@font-face{").Append(StyleFontDefinition.FontCss(Path.GetFileNameWithoutExtension(f))).Append(";src:url('").Append(Url(f)).Append("')}\n");
             css.Append(File.ReadAllText(Path.Combine(Repo, "tools/UiPreview/theme.css")));
             foreach (string s in sheets) css.Append(Uss(File.ReadAllText(s)));
             return "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body>" + body
@@ -61,7 +58,7 @@ namespace UiPreview
             {
                 string v = ((ICss)p.GetValue(e.style))?.Css();
                 if (v == null) continue;
-                if (p.Name == "unityFontDefinition") css.Append("font-weight:").Append(v).Append(';');
+                if (p.Name == "unityFontDefinition") css.Append(v).Append(';');
                 else if (p.Name == "unityBackgroundImageTintColor") css.Append("--tint:").Append(v).Append(';');
                 else css.Append(Kw.Kebab(p.Name)).Append(':').Append(v).Append(';');
             }
