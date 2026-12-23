@@ -119,10 +119,10 @@ namespace Cafe.Core
                 Name = "Two addresses", RewardText = "+$3,000 and a third location", Cash = Balance.Sites.ChapterCash,
                 Goals = new[]
                 {
-                    new GoalDef { Id = "second14", Text = "Keep a second restaurant open for 14 nights", Target = Balance.Sites.GoalNights, Value = s => s.State.Progress.SecondNights },
+                    new GoalDef { Id = "second14", Text = "Keep a second restaurant open for " + Balance.Sites.GoalNights + " nights", Target = Balance.Sites.GoalNights, Value = s => s.State.Progress.SecondNights },
                     new GoalDef { Id = "manager1", Text = "Have a Manager run a place without you", Target = 1, Value = s => s.State.Progress.ManagerRan ? 1 : 0 },
                     new GoalDef { Id = "bothprofit", Text = "Make a profit in two restaurants on the same day", Target = 1, Value = s => s.State.Progress.BothProfit ? 1 : 0 },
-                    new GoalDef { Id = "cash15000", Text = "Have $15,000 cash (not counting loans)", Target = Balance.Sites.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
+                    new GoalDef { Id = "cash15000", Text = "Have " + Simulation.Dollars(Balance.Sites.GoalCash) + " cash (not counting loans)", Target = Balance.Sites.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
                 }
             },
             // step 5.4 (docs/specs/5.4-own-building.md): your own building
@@ -131,10 +131,10 @@ namespace Cafe.Core
                 Name = "Builder", RewardText = "+$5,000 and franchising", Cash = Balance.Lot.ChapterCash,
                 Goals = new[]
                 {
-                    new GoalDef { Id = "own14", Text = "Keep your own building open for 14 nights", Target = Balance.Lot.GoalNights, Value = s => s.State.Progress.OwnNights },
+                    new GoalDef { Id = "own14", Text = "Keep your own building open for " + Balance.Lot.GoalNights + " nights", Target = Balance.Lot.GoalNights, Value = s => s.State.Progress.OwnNights },
                     new GoalDef { Id = "seats50", Text = "Have 50 seats in your own building", Target = Balance.Lot.GoalSeats, Value = s => s.OwnSeats },
                     new GoalDef { Id = "day180", Text = "Serve " + Balance.Lot.GoalServed + " guests in one day", Target = Balance.Lot.GoalServed, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
-                    new GoalDef { Id = "profit1000", Text = "Make $1,000 profit in one day, all places together", Target = Balance.Lot.GoalProfit, Money = true, Value = s => Math.Max(s.State.Progress.BestTotalProfit, s.TotalProfitToday) }
+                    new GoalDef { Id = "profit1000", Text = "Make " + Simulation.Dollars(Balance.Lot.GoalProfit) + " profit in one day, all places together", Target = Balance.Lot.GoalProfit, Money = true, Value = s => Math.Max(s.State.Progress.BestTotalProfit, s.TotalProfitToday) }
                 }
             },
             // step 5.5 (docs/specs/5.5-franchising.md): your name on other doors
@@ -145,8 +145,8 @@ namespace Cafe.Core
                 {
                     new GoalDef { Id = "franchise3", Text = "Have 3 franchises open", Target = Balance.Franchise.GoalCount, Value = s => s.FranchisesOpen },
                     new GoalDef { Id = "franchisegood", Text = "All franchises at 4 stars or better on the same day (3 or more)", Target = 1, Value = s => s.State.Progress.FranchiseGood ? 1 : 0 },
-                    new GoalDef { Id = "served25000", Text = "Serve 25,000 guests in total", Target = Balance.Franchise.GoalServed, Value = s => s.State.LifetimeServed },
-                    new GoalDef { Id = "cash50000", Text = "Have $50,000 cash (not counting loans)", Target = Balance.Franchise.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
+                    new GoalDef { Id = "served25000", Text = "Serve " + Balance.Franchise.GoalServed.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture) + " guests in total", Target = Balance.Franchise.GoalServed, Value = s => s.State.LifetimeServed },
+                    new GoalDef { Id = "cash50000", Text = "Have " + Simulation.Dollars(Balance.Franchise.GoalCash) + " cash (not counting loans)", Target = Balance.Franchise.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
                 }
             }
         };

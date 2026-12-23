@@ -39,6 +39,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "truck") return TruckMain(args.Length > 1 ? int.Parse(args[1]) : 20);   // step 4.9: truck trips
             if (args.Length > 0 && args[0] == "sites") return SitesMain(args.Length > 1 ? int.Parse(args[1]) : 2);   // step 5.1: a second restaurant
             if (args.Length > 0 && args[0] == "franchise") return FranchiseMain(args.Length > 1 ? int.Parse(args[1]) : 200);   // step 5.5: the franchise night
+            if (args.Length > 0 && args[0] == "empire") return EmpireMain(args.Length > 1 ? int.Parse(args[1]) : 6, args.Length > 2 ? int.Parse(args[2]) : 240);   // step 5.6: the whole game
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })

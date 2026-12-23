@@ -222,22 +222,22 @@ namespace CoreCheck
 
         private static void CheckLotBuyRented()
         {
-            Check("5.4a: lot prices per street", Simulation.LotPrice("office") == 24000 && Simulation.LotPrice("lowrent") == 18000 && Simulation.LotPrice("nightlife") == 30000
-                && Simulation.LotPrice("park") == 21000 && Simulation.LotPrice("station") == 23000 && Simulation.LotPrice("theatre") == 27000, "");
+            Check("5.4a: lot prices per street", Simulation.LotPrice("office") == 27000 && Simulation.LotPrice("lowrent") == 22000 && Simulation.LotPrice("nightlife") == 30000
+                && Simulation.LotPrice("park") == 24000 && Simulation.LotPrice("station") == 26000 && Simulation.LotPrice("theatre") == 29000, "");   // 5.6: was 24, 18, 30, 21, 23, 27 thousand (nightlife unchanged)
             Simulation s = LoRented(5403);
             s.State.City.NightsRented = 9;
             double cash = s.Cash, profit = s.ProfitToday, deposit = s.State.City.Deposit;
             string furniture = string.Join(" ", s.Furniture.Select(p => p.Id + p.X + "," + p.Z));
             bool ok = s.BuyLot("park");
             Check("5.4a: buying where you rent: the price is paid, the deposit comes back, it is yours at once",
-                ok && Near(s.Cash, cash - 21000 + deposit, 1e-9) && s.State.City.Deposit == 0 && s.State.City.LotPaid == 21000 && s.OwnsHere && s.OwnsPlace("park") && s.OwnsBuilding && s.City.Here == "park" && s.City.NightsRented == 9, F(s.Cash - cash));
+                ok && Near(s.Cash, cash - Balance.Lot.Price("park") + deposit, 1e-9) && s.State.City.Deposit == 0 && s.State.City.LotPaid == Balance.Lot.Price("park") && s.OwnsHere && s.OwnsPlace("park") && s.OwnsBuilding && s.City.Here == "park" && s.City.NightsRented == 9, F(s.Cash - cash));
             Check("5.4a: everything keeps its place", furniture == string.Join(" ", s.Furniture.Select(p => p.Id + p.X + "," + p.Z)), "");
             Check("5.4a: property money is not part of the day's profit; the ledger's Building line holds it",
-                Near(s.ProfitToday, profit, 1e-9) && Near(s.State.Ledger.Property, 21000 - deposit, 1e-9) && s.State.Ledger.Equipment == 0, F(s.ProfitToday) + " " + F(s.State.Ledger.Property));
+                Near(s.ProfitToday, profit, 1e-9) && Near(s.State.Ledger.Property, Balance.Lot.Price("park") - deposit, 1e-9) && s.State.Ledger.Equipment == 0, F(s.ProfitToday) + " " + F(s.State.Ledger.Property));
             Check("5.4a: no rent, upkeep tonight", s.RentTonight == 0 && s.UpkeepTonight == 15 && s.RentRuleText(s.HerePlace) == Simulation.OwnedRuleText, s.RentRuleText(s.HerePlace));
             SiRun(s);
             Check("5.4a: at midnight $15 upkeep is taken and no rent; it is part of the profit",
-                Near(s.LastReport.Upkeep, 15, 1e-9) && s.LastReport.Rent == 0 && Near(s.LastReport.Property, 21000 - deposit, 1e-9), F(s.LastReport.Upkeep) + " " + F(s.LastReport.Rent));
+                Near(s.LastReport.Upkeep, 15, 1e-9) && s.LastReport.Rent == 0 && Near(s.LastReport.Property, Balance.Lot.Price("park") - deposit, 1e-9), F(s.LastReport.Upkeep) + " " + F(s.LastReport.Rent));
         }
 
         private static void CheckLotBuyRoads()
@@ -246,11 +246,11 @@ namespace CoreCheck
             s.State.ChaptersCompleted = 5;
             s.State.Wallet.Cash = 40000;
             bool ok = s.BuyLot("park");
-            Check("5.4a: buying with no restaurant: signed, move in next morning, no deposit", ok && Near(s.Cash, 19000, 1e-9) && s.City.Rented == "park" && !s.AtRestaurant && s.OwnsPlace("park") && !s.OwnsHere && s.City.Deposit == 0, F(s.Cash));
+            Check("5.4a: buying with no restaurant: signed, move in next morning, no deposit", ok && Near(s.Cash, 40000 - Balance.Lot.Price("park"), 1e-9) && s.City.Rented == "park" && !s.AtRestaurant && s.OwnsPlace("park") && !s.OwnsHere && s.City.Deposit == 0, F(s.Cash));
             Check("5.4a: a lot you have not moved into cannot be bought twice", s.BuyLotReason("park") == Simulation.AlreadyOwnText, s.BuyLotReason("park"));
             SaveState night = new SaveState();
             s.State.Save(night);
-            Check("5.4a: ...the save holds the price and no floor yet", night.City.Lot != null && night.City.Lot.Paid == 21000 && night.City.Lot.Kitchen == null, "");
+            Check("5.4a: ...the save holds the price and no floor yet", night.City.Lot != null && night.City.Lot.Paid == Balance.Lot.Price("park") && night.City.Lot.Kitchen == null, "");
             CNextDay(s);
             Check("5.4a: the next morning you are in your own starter building", s.OwnsHere && LoRows(s.Floor) == LoRows(FloorPlan.Starter()) && s.Furniture.Count == 4, s.Furniture.Count + "");
 
@@ -268,7 +268,7 @@ namespace CoreCheck
             t.State.Wallet.Cash = 40000;
             double profit = t.ProfitToday;
             ok = t.BuyLot("office");
-            Check("5.4a: with a restaurant elsewhere, at midnight you move to the lot at once", ok && t.City.Here == "office" && t.OwnsHere && t.ParkedSites.Count == 1 && t.ParkedSites[0].Place == "park" && !t.OwnsPlace("park") && Near(t.Cash, 16000, 1e-9) && t.City.Deposit == 0 && t.City.NightsRented == 0, t.City.Here);
+            Check("5.4a: with a restaurant elsewhere, at midnight you move to the lot at once", ok && t.City.Here == "office" && t.OwnsHere && t.ParkedSites.Count == 1 && t.ParkedSites[0].Place == "park" && !t.OwnsPlace("park") && Near(t.Cash, 40000 - Balance.Lot.Price("office"), 1e-9) && t.City.Deposit == 0 && t.City.NightsRented == 0, t.City.Here);
             Check("5.4a: ...and the profit did not move", Near(t.ProfitToday, profit, 1e-9), F(t.ProfitToday - profit));
             Simulation day = SiMove(5407);
             SiHistory(day);
@@ -276,7 +276,7 @@ namespace CoreCheck
             ok = day.BuyLot("office");
             Check("5.4a: during the day the move is planned for tonight", ok && !day.OwnsHere && day.BuyLotReason("office") == Simulation.AlreadyOwnText && day.PlannedText == "Tonight you move to Office block.", day.PlannedText);
             SiRun(day);
-            Check("5.4a: ...and tonight you are there, in your own building", day.City.Here == "office" && day.State.City.LotPaid == 24000 && day.OwnsBuilding, day.City.Here);
+            Check("5.4a: ...and tonight you are there, in your own building", day.City.Here == "office" && day.State.City.LotPaid == Balance.Lot.Price("office") && day.OwnsBuilding, day.City.Here);
             CNextDay(day);
             Check("5.4a: ...the floor is there in the morning", day.OwnsHere && LoRows(day.Floor) == LoRows(FloorPlan.Starter()), "");
         }
@@ -287,8 +287,8 @@ namespace CoreCheck
             s.State.ChaptersCompleted = 4;
             Check("5.4a: refused before Chapter 5 is done", s.BuyLotReason("park") == "Finish Chapter 5 first." && !s.BuyLot("park"), s.BuyLotReason("park"));
             s.State.ChaptersCompleted = 5;
-            s.State.Wallet.Cash = 20999;
-            Check("5.4a: refused without the money", s.BuyLotReason("park") == "You need $21,000 not counting loans.", s.BuyLotReason("park"));
+            s.State.Wallet.Cash = Balance.Lot.Price("park") - 1;
+            Check("5.4a: refused without the money", s.BuyLotReason("park") == "You need " + Simulation.Dollars(Balance.Lot.Price("park")) + " not counting loans.", s.BuyLotReason("park"));
             s.State.Wallet.Cash = 100000;
             Check("5.4a: unknown street and the corner", s.BuyLotReason("nope") != null && s.BuyLotReason("corner") != null, "");
             SiHistory(s, 1);
@@ -304,7 +304,7 @@ namespace CoreCheck
             s.State.Wallet.Cash = 100000;
             double deposit = s.ParkedSites[0].Deposit, cash = s.Cash;
             bool ok = s.BuyLot("park");
-            Check("5.4a: buying a parked place: deposit back, site owned, you stay where you are", ok && s.OwnsPlace("park") && s.City.Here == "office" && s.ParkedSites[0].Deposit == 0 && Near(s.Cash, cash - 21000 + deposit, 1e-9) && LoRows(s.ParkedSites[0].Plan) == LoRows(FloorPlan.Starter()), "");
+            Check("5.4a: buying a parked place: deposit back, site owned, you stay where you are", ok && s.OwnsPlace("park") && s.City.Here == "office" && s.ParkedSites[0].Deposit == 0 && Near(s.Cash, cash - Balance.Lot.Price("park") + deposit, 1e-9) && LoRows(s.ParkedSites[0].Plan) == LoRows(FloorPlan.Starter()), "");
             Check("5.4a: owned already (parked)", s.BuyLotReason("park") == "You already own this lot.", s.BuyLotReason("park"));
         }
 
@@ -318,7 +318,7 @@ namespace CoreCheck
             SiRun(s);
             double half = 0;
             foreach (PlacedItem p in s.Furniture) half += p.Paid * 0.5;
-            double want = 21000 * 0.8 + 1020 * 0.5 + half;
+            double want = Balance.Lot.Price("park") * 0.8 + 1020 * 0.5 + half;
             Check("5.4a: no minimum nights; 80% of the lot, 50% of the floor and of the furniture", s.SellLotReason("park") == null && Near(s.SellLotMoney("park"), want, 1e-9), F(s.SellLotMoney("park")) + " " + s.SellLotReason("park"));
             s.State.Bank.LoanId = Catalog.LoanSmall; s.State.Bank.NightsLeft = 5;
             Check("5.4a: not your only restaurant while you owe the bank", s.SellLotReason("park") == "Pay back your loan first." && !s.SellLot("park"), s.SellLotReason("park"));
@@ -540,7 +540,7 @@ namespace CoreCheck
             Check("5.4a: the forecast says upkeep too", s.SiteForecast("park").Owned && s.SiteForecast("park").Rent == 15, F(s.SiteForecast("park").Rent));
             CNextDay(s);
             Simulation back = SiLoad(SiJson(s.MorningSnapshot));
-            Check("5.4a: a parked building survives a save", back.OwnsPlace("park") && LoRows(back.ParkedSites[0].Plan) == rows && back.ParkedSites[0].LotPaid == 21000, "");
+            Check("5.4a: a parked building survives a save", back.OwnsPlace("park") && LoRows(back.ParkedSites[0].Plan) == rows && back.ParkedSites[0].LotPaid == Balance.Lot.Price("park"), "");
             SiRun(back);
             back.State.Sites.MovedTonight = false;
             ok = back.SwitchTo("park");
@@ -555,7 +555,7 @@ namespace CoreCheck
             double profit = s.ProfitToday;
             double half = s.ParkedSites[0].Room.Furniture.Sum(f => f.Paid * 0.5);
             ok = s.SellLot("park");
-            Check("5.4a: selling a parked lot: 80%, half the floor, half the furniture", ok && Near(want, 21000 * 0.8 + 510 + half, 1e-9) && Near(s.Cash, cash + want, 1e-9) && !s.OwnsBuilding && s.ParkedSites.Count == 0 && Near(s.ProfitToday, profit + half, 1e-9), F(want) + " " + F(s.ProfitToday - profit));
+            Check("5.4a: selling a parked lot: 80%, half the floor, half the furniture", ok && Near(want, Balance.Lot.Price("park") * 0.8 + 510 + half, 1e-9) && Near(s.Cash, cash + want, 1e-9) && !s.OwnsBuilding && s.ParkedSites.Count == 0 && Near(s.ProfitToday, profit + half, 1e-9), F(want) + " " + F(s.ProfitToday - profit));
         }
 
         // ------------------------------------------------------------------ saves
@@ -575,7 +575,7 @@ namespace CoreCheck
             s.State.Save(a);
             string json = SiJson(a);
             Simulation l = SiLoad(json);
-            Check("5.4a: save round trip keeps the price, the floor and the furniture", l.OwnsHere && l.State.City.LotPaid == 21000 && LoRows(l.Floor) == LoRows(s.Floor) && l.Furniture.Count == s.Furniture.Count && SiNow(l).Contains("\"lot\""), l.Furniture.Count + " " + s.Furniture.Count);
+            Check("5.4a: save round trip keeps the price, the floor and the furniture", l.OwnsHere && l.State.City.LotPaid == Balance.Lot.Price("park") && LoRows(l.Floor) == LoRows(s.Floor) && l.Furniture.Count == s.Furniture.Count && SiNow(l).Contains("\"lot\""), l.Furniture.Count + " " + s.Furniture.Count);
 
             Func<Action<JObject>, Simulation> broken = change =>
             {
@@ -597,7 +597,7 @@ namespace CoreCheck
             Simulation loose = broken(o => o["kitchen"][0] = "1" + new string('0', 22));
             Check("5.4a: a floor that is not connected loses the loose part", LoRows(loose.Floor) == LoRows(s.Floor), "");
             Simulation dear = broken(o => o["paid"] = 1e12), none = broken(o => o["paid"] = -5);
-            Check("5.4a: a silly price is cut to the street's price; none means rented", dear.State.City.LotPaid == 21000 && none.State.City.LotPaid == 0 && !none.OwnsHere && none.AtRestaurant, dear.State.City.LotPaid + "");
+            Check("5.4a: a silly price is cut to the street's price; none means rented", dear.State.City.LotPaid == Balance.Lot.Price("park") && none.State.City.LotPaid == 0 && !none.OwnsHere && none.AtRestaurant, dear.State.City.LotPaid + "");
         }
 
         // ------------------------------------------------------------------ bigger numbers
@@ -661,7 +661,10 @@ namespace CoreCheck
         private static void CheckLotChapter()
         {
             ChapterDef c = ProgressCatalog.Chapters[6];
-            Check("5.4a: Chapter 7 Builder: +$5,000 (and franchising) and its four goals", c.Name == "Builder" && c.Cash == 5000 && c.RewardText == "+$5,000 and franchising" && string.Join(",", c.Goals.Select(g => g.Id)) == "own14,seats50,day180,profit1000", "");
+            Check("5.4a: Chapter 7 Builder: +$5,000 (and franchising) and its four goals", c.Name == "Builder" && c.Cash == 5000 && c.RewardText == "+$5,000 and franchising" && string.Join(",", c.Goals.Select(g => g.Id)) == "own14,seats50,day180,profit1000"
+                && c.Goals[0].Target == 40      // 5.6: was 14
+                && c.Goals[3].Target == 2500,   // 5.6: was 1,000
+                "");
             Simulation s = LoOwn(5470);
             s.State.ChaptersCompleted = 6;
             SiStock(s);
@@ -676,9 +679,9 @@ namespace CoreCheck
             s.State.Ledger.TruckSales = 500; s.State.Ledger.TruckCosts = 100; s.State.Ledger.TruckWages = 50;
             Check("5.4a: the all-places profit takes in the truck's trip", Near(s.TotalProfitToday - s.ProfitToday, 350, 1e-9), "");
 
-            s.State.Progress.OwnNights = 14;
+            s.State.Progress.OwnNights = Balance.Lot.GoalNights;
             s.State.BestDayServed = Balance.Lot.GoalServed;
-            s.State.Progress.BestTotalProfit = 1000;
+            s.State.Progress.BestTotalProfit = Balance.Lot.GoalProfit;
             LoAll(s);
             LoSeat(s, 52);
             foreach (GoalDef g in c.Goals) Check("5.4a: goal " + g.Id + " reads its number", g.Value(s) >= g.Target, F(g.Value(s)));
