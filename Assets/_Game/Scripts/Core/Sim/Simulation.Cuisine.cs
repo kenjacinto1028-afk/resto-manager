@@ -288,10 +288,11 @@ namespace Cafe.Core
 
         /// <summary>
         /// Menu pack 13: bibingka leaves the menu count outside winter. When winter comes back and the menu has no place for it, it starts off.
+        /// The same when you move into a restaurant you left before winter.
         /// </summary>
-        private void FitWinterDishes()
+        private void FitWinterDishes(bool movedIn = false)
         {
-            if (!AtRestaurant || DayOfSeason != 1 || Season != Season.Winter || !OnSale(Catalog.Bibingka)) return;
+            if (!AtRestaurant || (DayOfSeason != 1 && !movedIn) || Season != Season.Winter || !OnSale(Catalog.Bibingka)) return;
             if (MenuCount <= MenuSlots && (Rules.MaxMenu == 0 || FoodsOnMenu <= Rules.MaxMenu)) return;
             State.MenuMix.Off.Add(Catalog.Bibingka);
             Events.RaiseNotice("Menu is full: " + Catalog.Item(Catalog.Bibingka).Name + " starts off the menu. Switch it on in Food, Prices.");
