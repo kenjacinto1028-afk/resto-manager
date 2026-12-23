@@ -1100,6 +1100,7 @@ namespace Cafe.Core
                 st.ServedByBand.TryGetValue(band.Id, out n);
                 st.ServedByBand[band.Id] = n + 1;
             }
+            _sim.CountServedHour();   // step 6.13
             _sim.State.LifetimeServed++;
             st.QualitySum += g.Quality; st.QualityCount++;   // step 5.3
             double hr = _sim.State.Clock.Hour;

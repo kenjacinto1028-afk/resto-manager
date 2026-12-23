@@ -107,6 +107,8 @@ namespace Cafe.Core
         public readonly NeedsState Needs = new NeedsState();
         /// <summary>Step 6.12: the saved room layouts.</summary>
         public readonly LayoutBook Layouts = new LayoutBook();
+        /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
+        public readonly TrendBook Trends = new TrendBook();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
         public readonly TruckState Truck = new TruckState();
         /// <summary>The delivery app: on or off, its reviews and the orders delivered (step 4.3).</summary>
@@ -213,6 +215,7 @@ namespace Cafe.Core
             Market.Save(s);   // step 5B.2
             Needs.Save(s);   // step 5B.3
             Layouts.Save(s);   // step 6.12
+            Trends.Save(s);   // step 6.13
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -262,6 +265,7 @@ namespace Cafe.Core
             g.Market.Load(s, g.Day, g.UnlockChapters);   // step 5B.2 (after the chapters)
             g.Needs.Load(s, g.Day);   // step 5B.3
             g.Layouts.Load(s);   // step 6.12
+            g.Trends.Load(s, g.Day);   // step 6.13
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
             if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);

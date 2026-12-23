@@ -8,6 +8,7 @@ namespace Cafe.Core
     {
         public int Passersby;            // people who walked past (spawned)
         public double StandSales;        // step 3.2: what the stand earned by itself tonight (staff ran it)
+        public double StandPay;          // step 6.13: ...and what its staff were paid for it
         public string StandLine = "";    // step 3.2: "Stand (run by staff): +$84 sales", "Stand closed" or ""
         public int TilesWalked;          // step 3.3: tiles staff walked in the restaurant kitchen today (there and back)
         public double WalkSeconds;       // step 3.3: the seconds those walks added to orders
@@ -100,6 +101,9 @@ namespace Cafe.Core
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
         public readonly Dictionary<string, int> ExtrasUsed = new Dictionary<string, int>();   // "buns" / "cheese" used today (step 1.1)
         public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
+        public readonly int[] ServedByHour = new int[24];   // step 6.13
+        public readonly int[] LostByHour = new int[24];     // step 6.13: left the line, line too long, no table
+        public double BadBatchCost;                         // step 6.13: a bad batch thrown out (not in the food used)
 
         public double AverageRating
         {

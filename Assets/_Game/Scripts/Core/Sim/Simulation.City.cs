@@ -325,6 +325,7 @@ namespace Cafe.Core
                         double pay = PayNow(e.Wage * Balance.City.StandHours);   // step 5B.1
                         State.Wallet.Spend(pay);
                         l.Wages += pay;
+                        Stats.StandPay += pay;   // step 6.13
                         e.WorkedMinutes += Balance.City.StandHours * 60.0;
                         GainXp(e, 0, Balance.City.StandHours * GrowthRules.PersonalityXp(e.Personality) * Balance.Growth.XpPerHour);
                     }
