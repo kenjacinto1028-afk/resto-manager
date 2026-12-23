@@ -130,15 +130,17 @@ namespace Cafe.Unity
             Ui.KeyValue(card, "Space", "Pause", "Stops the clock so you can think.");
             Ui.KeyValue(card, "R", "Show or hide roofs", "Hides roofs and awnings so you can see inside. In the Shop, R turns furniture instead.");
             Ui.KeyValue(card, "V", "Show or hide walls", "Hides walls so you can see inside buildings. Works in the Shop too.");   // step 4.7c
+            Ui.KeyValue(card, "B", "The Shop", "Opens the Shop (also in Build).");
+            Ui.KeyValue(card, "H", "Kitchen heat map", "Shows where staff walked, in a restaurant (also in Build).");
             Ui.KeyValue(card, "C", "City map", "Opens Town, City: the neighbourhoods, renting a restaurant and your places.");
             Ui.KeyValue(card, "T", "Food truck", "Opens Town, Truck: events, setup and past trips (once Chapter " + Balance.Truck.ChaptersNeeded + " is done).");
             Ui.KeyValue(card, "P", "Photo mode", "Pause, hide the screen furniture and take pictures (opens after the tutorial or on day 3). Keys 1-5 pick a filter, Space takes the photo.");
-            Ui.KeyValue(card, "F", "Follow a guest", "The camera stays with the person on the guest card until they leave. Moving the view yourself stops it.");   // step 6.11
+            Ui.KeyValue(card, "F", "Follow or find", "With a guest card open, the camera stays with that person until they leave (moving the view yourself stops it). Otherwise it opens Find anything: type to jump to any screen, dish or person.");   // step 6.11
             Ui.KeyValue(card, "M", "Mute sound", "Turns all sound off and on.");
             Ui.KeyValue(card, "W A S D / arrows", "Move the camera", "Slide the view around the street.");
             Ui.KeyValue(card, "Mouse wheel", "Zoom", "Zoom in and out.");
             Ui.KeyValue(card, "Q / E", "Turn the view", "Rotate the camera left and right.");
-            Ui.KeyValue(card, "Esc", "Close or pause", "Closes the guest card, then the window. With nothing open, pauses and opens the menu.");
+            Ui.KeyValue(card, "Esc", "Close or pause", "Closes Find anything, then the guest card, then the window. With nothing open, pauses and opens the menu.");
             Ui.KeyValue(card, "Backspace", "Go back", "Back to the window or tab you saw before, like a web browser.");
             Ui.KeyValue(card, "Shift + Backspace", "Go forward", "Forward again after going back.");
             Ui.KeyValue(card, "F12", "Switch to the old panel", "Swaps between this window design and the old plain panel.");

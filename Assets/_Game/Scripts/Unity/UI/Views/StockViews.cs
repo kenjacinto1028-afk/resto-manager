@@ -62,6 +62,9 @@ namespace Cafe.Unity
             return false;
         }
 
+        /// <summary>Find anything: the names listed under Stock, On hand.</summary>
+        public static IEnumerable<string> StockNames() { foreach (StockRow r in StockRows()) yield return r.Name; }
+
         private static string StockSub(StockRow d) { return d.IsExtra ? Catalog.Extra(d.Id).Hint : d.IsIngredient ? Catalog.UsedByText(d.Id) : ""; }
 
         private static void BuildOnHand(UiCtx c, VisualElement root)
@@ -70,6 +73,7 @@ namespace Cafe.Unity
             BuildCoolerBar(c, root);
             BuildBrothCard(c, root);   // step 4.7
             DataTable<StockRow> t = new DataTable<StockRow>("stock.onhand") { Empty = "Nothing on the menu yet." };
+            t.Search = d => d.Name;
             t.Col(new Column<StockRow>("Item")
             {
                 BoldText = true,

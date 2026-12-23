@@ -15,6 +15,9 @@ namespace Cafe.Unity
         private static string _regStreet = "";
         private static string _regPick;
 
+        /// <summary>Find anything: select this regular, whatever the street filter said.</summary>
+        public static void PickRegular(string id) { _regStreet = ""; _regPick = id; }
+
         private static string StreetOf(RegularDef d) { return d.Street ?? Balance.City.CornerId; }
 
         private static string StreetName(RegularDef d)
@@ -97,6 +100,7 @@ namespace Cafe.Unity
             root.Add(chips);
 
             DataTable<Regular> t = new DataTable<Regular>("regulars") { Empty = "No regulars yet." };
+            t.Search = r => r.Met ? r.Name : "";
             t.Filter("All", r => true);
             t.Filter("Met", r => r.Met);
             t.Filter("Coming today", r => r.Plan && (endOfDay || !r.Came));

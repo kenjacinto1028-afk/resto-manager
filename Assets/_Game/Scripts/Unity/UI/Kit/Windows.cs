@@ -174,6 +174,7 @@ namespace Cafe.Unity.UI
             _detailCtx = new UiCtx(runner, root);
         }
 
+        public IEnumerable<WindowDef> All { get { return _order; } }
         public void Register(WindowDef def) { _defs[def.Id] = def; _order.Add(def); }
         public WindowDef Def(string id) { WindowDef d; return _defs.TryGetValue(id, out d) ? d : null; }
         public string OpenId { get { return _open != null ? _open.Id : null; } }

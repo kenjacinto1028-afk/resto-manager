@@ -204,6 +204,7 @@ namespace Cafe.Unity
 
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
             t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + SpiceNote(c.Sim, d) + SeasonNote(c.Sim, d), Grow = 1.4f });
+            t.Search = d => d.Name;
             t.Filter("All", d => true);   // step 3.7
             for (int i = 0; i < Catalog.Cuisines.Length; i++)
             {

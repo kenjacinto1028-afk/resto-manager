@@ -272,6 +272,18 @@
 .speed-btn.on .icon { -unity-background-image-tint-color: #FFFFFF; }
 .speed-word { width: 46px; }
 .needs-pill { flex-direction: row; align-items: center; }
+.top-card .key { margin-left: 8px; padding: 1px 7px; }
+.top-card .count { margin-left: 8px; }
+
+.top-card { margin: 0 9px 0 0; }
+.speed-card { margin-right: 0; }
+.top-click { -unity-text-align: middle-left; color: var(--ink); }
+.top-click:hover { background-color: #FFFFFF; }
+.top-click:disabled { opacity: 0.6; }
+.topbar > .spacer { min-width: 0; }
+.speed-btn .icon { margin: 0; }
+.speed-word { font-size: 17px; -unity-text-align: middle-center; margin: 0; padding: 0; white-space: nowrap; }
+.needs-pill .side-title { font-size: 15px; }
 
 /* ---------- bottom buttons ---------- */
 .dock-wrap { position: absolute; left: 0; right: 0; bottom: 12px; flex-direction: row; justify-content: center; align-items: flex-end; }
@@ -298,8 +310,8 @@
 }
 .dock-btn:hover { translate: 0 -3px; }
 .dock-btn:active { translate: 0 1px; }
-.dock-btn .dock-pic { position: absolute; left: 0; right: 0; top: -9px; height: 66px; align-items: center; justify-content: center; }
-.dock-btn .dock-pic > * { width: 66px; height: 66px; }
+.dock-btn .dock-pic { position: absolute; left: 0; right: 0; top: -10px; height: 62px; align-items: center; justify-content: center; }
+.dock-btn .dock-pic > * { width: 62px; height: 62px; }
 .dock-btn .dock-label { font-size: 15px; color: var(--ink); margin: 0; padding: 0; }
 .dock-btn.on { translate: 0 -8px; }
 .dock-btn.on .dock-label { color: #FFFFFF; }
@@ -485,8 +497,24 @@
 .need > .col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 6px; }
 .need .t { margin: 0; padding: 0; white-space: normal; }
 .need .btn { flex-shrink: 0; margin: 0; }
-.guest-card { flex-shrink: 1; }
+.guest-card { flex-shrink: 1; min-height: 0; }
 .guest-body { flex-shrink: 1; flex-grow: 0; margin-bottom: 6px; }   /* step 6.11 */
+.needs-slot { flex-shrink: 0; min-height: 0; flex-direction: column; }
+.needs-slot.expanded { flex-shrink: 1; }
+.guest-slot { flex-shrink: 1; min-height: 0; flex-direction: column; }
+.tut-slot { flex-shrink: 0; flex-direction: column; }
+.side-col.beside-detail { right: 6px; width: 308px; }
+.needs-card { flex-shrink: 1; min-height: 0; }
+.needs-list { flex-shrink: 1; flex-grow: 0; min-height: 0; max-height: 420px; }
+.need-title { font-size: 14px; }
+.need-sub { font-size: 12px; color: var(--soft); }
+.face-pic { width: 60px; height: 60px; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.guest-names { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 6px 0 10px; }
+.guest-regular { margin-left: 6px; }
+.guest-close { align-self: flex-start; }
+.guest-order { margin: 6px 0; }
+.guest-order .pic { margin-right: 5px; }
+.guest-buttons > .btn { flex-basis: 0; }
 .think-row { margin: 1px 0; }
 .think-label { width: 80px; flex-shrink: 0; }
 .card-head > .icon { margin-right: 6px; }
@@ -501,6 +529,7 @@
 .find-row:hover { background-color: var(--inset); }
 .find-row.on { background-color: var(--sel); }
 .find-row > .pic { margin-right: 10px; }
+.find-scrim { background-color: rgba(40, 28, 22, 0.2); }
 
 /* ---------- modals ---------- */
 .modal { width: 600px; padding: 20px 22px; margin: 0; }

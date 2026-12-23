@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -104,6 +105,44 @@ namespace Cafe.Unity
         public static CharacterLook Musician()
         {
             return new CharacterLook { Model = "Musician", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xC98A5B), Bottom = Hex(0x3F5A8A), Shoes = Hex(0x5A3D2B), Hat = Hex(0x3F7A6A) };
+        }
+
+        // outfit colours of the passers-by (picked by the guest's Look and Id)
+        private static readonly Color[] Outfits =
+        {
+            Hex(0xF2C46D), Hex(0x8FB8F0), Hex(0xF29A9A), Hex(0xC6A6F0), Hex(0x9EDB8A),
+            Hex(0xF0B27A), Hex(0x8FD3E8), Hex(0xE8A0C8), Hex(0xB8D86B), Hex(0xF5D76E)
+        };
+        // each regular keeps the same colour every visit
+        private static readonly Color[] RegularOutfits =
+        {
+            Hex(0xE07A5F), Hex(0x81B29A), Hex(0x6C8EAD), Hex(0xB08968), Hex(0xA78BCA)
+        };
+
+        /// <summary>
+        /// How a guest looks: the critic and each regular always look the same (a regular without a model of
+        /// their own keeps a fixed top colour); everybody else gets a model and colours from Look and Id.
+        /// </summary>
+        public static CharacterLook Of(Guest g)
+        {
+            if (g.IsInspector) return Inspector();
+            if (g.IsCritic) return Critic();
+            int seed = Mathf.Abs(g.Id) * 7 + Mathf.FloorToInt((float)g.Look * 1000f);
+            if (g.Regular != null)
+            {
+                string id = g.Regular.Def.Id;
+                CharacterLook own = ForRegular(id);
+                if (own != null) return own;
+                if (g.Regular.Def.Street != null)   // step 4.5b: no new art: the ordinary character maker, seeded by their own Look
+                {
+                    int mine = Mathf.RoundToInt((float)g.Look * 1000f);
+                    return ForGuest(mine, Outfits[Mathf.RoundToInt((float)g.Look * 100f) % Outfits.Length]);
+                }
+                int sum = 0;
+                for (int i = 0; i < id.Length; i++) sum += id[i];
+                return ForGuest(sum, RegularOutfits[sum % RegularOutfits.Length]);
+            }
+            return ForGuest(seed, Outfits[seed % Outfits.Length]);
         }
 
         /// <summary>A regular by their id (okafor, dev, pip, sal). Null for an unknown id.</summary>

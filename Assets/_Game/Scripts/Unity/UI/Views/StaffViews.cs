@@ -18,6 +18,9 @@ namespace Cafe.Unity
         /// <summary>No room for the picked contract type.</summary>
         private static bool TeamFull(Simulation sim) { return sim.TeamCount + Contracts.PlaceOf(HireAs(sim)) > sim.TeamMax + 1e-9; }
 
+        /// <summary>Show this person's card on the Team tab (Needs you, Find anything).</summary>
+        public static void PickStaff(string id) { _placeFilter = ""; _selStaff = id; }
+
         private static string SigTeam()
         {
             StringBuilder sb = new StringBuilder();
@@ -133,6 +136,7 @@ namespace Cafe.Unity
                 root.Add(Ui.Note("Click a person to open their card and move them to another restaurant."));
             }
             DataTable<Employee> t = new DataTable<Employee>("staff.team") { Empty = "Nobody on the team yet." };
+            t.Search = e => e.Name;
             t.Col(new Column<Employee>("Name") { Grow = 1.3f, BoldText = true, SortKey = e => e.Name, Text = e => e.Name, Sub = e => e.IsTemp ? TempTag : e.Role + (e.IsRelative ? "" : ", " + Contracts.Name(e.Contract)) + BadgeText(e) });
             t.Col(SkillXpCol("Cook", 50, 0, "Cooking sets grill speed (1 to 5)."));
             t.Col(SkillXpCol("Service", 62, 1, "Service sets how fast orders are taken and handed over (1 to 5)."));
