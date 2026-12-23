@@ -1,0 +1,121 @@
+// Ready-made games to look at, played with the real Simulation (the daily routine is the balance bot's).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cafe.Core;
+
+namespace UiPreview
+{
+    internal static class Scenario
+    {
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late" };
+
+        public static Simulation Make(string name)
+        {
+            switch (name)
+            {
+                case "day2": return Day2();
+                case "mid": return Mid();
+                case "midnight": { Simulation s = Mid(); ToMidnight(s); return s; }
+                case "late": return Late();
+                default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
+            }
+        }
+
+        // ---------- the balance bot (tools/BalanceSim), through reflection ----------
+
+        private static readonly Type BotType = typeof(Simulation).Assembly.GetType("BalanceSim.Program");
+        private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static void Bot(string method, Simulation s) { BotType.GetMethod(method, Any).Invoke(null, new object[] { s }); }
+        private static void BotSet(string field, object value) { BotType.GetField(field, Any).SetValue(null, value); }
+
+        public static void ToMidnight(Simulation s) { Bot("RunDay", s); }
+
+        /// <summary>Play on until the clock shows this time (manager moments take the first answer).</summary>
+        public static void Until(Simulation s, int hour, int minute)
+        {
+            for (int i = 0; i < 300000 && s.Phase == DayPhase.Open && s.Clock.Minute < hour * 60 + minute; i++)
+            {
+                if (s.PendingMoment != null) s.ChooseMoment(0);
+                s.Tick(0.1);
+            }
+            if (s.PendingMoment != null) s.ChooseMoment(0);
+        }
+
+        private static void Night(Simulation s)
+        {
+            Bot("Restock", s);
+            if (!s.StartNextDay()) { s.ClearOrder(); s.StartNextDay(); }
+        }
+
+        private static void HireAll(Simulation s)
+        {
+            while (s.Staff.Applicants.Count > 0 && s.TeamCount < s.TeamMax)
+                if (!s.Hire(s.Staff.Applicants[0].Id)) break;
+            s.AutoFillSchedule();
+        }
+
+        private static Simulation Day2()
+        {
+            Simulation s = Simulation.NewGame(7919);
+            s.RunAd(StaffCatalog.AdWindow);
+            Until(s, 24, 0);
+            ToMidnight(s);
+            Night(s);
+            Until(s, 12, 48);
+            return s;
+        }
+
+        private static Simulation Mid()
+        {
+            ModeRules r = ModePreset.All.First(p => p.Name == "Tester").Make();
+            r.StartChapter = 3;
+            r.StartPlace = "park";
+            Simulation s = Simulation.NewGame(4242, Modes.Sandbox, r);
+            foreach (string role in new[] { FurnitureDef.MachineFryer, FurnitureDef.MachineOven, FurnitureDef.MachinePlancha, FurnitureDef.MachineWok })
+                s.BuyMachineCopy(role);
+            foreach (string id in new[] { Catalog.UpCalzone, Catalog.UpTiramisu, Catalog.UpQuesadilla, Catalog.UpChurros, Catalog.UpSisig, Catalog.UpHaloHalo })
+                s.BuyUpgrade(id);
+            for (int day = 1; day < 20; day++)
+            {
+                if (s.TeamCount < 4 && s.Staff.PendingAdId == "" && s.Staff.Applicants.Count == 0) s.RunAd(StaffCatalog.AdPaper);
+                if (s.TeamCount < 4) HireAll(s);
+                s.AutoFillSchedule();
+                ToMidnight(s);
+                if (s.IsGameOver) break;
+                Order(s, day < 19 ? 1.0 : 0.3);   // the last night orders too little: stock is partly low
+                if (!s.StartNextDay()) { s.ClearOrder(); s.StartNextDay(); }
+            }
+            s.RunAd(StaffCatalog.AdPaper);
+            Until(s, 13, 0);
+            return s;
+        }
+
+        /// <summary>About a day and a half of food for every dish that can be bought.</summary>
+        private static void Order(Simulation s, double share)
+        {
+            s.ClearOrder();
+            var done = new HashSet<string>();
+            foreach (ProductDef p in Catalog.Products)
+            {
+                if (!s.OwnsItem(p.ItemId) || !done.Add(p.ItemId)) continue;
+                int want = (int)(24 * share) - s.State.Stock.Qty(p.ItemId);
+                if (want > 0) s.SetPacks(p.Id, (int)Math.Ceiling(want / (double)p.Portions));
+            }
+        }
+
+        /// <summary>The balance bot plays the whole game from day 1: chapters 7 and 8, more places, truck, franchises.</summary>
+        private static Simulation Late()
+        {
+            BotSet("Full", true); BotSet("Tidy", true); BotSet("WalkIn", true); BotSet("Menu", "indian");
+            Type game = BotType.GetNestedType("EmpireGame", Any);
+            object g = game.GetConstructors(Any)[0].Invoke(new object[] { 2, 200, false });
+            game.GetMethod("Play", Any).Invoke(g, null);
+            var s = (Simulation)game.GetField("_sim", Any).GetValue(g);
+            Until(s, 13, 0);
+            return s;
+        }
+    }
+}
