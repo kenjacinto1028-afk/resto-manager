@@ -139,6 +139,7 @@ namespace Cafe.Core
             e.Renew = true;
             e.TrainSkill = "";
             e.Wage += Contracts.WageExtra(contract);
+            if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; State.Staff.MarkTodayDirty(); }   // step 8.2
             Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Team, Hours.");
             return true;
         }

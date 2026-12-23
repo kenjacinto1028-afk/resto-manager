@@ -773,6 +773,8 @@ namespace Cafe.Core
         [JsonProperty("streetChanges", NullValueHandling = NullValueHandling.Ignore)] public List<StreetChangeSave> StreetChanges;
         /// <summary>Step 4.7b: cosmetics. Null while everything is default.</summary>
         [JsonProperty("style", NullValueHandling = NullValueHandling.Ignore)] public StyleSave Style;
+        /// <summary>Step 8.1: the story cards (StoryState, kept loose so a broken block cannot stop the load). Null while unused.</summary>
+        [JsonProperty("stories", NullValueHandling = NullValueHandling.Ignore)] public JToken Stories;
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

@@ -1080,6 +1080,7 @@ namespace Cafe.Core
             _sim.State.Ledger.Sales += bill;
             DayStats st = _sim.Stats;
             st.Served++;
+            if (g.Regular != null) g.Regular.ServedToday = true;   // step 8.1: they can tell you their news
             if (!g.Delivery && _sim.TriviaOn) st.TriviaServed++;   // step 4.8
             if (g.HotFood) { st.HotGuests++; if (g.TooHot) st.TooHotGuests++; }   // menu pack 6
             if (o.Dog) st.CountItem(o.Chili ? Catalog.SpecialDog : Catalog.HotDog);

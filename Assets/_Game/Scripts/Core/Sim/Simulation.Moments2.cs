@@ -138,6 +138,9 @@ namespace Cafe.Core
             return res;
         }
 
+        /// <summary>Step 8.1: who can have "big news": not someone whose own story has begun (the two would clash).</summary>
+        private List<Regular> NewsRegulars() { return PresentRegulars().FindAll(r => StoryOf(r.Def.Id) == null); }
+
         private int Portions45(MenuItemDef d)
         {
             if (d.Uses == null) return State.Stock.Qty(d.Id);
@@ -245,7 +248,7 @@ namespace Cafe.Core
                 case MomentIds.SickStaff: return Rules.StaffMood && OnShiftHired().Count > 0;
                 case MomentIds.Birthday: return Stats.Served >= Balance.Moments2.BirthdayAfterServed && TreatItem() != null;
                 case MomentIds.SupplierSample: return min < Balance.Moments2.SampleBeforeMinute && SampleProducts().Count > 0;
-                case MomentIds.RegularNews: return PresentRegulars().Count > 0;
+                case MomentIds.RegularNews: return NewsRegulars().Count > 0;
                 case MomentIds.Umbrellas: return Raining && !_umbrellasOut;
                 case MomentIds.StreetCat: return !Raining;
                 case MomentIds.OfficeOrder:
@@ -380,7 +383,7 @@ namespace Cafe.Core
                 }
                 case MomentIds.RegularNews:
                 {
-                    Regular r = dice.Pick(PresentRegulars());
+                    Regular r = dice.Pick(NewsRegulars());
                     m.Subject = r.Def.Id;
                     m.Title = r.Name + " has big news";
                     m.Text = dice.Pick(RegularNewsLines);

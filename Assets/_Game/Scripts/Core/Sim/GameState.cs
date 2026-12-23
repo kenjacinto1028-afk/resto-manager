@@ -109,6 +109,8 @@ namespace Cafe.Core
         public readonly LayoutBook Layouts = new LayoutBook();
         /// <summary>Step 6.14: the dishes you made up, shared by all your places.</summary>
         public readonly OwnDishState OwnDishes = new OwnDishState();
+        /// <summary>Step 8.1: where the story cards have got to.</summary>
+        public readonly StoryState Stories = new StoryState();
         /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
         public readonly TrendBook Trends = new TrendBook();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
@@ -220,6 +222,7 @@ namespace Cafe.Core
             Layouts.Save(s);   // step 6.12
             Trends.Save(s);   // step 6.13
             OwnDishes.Save(s);   // step 6.14
+            s.Stories = Stories.Write();   // step 8.1
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -258,6 +261,7 @@ namespace Cafe.Core
             g.Warmer.Load(s);
             g.Specials.Load(s);
             g.Regulars.Load(s);
+            g.Stories.Load(s.Stories, g.Day);   // step 8.1
             g.Rival.Load(s);
             g.StreetRivals.Load(s);
             g.Critics.Load(s);

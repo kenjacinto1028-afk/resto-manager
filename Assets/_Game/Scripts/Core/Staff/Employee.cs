@@ -154,6 +154,8 @@ namespace Cafe.Core
 
         public bool IsRelative { get { return Id == "relative"; } }
         public bool Resting { get { return RestToday != 0; } }
+        /// <summary>Step 8.2: Milo only works Saturday and Sunday; other days are <see cref="RestToday"/> 5.</summary>
+        public bool WeekendsOnly { get { return Id == "milo"; } }
         /// <summary>Away on a training day (step 3.5).</summary>
         public bool InTraining { get { return RestToday == 4; } }
 
@@ -218,6 +220,7 @@ namespace Cafe.Core
             e.RaiseDays = e.RaiseAsk > 0 ? Math.Max(1, Math.Min(Balance.Growth.RaiseDays, s.RaiseDays)) : 0;
             e.RestToday = s.RestToday >= 1 && s.RestToday <= 3 ? s.RestToday : 0;
             if (s.RestToday == 4 && e.TrainSkill != "") e.RestToday = 4;   // step 3.5: a training day needs its skill
+            if (s.RestToday == 5 && e.WeekendsOnly) e.RestToday = 5;   // step 8.2
             if (e.IsRelative) { e.Morale = Balance.Growth.MoraleStart; e.Stress = 0; e.Streak = 0; e.Title = ""; e.OffTomorrow = false; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.RestToday = 0; }
             return e;
         }

@@ -1720,6 +1720,28 @@ namespace Cafe.Core
             public const int CriticGreat = 80, CriticGood = 70, CriticFair = 45, BigSeller = 500, InventorSold = 100;
         }
 
+        public static class Stories
+        {
+            // step 8.1 and 8.2, docs/specs/8.1-story-engine.md
+            public static readonly StoryGroup[] Offered = { StoryGroup.Regulars };   // steps 8.3 to 8.6 add the others
+            public const int UnlockChapters = 3;                  // chapters done, unless a card asks for more
+            public const int FirstHearts = 5, LaterHearts = 4;    // a regular's first card, and the ones after
+            public const int LetterDays = 14;                     // ready this long without a visit: it comes by post
+            public const int SnoozeDays = 3;                      // "Not now"
+            public const int DaysBetween = 2;                     // one card a day at most, and a day without
+            public const int BusyLine = 4;                        // no card while this many wait...
+            public const double MaxWaitSeconds = 30;              // ...or somebody waits longer than this
+            public const int QuietFirstDays = 3;                  // none on days 1-3 of a new game
+            public const int BigFromChapters = 5, BigFactor = 3, HugeFromChapters = 7, HugeFactor = 8, MoneyStep = 5;   // money size
+            public const string FixedFirstOptionCard = "fam_6";   // amounts never multiplied: its first choice...
+            public static readonly string[] FixedCards = { "marco_4", "tina_3", "one_advance", "one_dream" };   // ...and these cards
+            public const double BoostCap = 1.2, RateCap = 0.2;    // strongest passersby and rating boost
+            public const string PostcardFrom = "okafor";          // sends a card each New Year's Eve if away for good
+            public const double TheoWage = 0.9, MiloWage = 0.8, MiloLearn = 1.5;
+            public const int ApplicantDays = 7;
+            public const int MaxDaysAhead = 400;                  // saved days further off than this are silly
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

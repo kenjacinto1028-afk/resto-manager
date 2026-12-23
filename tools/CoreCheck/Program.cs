@@ -131,6 +131,18 @@ namespace CoreCheck
             CheckScrapbook();
 
             Console.WriteLine();
+            Console.WriteLine("=== Story cards (steps 8.1 and 8.2) ===");
+            CheckStoryData();
+            CheckStoryWalk();
+            CheckStoryUnmoved();
+            CheckStoryPace();
+            CheckStoryLetters();
+            CheckStoryEffects();
+            CheckStoryAway();
+            CheckStoryHires();
+            CheckStorySaves();
+
+            Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
             CheckSeated();
 

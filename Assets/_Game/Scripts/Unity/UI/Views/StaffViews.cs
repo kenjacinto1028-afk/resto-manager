@@ -165,6 +165,7 @@ namespace Cafe.Unity
             if (e.SiteId.Length > 0) return StatusText(sim, e);
             if (e.RestToday == 2) return "Sick";
             if (e.InTraining) return "Training";
+            if (e.RestToday == 5) return "Weekends only";
             if (e.Resting) return "Resting";
             string now = StatusText(sim, e);
             if (now != "Off") return now;

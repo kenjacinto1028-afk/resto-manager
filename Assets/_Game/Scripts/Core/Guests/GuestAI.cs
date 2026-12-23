@@ -494,6 +494,7 @@ namespace Cafe.Core
             extra += d;
             RatingReason.Add(why, RatingReason.Food, d, "Loved the heat", "Too spicy");
             extra += _sim.Moments2RatingBonus(g, why);   // step 4.5
+            extra += _sim.StoryRatingBonus(why);   // step 8.1
             if (_sim.OwnerHas(OwnerCatalog.Host5)) { extra += Balance.Owner.RatingBonus; RatingReason.Add(why, RatingReason.Other, Balance.Owner.RatingBonus, "You are a great host"); }   // step 5B.1
             // step 5B.3: a dish that fits pleases; food lovers judge the food and never mind the price
             double highRatio = _sim.PriceHighRatio;

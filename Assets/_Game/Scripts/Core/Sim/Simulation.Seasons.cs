@@ -207,7 +207,7 @@ namespace Cafe.Core
         private List<Regular> MetRegulars()
         {
             List<Regular> l = new List<Regular>();
-            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met) l.Add(State.Regulars.All[i]);
+            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !IsAway(State.Regulars.All[i].Def.Id)) l.Add(State.Regulars.All[i]);
             return l;
         }
 

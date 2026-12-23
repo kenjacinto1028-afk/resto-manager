@@ -130,7 +130,7 @@ namespace Cafe.Core
         /// <summary>Stop chance: yesterday's post or charity, today's charity, the lion dance and lent umbrellas.</summary>
         internal double Moments2StopMultiplier()
         {
-            double m = _boostToday;
+            double m = Math.Max(_boostToday, _storyPull);   // step 8.1: boosts do not add up, the strongest counts
             if (_charityToday) m *= Balance.Moments2.CharityStop;
             if (_lionDanced) m *= Balance.Moments2.LionStop;
             if (_umbrellasOut && Raining) m *= Balance.Moments2.UmbrellaStop;

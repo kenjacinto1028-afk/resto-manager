@@ -214,6 +214,8 @@ namespace Cafe.Core
         public bool Came { get; internal set; }
         /// <summary>Stars they gave today (0 = none yet).</summary>
         public int RatingToday { get; internal set; }
+        /// <summary>Served where you are today (step 8.1).</summary>
+        public bool ServedToday { get; internal set; }
         /// <summary>Short status for the Regulars window, e.g. "Came, 4 stars" or "Found you closed". Empty = nothing yet.</summary>
         public string Note { get; internal set; }
 
@@ -281,6 +283,7 @@ namespace Cafe.Core
                 if (r.Def.Street != null && (r.Def.Street != street || (r.Def.WeekendsOnly && !Demand.IsWeekend(day)))) r.Plan = false;
                 r.Came = false;
                 r.RatingToday = 0;
+                r.ServedToday = false;
                 r.Note = "";
             }
         }
