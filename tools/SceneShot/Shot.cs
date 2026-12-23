@@ -52,7 +52,7 @@ namespace Cafe.Unity
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
             if (scene == "stand-crew" && ViewToggles.RoofOn) ViewToggles.ToggleRoof();   // to see the people
-            if (scene == "stand-crew") foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Fryer }) Hire(s, "p" + s.State.Staff.People.Count, st);   // step 6.15
+            if (scene == "stand-crew") foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Fryer }) Hire(s, "p" + s.State.Staff.People.Count, st);   // step 6.18
             return s;
         }
 

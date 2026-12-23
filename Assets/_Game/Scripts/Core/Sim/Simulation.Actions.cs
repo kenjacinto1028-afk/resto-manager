@@ -143,7 +143,7 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>Take an applicant off the list for good (step 6.15).</summary>
+        /// <summary>Take an applicant off the list for good (step 6.18).</summary>
         public bool DismissApplicant(string applicantId)
         {
             if (Phase == DayPhase.GameOver) return false;
@@ -231,7 +231,7 @@ namespace Cafe.Core
         /// <summary>
         /// You can only be open while someone is scheduled: if a change to the grid leaves today's
         /// closing time beyond the staffed hours, the stand closes at the end of the current hour.
-        /// Shifts added later move closing back up towards the time you asked for (step 6.15).
+        /// Shifts added later move closing back up towards the time you asked for (step 6.18).
         /// </summary>
         private void AfterScheduleChange()
         {

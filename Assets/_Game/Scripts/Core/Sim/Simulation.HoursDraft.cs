@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Cafe.Core
 {
     /// <summary>
-    /// Step 6.15: the hours you are still choosing. The Hours tab paints on a copy of the grid with its own opening and closing hour;
+    /// Step 6.18: the hours you are still choosing. The Hours tab paints on a copy of the grid with its own opening and closing hour;
     /// nothing reaches the real schedule until <see cref="ApplyHours"/>. The draft is not saved, and it belongs to one place.
     /// </summary>
     public sealed partial class Simulation

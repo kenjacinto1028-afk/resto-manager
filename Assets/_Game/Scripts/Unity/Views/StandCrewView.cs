@@ -4,7 +4,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The hired people at the stand (step 6.15): the counter helper at the window and the fryer person at the fryer, while they are on shift.
+    /// The hired people at the stand (step 6.18): the counter helper at the window and the fryer person at the fryer, while they are on shift.
     /// <see cref="StandView"/> draws the lead (who waits by the grill when there is a helper); at a restaurant <see cref="KitchenStaffView"/>
     /// draws everybody. Only made when the real scene is loaded. It only reads the game.
     /// </summary>

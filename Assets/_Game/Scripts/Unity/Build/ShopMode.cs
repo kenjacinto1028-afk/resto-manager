@@ -102,9 +102,9 @@ namespace Cafe.Unity
         public IList<int> Selected { get { return _selected; } }
         /// <summary>Step 6.12: the "Select several" switch: a click adds or takes away, without Shift.</summary>
         public bool Several;
-        /// <summary>Step 6.15: an equipment card was picked and waits for "Confirm purchase" (equipment cannot be undone).</summary>
+        /// <summary>Step 6.18: an equipment card was picked and waits for "Confirm purchase" (equipment cannot be undone).</summary>
         public string PickedUpgrade;
-        /// <summary>Step 6.15: you tried to leave with something pending: the bar is highlighted.</summary>
+        /// <summary>Step 6.18: you tried to leave with something pending: the bar is highlighted.</summary>
         public bool PendingWarn;
         /// <summary>Step 6.12: the layout shown as ghosts (its index), or -1.</summary>
         public int PlanIndex { get { return _planIndex; } }
@@ -572,7 +572,7 @@ namespace Cafe.Unity
             bool had = sim.ShopPending > 0;
             if (sim.UseLayout(index))
             {
-                if (!had) sim.ConfirmPending();   // step 6.15: the plan was confirmed already
+                if (!had) sim.ConfirmPending();   // step 6.18: the plan was confirmed already
                 if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
             }
             UiRoot.MarkDirty();

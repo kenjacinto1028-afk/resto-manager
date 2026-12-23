@@ -531,7 +531,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>
-        /// Step 6.15: ConfirmBtn for a price that can change while the button is on screen: the label and the question are
+        /// Step 6.18: ConfirmBtn for a price that can change while the button is on screen: the label and the question are
         /// both read live. When needs says no, one click is enough.
         /// </summary>
         private static Button AskBtn(UiCtx c, string kind, Func<string> label, Func<string> question, Action action, Func<bool> needs = null)
@@ -553,7 +553,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>
-        /// Step 6.15: "Open tomorrow" and "Skip to open". New hours that are not confirmed send you to the Shifts step;
+        /// Step 6.18: "Open tomorrow" and "Skip to open". New hours that are not confirmed send you to the Shifts step;
         /// an order that is not confirmed is asked about on the button itself.
         /// </summary>
         private static Button EodGuard(UiCtx c, string text, string kind)

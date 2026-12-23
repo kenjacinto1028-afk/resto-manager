@@ -39,7 +39,7 @@ namespace Cafe.Unity
         private CharacterRig _cookRig;
         private CharacterRig _marcoRig;
         private float _cookYaw;
-        private string _leadId = "";                 // step 6.15: who the lead looks like ("" = your relative)
+        private string _leadId = "";                 // step 6.18: who the lead looks like ("" = your relative)
         private bool _helperThere;                   // a counter helper is drawn (StandCrewView), so the lead waits by the grill
         private readonly List<Renderer[]>[] _dressDots = { new List<Renderer[]>(), new List<Renderer[]>(), new List<Renderer[]>() };
         private static readonly Color DotFresh = new Color(0.545f, 0.765f, 0.290f);   // #8BC34A
@@ -144,7 +144,7 @@ namespace Cafe.Unity
             if (sim.AtRestaurant) return;   // step 3.3: no stand cook at a restaurant
 
             // the cook: grill (Working_A, facing the grill) while cooking, otherwise at the window facing the street
-            // (step 6.15: they wait by the grill when a helper has the window)
+            // (step 6.18: they wait by the grill when a helper has the window)
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
             Vector3 target = cooking || _helperThere ? GrillSpot : window;
@@ -384,7 +384,7 @@ namespace Cafe.Unity
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
-            // step 6.15: whoever leads the shift; nobody while everyone scheduled is still on the way
+            // step 6.18: whoever leads the shift; nobody while everyone scheduled is still on the way
             bool open = sim.Phase == DayPhase.Open && !sim.AtRestaurant;
             Crew crew = open ? sim.CurrentCrew() : null;
             Employee lead = crew != null ? crew.Lead : null;

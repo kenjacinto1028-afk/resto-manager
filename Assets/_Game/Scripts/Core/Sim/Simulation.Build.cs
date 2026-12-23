@@ -421,7 +421,7 @@ namespace Cafe.Core
             public FloorPlan PlanBefore, PlanAfter;   // step 5.4
             public List<PlacedItem> ListBefore, ListAfter;   // step 6.12: the whole room before and after
             public double Bought;   // step 6.12: what the action added to equipment spending
-            public bool Pending;    // step 6.15: not confirmed yet
+            public bool Pending;    // step 6.18: not confirmed yet
         }
 
         private readonly List<BuildOp> _undo = new List<BuildOp>();
@@ -433,7 +433,7 @@ namespace Cafe.Core
             Push(op);
         }
 
-        // step 6.15: a change that costs or gives money starts "pending"; free changes after it go along with it (Cancel has to take them back too)
+        // step 6.18: a change that costs or gives money starts "pending"; free changes after it go along with it (Cancel has to take them back too)
         private bool PendingOnTop { get { return _undo.Count > 0 && _undo[_undo.Count - 1].Pending; } }
 
         private static bool Money(BuildOp op) { return op.Cash != 0 || op.Bought != 0; }
@@ -448,7 +448,7 @@ namespace Cafe.Core
         /// <summary>Only confirmed changes drop off the history, so Cancel can always take back everything that is pending.</summary>
         private void TrimHistory() { while (_undo.Count > Balance.Build.HistoryMax && !_undo[0].Pending) _undo.RemoveAt(0); }
 
-        /// <summary>Step 6.15: how many bought, sold or recoloured things wait for "Confirm purchases".</summary>
+        /// <summary>Step 6.18: how many bought, sold or recoloured things wait for "Confirm purchases".</summary>
         public int ShopPending
         {
             get { int n = 0; for (int i = 0; i < _undo.Count; i++) if (_undo[i].Pending && Money(_undo[i])) n++; return n; }
@@ -503,7 +503,7 @@ namespace Cafe.Core
             BuildOp op = _redo[_redo.Count - 1];
             ApplyOp(op, true, false);
             _redo.RemoveAt(_redo.Count - 1);
-            Push(op);   // step 6.15: a redone purchase is pending again
+            Push(op);   // step 6.18: a redone purchase is pending again
             return true;
         }
 

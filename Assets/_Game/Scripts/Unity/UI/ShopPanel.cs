@@ -55,7 +55,7 @@ namespace Cafe.Unity
         private string _layoutName = "";
         private readonly Button _selCopy;
         private readonly VisualElement _sortLayouts, _planRow;
-        private readonly VisualElement _buyRow;   // step 6.15: confirm what you bought
+        private readonly VisualElement _buyRow;   // step 6.18: confirm what you bought
         private readonly Dictionary<int, LayoutPlan> _previews = new Dictionary<int, LayoutPlan>();
         private int _stamp;
 
@@ -101,7 +101,7 @@ namespace Cafe.Unity
             Tooltip.Add(several, "Each click adds or takes away an item, and dragging a box on the ground selects what it touches. Holding Shift does the same.");
             head.Add(several);
             Button done = Ui.Btn("Done", () => { if (BM != null) BM.TryExit(); }, "primary", "check");
-            _ctx.Class(done, "btn-primary", () => Sim == null || Sim.ShopPending == 0);   // step 6.15: then "Confirm purchases" is the main button
+            _ctx.Class(done, "btn-primary", () => Sim == null || Sim.ShopPending == 0);   // step 6.18: then "Confirm purchases" is the main button
             Tooltip.Add(done, () => Sim != null && Sim.Phase == DayPhase.Midnight ? "Leave the Shop and go back to the day report (B or Esc)." : "Leave the Shop and carry on with the day (B or Esc).");
             head.Add(done);
             _panel.Add(head);
@@ -187,7 +187,7 @@ namespace Cafe.Unity
             _ctx.Refresh();
         }
 
-        // ------------------------------------------------------------------ step 6.15: confirm purchases
+        // ------------------------------------------------------------------ step 6.18: confirm purchases
 
         /// <summary>The equipment picked and still for sale, or null.</summary>
         private UpgradeDef Picked
@@ -370,7 +370,7 @@ namespace Cafe.Unity
             card.clicked += () =>
             {
                 Ui.Click();
-                if (Sim != null && BM != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else BM.PickedUpgrade = d.Id; }   // step 6.15: the bar asks first
+                if (Sim != null && BM != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else BM.PickedUpgrade = d.Id; }   // step 6.18: the bar asks first
                 UiRoot.MarkDirty();
             };
             _ctx.Class(card, "poor", () => Sim != null && !Sim.Owns(d.Id) && Sim.BuyBlockReason(d.Id) != null);

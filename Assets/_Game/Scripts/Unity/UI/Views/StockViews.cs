@@ -444,7 +444,7 @@ namespace Cafe.Unity
             return col;
         }
 
-        // ------------------------------------------------------------------ step 6.15: "Confirm restock" (kept while the game runs, not saved)
+        // ------------------------------------------------------------------ step 6.18: "Confirm restock" (kept while the game runs, not saved)
 
         private static Simulation _confirmedSim;
         private static int _confirmedDay;

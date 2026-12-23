@@ -3,7 +3,7 @@ using Cafe.Core;
 
 namespace CoreCheck
 {
-    /// <summary>Checks for step 6.15 part A: the hours draft, closing time that rises again, dismissing applicants.</summary>
+    /// <summary>Checks for step 6.18 part A: the hours draft, closing time that rises again, dismissing applicants.</summary>
     internal static partial class Program
     {
         private static void CheckHoursDraft()

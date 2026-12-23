@@ -176,7 +176,7 @@ namespace CoreCheck
             CheckHr();
 
             Console.WriteLine();
-            Console.WriteLine("=== Hours draft and applicants (step 6.15) ===");
+            Console.WriteLine("=== Hours draft and applicants (step 6.18) ===");
             CheckHoursDraft();
 
             Console.WriteLine();

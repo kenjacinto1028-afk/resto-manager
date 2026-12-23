@@ -381,7 +381,7 @@ namespace Cafe.Core
         /// <summary>Why this person cannot go on this station at this hour, or null when it is fine.</summary>
         public string AssignBlockReason(string station, int hour, string empId, bool hasFryer) { return AssignBlockReason(Schedule, station, hour, empId, hasFryer); }
 
-        /// <summary>The same rules on any grid (the hours draft has its own, step 6.15).</summary>
+        /// <summary>The same rules on any grid (the hours draft has its own, step 6.18).</summary>
         public string AssignBlockReason(Schedule grid, string station, int hour, string empId, bool hasFryer)
         {
             if (hour < 0 || hour >= Schedule.Hours) return "That hour does not exist.";
