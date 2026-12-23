@@ -132,7 +132,14 @@ namespace UnityEngine.UIElements
         public StyleFontDefinition(Font f) { _font = f; }
         public static implicit operator StyleFontDefinition(FontDefinition d) { return new StyleFontDefinition(d.font); }
         public static implicit operator StyleFontDefinition(StyleKeyword k) { return default; }
-        public string Css() { return _font == null ? null : _font.name.Contains("Bold") ? "700" : "400"; }
+        public string Css() { return _font == null ? null : FontCss(_font.name); }
+        /// <summary>"Fredoka-SemiBold" is family Fredoka, weight 600 (the file names give both).</summary>
+        public static string FontCss(string file)
+        {
+            string[] p = file.Split('-');
+            string w = p.Length < 2 ? "400" : p[1] == "Medium" ? "500" : p[1] == "SemiBold" ? "600" : p[1] == "Bold" ? "700" : "400";
+            return "font-family:" + p[0] + ";font-weight:" + w;
+        }
     }
 
     public struct Translate : ICss
