@@ -1366,6 +1366,11 @@ namespace Cafe.Core
             public const double AffogatoFromHour = 11.0, AffogatoUntilHour = 16.0;   // ... between these hours
             public const double RisottoFactor = 1.9, LasagnaFactor = 2.0, AranciniFactor = 0.9, FocacciaFactor = 0.9, PozoleFactor = 1.6, TortasFactor = 1.0;
 
+            // menu pack 13: Filipino and Chinese, part 2 (docs/specs/packs-9-14-more-dishes.md). Longsilog uses the Silog numbers above.
+            public const double BibingkaHolidayWeight = 2.0;    // bibingka's weight in the dessert pick on the winter holidays
+            public const double CongeeWeight = 1.5;             // congee's weight in the side pick at breakfast (06-10) or in rain, once even when both
+            public const double LongsilogFactor = 1.0, KareKareFactor = 1.8, BibingkaFactor = 0.8, SweetSourPorkFactor = 1.2, WontonSoupFactor = 1.1;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

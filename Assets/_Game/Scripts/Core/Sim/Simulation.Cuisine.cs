@@ -271,17 +271,30 @@ namespace Cafe.Core
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
         }
 
-        /// <summary>Menu pack 2: silog is breakfast food: tapsilog is wanted much more from 06 to 10 and less after that. 1 for every other dish.</summary>
+        /// <summary>Menu pack 2: silog is breakfast food: tapsilog (and longsilog, menu pack 13) is wanted much more from 06 to 10 and less after that. 1 for every other dish.</summary>
         internal double SilogWeight(string itemId)
         {
-            if (itemId != Catalog.Tapsilog) return 1.0;
+            if (itemId != Catalog.Tapsilog && itemId != Catalog.Longsilog) return 1.0;
             return Demand.CraveIndex(State.Clock.Hour) == 0 ? Balance.Cuisine.SilogMorningWeight : Balance.Cuisine.SilogLaterWeight;
         }
 
-        /// <summary>Menu pack 2: extra passersby from 06 to 10 while tapsilog is on the menu and in stock.</summary>
+        /// <summary>Menu pack 2: extra passersby from 06 to 10 while a silog is on the menu and in stock. Two silogs bring no more than one.</summary>
         private double SilogWalkerMultiplier()
         {
-            return Demand.CraveIndex(State.Clock.Hour) == 0 && AtRestaurant && Sellable(Catalog.Tapsilog) && Avail(Catalog.Tapsilog) > 0 ? Balance.Cuisine.SilogMorningWalkers : 1.0;
+            return Demand.CraveIndex(State.Clock.Hour) == 0 && AtRestaurant && (SilogReady(Catalog.Tapsilog) || SilogReady(Catalog.Longsilog)) ? Balance.Cuisine.SilogMorningWalkers : 1.0;
+        }
+
+        private bool SilogReady(string id) { return Sellable(id) && Avail(id) > 0; }
+
+        /// <summary>
+        /// Menu pack 13: bibingka leaves the menu count outside winter. When winter comes back and the menu has no place for it, it starts off.
+        /// </summary>
+        private void FitWinterDishes()
+        {
+            if (!AtRestaurant || DayOfSeason != 1 || Season != Season.Winter || !OnSale(Catalog.Bibingka)) return;
+            if (MenuCount <= MenuSlots && (Rules.MaxMenu == 0 || FoodsOnMenu <= Rules.MaxMenu)) return;
+            State.MenuMix.Off.Add(Catalog.Bibingka);
+            Events.RaiseNotice("Menu is full: " + Catalog.Item(Catalog.Bibingka).Name + " starts off the menu. Switch it on in Food, Prices.");
         }
 
         private static double Appeal(string cuisine)

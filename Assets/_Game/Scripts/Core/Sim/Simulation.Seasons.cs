@@ -69,7 +69,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (d.OnlyIn != null && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;
+                    if (d.OnlyIn != null && Sellable(d.Id) && (d.Uses != null ? Avail(d.Id) : State.Stock.Qty(d.Id)) > 0) return true;   // menu pack 13: a seasonal dish has ingredients, not stock
                 }
                 return false;
             }
@@ -157,6 +157,7 @@ namespace Cafe.Core
 
         private void SeasonMorning()
         {
+            FitWinterDishes();   // menu pack 13
             _candyUntil = 0;
             _holidayMomentDone = false;
             _countdownDone = false;

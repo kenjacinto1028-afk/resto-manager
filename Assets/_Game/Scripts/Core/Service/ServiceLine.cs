@@ -233,6 +233,11 @@ namespace Cafe.Core
                 case Catalog.Focaccia: return Balance.Cuisine.FocacciaFactor;
                 case Catalog.Pozole: return Balance.Cuisine.PozoleFactor;
                 case Catalog.Tortas: return Balance.Cuisine.TortasFactor;
+                case Catalog.Longsilog: return Balance.Cuisine.LongsilogFactor;   // menu pack 13
+                case Catalog.KareKare: return Balance.Cuisine.KareKareFactor;
+                case Catalog.Bibingka: return Balance.Cuisine.BibingkaFactor;
+                case Catalog.SweetSourPork: return Balance.Cuisine.SweetSourPorkFactor;
+                case Catalog.WontonSoup: return Balance.Cuisine.WontonSoupFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -913,12 +918,18 @@ namespace Cafe.Core
             // menu pack 12: around lunch affogato weighs more against the other desserts. It does not make a dessert more likely.
             double hour = _sim.State.Clock.Hour;
             bool affogatoTime = hour >= Balance.Cuisine.AffogatoFromHour && hour < Balance.Cuisine.AffogatoUntilHour;
+            // menu pack 13: bibingka counts double on the winter holidays; congee more at breakfast or in rain. Only the pick between
+            // desserts (or sides) changes, not how often there is one.
+            bool winterHoliday = _sim.State.TodayEventId == Catalog.HolWinter;
+            bool congeeTime = Demand.CraveIndex(hour) == 0 || _sim.Raining;
             List<double> w = new List<double>();
             double total = 0, plain = 0;
             for (int i = 0; i < l.Count; i++)
             {
                 double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
                 if (affogatoTime && l[i].Id == Catalog.Affogato) x *= Balance.Cuisine.AffogatoWeight;
+                if (winterHoliday && l[i].Id == Catalog.Bibingka) x *= Balance.Cuisine.BibingkaHolidayWeight;
+                if (congeeTime && l[i].Id == Catalog.Congee) x *= Balance.Cuisine.CongeeWeight;
                 plain += x;
                 if (busy && l[i].Id == Catalog.Onigiri) x *= Balance.Cuisine.OnigiriBusyWeight;
                 w.Add(x); total += x;

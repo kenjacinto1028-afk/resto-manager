@@ -92,7 +92,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.ChickpeaMix, "Chickpea mix", "U", "chickpea"),
             new OwnPart(Catalog.Lentils, "Lentils", "U", "lentil"),
             new OwnPart(Catalog.Mozzarella, "Mozzarella", "C"),
-            new OwnPart(Catalog.Ribs, "Pork ribs", "R", "rib")   // menu pack 10
+            new OwnPart(Catalog.Ribs, "Pork ribs", "R", "rib"),  // menu pack 10
+            new OwnPart(Catalog.Longganisa, "Longganisa", "WR")   // menu pack 13
         };
 
         public static readonly OwnPart[] Extras =
@@ -122,7 +123,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA"),
             new OwnPart(Catalog.CreamCheese, "Cream cheese", "C"),  // menu pack 9
             new OwnPart(Catalog.Panko, "Breadcrumbs", "", "crumbed"),  // menu pack 11 (only fried)
-            new OwnPart(Catalog.Hominy, "Hominy", "W")   // menu pack 12
+            new OwnPart(Catalog.Hominy, "Hominy", "W"),  // menu pack 12
+            new OwnPart(Catalog.SweetSourSauce, "Sweet and sour sauce", "WA", "sweet and sour")   // menu pack 13
         };
 
         public static readonly OwnStyle[] Styles =

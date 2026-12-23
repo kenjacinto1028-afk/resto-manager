@@ -417,6 +417,14 @@ namespace Cafe.Core
         public const string Pozole = "pozole";
         public const string Tortas = "tortas";
         public const string AguaFresca = "agua_fresca";
+        // menu pack 13 (Filipino and Chinese, part 2)
+        public const string Longsilog = "longsilog";
+        public const string KareKare = "kare_kare";
+        public const string UbeCake = "ube_cake";
+        public const string Bibingka = "bibingka";
+        public const string SweetSourPork = "sweet_sour_pork";
+        public const string WontonSoup = "wonton_soup";
+        public const string Congee = "congee";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -525,6 +533,10 @@ namespace Cafe.Core
         public const string Arborio = "arborio";
         public const string Gelato = "gelato";
         public const string Hominy = "hominy";
+        public const string Longganisa = "longganisa";   // menu pack 13
+        public const string BibingkaMix = "bibingka_mix";
+        public const string UbeCakeBox = "ube_cake_box";
+        public const string SweetSourSauce = "sweet_sour";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -640,6 +652,13 @@ namespace Cafe.Core
         public const string UpPozole = "pozole_recipe";
         public const string UpTortas = "tortas_recipe";
         public const string UpAguaFresca = "agua_fresca_recipe";
+        public const string UpLongsilog = "longsilog_recipe";   // menu pack 13
+        public const string UpKareKare = "kare_kare_recipe";
+        public const string UpUbeCake = "ube_cake_recipe";
+        public const string UpBibingka = "bibingka_recipe";
+        public const string UpSweetSourPork = "sweet_sour_pork_recipe";
+        public const string UpWontonSoup = "wonton_soup_recipe";
+        public const string UpCongee = "congee_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -847,7 +866,15 @@ namespace Cafe.Core
             new MenuItemDef { Id = Affogato, Name = "Affogato", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpAffogato, RushLabel = "gelato", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Gelato } },
             new MenuItemDef { Id = Pozole, Name = "Pozole", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpPozole, RushLabel = "pozole", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Hominy, PorkBelly, Tortillas } },
             new MenuItemDef { Id = Tortas, Name = "Torta", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpTortas, RushLabel = "tortas", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Baguette, TacoMeat, Avocados } },
-            new MenuItemDef { Id = AguaFresca, Name = "Agua fresca", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 7.5, IsDrink = true, RequiresUpgrade = UpAguaFresca, RushLabel = "agua fresca", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = AguaFresca, Name = "Agua fresca", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 7.5, IsDrink = true, RequiresUpgrade = UpAguaFresca, RushLabel = "agua fresca", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true },
+            // menu pack 13: Filipino and Chinese, part 2. All from a recipe; bibingka is winter only.
+            new MenuItemDef { Id = Longsilog, Name = "Longsilog", DefaultPrice = 8.0, MinPrice = 2.5, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpLongsilog, RushLabel = "longsilog", Cuisine = Filipino, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { Longganisa, JasmineRice, Eggs } },
+            new MenuItemDef { Id = KareKare, Name = "Kare-kare", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpKareKare, RushLabel = "kare-kare", Cuisine = Filipino, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { StewingBeef, PeanutSauce, BokChoy, JasmineRice } },
+            new MenuItemDef { Id = UbeCake, Name = "Ube cake", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpUbeCake, RushLabel = "ube cake", Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Uses = new[] { UbeCakeBox } },
+            new MenuItemDef { Id = Bibingka, Name = "Bibingka", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBibingka, RushLabel = "bibingka", Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { BibingkaMix, CoconutMilk }, OnlyIn = Season.Winter },
+            new MenuItemDef { Id = SweetSourPork, Name = "Sweet and sour pork", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpSweetSourPork, RushLabel = "sweet and sour pork", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly, SweetSourSauce, JasmineRice } },
+            new MenuItemDef { Id = WontonSoup, Name = "Wonton soup", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpWontonSoup, RushLabel = "wonton soup", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineBamboo, Uses = new[] { WontonWrappers, PorkBelly, BokChoy } },
+            new MenuItemDef { Id = Congee, Name = "Congee", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCongee, RushLabel = "congee", Cuisine = Chinese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Eggs } }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -864,8 +891,8 @@ namespace Cafe.Core
             new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true },   // step 3.6
             new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces, pasta, lasagna sheets, risotto rice and gelato for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
             new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice, beans and hominy for the plancha and steamer.", NeedsRestaurant = true },
-            new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true },   // menu pack 2
-            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, udon, miso, gyoza, mochi, breadcrumbs and takoyaki and taiyaki batter for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
+            new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles, wrappers, longganisa and cakes for the wok burner and more.", NeedsRestaurant = true },   // menu pack 2
+            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck, bao buns and sweet and sour sauce for the wok burner and bamboo steamer. Ramen noodles, udon, miso, gyoza, mochi, breadcrumbs and takoyaki and taiyaki batter for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
@@ -993,7 +1020,12 @@ namespace Cafe.Core
             new IngredientDef { Id = LasagnaSheets, Name = "Lasagna sheets", PluralName = "lasagna sheets", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg },
             new IngredientDef { Id = Arborio, Name = "Risotto rice", PluralName = "risotto rice", Group = "H" },
             new IngredientDef { Id = Gelato, Name = "Gelato tub", PluralName = "gelato", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Egg },
-            new IngredientDef { Id = Hominy, Name = "Hominy corn", PluralName = "hominy", Group = "H" }
+            new IngredientDef { Id = Hominy, Name = "Hominy corn", PluralName = "hominy", Group = "H" },
+            // menu pack 13
+            new IngredientDef { Id = Longganisa, Name = "Longganisa sausages", PluralName = "longganisa", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = BibingkaMix, Name = "Bibingka mix", PluralName = "bibingka mix", Group = "H", Has = FoodFlags.Egg | FoodFlags.Dairy },
+            new IngredientDef { Id = UbeCakeBox, Name = "Ube cake", PluralName = "ube cake", Group = "E", Has = FoodFlags.Gluten | FoodFlags.Dairy | FoodFlags.Egg },
+            new IngredientDef { Id = SweetSourSauce, Name = "Sweet and sour sauce", PluralName = "sweet and sour sauce", Group = "G" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1164,7 +1196,12 @@ namespace Cafe.Core
             new ProductDef { Id = "deli_arborio", Short = "risotto rice", ItemId = Arborio, Name = "Risotto rice", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 30, PackPrice = 18, Quality = 4 },
             new ProductDef { Id = "deli_gelato", Short = "gelato", ItemId = Gelato, Name = "Gelato tub", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 24, PackPrice = 20, Quality = 4 },
             new ProductDef { Id = "mercado_hominy", Short = "hominy", ItemId = Hominy, Name = "Hominy corn", Supplier = "Mercado", SupplierId = SupMercado, Portions = 30, PackPrice = 12, Quality = 4 },
-            new ProductDef { Id = "mercado_agua", Short = "agua fresca", ItemId = AguaFresca, Name = "Agua fresca", Supplier = "Mercado", SupplierId = SupMercado, Portions = 24, PackPrice = 12, Quality = 4, RestaurantOnly = true }
+            new ProductDef { Id = "mercado_agua", Short = "agua fresca", ItemId = AguaFresca, Name = "Agua fresca", Supplier = "Mercado", SupplierId = SupMercado, Portions = 24, PackPrice = 12, Quality = 4, RestaurantOnly = true },
+            // menu pack 13
+            new ProductDef { Id = "sarisari_longganisa", Short = "longganisa", ItemId = Longganisa, Name = "Longganisa sausages", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 20, Quality = 4 },
+            new ProductDef { Id = "sarisari_bibingka", Short = "bibingka mix", ItemId = BibingkaMix, Name = "Bibingka mix", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 24, PackPrice = 16, Quality = 4, OnlyIn = Season.Winter },
+            new ProductDef { Id = "sarisari_ube_cake", Short = "ube cake", ItemId = UbeCakeBox, Name = "Ube cake", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 12, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "asian_sweet_sour", Short = "sweet and sour sauce", ItemId = SweetSourSauce, Name = "Sweet and sour sauce", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 10, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1324,7 +1361,15 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpAffogato, Name = "Affogato recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Italian dessert: gelato with espresso, $5. No machine needed. Popular from 11:00 to 16:00.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
             new UpgradeDef { Id = UpPozole, Name = "Pozole recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Hominy and pork soup with tortillas from the steamer, $10.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
             new UpgradeDef { Id = UpTortas, Name = "Torta recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Mexican. A meat and avocado sandwich from the plancha, $9.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
-            new UpgradeDef { Id = UpAguaFresca, Name = "Agua fresca recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Mexican drink, $3. No machine needed. Popular in summer.", NeedsSupplier = SupMercado, NeedsRestaurant = true }
+            new UpgradeDef { Id = UpAguaFresca, Name = "Agua fresca recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Mexican drink, $3. No machine needed. Popular in summer.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            // menu pack 13: Filipino and Chinese, part 2
+            new UpgradeDef { Id = UpLongsilog, Name = "Longsilog recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Filipino. Longganisa with garlic rice and egg, from the wok burner, $8. Brings extra guests from 06:00 to 10:00; fewer want it later.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpKareKare, Name = "Kare-kare recipe", Where = "Recipes", Price = 180, IsRecipe = true, Description = "Filipino. Beef and bok choy in peanut sauce with rice, from the wok burner, $12.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpUbeCake, Name = "Ube cake recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Filipino dessert: purple yam cake, $5. No machine needed.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBibingka, Name = "Bibingka recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Winter only. A Filipino Christmas rice cake from the pizza oven, $4. Most wanted on the winter holidays.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpSweetSourPork, Name = "Sweet and sour pork recipe", Where = "Recipes", Price = 130, IsRecipe = true, Description = "Chinese. Pork in sweet and sour sauce with rice, from the wok burner, $10.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpWontonSoup, Name = "Wonton soup recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Chinese. Pork wontons and bok choy in broth, from the bamboo steamer, $9.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCongee, Name = "Congee recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Chinese side: rice porridge with egg, $4. No machine needed. Popular at breakfast and in the rain.", NeedsSupplier = SupAsian, NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>

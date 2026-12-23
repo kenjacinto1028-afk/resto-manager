@@ -116,6 +116,12 @@ namespace Cafe.Core
             return id == Catalog.Risotto || id == Catalog.Lasagna || id == Catalog.Arancini || id == Catalog.Focaccia || id == Catalog.Affogato || id == Catalog.Pozole || id == Catalog.Tortas;
         }
 
+        /// <summary>menu pack 13: its dishes are new users of older goods (stewing beef, peanut sauce, coconut milk, eggs, ...) and of its own four.</summary>
+        private static bool IsPack13(string id)
+        {
+            return id == Catalog.Longsilog || id == Catalog.KareKare || id == Catalog.UbeCake || id == Catalog.Bibingka || id == Catalog.SweetSourPork || id == Catalog.WontonSoup || id == Catalog.Congee;
+        }
+
         private bool IdleNewGrocery(ProductDef p)
         {
             if (Catalog.Item(p.ItemId) != null) return false;   // menu pack 10: a corn dog uses hot dogs, which the stand has always had
@@ -127,7 +133,7 @@ namespace Cafe.Core
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American && !IsPack11(d.Id) && !IsPack12(d.Id)) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
+                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American && !IsPack11(d.Id) && !IsPack12(d.Id) && !IsPack13(d.Id)) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
                 isNew = true;
             }
