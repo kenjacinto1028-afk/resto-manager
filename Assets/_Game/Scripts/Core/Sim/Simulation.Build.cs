@@ -397,7 +397,7 @@ namespace Cafe.Core
 
         // ---------- undo and redo ----------
 
-        private const int OpAdd = 0, OpRemove = 1, OpChange = 2, OpPlan = 3;   // step 5.4: the floor
+        private const int OpAdd = 0, OpRemove = 1, OpChange = 2, OpPlan = 3, OpBatch = 4;   // step 5.4: the floor; step 6.12: many items at once
 
         private sealed class BuildOp
         {
@@ -407,6 +407,8 @@ namespace Cafe.Core
             public double Cash;                // what the action did to the cash (negative = it cost money)
             public string Text;
             public FloorPlan PlanBefore, PlanAfter;   // step 5.4
+            public List<PlacedItem> ListBefore, ListAfter;   // step 6.12: the whole room before and after
+            public double Bought;   // step 6.12: what the action added to equipment spending
         }
 
         private readonly List<BuildOp> _undo = new List<BuildOp>();
@@ -458,6 +460,7 @@ namespace Cafe.Core
             string r = PhaseReason();
             if (r != null) return r;
             if (op.Kind == OpPlan) return ApplyPlanOp(op, forward, checkOnly);   // step 5.4
+            if (op.Kind == OpBatch) return ApplyBatchOp(op, forward, checkOnly);   // step 6.12
             bool adding = (op.Kind == OpAdd && forward) || (op.Kind == OpRemove && !forward);
             bool removing = (op.Kind == OpAdd && !forward) || (op.Kind == OpRemove && forward);
             double cash = forward ? op.Cash : -op.Cash;   // what this step does to the cash
