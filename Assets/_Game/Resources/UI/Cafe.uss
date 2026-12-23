@@ -1016,3 +1016,4 @@
 .food-card .seg-item { flex-grow: 1; }
 .food-card .big3-box { background-color: var(--card); padding: 6px 7px; }
 .food-bar { flex-grow: 0; margin: 2px 0 5px 0; }
+.build-name > .unity-base-text-field__input, .build-name > .unity-text-field__input { min-height: 30px; padding: 3px 10px; }

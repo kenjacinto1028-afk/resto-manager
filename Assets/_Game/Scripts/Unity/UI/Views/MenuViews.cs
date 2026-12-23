@@ -239,6 +239,9 @@ namespace Cafe.Unity
 
         private static double Keep(Simulation sim, MenuItemDef d) { return sim.State.Prices.Get(d.Id) - PortionCost(sim, d); }
 
+        /// <summary>Nothing left, so what a portion costs is not known until you order again.</summary>
+        private static bool CostUnknown(Simulation sim, MenuItemDef d) { return PortionCost(sim, d) <= 0 && Portions(sim, d) == 0; }
+
         private static string DishLine(Simulation sim, MenuItemDef d)
         {
             return (sim.SwitchedOff(d.Id) ? "Off the menu · " : "") + Catalog.CuisineName(d.Cuisine) + " · fair " + Ui.Money(d.DefaultPrice)
@@ -304,7 +307,7 @@ namespace Cafe.Unity
                 Cell = (cx, d) =>
                 {
                     Label l = Ui.Bold(Ui.Text("", "t-right"));
-                    cx.Text(l, () => Ui.Money(Keep(cx.Sim, d)));
+                    cx.Text(l, () => CostUnknown(cx.Sim, d) ? "-" : Ui.Money(Keep(cx.Sim, d)));
                     cx.Class(l, "t-good", () => Keep(cx.Sim, d) >= 0);
                     cx.Class(l, "t-bad", () => Keep(cx.Sim, d) < 0);
                     return l;
@@ -395,8 +398,8 @@ namespace Cafe.Unity
             root.Add(PriceBar(c, d));
             VisualElement big = Ui.Big3(c,
                 ("Price", () => Ui.Money(c.Sim.State.Prices.Get(id))),
-                ("Costs you", () => Ui.Money(PortionCost(c.Sim, d))),
-                ("You keep", () => Ui.Money(Keep(c.Sim, d))));
+                ("Costs you", () => CostUnknown(c.Sim, d) ? "-" : Ui.Money(PortionCost(c.Sim, d))),
+                ("You keep", () => CostUnknown(c.Sim, d) ? "-" : Ui.Money(Keep(c.Sim, d))));
             VisualElement keepBox = null;
             foreach (VisualElement child in big.Children()) keepBox = child;
             c.Class(keepBox, "good", () => Keep(c.Sim, d) >= 0);
