@@ -94,6 +94,8 @@ namespace Cafe.Unity
         {
             int q = sim.State.Stock.Qty(itemId), sold = 0;
             if (sim.LastReport != null) sim.LastReport.SoldByItem.TryGetValue(itemId, out sold);
+            int dogs;   // menu pack 10: a corn dog takes a hot dog too
+            if (itemId == Catalog.HotDog && sim.LastReport != null && sim.LastReport.SoldByItem.TryGetValue(Catalog.CornDog, out dogs)) sold += dogs;
             return q > 0 && q < Math.Max(8, sold);
         }
 

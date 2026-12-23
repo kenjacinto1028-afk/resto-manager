@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | cafe (menu pack 9: pizza oven, espresso machine, cocoa pot and every Café recipe; the night order also buys coffee, cold brew and cocoa) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. bistro (step 5.6: Chef's kitchen + Italian + American with the best ingredients; use FOCUS=1 WAITERALL=1). KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | cafe (menu pack 9: pizza oven, espresso machine, cocoa pot and every Café recipe; the night order also buys coffee, cold brew and cocoa) | diner (menu pack 10: fryer and every American diner recipe; the hot dog order also covers the corn dogs) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. bistro (step 5.6: Chef's kitchen + Italian + American with the best ingredients; use FOCUS=1 WAITERALL=1). KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -32,6 +32,7 @@ namespace BalanceSim
         private static bool Vietnamese { get { return Menu == "vietnamese"; } }
         private static bool Mideast { get { return Menu == "mideast"; } }
         private static bool CafeMenu { get { return Menu == "cafe"; } }   // menu pack 9
+        private static bool Diner { get { return Menu == "diner"; } }   // menu pack 10
         private static bool FineMenu { get { return Menu == "finedining"; } }
         private static bool ChefMenu { get { return Menu == "chef" || FineMenu || Bistro; } }   // step 5.3
         private static readonly int ChaptersSet = int.Parse(Environment.GetEnvironmentVariable("CHAPTERS") ?? "0");
@@ -69,6 +70,7 @@ namespace BalanceSim
             { Catalog.Flatbread, "medit_flatbread" }, { Catalog.ChickpeaMix, "medit_chickpeas" }, { Catalog.Tahini, "medit_tahini" }, { Catalog.Lamb, "medit_lamb" }, { Catalog.ZaatarCheese, "medit_zaatar" }, { Catalog.BaklavaBox, "medit_baklava" }, { Catalog.KnafehMix, "medit_knafeh" }, { Catalog.MintTea, "medit_mint_tea" },
             { Catalog.ButterPastry, "bakery_pastry" }, { Catalog.BagelDough, "bakery_bagels" }, { Catalog.CakeMix, "bakery_cake_mix" }, { Catalog.CreamCheese, "dairy_cream_cheese" }, { Catalog.MatchaLatte, "roaster_matcha" },
             { Catalog.Coffee, "roaster_beans" }, { Catalog.IcedCoffee, "roaster_coldbrew" }, { Catalog.Cocoa, "dairy_cocoa" },
+            { Catalog.Ribs, "butcher_ribs" }, { Catalog.Macaroni, "bulk_macaroni" }, { Catalog.BatterMix, "bulk_batter" }, { Catalog.RootBeerFloat, "corner_root_beer" },
             { Catalog.Steak, "butcher_steak" }, { Catalog.WholeChicken, "butcher_whole_chicken" }, { Catalog.Vegetables, "farm_vegetables" }, { Catalog.HouseWine, "import_wine" }
         };
 
@@ -97,6 +99,7 @@ namespace BalanceSim
             if (Vietnamese) { roles.Add(FurnitureDef.MachineStockPot); recipes.AddRange(new[] { Catalog.UpBanhMi, Catalog.UpSummerRolls, Catalog.UpBunCha, Catalog.UpBanhXeo, Catalog.UpChe, Catalog.UpVietCoffee }); }   // menu pack 7
             if (Mideast) { roles.Add(FurnitureDef.MachineRotisserie); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFalafelWrap, Catalog.UpHummus, Catalog.UpManakish, Catalog.UpMixedGrill, Catalog.UpBaklava, Catalog.UpKnafeh, Catalog.UpMintTea }); }   // menu pack 8
             if (CafeMenu) { roles.Add(FurnitureDef.MachineOven); recipes.AddRange(new[] { Catalog.UpEspresso, Catalog.UpCocoaPot, Catalog.UpQuiche, Catalog.UpClubSandwich, Catalog.UpCheeseBagel, Catalog.UpCroissant, Catalog.UpCheesecake, Catalog.UpBrownie, Catalog.UpBananaBread, Catalog.UpMatchaLatte }); }   // menu pack 9
+            if (Diner) recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFriedChicken, Catalog.UpBbqRibs, Catalog.UpCheesesteak, Catalog.UpPancakes, Catalog.UpCornDog, Catalog.UpMacCheese, Catalog.UpRootBeerFloat });   // menu pack 10
             if (ChefMenu) { roles.Add(FurnitureDef.MachineRange); roles.Add(FurnitureDef.MachineWineFridge); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpSteak, Catalog.UpSpecial, Catalog.UpBrulee }); }   // step 5.3
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
@@ -174,13 +177,15 @@ namespace BalanceSim
             Dictionary<string, int> use = new Dictionary<string, int>();
             foreach (MenuItemDef m in Catalog.Items)
             {
-                if (!sim.OwnsItem(m.Id) || Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;
+                bool diner = Diner && m.Cuisine == Catalog.American && m.RestaurantOnly && m.Id != Catalog.WagyuBurger;   // menu pack 10
+                if (!sim.OwnsItem(m.Id) || (Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0 && !diner)) continue;
                 if (!CafeMenu && m.Cuisine == Catalog.Cafe && !m.RestaurantOnly) continue;   // menu pack 9: coffee and cocoa are restocked for the Café menu only
                 if (m.Id == OwnDrop) continue;   // step 6.14: the replaced main is off, nothing is bought for it
                 int n; r.SoldByItem.TryGetValue(m.Id, out n);
                 double t; SoldTotal.TryGetValue(m.Id, out t); SoldTotal[m.Id] = t + n;
                 string[] parts = m.Uses ?? new[] { m.Id };
-                foreach (string ing in parts) { int u; use.TryGetValue(ing, out u); use[ing] = u + n; }
+                foreach (string ing in parts) { if (ing == Catalog.HotDog) continue;   // menu pack 10: in the hot dog order (Restock)
+                    int u; use.TryGetValue(ing, out u); use[ing] = u + n; }
             }
             // step 4.7: broth is not bought: its need is a need for pork bones (bowls on the shelf and in the pot count as bones)
             int brothHave = 0, brothUse;

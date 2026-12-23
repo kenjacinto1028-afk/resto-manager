@@ -216,6 +216,11 @@ namespace Cafe.Core
                 case Catalog.Croissant: return Balance.Cuisine.CroissantFactor;
                 case Catalog.Brownie: return Balance.Cuisine.BrownieFactor;
                 case Catalog.BananaBread: return Balance.Cuisine.BananaBreadFactor;
+                case Catalog.FriedChicken: return Balance.Cuisine.FriedChickenFactor;   // menu pack 10
+                case Catalog.BbqRibs: return Balance.Cuisine.BbqRibsFactor;
+                case Catalog.Cheesesteak: return Balance.Cuisine.CheesesteakFactor;
+                case Catalog.Pancakes: return Balance.Cuisine.PancakesFactor;
+                case Catalog.CornDog: return Balance.Cuisine.CornDogFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -452,6 +457,7 @@ namespace Cafe.Core
             {
                 string cuisine = PickCuisine(f);
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+                if (_sim.DinerTurn(f.Id, wagyu)) return RollDishOrder(f, server, lead, cuisine);   // menu pack 10: its own die; a miss is the classic order below
             }
             else if ((_sim.NewMainLeft() || chefLeft) && !_sim.ClassicFoodLeft() && !wagyu) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
             // step 5.2: nothing else classic is left, only the wagyu: a stranger takes it, a regular leaves
@@ -595,6 +601,8 @@ namespace Cafe.Core
             string cuisine = PickCuisine(f);
             if (cuisine == null) return false;
             if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+            // menu pack 10: a diner main that fits them, on the same die; always when no classic food fits
+            if (f.Regular == null && !f.IsCritic && Mains(f, cuisine).Count > 0 && (!CuisineFitsClassic(f) || _sim.DinerTurn(f.Id, false))) return RollDishOrder(f, server, lead, cuisine);
             Order od = new Order();
             bool stale = false;
             double quality;
@@ -716,6 +724,7 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.Vietnamese && _sim.Sellable(Catalog.VietCoffee) && stock.Qty(Catalog.VietCoffee) > 0 && rng.Chance(Balance.Cuisine.VietCoffeeChance)) fancy = Catalog.VietCoffee;   // menu pack 7
                 else if (cuisine == Catalog.Mideast && _sim.Sellable(Catalog.MintTea) && stock.Qty(Catalog.MintTea) > 0 && rng.Chance(Balance.Cuisine.MintTeaChance)) fancy = Catalog.MintTea;   // menu pack 8
                 else if (cuisine == Catalog.Cafe && _sim.Sellable(Catalog.MatchaLatte) && stock.Qty(Catalog.MatchaLatte) > 0 && rng.Chance(Balance.Cuisine.MatchaChance)) fancy = Catalog.MatchaLatte;   // menu pack 9
+                else if (cuisine == Catalog.American && od.Dish != null && od.Dish != Catalog.WagyuBurger && _sim.Sellable(Catalog.RootBeerFloat) && stock.Qty(Catalog.RootBeerFloat) > 0 && rng.Chance(Balance.Cuisine.RootBeerChance)) fancy = Catalog.RootBeerFloat;   // menu pack 10
                 else if (reg == null && !comboSoda) fancy = PickNewDrink(pub || chimaek || cuisine == Catalog.Chef ? null : alc, cuisine == Catalog.Cafe);   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(_sim.GuestPrice(Catalog.Soda), _sim.GuestPrice(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
@@ -828,9 +837,11 @@ namespace Cafe.Core
         private bool CuisineFits(Guest f, string cuisine)
         {
             if (!Needs.IsFood(f.Need)) return true;
-            if (cuisine == Catalog.American) return _sim.ClassicFits(Catalog.HotDog, f.Need) || _sim.ClassicFits(Catalog.Fries, f.Need);
-            return Mains(f, cuisine).Count > 0;
+            if (cuisine == Catalog.American && CuisineFitsClassic(f)) return true;
+            return Mains(f, cuisine).Count > 0;   // menu pack 10: American also has diner mains
         }
+
+        private bool CuisineFitsClassic(Guest f) { return _sim.ClassicFits(Catalog.HotDog, f.Need) || _sim.ClassicFits(Catalog.Fries, f.Need); }
 
         /// <summary>The mains of this cuisine this guest can choose from.</summary>
         private List<MenuItemDef> Mains(Guest f, string cuisine)
@@ -856,7 +867,7 @@ namespace Cafe.Core
             List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -940,6 +951,7 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.VietCoffee) && rng.Chance(Balance.Cuisine.VietCoffeeAnyChance)) return Catalog.VietCoffee;   // menu pack 7
             if (_sim.Sellable(Catalog.MintTea) && rng.Chance(Balance.Cuisine.MintTeaAnyChance)) return Catalog.MintTea;   // menu pack 8
             if (_sim.Sellable(Catalog.MatchaLatte) && rng.Chance(Balance.Cuisine.MatchaAnyChance)) return Catalog.MatchaLatte;   // menu pack 9
+            if (_sim.Sellable(Catalog.RootBeerFloat) && rng.Chance(Balance.Cuisine.RootBeerAnyChance)) return Catalog.RootBeerFloat;   // menu pack 10
             if (alc != null)   // step 4.8: any other order, more often in the evening
             {
                 string a = PickAlcohol(alc, _sim.State.Clock.Hour >= Balance.Cuisine.AlcoholEveningHour ? Balance.Cuisine.AlcoholEveningChance : Balance.Cuisine.AlcoholAnyChance);

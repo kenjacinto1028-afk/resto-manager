@@ -392,6 +392,14 @@ namespace Cafe.Core
         public const string Brownie = "brownie";
         public const string BananaBread = "banana_bread";
         public const string MatchaLatte = "matcha_latte";
+        // menu pack 10 (American diner)
+        public const string FriedChicken = "fried_chicken";
+        public const string BbqRibs = "bbq_ribs";
+        public const string Cheesesteak = "cheesesteak";
+        public const string Pancakes = "pancakes";
+        public const string CornDog = "corn_dog";
+        public const string MacCheese = "mac_cheese";
+        public const string RootBeerFloat = "root_beer_float";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -489,6 +497,9 @@ namespace Cafe.Core
         public const string BagelDough = "bagel_dough";
         public const string CakeMix = "cake_mix";
         public const string CreamCheese = "cream_cheese";
+        public const string Ribs = "ribs";                   // menu pack 10
+        public const string Macaroni = "macaroni";
+        public const string BatterMix = "batter_mix";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -583,6 +594,13 @@ namespace Cafe.Core
         public const string UpBrownie = "brownie_recipe";
         public const string UpBananaBread = "banana_bread_recipe";
         public const string UpMatchaLatte = "matcha_latte_recipe";
+        public const string UpFriedChicken = "fried_chicken_recipe";   // menu pack 10
+        public const string UpBbqRibs = "bbq_ribs_recipe";
+        public const string UpCheesesteak = "cheesesteak_recipe";
+        public const string UpPancakes = "pancakes_recipe";
+        public const string UpCornDog = "corn_dog_recipe";
+        public const string UpMacCheese = "mac_cheese_recipe";
+        public const string UpRootBeerFloat = "root_beer_float_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -765,7 +783,15 @@ namespace Cafe.Core
             new MenuItemDef { Id = Cheesecake, Name = "Cheesecake", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpCheesecake, RushLabel = "cheesecake", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Uses = new[] { CreamCheese, CakeMix, Eggs } },
             new MenuItemDef { Id = Brownie, Name = "Brownie", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBrownie, RushLabel = "brownies", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix, Eggs } },
             new MenuItemDef { Id = BananaBread, Name = "Banana bread", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBananaBread, RushLabel = "banana bread", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix } },
-            new MenuItemDef { Id = MatchaLatte, Name = "Matcha latte", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpMatchaLatte, RushLabel = "matcha latte", Cuisine = Cafe, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = MatchaLatte, Name = "Matcha latte", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpMatchaLatte, RushLabel = "matcha latte", Cuisine = Cafe, Kind = "drink", RestaurantOnly = true },
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md). Corn dog takes a hot dog from the stand's own stock.
+            new MenuItemDef { Id = FriedChicken, Name = "Fried chicken", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpFriedChicken, RushLabel = "fried chicken", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, BatterMix, Vegetables } },
+            new MenuItemDef { Id = BbqRibs, Name = "BBQ ribs", DefaultPrice = 14.0, MinPrice = 4.5, MaxPrice = 35.0, IsDrink = false, RequiresUpgrade = UpBbqRibs, RushLabel = "BBQ ribs", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Ribs, Corn, TomatoSauce } },
+            new MenuItemDef { Id = Cheesesteak, Name = "Philly cheesesteak", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCheesesteak, RushLabel = "cheesesteaks", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TacoMeat, Mozzarella, Baguette } },
+            new MenuItemDef { Id = Pancakes, Name = "Pancakes", DefaultPrice = 7.0, MinPrice = 2.5, MaxPrice = 17.5, IsDrink = false, RequiresUpgrade = UpPancakes, RushLabel = "pancakes", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { BatterMix, Eggs, Cream }, Vegetarian = true },
+            new MenuItemDef { Id = CornDog, Name = "Corn dog", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpCornDog, RushLabel = "corn dogs", Cuisine = American, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { HotDog, BatterMix }, Adds = FoodFlags.Meat | FoodFlags.Gluten },
+            new MenuItemDef { Id = MacCheese, Name = "Mac and cheese", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpMacCheese, RushLabel = "mac and cheese", Cuisine = American, Kind = "side", RestaurantOnly = true, Uses = new[] { Macaroni, Cream, Mozzarella }, Vegetarian = true },
+            new MenuItemDef { Id = RootBeerFloat, Name = "Root beer float", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpRootBeerFloat, RushLabel = "root beer and ice cream", Cuisine = American, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -897,7 +923,11 @@ namespace Cafe.Core
             new IngredientDef { Id = ButterPastry, Name = "Butter pastry (frozen)", PluralName = "butter pastry", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Dairy },
             new IngredientDef { Id = BagelDough, Name = "Bagels", PluralName = "bagels", Group = "C", Has = FoodFlags.Gluten },
             new IngredientDef { Id = CakeMix, Name = "Cake and brownie mix", PluralName = "cake and brownie mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy },
-            new IngredientDef { Id = CreamCheese, Name = "Cream cheese", PluralName = "cream cheese", Group = "E", Has = FoodFlags.Dairy }
+            new IngredientDef { Id = CreamCheese, Name = "Cream cheese", PluralName = "cream cheese", Group = "E", Has = FoodFlags.Dairy },
+            // menu pack 10
+            new IngredientDef { Id = Ribs, Name = "Pork ribs", PluralName = "pork ribs", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Macaroni, Name = "Macaroni", PluralName = "macaroni", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = BatterMix, Name = "Pancake and batter mix", PluralName = "batter mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1052,7 +1082,12 @@ namespace Cafe.Core
             new ProductDef { Id = "bakery_bagels", Short = "bagels", ItemId = BagelDough, Name = "Bagels", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 24, PackPrice = 12, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "bakery_cake_mix", Short = "cake mix", ItemId = CakeMix, Name = "Cake and brownie mix", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 30, PackPrice = 18, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "dairy_cream_cheese", Short = "cream cheese", ItemId = CreamCheese, Name = "Cream cheese", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 24, PackPrice = 14, Quality = 5, RestaurantOnly = true },
-            new ProductDef { Id = "roaster_matcha", Short = "matcha", ItemId = MatchaLatte, Name = "Matcha", Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 25, PackPrice = 18, Quality = 4, RestaurantOnly = true }
+            new ProductDef { Id = "roaster_matcha", Short = "matcha", ItemId = MatchaLatte, Name = "Matcha", Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 25, PackPrice = 18, Quality = 4, RestaurantOnly = true },
+            // menu pack 10: from the butcher, Bulk Foods and the corner store
+            new ProductDef { Id = "butcher_ribs", Short = "pork ribs", ItemId = Ribs, Name = "Pork ribs", Supplier = "Local butcher", SupplierId = "butcher", Portions = 16, PackPrice = 34, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = "bulk_macaroni", Short = "macaroni", ItemId = Macaroni, Name = "Macaroni", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 12, Quality = 3, RestaurantOnly = true },
+            new ProductDef { Id = "bulk_batter", Short = "batter mix", ItemId = BatterMix, Name = "Pancake and batter mix", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 10, Quality = 3, RestaurantOnly = true },
+            new ProductDef { Id = "corner_root_beer", Short = "root beer", ItemId = RootBeerFloat, Name = "Root beer and ice cream", Supplier = "Corner store", SupplierId = "corner", Portions = 20, PackPrice = 18, Quality = 4, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1188,7 +1223,15 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpCheesecake, Name = "Cheesecake recipe", Where = "Recipes", Price = 90, IsRecipe = true, Description = "Caf\u00e9 dessert, $6. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
             new UpgradeDef { Id = UpBrownie, Name = "Brownie recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert: chocolate brownies from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
             new UpgradeDef { Id = UpBananaBread, Name = "Banana bread recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
-            new UpgradeDef { Id = UpMatchaLatte, Name = "Matcha latte recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 drink, $5. No machine needed.", NeedsSupplier = "roaster", NeedsRestaurant = true }
+            new UpgradeDef { Id = UpMatchaLatte, Name = "Matcha latte recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 drink, $5. No machine needed.", NeedsSupplier = "roaster", NeedsRestaurant = true },
+            // menu pack 10: American diner (restaurant only; several of their suppliers also serve the stand)
+            new UpgradeDef { Id = UpFriedChicken, Name = "Fried chicken recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Diner main: crispy chicken with slaw from the fryer, $9.", NeedsSupplier = "butcher", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBbqRibs, Name = "BBQ ribs recipe", Where = "Recipes", Price = 220, IsRecipe = true, Description = "Diner main: pork ribs and corn from the grill, $14.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheesesteak, Name = "Philly cheesesteak recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Diner main: beef and melted cheese in a baguette from the grill, $10.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpPancakes, Name = "Pancakes recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Diner main, vegetarian. A stack from the grill, $7. Wanted more until 11:00.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCornDog, Name = "Corn dog recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side: one of your hot dogs, battered and fried, $5.", NeedsSupplier = "bulk", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpMacCheese, Name = "Mac and cheese recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side, vegetarian, $5. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpRootBeerFloat, Name = "Root beer float recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Diner drink, $5. No machine needed.", NeedsSupplier = "corner", NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1435,6 +1478,7 @@ namespace Cafe.Core
             { VietCoffee, "H" },   // menu pack 7
             { MintTea, "H" },      // menu pack 8
             { MatchaLatte, "H" },  // menu pack 9
+            { RootBeerFloat, "G" },  // menu pack 10
             { HouseWine, "H" },    // step 5.3
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8

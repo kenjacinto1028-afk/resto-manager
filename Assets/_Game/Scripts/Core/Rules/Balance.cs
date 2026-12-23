@@ -1345,6 +1345,15 @@ namespace Cafe.Core
             public const int BrunchDishes = 2;                  // Caf\u00e9 mains (or Pancakes) on sale for brunch
             public const double QuicheFactor = 1.4, ClubSandwichFactor = 0.8, CroissantFactor = 0.6, BrownieFactor = 0.7, BananaBreadFactor = 0.8;
 
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md)
+            public const double DinerChancePerMain = 0.2;       // an American guest takes a diner order, per diner main on sale
+            public const double DinerChanceCap = 0.45;
+            public const double RootBeerChance = 0.20;          // a diner dish order's drink
+            public const double RootBeerAnyChance = 0.03;       // any other order
+            public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
+            public const double PancakeUntilHour = 11.0;
+            public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

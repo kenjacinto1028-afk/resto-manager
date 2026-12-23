@@ -106,12 +106,13 @@ namespace Cafe.Core
         /// </summary>
         private bool IdleNewGrocery(ProductDef p)
         {
+            if (Catalog.Item(p.ItemId) != null) return false;   // menu pack 10: a corn dog uses hot dogs, which the stand has always had
             bool isNew = false;
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe) return false;   // step 5.3, menu pack 9   // chicken, pork belly and tofu are older
+                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
                 isNew = true;
             }

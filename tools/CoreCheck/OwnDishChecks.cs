@@ -136,7 +136,7 @@ namespace CoreCheck
                         int v = OwnDishCatalog.TasteScore(d);
                         count++; low = Math.Min(low, v); high = Math.Max(high, v);
                     }
-            Check("6.14: over every mix the score runs from 24 to 79", low == 24 && high == 79 && count == 209250, low + " to " + high + " over " + count);
+            Check("6.14: over every mix the score runs from 24 to 79", low == 24 && high == 79 && count == 223200, low + " to " + high + " over " + count);
 
             bool inside = true;
             int differ = 0;

@@ -15,13 +15,16 @@ namespace Cafe.Core
         public static bool CanSwitchOff(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && ((Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 && !IsCafeClassic(d)) || IsClassic(itemId)
+            return d != null && ((Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 && !IsCafeClassic(d)) || IsClassic(itemId) || IsDinerItem(d)
                 || itemId == Catalog.WagyuBurger || itemId == Catalog.CraftSoda)
                 && (!OwnDishState.IsOwnId(itemId) || Array.Exists(Catalog.Items, x => x.Id == itemId));   // step 6.14: not a dish removed today   // menu pack 2: Filipino too; step 5.2: the imports
         }
 
         /// <summary>Menu pack 9: coffee, iced coffee and the cocoas are Caf\u00e9 drinks from before Caf\u00e9 food. They stay always on the menu.</summary>
         private static bool IsCafeClassic(MenuItemDef d) { return d.Cuisine == Catalog.Cafe && !d.RestaurantOnly; }
+
+        /// <summary>Menu pack 10: American diner food and the float: American, restaurant only, and not the imported wagyu burger.</summary>
+        internal static bool IsDinerItem(MenuItemDef d) { return d.Cuisine == Catalog.American && d.RestaurantOnly && d.Id != Catalog.WagyuBurger; }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
         public static bool IsClassic(string itemId) { return itemId == Catalog.HotDog || itemId == Catalog.Burger || itemId == Catalog.Fries; }
@@ -109,7 +112,47 @@ namespace Cafe.Core
         // ---------- what guests choose between ----------
 
         /// <summary>Italian or Mexican mains that are on the menu and whose ingredients are all in stock.</summary>
-        internal List<MenuItemDef> AvailableMains(string cuisine) { return AvailableDishes(cuisine, "main"); }
+        internal List<MenuItemDef> AvailableMains(string cuisine)
+        {
+            List<MenuItemDef> l = AvailableDishes(cuisine, "main");
+            if (cuisine == Catalog.American) l.RemoveAll(d => !IsDinerItem(d));   // menu pack 10: the wagyu burger has its own path (step 5.2)
+            return l;
+        }
+
+        // ---------- the diner (menu pack 10) ----------
+
+        private const uint DinerSalt = 0x44494E45u;
+
+        /// <summary>How often an American guest orders from the diner menu: 0.2 a diner main on sale (at most 0.45), less when they are dear.</summary>
+        public double DinerChance()
+        {
+            List<MenuItemDef> mains = AvailableMains(Catalog.American);
+            if (mains.Count == 0) return 0.0;
+            double factor = 0;
+            for (int i = 0; i < mains.Count; i++) factor += DishPriceFactor(mains[i]);
+            return Math.Min(Balance.Cuisine.DinerChanceCap, Balance.Cuisine.DinerChancePerMain * mains.Count) * Math.Min(1.0, factor / mains.Count);
+        }
+
+        /// <summary>
+        /// Does this American guest order from the diner menu? Never without a diner main (and no die). Always when there is no classic
+        /// food for them. Otherwise the guest's own die, so the main Rng is not touched.
+        /// </summary>
+        internal bool DinerTurn(int guestId, bool wagyu)
+        {
+            if (AvailableMains(Catalog.American).Count == 0) return false;
+            if (!ClassicFoodLeft() && !wagyu) return true;
+            uint seed;
+            unchecked { seed = _tasteSeed ^ ((uint)State.Day * 0x9E3779B1u) ^ ((uint)guestId * 0x85EBCA6Bu) ^ DinerSalt; }
+            Rng r = new Rng(seed);
+            r.NextUInt();
+            return r.Chance(DinerChance());
+        }
+
+        /// <summary>Menu pack 10: pancakes are breakfast food: wanted more than the other diner mains until 11:00.</summary>
+        internal double PancakeWeight(string itemId)
+        {
+            return itemId == Catalog.Pancakes && State.Clock.Hour < Balance.Cuisine.PancakeUntilHour ? Balance.Cuisine.PancakeMorningWeight : 1.0;
+        }
 
         /// <summary>Menu pack 1: dishes of this cuisine and kind ("main", "side", "dessert") that are on the menu and whose ingredients are all in stock, in table order.</summary>
         internal List<MenuItemDef> AvailableDishes(string cuisine, string kind) { return DishesLeft(cuisine, kind, false); }
@@ -185,18 +228,17 @@ namespace Cafe.Core
         {
             int band = Demand.CraveIndex(State.Clock.Hour);
             double w;
-            if (cuisine == Catalog.American)
+            if (cuisine == Catalog.American && ClassicFoodLeft())
             {
-                if (!ClassicFoodLeft()) return 0.0;
                 w = Balance.Cuisine.AppealAmerican * CuisinePriceFactor(Pricing.Fair(Catalog.HotDog), ClassicPrice());   // step 4.9: the hot dog only while it is on the menu
             }
             else
             {
                 List<MenuItemDef> mains = AvailableMains(cuisine);
-                if (mains.Count == 0) return 0.0;
+                if (mains.Count == 0) return 0.0;   // menu pack 10: American without classic food lives on its diner mains
                 double fair = 0, price = 0;
                 for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += GuestPrice(mains[i].Id); }
-                w = Appeal(cuisine) * Crave(cuisine)[band] * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+                w = (cuisine == Catalog.American ? Balance.Cuisine.AppealAmerican : Appeal(cuisine) * Crave(cuisine)[band]) * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino) { double silog = 0; for (int i = 0; i < mains.Count; i++) silog += SilogWeight(mains[i].Id); w *= silog / mains.Count; }   // menu pack 2: more in the early morning, a little less later
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
@@ -278,7 +320,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (((d.Cuisine == Catalog.Cafe && d.Uses != null && d.Kind == "main") || d.Id == "pancakes") && Sellable(d.Id)) n++;
+                    if (((d.Cuisine == Catalog.Cafe && d.Uses != null && d.Kind == "main") || d.Id == Catalog.Pancakes) && Sellable(d.Id)) n++;
                 }
                 return n >= Balance.Cuisine.BrunchDishes;
             }
@@ -503,10 +545,24 @@ namespace Cafe.Core
             return n;
         }
 
+        private int DinerSold()
+        {
+            int n = 0;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                int sold;
+                if (IsDinerItem(d) && Stats.SoldByItem.TryGetValue(d.Id, out sold)) n += sold;
+            }
+            return n;
+        }
+
         private string CuisineSoldLine()
         {
             string[] ids = Catalog.DishCuisines;
             List<string> parts = new List<string>();
+            int diner = DinerSold();   // menu pack 10: classic food never made this line
+            if (diner > 0) parts.Add(Catalog.CuisineName(Catalog.American) + ": " + diner + " sold.");
             for (int i = 0; i < ids.Length; i++)
             {
                 int n;
