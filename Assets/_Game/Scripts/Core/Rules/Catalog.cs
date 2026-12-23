@@ -408,6 +408,15 @@ namespace Cafe.Core
         public const string Takoyaki = "takoyaki";
         public const string Onigiri = "onigiri";
         public const string Taiyaki = "taiyaki";
+        // menu pack 12 (Italian and Mexican, part 2)
+        public const string Risotto = "risotto";
+        public const string Lasagna = "lasagna";
+        public const string Arancini = "arancini";
+        public const string Focaccia = "focaccia";
+        public const string Affogato = "affogato";
+        public const string Pozole = "pozole";
+        public const string Tortas = "tortas";
+        public const string AguaFresca = "agua_fresca";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -512,6 +521,10 @@ namespace Cafe.Core
         public const string Panko = "panko";
         public const string TakoyakiMix = "takoyaki_mix";
         public const string TaiyakiMix = "taiyaki_mix";
+        public const string LasagnaSheets = "lasagna_sheets";   // menu pack 12
+        public const string Arborio = "arborio";
+        public const string Gelato = "gelato";
+        public const string Hominy = "hominy";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -619,6 +632,14 @@ namespace Cafe.Core
         public const string UpTakoyaki = "takoyaki_recipe";
         public const string UpOnigiri = "onigiri_recipe";
         public const string UpTaiyaki = "taiyaki_recipe";
+        public const string UpRisotto = "risotto_recipe";       // menu pack 12
+        public const string UpLasagna = "lasagna_recipe";
+        public const string UpArancini = "arancini_recipe";
+        public const string UpFocaccia = "focaccia_recipe";
+        public const string UpAffogato = "affogato_recipe";
+        public const string UpPozole = "pozole_recipe";
+        public const string UpTortas = "tortas_recipe";
+        public const string UpAguaFresca = "agua_fresca_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -817,7 +838,16 @@ namespace Cafe.Core
             new MenuItemDef { Id = Tempura, Name = "Shrimp tempura", DefaultPrice = 8.0, MinPrice = 2.5, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTempura, RushLabel = "tempura", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Shrimp, Panko } },
             new MenuItemDef { Id = Takoyaki, Name = "Takoyaki", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpTakoyaki, RushLabel = "takoyaki", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TakoyakiMix } },
             new MenuItemDef { Id = Onigiri, Name = "Onigiri", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpOnigiri, RushLabel = "onigiri", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Miso } },
-            new MenuItemDef { Id = Taiyaki, Name = "Taiyaki", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpTaiyaki, RushLabel = "taiyaki", Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TaiyakiMix } }
+            new MenuItemDef { Id = Taiyaki, Name = "Taiyaki", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpTaiyaki, RushLabel = "taiyaki", Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TaiyakiMix } },
+            // menu pack 12: Italian and Mexican, part 2. All from a recipe.
+            new MenuItemDef { Id = Risotto, Name = "Mushroom risotto", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpRisotto, RushLabel = "mushroom risotto", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Arborio, Cream, Vegetables }, Vegetarian = true },
+            new MenuItemDef { Id = Lasagna, Name = "Lasagna", DefaultPrice = 13.0, MinPrice = 4.5, MaxPrice = 32.5, IsDrink = false, RequiresUpgrade = UpLasagna, RushLabel = "lasagna", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { LasagnaSheets, TacoMeat, TomatoSauce, Mozzarella } },
+            new MenuItemDef { Id = Arancini, Name = "Arancini", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpArancini, RushLabel = "arancini", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Arborio, Mozzarella }, Vegetarian = true },
+            new MenuItemDef { Id = Focaccia, Name = "Focaccia", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFocaccia, RushLabel = "focaccia", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough }, Vegetarian = true },
+            new MenuItemDef { Id = Affogato, Name = "Affogato", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpAffogato, RushLabel = "gelato", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Gelato } },
+            new MenuItemDef { Id = Pozole, Name = "Pozole", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpPozole, RushLabel = "pozole", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Hominy, PorkBelly, Tortillas } },
+            new MenuItemDef { Id = Tortas, Name = "Torta", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpTortas, RushLabel = "tortas", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Baguette, TacoMeat, Avocados } },
+            new MenuItemDef { Id = AguaFresca, Name = "Agua fresca", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 7.5, IsDrink = true, RequiresUpgrade = UpAguaFresca, RushLabel = "agua fresca", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -832,8 +862,8 @@ namespace Cafe.Core
             new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
             new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." },
             new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true },   // step 3.6
-            new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
-            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true },
+            new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces, pasta, lasagna sheets, risotto rice and gelato for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
+            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice, beans and hominy for the plancha and steamer.", NeedsRestaurant = true },
             new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true },   // menu pack 2
             new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, udon, miso, gyoza, mochi, breadcrumbs and takoyaki and taiyaki batter for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
@@ -958,7 +988,12 @@ namespace Cafe.Core
             new IngredientDef { Id = UdonNoodles, Name = "Udon noodles", PluralName = "udon noodles", Group = "C", Has = FoodFlags.Gluten },
             new IngredientDef { Id = Panko, Name = "Breadcrumbs", PluralName = "breadcrumbs", Group = "H", Has = FoodFlags.Gluten },
             new IngredientDef { Id = TakoyakiMix, Name = "Takoyaki batter with octopus", PluralName = "takoyaki batter", Group = "G", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Egg },
-            new IngredientDef { Id = TaiyakiMix, Name = "Taiyaki batter with red bean", PluralName = "taiyaki batter", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Egg }
+            new IngredientDef { Id = TaiyakiMix, Name = "Taiyaki batter with red bean", PluralName = "taiyaki batter", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Egg },
+            // menu pack 12
+            new IngredientDef { Id = LasagnaSheets, Name = "Lasagna sheets", PluralName = "lasagna sheets", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg },
+            new IngredientDef { Id = Arborio, Name = "Risotto rice", PluralName = "risotto rice", Group = "H" },
+            new IngredientDef { Id = Gelato, Name = "Gelato tub", PluralName = "gelato", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Egg },
+            new IngredientDef { Id = Hominy, Name = "Hominy corn", PluralName = "hominy", Group = "H" }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1123,7 +1158,13 @@ namespace Cafe.Core
             new ProductDef { Id = "asian_udon", Short = "udon noodles", ItemId = UdonNoodles, Name = "Udon noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 10, Quality = 4 },
             new ProductDef { Id = "asian_panko", Short = "breadcrumbs", ItemId = Panko, Name = "Breadcrumbs", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 40, PackPrice = 10, Quality = 4 },
             new ProductDef { Id = "asian_takoyaki", Short = "takoyaki batter", ItemId = TakoyakiMix, Name = "Takoyaki batter with octopus", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 22, Quality = 4 },
-            new ProductDef { Id = "asian_taiyaki", Short = "taiyaki batter", ItemId = TaiyakiMix, Name = "Taiyaki batter with red bean", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 24, PackPrice = 18, Quality = 4 }
+            new ProductDef { Id = "asian_taiyaki", Short = "taiyaki batter", ItemId = TaiyakiMix, Name = "Taiyaki batter with red bean", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 24, PackPrice = 18, Quality = 4 },
+            // menu pack 12
+            new ProductDef { Id = "deli_lasagna", Short = "lasagna sheets", ItemId = LasagnaSheets, Name = "Lasagna sheets", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "deli_arborio", Short = "risotto rice", ItemId = Arborio, Name = "Risotto rice", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "deli_gelato", Short = "gelato", ItemId = Gelato, Name = "Gelato tub", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 24, PackPrice = 20, Quality = 4 },
+            new ProductDef { Id = "mercado_hominy", Short = "hominy", ItemId = Hominy, Name = "Hominy corn", Supplier = "Mercado", SupplierId = SupMercado, Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "mercado_agua", Short = "agua fresca", ItemId = AguaFresca, Name = "Agua fresca", Supplier = "Mercado", SupplierId = SupMercado, Portions = 24, PackPrice = 12, Quality = 4, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1274,7 +1315,16 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpTempura, Name = "Shrimp tempura recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Japanese side. Crisp fried shrimp from the fryer, $8.", NeedsSupplier = SupAsian, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
             new UpgradeDef { Id = UpTakoyaki, Name = "Takoyaki recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Japanese side. Octopus balls from the grill, $6.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
             new UpgradeDef { Id = UpOnigiri, Name = "Onigiri recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Japanese side. Rice balls with miso, $4. No machine needed. Popular with delivery and at breakfast.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
-            new UpgradeDef { Id = UpTaiyaki, Name = "Taiyaki recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Japanese dessert: fish shaped cakes with red bean from the grill, $4.", NeedsSupplier = SupAsian, NeedsRestaurant = true }
+            new UpgradeDef { Id = UpTaiyaki, Name = "Taiyaki recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Japanese dessert: fish shaped cakes with red bean from the grill, $4.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            // menu pack 12: Italian and Mexican, part 2
+            new UpgradeDef { Id = UpRisotto, Name = "Mushroom risotto recipe", Where = "Recipes", Price = 160, IsRecipe = true, Description = "Italian, vegetarian. Creamy rice and vegetables from the pasta cooker, $12.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpLasagna, Name = "Lasagna recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Italian. Layers of pasta, meat, tomato and mozzarella from the pizza oven, $13.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpArancini, Name = "Arancini recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Italian side, vegetarian. Fried rice balls with mozzarella from the fryer, $6.", NeedsSupplier = SupDeli, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpFocaccia, Name = "Focaccia recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Italian side, vegetarian. Flat bread from the pizza oven, $4. Uses pizza dough.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpAffogato, Name = "Affogato recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Italian dessert: gelato with espresso, $5. No machine needed. Popular from 11:00 to 16:00.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpPozole, Name = "Pozole recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Hominy and pork soup with tortillas from the steamer, $10.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTortas, Name = "Torta recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Mexican. A meat and avocado sandwich from the plancha, $9.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpAguaFresca, Name = "Agua fresca recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Mexican drink, $3. No machine needed. Popular in summer.", NeedsSupplier = SupMercado, NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1522,6 +1572,7 @@ namespace Cafe.Core
             { MintTea, "H" },      // menu pack 8
             { MatchaLatte, "H" },  // menu pack 9
             { RootBeerFloat, "G" },  // menu pack 10
+            { AguaFresca, "F" },     // menu pack 12
             { HouseWine, "H" },    // step 5.3
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8

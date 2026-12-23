@@ -1358,6 +1358,14 @@ namespace Cafe.Core
             public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
             public const double UdonFactor = 1.1, KatsuCurryFactor = 1.6, OkonomiyakiFactor = 1.4, TempuraFactor = 0.9, TakoyakiFactor = 0.9, TaiyakiFactor = 0.7;
 
+            // menu pack 12: Italian and Mexican, part 2 (docs/specs/packs-9-14-more-dishes.md)
+            public const double AguaFrescaChance = 0.35;        // a Mexican order, after horchata missed
+            public const double AguaFrescaAnyChance = 0.04;     // any other order
+            public const double AguaFrescaSummerFactor = 1.5;   // both chances in summer
+            public const double AffogatoWeight = 1.5;           // affogato's weight in the dessert pick ...
+            public const double AffogatoFromHour = 11.0, AffogatoUntilHour = 16.0;   // ... between these hours
+            public const double RisottoFactor = 1.9, LasagnaFactor = 2.0, AranciniFactor = 0.9, FocacciaFactor = 0.9, PozoleFactor = 1.6, TortasFactor = 1.0;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

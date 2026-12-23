@@ -71,7 +71,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.BagelDough, "Bagels", "", "bagel"),   // menu pack 9
             new OwnPart(Catalog.ButterPastry, "Butter pastry", "", "pastry"),
             new OwnPart(Catalog.Macaroni, "Macaroni", "", "macaroni"),  // menu pack 10
-            new OwnPart(Catalog.UdonNoodles, "Udon noodles", "", "udon")   // menu pack 11
+            new OwnPart(Catalog.UdonNoodles, "Udon noodles", "", "udon"),  // menu pack 11
+            new OwnPart(Catalog.Arborio, "Risotto rice", "", "rice")   // menu pack 12
         };
 
         public static readonly OwnPart[] Mains =
@@ -120,7 +121,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.Pancetta, "Pancetta", "RU"),
             new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA"),
             new OwnPart(Catalog.CreamCheese, "Cream cheese", "C"),  // menu pack 9
-            new OwnPart(Catalog.Panko, "Breadcrumbs", "", "crumbed")   // menu pack 11 (only fried)
+            new OwnPart(Catalog.Panko, "Breadcrumbs", "", "crumbed"),  // menu pack 11 (only fried)
+            new OwnPart(Catalog.Hominy, "Hominy", "W")   // menu pack 12
         };
 
         public static readonly OwnStyle[] Styles =
