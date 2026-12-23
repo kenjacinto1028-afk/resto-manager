@@ -33,8 +33,11 @@ namespace Cafe.Unity.UI
     /// <summary>The sort, filter and search of every table (by id), kept while the game runs.</summary>
     public static class DataTableState
     {
-        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; }
+        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; public string Pick; }
         private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
+
+        /// <summary>The next time this table is built, open the card of the row with this key.</summary>
+        public static void SetPick(string tableId, string key) { Get(tableId).Pick = key; }
 
         internal static State Get(string tableId)
         {
@@ -147,7 +150,10 @@ namespace Cafe.Unity.UI
             if (_detailKey != null && _windows != null)
             {
                 T row;
-                if (_windows.PendingDetailKey != null && Find(_windows.PendingDetailKey, out row)) OpenDetail(row);
+                string pick = _state.Pick != null ? Id + "/" + _state.Pick : null;
+                _state.Pick = null;
+                if (pick != null && Find(pick, out row)) OpenDetail(row);
+                else if (_windows.PendingDetailKey != null && Find(_windows.PendingDetailKey, out row)) OpenDetail(row);
                 else if (DetailFirst && _windows.FreshBuild && !_windows.DetailOpen && _shown.Count > 0) OpenDetail(_shown[0]);
                 _ctx.Refresh();
             }

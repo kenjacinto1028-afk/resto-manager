@@ -18,79 +18,78 @@ namespace Cafe.Unity
             return _savesBump + "|" + (r != null ? r.Generation : 0) + "|" + (r != null && r.Sim != null ? r.Sim.Day + "" + r.Sim.Phase : "");
         }
 
+        private static void BackToGame(UiCtx c, VisualElement root)
+        {
+            Button back = Ui.Btn("Back to the game", () => c.Root.Windows.Close(), "primary", "play");
+            back.AddToClassList("pause-back");
+            root.Add(back);
+        }
+
         private static void BuildSaves(UiCtx c, VisualElement root)
         {
             GameRunner runner = c.Runner;
+            BackToGame(c, root);
             root.Add(Ui.SectionTitle("Save"));
             Label info = Ui.Note("");
-            c.Text(info, () => "A save keeps your stand as it was this morning (Day " + c.Sim.Day + "): cash, stock, prices, upgrades. Loading starts that morning again. The autosave updates every morning.");
+            c.Text(info, () => "A save keeps this morning (Day " + c.Sim.Day + "). Loading starts that morning again.");
+            Tooltip.Add(info, "A save keeps your stand as it was this morning: cash, stock, prices, upgrades. The autosave updates every morning. Manual saves are kept until you delete them. Story, Sandbox and Challenges each have their own saves.");
             root.Add(info);
 
             List<SlotInfo> slots = runner.Saves.List();   // this mode's autosave and slots
+            VisualElement row = Ui.Row("slot-row");
             for (int i = 0; i < slots.Count; i++)
             {
                 SlotInfo s = slots[i];
                 string name = s.Name;
                 if (SaveService.BaseOf(name) == Balance.Save.AutoSlot) continue;
 
-                VisualElement card = Ui.Card();
-                card.style.marginTop = 6;
-                VisualElement head = Ui.Row();
-                Label title = Ui.BoldText(GameRunner.SlotTitle(name), "t-big");
-                title.style.width = 160;
-                head.Add(title);
-                Label what = Ui.Text(s.Exists ? s.Label + (s.Damaged ? " (damaged)" : "") : "Empty", "t-soft");
-                what.style.flexShrink = 1;
-                what.style.flexGrow = 1;
-                head.Add(what);
-                Button save = ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
-                    "Save your stand as it was this morning in this slot.");
-                head.Add(save);
-                card.Add(head);
-                root.Add(card);
+                VisualElement card = Ui.Card("slot-card");
+                card.Add(Ui.TitleText(GameRunner.SlotTitle(name), "t-big", "t-wrap"));
+                card.Add(Ui.Text(s.Exists ? s.Label + (s.Damaged ? " (damaged)" : "") : "Empty", "t-soft", "t-wrap", "slot-what"));
+                card.Add(ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
+                    "Save your stand as it was this morning in this slot."));
+                row.Add(card);
             }
+            root.Add(row);
 
             root.Add(Ui.SectionTitle("Load"));
             List<SlotInfo> all = runner.Saves.ListAll();
-            DataTable<SlotInfo> t = new DataTable<SlotInfo>("game.saves") { Empty = "No saves yet." };
+            DataTable<SlotInfo> t = new DataTable<SlotInfo>("game.saves") { Empty = "No saves yet. Use Save here above." };
             t.Filter("All", s => true);
             t.Filter("Story", s => s.Mode == Modes.Story);
             t.Filter("Sandbox", s => s.Mode == Modes.Sandbox);
             t.Filter("Challenges", s => s.Mode == Modes.Challenge);
-            t.Col(new Column<SlotInfo>("Save") { Grow = 1.2f, Text = s => SaveService.BaseOf(s.Name) == Balance.Save.AutoSlot ? "Autosave" : GameRunner.SlotTitle(SaveService.BaseOf(s.Name)), Sub = s => s.Damaged ? "Damaged" : "" });
-            t.Col(new Column<SlotInfo>("Mode", 90) { SortKey = s => s.Mode, Text = s => Modes.Name(s.Mode) });
+            t.Col(new Column<SlotInfo>("Save") { Text = s => SaveService.BaseOf(s.Name) == Balance.Save.AutoSlot ? "Autosave" : GameRunner.SlotTitle(SaveService.BaseOf(s.Name)), Sub = s => Modes.Name(s.Mode) + (s.Damaged ? ", damaged" : ""), BoldText = true, SortKey = s => s.Mode });
             t.Col(new Column<SlotInfo>("Day", 56) { Right = true, DescFirst = true, SortKey = s => s.Day, Text = s => s.Damaged ? "" : s.Day.ToString() });
-            t.Col(new Column<SlotInfo>("Cash", 90) { Right = true, DescFirst = true, SortKey = s => s.Cash, Text = s => s.Damaged ? "" : s.Unlimited ? "\u221E" : Ui.Money(s.Cash) });
-            t.Col(new Column<SlotInfo>("Saved", 130) { Right = true, DescFirst = true, SortKey = s => s.SavedAtUtc ?? "", Text = s => SavedText(s.SavedAtUtc) });
-            t.Col(new Column<SlotInfo>("", 170)
+            t.Col(new Column<SlotInfo>("Cash", 116) { Right = true, DescFirst = true, SortKey = s => s.Cash, Text = s => s.Damaged ? "" : s.Unlimited ? "Unlimited" : Ui.Money(s.Cash) });
+            t.Col(new Column<SlotInfo>("Saved", 150) { Right = true, DescFirst = true, SortKey = s => s.SavedAtUtc ?? "", Text = s => SavedText(s.SavedAtUtc) });
+            t.Col(new Column<SlotInfo>("", 180)
             {
+                Right = true,
                 Cell = (cx, s) =>
                 {
-                    VisualElement row = Ui.Row();
+                    VisualElement buttons = Ui.Row();
                     Button load = ConfirmBtn(cx, "Load", "Sure?", "", () => { if (!runner.LoadSlot(s.Name)) _savesBump++; }, () => true);
                     load.AddToClassList("btn-small");
                     load.SetEnabled(!s.Damaged);
                     Tooltip.Add(load, s.Damaged ? "This save cannot be read." : "Go back to the morning of this save. Today's progress is lost.");
-                    row.Add(load);
+                    buttons.Add(load);
                     if (SaveService.BaseOf(s.Name) != Balance.Save.AutoSlot)
                     {
                         Button del = ConfirmBtn(cx, "Delete", "Sure?", "", () => { runner.DeleteSlot(s.Name); _savesBump++; }, null, "Delete this save for good.");
                         del.AddToClassList("btn-small");
-                        row.Add(del);
+                        buttons.Add(del);
                     }
-                    return row;
+                    return buttons;
                 }
             });
-            t.DefaultSort = 4;
+            t.DefaultSort = 3;
             t.DefaultDesc = true;
             root.Add(t.Build(c, () => all));
 
-            Button fresh = Ui.Btn("New game", () => c.Root.Windows.Open(NewGame), "");
-            fresh.style.marginLeft = 0;
-            fresh.style.marginTop = 12;
-            fresh.style.alignSelf = Align.FlexStart;
+            Button fresh = Ui.Btn("New game", () => c.Root.Windows.Open(NewGame), "", "plus");
+            fresh.AddToClassList("pause-new");
             root.Add(fresh);
-            root.Add(Ui.Note("Manual saves are kept until you delete them. Story, Sandbox and Challenges each have their own saves."));
         }
 
         /// <summary>"2026-12-23T10:15:00Z" as your local "2026-12-23 11:15".</summary>
@@ -103,17 +102,15 @@ namespace Cafe.Unity
 
         private static void BuildSound(UiCtx c, VisualElement root)
         {
+            BackToGame(c, root);
             root.Add(Ui.SectionTitle("Sound"));
             if (AudioDirector.Instance == null)
             {
                 root.Add(Ui.Note("Sound is not available right now."));
                 return;
             }
-            Label state = Ui.Text("", "t-soft");
-            c.Text(state, () => AudioDirector.Instance != null && AudioDirector.Instance.Muted ? "Sound is muted (press M to turn it back on)." : "Sound is on (press M to mute everything).");
-            root.Add(state);
-            VisualElement card = Ui.Card();
-            card.style.marginTop = 6;
+            VisualElement card = Ui.Card("sound-card");
+            card.Add(Ui.Switch(c, "Sound on (M)", () => AudioDirector.Instance != null && !AudioDirector.Instance.Muted, () => { if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); }));
             card.Add(Ui.Slider01(c, "Master", () => AudioDirector.Instance != null ? AudioDirector.Instance.Master : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.Master = v; }));
             card.Add(Ui.Slider01(c, "Music", () => AudioDirector.Instance != null ? AudioDirector.Instance.MusicVolume : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.MusicVolume = v; }));
             card.Add(Ui.Slider01(c, "Ambience", () => AudioDirector.Instance != null ? AudioDirector.Instance.AmbienceVolume : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.AmbienceVolume = v; }));

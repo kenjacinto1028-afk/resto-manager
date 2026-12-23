@@ -15,7 +15,6 @@ namespace Cafe.Unity
         public string Icon, Title, Sub, Button;
         /// <summary>The bottom button that gets a badge.</summary>
         public string Window;
-        /// <summary>How many things this line stands for (the badge number).</summary>
         public Action<UiRoot> Go;
     }
 
@@ -150,7 +149,7 @@ namespace Cafe.Unity
                 {
                     bool isNow = gapAt <= now;
                     Add(l, isNow ? Severity.Red : Severity.Amber, "clock", "No " + word + (isNow ? " right now" : " after " + GameClock.Format(gapAt * 60)),
-                        gaps > 1 ? "Other posts have gaps too" : before.Length > 0 ? before + " goes home" : "Nobody is scheduled", "Plan shift", GameWindows.TeamWin, hours, gaps);
+                        gaps > 1 ? "Other posts have gaps too" : before.Length > 0 ? before + " goes home" : "Nobody is scheduled", "Plan shift", GameWindows.TeamWin, hours);
                 }
             }
             if (c.WantedCloseMinute > c.CloseMinute && !c.Closed)
@@ -201,7 +200,7 @@ namespace Cafe.Unity
 
             int points = sim.PointsFree;
             if (points > 0)
-                Add(l, Severity.Green, "star", points + (points == 1 ? " skill point" : " skill points") + " to spend", "Make yourself better at something", "Choose", GameWindows.Goals, Open(GameWindows.Goals, "skills"), points);
+                Add(l, Severity.Green, "star", points + (points == 1 ? " skill point" : " skill points") + " to spend", "Make yourself better at something", "Choose", GameWindows.Goals, Open(GameWindows.Goals, "skills"));
         }
     }
 }

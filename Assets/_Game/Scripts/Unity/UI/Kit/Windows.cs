@@ -226,7 +226,7 @@ namespace Cafe.Unity.UI
         private void Push(WindowDef d, TabDef t)
         {
             Loc loc = new Loc(d, t);
-            if (_index >= 0 && _index < _history.Count && _history[_index].Same(loc) && _open == d) return;
+            if (_index >= 0 && _index < _history.Count && _history[_index].Same(loc) && _open == d) { Rebuild(); return; }   // a search or a pick may wait for it
             if (_index < _history.Count - 1) _history.RemoveRange(_index + 1, _history.Count - _index - 1);
             _history.Add(loc);
             if (_history.Count > 50) _history.RemoveAt(0);
