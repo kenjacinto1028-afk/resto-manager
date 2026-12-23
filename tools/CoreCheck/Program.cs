@@ -304,6 +304,9 @@ namespace CoreCheck
             CheckModes();
             CheckChallenges();
             CheckFollow();
+            Console.WriteLine();
+            Console.WriteLine("=== Free camera (step 6.15) ===");
+            CheckCamera();
 
             Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");

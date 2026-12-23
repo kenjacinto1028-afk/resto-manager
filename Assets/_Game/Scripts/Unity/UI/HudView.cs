@@ -329,13 +329,13 @@ namespace Cafe.Unity
             Label word = Ui.Text("Find anything", "find-word");
             word.pickingMode = PickingMode.Ignore;
             card.Add(word);
-            Label key = Ui.Bold(Ui.Text("F", "key"));
+            Label key = Ui.Bold(Ui.Text("G", "key"));
             key.pickingMode = PickingMode.Ignore;
             card.Add(key);
             // the words give way when the bar gets full
             _ctx.Visible(word, () => Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen);
             _ctx.Enabled(card, () => _ui.Find.CanOpen);
-            Tooltip.Add(card, "Find anything (F): screens, dishes, people and products.");
+            Tooltip.Add(card, "Find anything (G): screens, dishes, people and products.");
             return card;
         }
 

@@ -172,7 +172,7 @@ namespace Cafe.Unity
             }
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.62f, 0.80f, 0.93f);   // DayNightLight changes it with the time of day
-            cam.orthographic = true;
+            cam.orthographic = false;   // step 6.15: the rig sets the lens
             if (cam.GetComponent<IsoCameraRig>() == null) cam.gameObject.AddComponent<IsoCameraRig>();
             return cam;
         }

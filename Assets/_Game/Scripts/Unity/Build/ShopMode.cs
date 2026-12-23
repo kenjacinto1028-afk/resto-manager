@@ -8,7 +8,7 @@ namespace Cafe.Unity
     /// <summary>
     /// The Shop at the stand (step 3.1, spec docs/specs/3.1-build-mode.md section 8). B or the Shop button: the game pauses,
     /// a soft grid shows over the patio and the Shop opens along the bottom. Pick a card and a ghost follows the mouse
-    /// (green when it fits, red with the reason when not); click to place, R turns, right-click or Esc lets go. Click a placed
+    /// (green when it fits, red with the reason when not); click to place, T turns, right-click or Esc lets go. Click a placed
     /// item for its bar: Move, Turn, Colour, Sell. Ctrl+Z / Ctrl+Y undo and redo. This script only asks the game
     /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
     /// Step 5.4: in your own building it also opens at midnight, and the Build tab's floor tools drag a rectangle of floor.
@@ -90,6 +90,7 @@ namespace Cafe.Unity
         public string Hint { get; private set; }
         public bool HintBad { get; private set; }
         public Vec2 CursorWorld { get; private set; }
+        private Ray _ray;   // step 6.15: from the camera through the pointer
         public bool CursorOnGround { get; private set; }
 
         public FurnitureDef HoldDef { get { return _holdDef; } }
@@ -230,7 +231,7 @@ namespace Cafe.Unity
             _holdColour = colour;
             _holdRot = 0;
             _movingUid = 0;
-            SetHint("Click to place " + def.Name + ". R turns it. Right-click or Esc to let go.", false);
+            SetHint("Click to place " + def.Name + ". T turns it. Right-click or Esc to let go.", false);
         }
 
         /// <summary>The Move button of the item bar: the item lifts off and its ghost follows the mouse.</summary>
@@ -818,7 +819,7 @@ namespace Cafe.Unity
             if (_holdDef == null || !CursorOnGround || UiRoot.Instance == null || UiRoot.Instance.IsPointerOverUi(UiRoot.Instance.MouseGui))
             {
                 if (_ghost != null && _ghost.gameObject.activeSelf) _ghost.gameObject.SetActive(false);
-                if (_holdDef != null) SetHint(_movingUid != 0 ? "Click where " + _holdDef.Name + " should go. Right-click or Esc to leave it." : "Click to place " + _holdDef.Name + ". R turns it. Right-click or Esc to let go.", false);
+                if (_holdDef != null) SetHint(_movingUid != 0 ? "Click where " + _holdDef.Name + " should go. Right-click or Esc to leave it." : "Click to place " + _holdDef.Name + ". T turns it. Right-click or Esc to let go.", false);
                 return;
             }
             string reason = ReasonHere(sim);
@@ -839,7 +840,7 @@ namespace Cafe.Unity
             // step 3.3: holding a machine, the live tile count shows next to the green or red reason ("Grill: 3 tiles (+0.3 s)")
             string tiles = _holdDef.IsMachine && _movingUid != 0 ? sim.KitchenTilesText(_movingUid, CursorWorld.X, CursorWorld.Z, _holdRot) : "";
             string lead = tiles.Length > 0 ? tiles + ". " : "";
-            SetHint(ok ? (_movingUid != 0 ? lead + "Click to put it here. Right-click or Esc to leave it." : "Click to place it for " + Wallet.Money(_holdDef.Price) + ". R turns it. Right-click or Esc to let go.") : reason, !ok);
+            SetHint(ok ? (_movingUid != 0 ? lead + "Click to put it here. Right-click or Esc to leave it." : "Click to place it for " + Wallet.Money(_holdDef.Price) + ". T turns it. Right-click or Esc to let go.") : reason, !ok);
         }
 
         // ------------------------------------------------------------------ input (called by InputFeeder for every IMGUI event)
@@ -867,7 +868,7 @@ namespace Cafe.Unity
                         e.Use();
                         return true;
                     case KeyCode.B: Exit(); e.Use(); return true;
-                    case KeyCode.R:
+                    case KeyCode.T:
                         if (_holdDef != null && _movingUid == 0) { _holdRot = (_holdRot + 1) & 3; }
                         else if (HoldingGroup || _selected.Count > 1) _runner.AddToast("A group cannot be turned.");
                         else if (SelectedUid != 0 && sim.TurnBlockReason(SelectedUid) == null) { sim.Turn(SelectedUid); UiRoot.MarkDirty(); }
@@ -879,7 +880,7 @@ namespace Cafe.Unity
                         if (_selected.Count > 0 && !Holding) { DoSellSelected(); e.Use(); return true; }
                         break;
                 }
-                return false;   // camera keys (WASD, Q/E) and the rest pass through
+                return false;   // camera keys (WASD, Q/E, R/F) and the rest pass through
             }
 
             if (e.type == EventType.MouseDown && e.button == 1) { _rightDown = true; _rightDownAt = e.mousePosition; return false; }
@@ -906,14 +907,22 @@ namespace Cafe.Unity
             if (e.type == EventType.MouseDown && e.button == 0 && !overUi)
             {
                 if (UiRoot.Instance != null) UiRoot.Instance.DropTextFocus();   // step 5.4b: a click on the ground leaves the name box
-                if (!CursorOnGround) return true;
+                // step 6.15: an item under the pointer counts even where the ray misses the ground (a low view)
+                PlacedItem aimed = HasTool || Holding || _planIndex >= 0 ? null : ItemInRay(sim);
+                if (!CursorOnGround)
+                {
+                    if (aimed == null) return true;
+                    if (e.shift || Several) AddToSelection(sim, new List<int> { aimed.Uid }, true);
+                    else { Select(aimed.Uid); SetHint(aimed.Def.Name + " selected. Use the bar above it.", false); }
+                    return true;
+                }
                 if (_wallTool != null && OneClick(_wallTool.Value)) { BuildWall(sim, CursorWorld, CursorWorld); return true; }
                 if (_wallTool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_tool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_groupUids != null) { ClickWithGroup(sim); return true; }
                 if (_holdDef != null) { ClickWithHold(sim); return true; }
                 if (_planIndex >= 0) return true;   // step 6.12: answer the plan first
-                PlacedItem hit = ItemAt(sim, CursorWorld);
+                PlacedItem hit = aimed ?? ItemAt(sim, CursorWorld);
                 // step 6.12: with Shift or "Select several", or on empty ground, a click or a box
                 bool add = e.shift || Several;
                 if (add || hit == null)
@@ -999,6 +1008,7 @@ namespace Cafe.Unity
             CursorOnGround = false;
             if (cam == null) return;
             Ray ray = cam.ScreenPointToRay(new Vector3(gui.x, Screen.height - gui.y, 0f));
+            _ray = ray;
             // step 5.4: a floor or wall tool aims at the top of the floor, not the street under it
             Plane ground = new Plane(Vector3.up, new Vector3(0f, HasTool ? 0.1f : 0f, 0f));
             float t;
@@ -1006,6 +1016,22 @@ namespace Cafe.Unity
             Vector3 p = ray.GetPoint(t);
             CursorWorld = new Vec2(p.x, p.z);
             CursorOnGround = !overUi;
+        }
+
+        /// <summary>Step 6.15: the nearest item the pointer's ray goes through (its footprint, as high as it is drawn), or null.</summary>
+        private PlacedItem ItemInRay(Simulation sim)
+        {
+            PlacedItem best = null;
+            double nearest = double.MaxValue;
+            foreach (PlacedItem p in sim.Furniture)
+            {
+                double x0, z0, x1, z1;
+                p.Rect(out x0, out z0, out x1, out z1);
+                double at = CameraLens.BoxHit(_ray.origin.x, _ray.origin.y, _ray.origin.z, _ray.direction.x, _ray.direction.y, _ray.direction.z,
+                    x0, 0, z0, x1, _furniture.HeightOf(p.Uid), z1);
+                if (at >= 0 && at < nearest) { nearest = at; best = p; }
+            }
+            return best;
         }
 
         /// <summary>The item under a ground point (the topmost footprint), or null.</summary>

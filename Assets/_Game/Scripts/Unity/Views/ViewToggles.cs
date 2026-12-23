@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Step 4.7c: the two view switches, roofs (R) and walls (V), one setting for the whole world so you can see inside buildings.
+    /// Step 4.7c: the two view switches, roofs (X) and walls (V), one setting for the whole world so you can see inside buildings.
     /// Looks only: nothing goes in the game save. Remembered on this computer in PlayerPrefs, like the sound volumes. The views poll it.
     /// </summary>
     public static class ViewToggles
