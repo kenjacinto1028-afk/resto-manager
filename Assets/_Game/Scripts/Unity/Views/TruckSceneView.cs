@@ -228,9 +228,24 @@ namespace Cafe.Unity
             bool factory = paint.Id == StyleCatalog.TruckFactory;
             Material body = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0));
             Material trim = PlaceholderFactory.MakeMaterial(factory ? Rgb(_isNewTruck ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1));
+            PaintOwnTruck(factory ? Rgb(_isNewTruck ? 0x1FC0C9 : 0x6F9C97) : StyleLooks.Part(paint, 0), factory ? Rgb(_isNewTruck ? 0xFFD23F : 0xC9C2A8) : StyleLooks.Part(paint, 1));
             for (int i = 0; i < _bodyParts.Count; i++) _bodyParts[i].sharedMaterial = body;
             for (int i = 0; i < _trimParts.Count; i++) _trimParts[i].sharedMaterial = trim;
             for (int i = 0; i < _crewRigs.Count; i++) _crewRigs[i] = StyleLooks.Redress(_crewRigs[i], StyleLooks.Dress(_crewPeople[i], StyleCrews.Cook));
+        }
+
+        private Transform _ownTruck;
+
+        /// <summary>Step 6.2: our own truck in three parts (body, counter, roof), made again when the paint changes.</summary>
+        private void PaintOwnTruck(Color body, Color trim)
+        {
+            if (_ownTruck == null) return;
+            for (int i = _ownTruck.childCount - 1; i >= 0; i--) Object.Destroy(_ownTruck.GetChild(i).gameObject);
+            _roofParts.Clear();
+            ArtLibrary.Spawn("Own/Street/my_truck", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(body));
+            ArtLibrary.Spawn("Own/Street/my_truck_counter", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(trim));
+            GameObject roof = ArtLibrary.Spawn("Own/Street/my_truck_roof", _ownTruck, Vector3.zero, 0f, Vector3.one, Hex(trim));
+            if (roof != null) _roofParts.Add(roof);
         }
 
         private void Cylinder(string name, float x, float y, float z, float radius, float height, Color c)
@@ -243,13 +258,22 @@ namespace Cafe.Unity
             if (ArtLibrary.Spawn(model, _root, new Vector3(x, 0f, z), yaw, Vector3.one) == null) Box(model, x, 0.5f, z, 0.6f, 1f, 0.6f, fallback);
         }
 
+        /// <summary>Step 6.2: one of our own street models on the ground of the scene; false if it is missing.</summary>
+        private bool Own(string model, float x, float z, float yaw, Color? tint)
+        {
+            return ArtLibrary.Spawn("Own/Street/" + model, _root, new Vector3(x, 0f, z), yaw, Vector3.one, tint == null ? null : Hex(tint.Value)) != null;
+        }
+
+        private static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c); }
+
         private static Color Rgb(int rgb) { return CharacterLook.Hex(rgb); }
 
         /// <summary>A pole with a lamp that lights up in the evening.</summary>
         private void LampPole(float x, float z, float height)
         {
-            Cylinder("Pole", x, height * 0.5f, z, 0.06f, height, Rgb(0x3A3D45));
-            Box("Lamp", x, height, z, 0.3f, 0.2f, 0.3f, Rgb(0xFFE3A8));
+            GameObject own = ArtLibrary.Spawn("Own/Street/lamp_pole", _root, new Vector3(x, 0f, z), 0f, Vector3.one * (height / 3f));   // step 6.2
+            if (own == null) Cylinder("Pole", x, height * 0.5f, z, 0.06f, height, Rgb(0x3A3D45));
+            if (own == null) Box("Lamp", x, height, z, 0.3f, 0.2f, 0.3f, Rgb(0xFFE3A8));
             GameObject go = new GameObject("Lamp light");
             go.transform.SetParent(_root, false);
             go.transform.localPosition = new Vector3(x, height - 0.2f, z);
@@ -264,6 +288,7 @@ namespace Cafe.Unity
 
         private void Stall(float x, float z, Color awning)
         {
+            if (Own("market_stall", x, z, 0f, awning)) return;
             Box("Stall table", x, 0.45f, z, 1.6f, 0.9f, 0.7f, Rgb(0x9C7248));
             Box("Stall post L", x - 0.75f, 1.0f, z - 0.3f, 0.08f, 2.0f, 0.08f, Rgb(0x6B4F35));
             Box("Stall post R", x + 0.75f, 1.0f, z - 0.3f, 0.08f, 2.0f, 0.08f, Rgb(0x6B4F35));
@@ -272,6 +297,7 @@ namespace Cafe.Unity
 
         private void Tree(float x, float z)
         {
+            if (Own(((int)(x + 20f)) % 2 == 0 ? "tree_a" : "tree_b", x, z, x * 40f, null)) return;
             Cylinder("Trunk", x, 0.6f, z, 0.15f, 1.2f, Rgb(0x7A5536));
             Box("Leaves", x, 1.8f, z, 1.4f, 1.3f, 1.4f, Rgb(0x5FA35A));
         }
@@ -300,7 +326,7 @@ namespace Cafe.Unity
                 case "park":
                     for (int i = 0; i < 4; i++) Tree(-9f + i * 6f, -3.5f);
                     Stall(-6f, 1f, Rgb(0xE07A5F)); Stall(-7f, 6f, Rgb(0x81B29A));
-                    Model("City/bench", 7.5f, 7f, 200f, Rgb(0x9C7248));
+                    if (ArtLibrary.Spawn("Own/Furniture/bench", _root, new Vector3(7.5f, 0f, 7f), 200f, Vector3.one) == null) Model("City/bench", 7.5f, 7f, 200f, Rgb(0x9C7248));
                     break;
                 case "night":
                     Stall(-6f, 0.5f, Rgb(0xC9544F)); Stall(-6.5f, 5.5f, Rgb(0x8F6AD0)); Stall(7f, -0.5f, Rgb(0xF0C24A));
@@ -309,11 +335,15 @@ namespace Cafe.Unity
                     for (float x = -9f; x <= 9f; x += 0.8f) Box("String light", x, 2.8f, -2f, 0.1f, 0.1f, 0.1f, Rgb(0xFFE3A8));
                     break;
                 case "festival":
+                    if (!Own("festival_stage", -7f, -3f, 0f, null))
+                    {
                     Box("Stage", -7f, 0.5f, -3f, 6f, 1f, 3f, Rgb(0x4A3F5E));
                     Box("Stage back", -7f, 2.2f, -4.4f, 6f, 2.4f, 0.2f, Rgb(0x8F6AD0));
+                    }
                     for (int i = 0; i < 5; i++)
                     {
                         float x = -2f + i * 2.6f;
+                        if (Own("flag_pole", x, -3.5f, 0f, Color.HSVToRGB(i * 0.2f, 0.6f, 0.95f))) continue;
                         Box("Flag pole", x, 1.4f, -3.5f, 0.08f, 2.8f, 0.08f, Rgb(0xEEEEEE));
                         Box("Flag", x + 0.4f, 2.5f, -3.5f, 0.8f, 0.45f, 0.04f, Color.HSVToRGB(i * 0.2f, 0.6f, 0.95f));
                     }
@@ -327,8 +357,9 @@ namespace Cafe.Unity
                     break;
                 case "fair":
                     Stall(-6.5f, 1f, Rgb(0xD9773F));
-                    for (int i = 0; i < 9; i++) Cylinder("Pumpkin", -9f + (i % 5) * 1.1f + (i / 5) * 0.5f, 0.25f, -3f + (i / 5) * 0.9f, 0.3f + 0.05f * (i % 3), 0.45f, Rgb(0xE8791F));
-                    for (int i = 0; i < 3; i++) Box("Hay bale", 5f + i * 1.4f, 0.35f, -3f, 1.2f, 0.7f, 0.7f, Rgb(0xC9A23F));
+                    if (Own("pumpkins", -8.6f, -3f, 0f, null)) { Own("pumpkins", -6.4f, -2.2f, 140f, null); Own("pumpkins", -4.4f, -3f, 250f, null); }
+                    else for (int i = 0; i < 9; i++) Cylinder("Pumpkin", -9f + (i % 5) * 1.1f + (i / 5) * 0.5f, 0.25f, -3f + (i / 5) * 0.9f, 0.3f + 0.05f * (i % 3), 0.45f, Rgb(0xE8791F));
+                    for (int i = 0; i < 3; i++) if (!Own("hay", 5f + i * 1.4f, -3f, i * 25f, null)) Box("Hay bale", 5f + i * 1.4f, 0.35f, -3f, 1.2f, 0.7f, 0.7f, Rgb(0xC9A23F));
                     break;
                 default:
                     for (int i = 0; i < 4; i++) LampPole(-9f + i * 6f, -2.5f, 3f);
@@ -336,6 +367,7 @@ namespace Cafe.Unity
                     for (int i = 0; i < 3; i++)
                     {
                         float x = -7f + i * 7f;
+                        if (Own("pine", x, -4f, i * 50f, null)) continue;
                         Box("Pine trunk", x, 0.3f, -4f, 0.3f, 0.6f, 0.3f, Rgb(0x6B4F35));
                         Box("Pine low", x, 1.1f, -4f, 1.6f, 1f, 1.6f, Rgb(0x2F6B4F));
                         Box("Pine top", x, 2.0f, -4f, 0.9f, 0.9f, 0.9f, Rgb(0x2F6B4F));
@@ -353,11 +385,14 @@ namespace Cafe.Unity
         private void BuildTina()
         {
             float x = (float)TruckLayout.TinaSpot.X + 1.0f, z = (float)TruckLayout.TinaSpot.Z - 0.8f;
+            if (ArtLibrary.Spawn("Own/Street/tina_truck", _root, new Vector3(x, 0f, z), 0f, Vector3.one * 0.7f) == null)
+            {
             Box("Tina body", x, 1.0f, z, 2.0f, 1.3f, 1.2f, Rgb(0xE8791F));
             Box("Tina cab", x + 1.35f, 0.85f, z, 0.7f, 1.0f, 1.1f, Rgb(0xD9601A));
             Box("Tina hatch", x, 1.15f, z + 0.62f, 1.2f, 0.5f, 0.04f, Rgb(0x3A2A20));
             Box("Tina wheel L", x - 0.6f, 0.25f, z + 0.6f, 0.45f, 0.45f, 0.15f, Rgb(0x2A2A2E));
             Box("Tina wheel R", x + 1.2f, 0.25f, z + 0.6f, 0.45f, 0.45f, 0.15f, Rgb(0x2A2A2E));
+            }
             _tinaSign = PlaceholderFactory.Group("Tina sign", _root, new Vector3(x, 2.2f, z));
             Text("Tina sign text", _tinaSign, Vector3.zero, 0.09f, Color.white).text = "Taco Tina";
         }
@@ -367,6 +402,9 @@ namespace Cafe.Unity
         {
             _isNewTruck = day.IsNew;
             Color dark = Rgb(0x2A2A2E);
+            _ownTruck = ArtLibrary.Exists("Own/Street/my_truck") ? PlaceholderFactory.Group("Truck", _root, Vector3.zero) : null;   // step 6.2: made and painted in ApplyStyle
+            if (_ownTruck == null)
+            {
             // the body is open at the hatch: a floor, a back wall, two ends, a counter and a roof
             Painted(_bodyParts, "Floor", 0f, 0.55f, 0.6f, 3.6f, 0.2f, 1.8f);
             _wallParts.Add(Painted(_bodyParts, "Back wall", 0f, 1.7f, -0.3f, 3.6f, 2.2f, 0.12f));
@@ -380,6 +418,7 @@ namespace Cafe.Unity
             Box("Windscreen", -2.45f, 1.55f, 1.47f, 0.9f, 0.6f, 0.04f, Rgb(0xBFE3F0));
             float[] wheelX = { -2.45f, -0.9f, 1.1f };
             for (int i = 0; i < wheelX.Length; i++) Box("Wheel", wheelX[i], 0.3f, 1.45f, 0.6f, 0.6f, 0.2f, dark);
+            }
 
             for (int i = 0; i < day.Crew.Count; i++)
             {

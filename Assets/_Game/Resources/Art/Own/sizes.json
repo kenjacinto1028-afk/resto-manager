@@ -1,0 +1,1745 @@
+{
+"Own/Building/corner_post": {
+"size": [
+0.256,
+2.38,
+0.252
+]
+},
+"Own/Building/counter": {
+"size": [
+7.52,
+0.95,
+0.735
+]
+},
+"Own/Building/door_awning_a": {
+"size": [
+1.89,
+0.482,
+0.826
+]
+},
+"Own/Building/door_awning_b": {
+"size": [
+1.89,
+0.482,
+0.826
+]
+},
+"Own/Building/door_frame": {
+"size": [
+1.86,
+2.41,
+1.52
+]
+},
+"Own/Building/menu_card": {
+"size": [
+0.3,
+0.358,
+0.16
+]
+},
+"Own/Building/pastry_case": {
+"size": [
+0.9,
+0.445,
+0.42
+]
+},
+"Own/Building/sign_board": {
+"size": [
+3.24,
+1.24,
+0.182
+]
+},
+"Own/Building/stand_awning_a": {
+"size": [
+4.4,
+0.485,
+3.921
+]
+},
+"Own/Building/stand_awning_b": {
+"size": [
+4.4,
+0.485,
+3.921
+]
+},
+"Own/Building/street_sign": {
+"size": [
+1.0,
+1.332,
+0.621
+]
+},
+"Own/Building/window2": {
+"size": [
+0.98,
+1.31,
+0.148
+]
+},
+"Own/Building/window_big": {
+"size": [
+1.84,
+1.36,
+0.21
+]
+},
+"Own/Food/adobo": {
+"size": [
+0.456,
+0.164,
+0.456
+]
+},
+"Own/Food/any_drink": {
+"size": [
+0.19,
+0.349,
+0.19
+]
+},
+"Own/Food/any_food": {
+"size": [
+0.395,
+0.201,
+0.395
+]
+},
+"Own/Food/baklava": {
+"size": [
+0.433,
+0.163,
+0.433
+]
+},
+"Own/Food/banh_mi": {
+"size": [
+0.456,
+0.158,
+0.213
+]
+},
+"Own/Food/banh_xeo": {
+"size": [
+0.441,
+0.099,
+0.441
+]
+},
+"Own/Food/barley_tea": {
+"size": [
+0.415,
+0.415,
+0.319
+]
+},
+"Own/Food/berry_tea": {
+"size": [
+0.35,
+0.136,
+0.35
+]
+},
+"Own/Food/bibimbap": {
+"size": [
+0.41,
+0.155,
+0.41
+]
+},
+"Own/Food/bingsu": {
+"size": [
+0.323,
+0.312,
+0.322
+]
+},
+"Own/Food/biryani": {
+"size": [
+0.405,
+0.235,
+0.405
+]
+},
+"Own/Food/bruschetta": {
+"size": [
+0.502,
+0.087,
+0.319
+]
+},
+"Own/Food/bulgogi": {
+"size": [
+0.414,
+0.101,
+0.304
+]
+},
+"Own/Food/bun_cha": {
+"size": [
+0.468,
+0.106,
+0.327
+]
+},
+"Own/Food/burger": {
+"size": [
+0.317,
+0.242,
+0.317
+]
+},
+"Own/Food/burrito": {
+"size": [
+0.456,
+0.225,
+0.456
+]
+},
+"Own/Food/butter_chicken": {
+"size": [
+0.515,
+0.132,
+0.395
+]
+},
+"Own/Food/calamansi": {
+"size": [
+0.365,
+0.33,
+0.365
+]
+},
+"Own/Food/calzone": {
+"size": [
+0.426,
+0.105,
+0.426
+]
+},
+"Own/Food/carbonara": {
+"size": [
+0.395,
+0.124,
+0.395
+]
+},
+"Own/Food/char_siu_bao": {
+"size": [
+0.365,
+0.14,
+0.319
+]
+},
+"Own/Food/che": {
+"size": [
+0.244,
+0.409,
+0.224
+]
+},
+"Own/Food/chow_mein": {
+"size": [
+0.456,
+0.111,
+0.335
+]
+},
+"Own/Food/churros": {
+"size": [
+0.517,
+0.17,
+0.365
+]
+},
+"Own/Food/cider": {
+"size": [
+0.34,
+0.325,
+0.198
+]
+},
+"Own/Food/cocoa": {
+"size": [
+0.323,
+0.211,
+0.249
+]
+},
+"Own/Food/coffee": {
+"size": [
+0.304,
+0.124,
+0.304
+]
+},
+"Own/Food/craft_soda": {
+"size": [
+0.223,
+0.346,
+0.176
+]
+},
+"Own/Food/creme_brulee": {
+"size": [
+0.38,
+0.116,
+0.38
+]
+},
+"Own/Food/dal": {
+"size": [
+0.329,
+0.108,
+0.329
+]
+},
+"Own/Food/dim_sum": {
+"size": [
+0.413,
+0.159,
+0.413
+]
+},
+"Own/Food/draft_beer": {
+"size": [
+0.288,
+0.302,
+0.207
+]
+},
+"Own/Food/dumplings": {
+"size": [
+0.41,
+0.068,
+0.41
+]
+},
+"Own/Food/egg_tarts": {
+"size": [
+0.38,
+0.079,
+0.327
+]
+},
+"Own/Food/elote": {
+"size": [
+0.473,
+0.163,
+0.22
+]
+},
+"Own/Food/enchiladas": {
+"size": [
+0.502,
+0.128,
+0.381
+]
+},
+"Own/Food/falafel_wrap": {
+"size": [
+0.418,
+0.198,
+0.418
+]
+},
+"Own/Food/fish_chips": {
+"size": [
+0.41,
+0.091,
+0.274
+]
+},
+"Own/Food/fried_rice": {
+"size": [
+0.366,
+0.175,
+0.366
+]
+},
+"Own/Food/fries": {
+"size": [
+0.192,
+0.277,
+0.12
+]
+},
+"Own/Food/garlic_bread": {
+"size": [
+0.399,
+0.087,
+0.228
+]
+},
+"Own/Food/garlic_rice": {
+"size": [
+0.351,
+0.196,
+0.351
+]
+},
+"Own/Food/green_curry": {
+"size": [
+0.351,
+0.119,
+0.351
+]
+},
+"Own/Food/green_tea": {
+"size": [
+0.282,
+0.396,
+0.274
+]
+},
+"Own/Food/guacamole": {
+"size": [
+0.485,
+0.229,
+0.33
+]
+},
+"Own/Food/gulab_jamun": {
+"size": [
+0.426,
+0.166,
+0.426
+]
+},
+"Own/Food/gyoza": {
+"size": [
+0.426,
+0.101,
+0.251
+]
+},
+"Own/Food/halo_halo": {
+"size": [
+0.236,
+0.43,
+0.236
+]
+},
+"Own/Food/herb_fries": {
+"size": [
+0.307,
+0.26,
+0.175
+]
+},
+"Own/Food/horchata": {
+"size": [
+0.274,
+0.401,
+0.274
+]
+},
+"Own/Food/hotdog": {
+"size": [
+0.436,
+0.156,
+0.152
+]
+},
+"Own/Food/house_brew": {
+"size": [
+0.288,
+0.287,
+0.226
+]
+},
+"Own/Food/house_wine": {
+"size": [
+0.249,
+0.343,
+0.214
+]
+},
+"Own/Food/hummus": {
+"size": [
+0.411,
+0.099,
+0.351
+]
+},
+"Own/Food/iced_coffee": {
+"size": [
+0.288,
+0.397,
+0.204
+]
+},
+"Own/Food/japchae": {
+"size": [
+0.418,
+0.131,
+0.418
+]
+},
+"Own/Food/jasmine_tea": {
+"size": [
+0.441,
+0.194,
+0.266
+]
+},
+"Own/Food/karaage": {
+"size": [
+0.365,
+0.163,
+0.289
+]
+},
+"Own/Food/kimchi_fried_rice": {
+"size": [
+0.506,
+0.141,
+0.382
+]
+},
+"Own/Food/kimchi_plate": {
+"size": [
+0.327,
+0.136,
+0.266
+]
+},
+"Own/Food/knafeh": {
+"size": [
+0.433,
+0.09,
+0.433
+]
+},
+"Own/Food/korean_bbq": {
+"size": [
+0.49,
+0.134,
+0.344
+]
+},
+"Own/Food/korean_chicken": {
+"size": [
+0.426,
+0.139,
+0.426
+]
+},
+"Own/Food/lechon_kawali": {
+"size": [
+0.433,
+0.132,
+0.304
+]
+},
+"Own/Food/lemonade": {
+"size": [
+0.282,
+0.353,
+0.205
+]
+},
+"Own/Food/lumpia": {
+"size": [
+0.441,
+0.129,
+0.274
+]
+},
+"Own/Food/manakish": {
+"size": [
+0.441,
+0.056,
+0.38
+]
+},
+"Own/Food/mango_lassi": {
+"size": [
+0.319,
+0.37,
+0.319
+]
+},
+"Own/Food/mango_sticky_rice": {
+"size": [
+0.471,
+0.18,
+0.35
+]
+},
+"Own/Food/mapo_tofu": {
+"size": [
+0.351,
+0.115,
+0.351
+]
+},
+"Own/Food/margherita": {
+"size": [
+0.532,
+0.065,
+0.418
+]
+},
+"Own/Food/masala_chai": {
+"size": [
+0.41,
+0.217,
+0.41
+]
+},
+"Own/Food/massaman": {
+"size": [
+0.41,
+0.16,
+0.357
+]
+},
+"Own/Food/minestrone": {
+"size": [
+0.448,
+0.134,
+0.351
+]
+},
+"Own/Food/mint_tea": {
+"size": [
+0.334,
+0.294,
+0.334
+]
+},
+"Own/Food/miso_ramen": {
+"size": [
+0.392,
+0.177,
+0.381
+]
+},
+"Own/Food/mixed_grill": {
+"size": [
+0.524,
+0.083,
+0.368
+]
+},
+"Own/Food/mochi": {
+"size": [
+0.433,
+0.133,
+0.19
+]
+},
+"Own/Food/naan": {
+"size": [
+0.437,
+0.115,
+0.437
+]
+},
+"Own/Food/nachos": {
+"size": [
+0.408,
+0.147,
+0.317
+]
+},
+"Own/Food/own_baguette": {
+"size": [
+0.418,
+0.175,
+0.19
+]
+},
+"Own/Food/own_bao": {
+"size": [
+0.395,
+0.133,
+0.395
+]
+},
+"Own/Food/own_naan": {
+"size": [
+0.41,
+0.073,
+0.41
+]
+},
+"Own/Food/own_noodles": {
+"size": [
+0.393,
+0.152,
+0.359
+]
+},
+"Own/Food/own_pizza": {
+"size": [
+0.41,
+0.065,
+0.41
+]
+},
+"Own/Food/own_rice": {
+"size": [
+0.351,
+0.152,
+0.351
+]
+},
+"Own/Food/own_tortilla": {
+"size": [
+0.395,
+0.202,
+0.395
+]
+},
+"Own/Food/own_wrap": {
+"size": [
+0.38,
+0.122,
+0.236
+]
+},
+"Own/Food/pad_thai": {
+"size": [
+0.426,
+0.132,
+0.426
+]
+},
+"Own/Food/pancit": {
+"size": [
+0.517,
+0.125,
+0.365
+]
+},
+"Own/Food/paneer_tikka": {
+"size": [
+0.511,
+0.069,
+0.365
+]
+},
+"Own/Food/panna_cotta": {
+"size": [
+0.365,
+0.182,
+0.365
+]
+},
+"Own/Food/peking_duck": {
+"size": [
+0.517,
+0.148,
+0.342
+]
+},
+"Own/Food/peppermint_cocoa": {
+"size": [
+0.343,
+0.328,
+0.247
+]
+},
+"Own/Food/pepperoni_pizza": {
+"size": [
+0.41,
+0.046,
+0.41
+]
+},
+"Own/Food/pho": {
+"size": [
+0.419,
+0.117,
+0.41
+]
+},
+"Own/Food/pub_fries": {
+"size": [
+0.388,
+0.173,
+0.289
+]
+},
+"Own/Food/pumpkin_lemonade": {
+"size": [
+0.324,
+0.334,
+0.239
+]
+},
+"Own/Food/quesadilla": {
+"size": [
+0.426,
+0.074,
+0.426
+]
+},
+"Own/Food/roast_chicken": {
+"size": [
+0.502,
+0.168,
+0.357
+]
+},
+"Own/Food/samosas": {
+"size": [
+0.456,
+0.107,
+0.456
+]
+},
+"Own/Food/satay": {
+"size": [
+0.448,
+0.07,
+0.312
+]
+},
+"Own/Food/shawarma": {
+"size": [
+0.258,
+0.313,
+0.258
+]
+},
+"Own/Food/shoyu_ramen": {
+"size": [
+0.381,
+0.211,
+0.381
+]
+},
+"Own/Food/sinigang": {
+"size": [
+0.464,
+0.156,
+0.395
+]
+},
+"Own/Food/sisig": {
+"size": [
+0.441,
+0.11,
+0.281
+]
+},
+"Own/Food/soda": {
+"size": [
+0.22,
+0.387,
+0.22
+]
+},
+"Own/Food/som_tam": {
+"size": [
+0.426,
+0.124,
+0.426
+]
+},
+"Own/Food/soup_day": {
+"size": [
+0.409,
+0.106,
+0.403
+]
+},
+"Own/Food/spaghetti": {
+"size": [
+0.41,
+0.133,
+0.41
+]
+},
+"Own/Food/special_fish": {
+"size": [
+0.426,
+0.123,
+0.426
+]
+},
+"Own/Food/special_herb_chicken": {
+"size": [
+0.426,
+0.085,
+0.426
+]
+},
+"Own/Food/special_risotto": {
+"size": [
+0.426,
+0.105,
+0.423
+]
+},
+"Own/Food/special_short_rib": {
+"size": [
+0.426,
+0.181,
+0.426
+]
+},
+"Own/Food/special_steak_poivre": {
+"size": [
+0.426,
+0.09,
+0.426
+]
+},
+"Own/Food/spring_rolls": {
+"size": [
+0.399,
+0.22,
+0.274
+]
+},
+"Own/Food/steak_frites": {
+"size": [
+0.426,
+0.083,
+0.426
+]
+},
+"Own/Food/summer_rolls": {
+"size": [
+0.456,
+0.091,
+0.35
+]
+},
+"Own/Food/tacos": {
+"size": [
+0.426,
+0.189,
+0.319
+]
+},
+"Own/Food/tamales": {
+"size": [
+0.471,
+0.101,
+0.471
+]
+},
+"Own/Food/tapsilog": {
+"size": [
+0.471,
+0.148,
+0.471
+]
+},
+"Own/Food/thai_iced_tea": {
+"size": [
+0.198,
+0.387,
+0.198
+]
+},
+"Own/Food/thali": {
+"size": [
+0.51,
+0.111,
+0.51
+]
+},
+"Own/Food/tiramisu": {
+"size": [
+0.342,
+0.19,
+0.296
+]
+},
+"Own/Food/tom_yum": {
+"size": [
+0.465,
+0.157,
+0.385
+]
+},
+"Own/Food/tres_leches": {
+"size": [
+0.395,
+0.188,
+0.395
+]
+},
+"Own/Food/tteokbokki": {
+"size": [
+0.395,
+0.101,
+0.395
+]
+},
+"Own/Food/viet_coffee": {
+"size": [
+0.311,
+0.329,
+0.274
+]
+},
+"Own/Food/wagyu_burger": {
+"size": [
+0.388,
+0.401,
+0.289
+]
+},
+"Own/Food/wings": {
+"size": [
+0.471,
+0.127,
+0.334
+]
+},
+"Own/Furniture/awning": {
+"size": [
+2.0,
+2.235,
+0.48
+]
+},
+"Own/Furniture/bench": {
+"size": [
+1.46,
+0.965,
+0.49
+]
+},
+"Own/Furniture/big_planter": {
+"size": [
+0.96,
+1.235,
+0.96
+]
+},
+"Own/Furniture/booth": {
+"size": [
+1.98,
+1.015,
+1.506
+]
+},
+"Own/Furniture/fine_table": {
+"size": [
+0.95,
+1.038,
+0.95
+]
+},
+"Own/Furniture/floor_lamp": {
+"size": [
+0.516,
+1.66,
+0.516
+]
+},
+"Own/Furniture/flower_box": {
+"size": [
+0.99,
+0.553,
+0.45
+]
+},
+"Own/Furniture/frame_a": {
+"size": [
+0.7,
+0.55,
+0.06
+]
+},
+"Own/Furniture/frame_b": {
+"size": [
+0.7,
+0.55,
+0.06
+]
+},
+"Own/Furniture/frame_c": {
+"size": [
+0.7,
+0.55,
+0.06
+]
+},
+"Own/Furniture/frame_d": {
+"size": [
+0.7,
+0.55,
+0.06
+]
+},
+"Own/Furniture/music_speaker": {
+"size": [
+0.416,
+1.455,
+0.402
+]
+},
+"Own/Furniture/neon_sign": {
+"size": [
+0.96,
+1.8,
+0.36
+]
+},
+"Own/Furniture/parasol": {
+"size": [
+1.777,
+2.25,
+1.777
+]
+},
+"Own/Furniture/patio_heater": {
+"size": [
+0.51,
+2.04,
+0.51
+]
+},
+"Own/Furniture/picnic_table": {
+"size": [
+1.2,
+1.0,
+1.198
+]
+},
+"Own/Furniture/ramen_counter": {
+"size": [
+1.96,
+1.032,
+0.4
+]
+},
+"Own/Furniture/rug_oval": {
+"size": [
+2.0,
+0.019,
+1.4
+]
+},
+"Own/Furniture/rug_rect": {
+"size": [
+2.002,
+0.021,
+1.4
+]
+},
+"Own/Furniture/rug_round": {
+"size": [
+1.6,
+0.021,
+1.6
+]
+},
+"Own/Furniture/rug_stripes": {
+"size": [
+1.93,
+0.015,
+1.4
+]
+},
+"Own/Furniture/string_lights": {
+"size": [
+2.02,
+2.26,
+0.4
+]
+},
+"Own/Furniture/string_lights_pastel": {
+"size": [
+2.02,
+2.26,
+0.4
+]
+},
+"Own/Furniture/table_square": {
+"size": [
+1.04,
+1.027,
+1.04
+]
+},
+"Own/Furniture/wall_art": {
+"size": [
+0.9,
+1.413,
+0.439
+]
+},
+"Own/Machines/bamboo": {
+"size": [
+1.0,
+1.307,
+0.515
+]
+},
+"Own/Machines/bar": {
+"size": [
+1.49,
+1.295,
+0.49
+]
+},
+"Own/Machines/drinks": {
+"size": [
+1.0,
+1.3,
+0.517
+]
+},
+"Own/Machines/fridge2": {
+"size": [
+0.6,
+1.005,
+0.587
+]
+},
+"Own/Machines/fryer": {
+"size": [
+0.98,
+1.19,
+0.983
+]
+},
+"Own/Machines/grill": {
+"size": [
+1.48,
+2.11,
+1.018
+]
+},
+"Own/Machines/kgrill": {
+"size": [
+1.0,
+0.97,
+0.527
+]
+},
+"Own/Machines/noodle": {
+"size": [
+1.0,
+1.155,
+0.527
+]
+},
+"Own/Machines/oven": {
+"size": [
+1.42,
+1.75,
+1.002
+]
+},
+"Own/Machines/pasta": {
+"size": [
+0.989,
+1.192,
+0.973
+]
+},
+"Own/Machines/plancha": {
+"size": [
+1.46,
+1.077,
+0.953
+]
+},
+"Own/Machines/range": {
+"size": [
+1.47,
+1.25,
+0.997
+]
+},
+"Own/Machines/rotisserie": {
+"size": [
+1.0,
+1.69,
+0.507
+]
+},
+"Own/Machines/steamer": {
+"size": [
+1.0,
+1.405,
+0.527
+]
+},
+"Own/Machines/stockpot": {
+"size": [
+0.937,
+1.344,
+0.918
+]
+},
+"Own/Machines/stove": {
+"size": [
+1.322,
+1.01,
+0.807
+]
+},
+"Own/Machines/stove_hood": {
+"size": [
+1.4,
+0.795,
+0.835
+]
+},
+"Own/Machines/tandoor": {
+"size": [
+1.015,
+1.103,
+0.917
+]
+},
+"Own/Machines/taps": {
+"size": [
+1.0,
+1.522,
+0.5
+]
+},
+"Own/Machines/till": {
+"size": [
+0.485,
+0.484,
+0.445
+]
+},
+"Own/Machines/walkin": {
+"size": [
+2.0,
+1.782,
+1.504
+]
+},
+"Own/Machines/winefridge": {
+"size": [
+0.48,
+1.54,
+0.476
+]
+},
+"Own/Machines/wok": {
+"size": [
+1.0,
+1.22,
+0.948
+]
+},
+"Own/Props/cards": {
+"size": [
+0.343,
+0.026,
+0.257
+]
+},
+"Own/Props/clipboard": {
+"size": [
+0.28,
+0.42,
+0.046
+]
+},
+"Own/Props/courier_bag": {
+"size": [
+0.47,
+0.507,
+0.368
+]
+},
+"Own/Props/easel_pip": {
+"size": [
+0.9,
+1.392,
+0.539
+]
+},
+"Own/Props/fries_hand": {
+"size": [
+0.139,
+0.184,
+0.139
+]
+},
+"Own/Props/lantern_nina": {
+"size": [
+0.191,
+0.368,
+0.191
+]
+},
+"Own/Props/mug_dev": {
+"size": [
+0.238,
+0.167,
+0.172
+]
+},
+"Own/Props/paper_bag": {
+"size": [
+0.22,
+0.262,
+0.169
+]
+},
+"Own/Props/phone": {
+"size": [
+0.1,
+0.18,
+0.034
+]
+},
+"Own/Props/pigeon": {
+"size": [
+0.19,
+0.287,
+0.368
+]
+},
+"Own/Props/puddle": {
+"size": [
+0.882,
+0.013,
+0.748
+]
+},
+"Own/Props/scrap_a": {
+"size": [
+0.166,
+0.078,
+0.114
+]
+},
+"Own/Props/scrap_b": {
+"size": [
+0.223,
+0.037,
+0.168
+]
+},
+"Own/Props/sign_tunde": {
+"size": [
+1.5,
+0.644,
+0.108
+]
+},
+"Own/Props/spatula_sal": {
+"size": [
+0.169,
+0.52,
+0.084
+]
+},
+"Own/Props/tablet": {
+"size": [
+0.3,
+0.036,
+0.22
+]
+},
+"Own/Props/till_receipt": {
+"size": [
+0.09,
+0.068,
+0.214
+]
+},
+"Own/Props/tray": {
+"size": [
+0.442,
+0.03,
+0.322
+]
+},
+"Own/Props/trophy": {
+"size": [
+0.896,
+0.97,
+0.608
+]
+},
+"Own/Props/umbrella": {
+"size": [
+1.234,
+1.301,
+1.23
+]
+},
+"Own/Props/umbrella_small": {
+"size": [
+0.761,
+0.87,
+0.758
+]
+},
+"Own/Street/bush_a": {
+"size": [
+0.674,
+0.97,
+0.563
+]
+},
+"Own/Street/bush_b": {
+"size": [
+0.652,
+0.927,
+0.58
+]
+},
+"Own/Street/bush_c": {
+"size": [
+0.502,
+1.04,
+0.502
+]
+},
+"Own/Street/closed_sign": {
+"size": [
+1.64,
+1.066,
+0.161
+]
+},
+"Own/Street/combo_board": {
+"size": [
+1.02,
+1.189,
+0.573
+]
+},
+"Own/Street/festival_stage": {
+"size": [
+6.1,
+3.52,
+3.39
+]
+},
+"Own/Street/flag_pole": {
+"size": [
+0.985,
+2.93,
+0.295
+]
+},
+"Own/Street/hay": {
+"size": [
+1.202,
+0.723,
+0.914
+]
+},
+"Own/Street/hedge_box": {
+"size": [
+1.64,
+0.66,
+0.43
+]
+},
+"Own/Street/lamp_pole": {
+"size": [
+0.5,
+3.34,
+0.5
+]
+},
+"Own/Street/litter_bin": {
+"size": [
+0.5,
+0.84,
+0.5
+]
+},
+"Own/Street/market_stall": {
+"size": [
+1.96,
+2.16,
+1.067
+]
+},
+"Own/Street/my_truck": {
+"size": [
+5.07,
+2.8,
+2.1
+]
+},
+"Own/Street/my_truck_counter": {
+"size": [
+3.3,
+0.571,
+0.34
+]
+},
+"Own/Street/my_truck_roof": {
+"size": [
+3.82,
+1.209,
+2.752
+]
+},
+"Own/Street/pine": {
+"size": [
+1.7,
+2.83,
+1.7
+]
+},
+"Own/Street/pumpkins": {
+"size": [
+1.164,
+0.597,
+0.942
+]
+},
+"Own/Street/shop_bigbun": {
+"size": [
+4.0,
+1.48,
+2.63
+]
+},
+"Own/Street/shop_bigbun_roof": {
+"size": [
+4.204,
+3.756,
+3.223
+]
+},
+"Own/Street/shop_bigbun_walls": {
+"size": [
+4.02,
+2.3,
+1.34
+]
+},
+"Own/Street/shop_generic": {
+"size": [
+4.0,
+1.69,
+2.63
+]
+},
+"Own/Street/shop_generic_roof": {
+"size": [
+4.204,
+3.76,
+3.223
+]
+},
+"Own/Street/shop_generic_walls": {
+"size": [
+4.02,
+2.3,
+1.34
+]
+},
+"Own/Street/shop_quicktrack": {
+"size": [
+4.0,
+1.52,
+2.63
+]
+},
+"Own/Street/shop_quicktrack_roof": {
+"size": [
+4.204,
+3.71,
+3.223
+]
+},
+"Own/Street/shop_quicktrack_walls": {
+"size": [
+4.02,
+2.3,
+1.34
+]
+},
+"Own/Street/shop_velvet": {
+"size": [
+4.0,
+1.519,
+2.63
+]
+},
+"Own/Street/shop_velvet_roof": {
+"size": [
+4.204,
+3.71,
+3.223
+]
+},
+"Own/Street/shop_velvet_walls": {
+"size": [
+4.02,
+2.3,
+1.34
+]
+},
+"Own/Street/specials_board": {
+"size": [
+1.02,
+1.189,
+0.573
+]
+},
+"Own/Street/tina_truck": {
+"size": [
+3.44,
+2.92,
+2.123
+]
+},
+"Own/Street/trash_a": {
+"size": [
+0.87,
+0.525,
+0.699
+]
+},
+"Own/Street/trash_b": {
+"size": [
+0.924,
+0.451,
+0.751
+]
+},
+"Own/Street/tree_a": {
+"size": [
+2.059,
+2.99,
+1.83
+]
+},
+"Own/Street/tree_autumn": {
+"size": [
+2.069,
+3.008,
+1.81
+]
+},
+"Own/Street/tree_b": {
+"size": [
+1.612,
+3.146,
+1.372
+]
+},
+"Own/Street/tree_c": {
+"size": [
+2.389,
+2.69,
+1.681
+]
+}
+}

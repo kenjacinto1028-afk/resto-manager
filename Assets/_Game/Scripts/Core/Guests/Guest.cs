@@ -198,6 +198,20 @@ namespace Cafe.Core
         /// <summary>True if the order includes a soda (the view plays a pop sound when it is served).</summary>
         public bool OrderedSoda { get { return Order != null && Order.Soda; } }
 
+        /// <summary>Step 6.2, looks only: the menu item ids of this guest's order (food first, the drink last), added to <paramref name="ids"/>.</summary>
+        public void DishIds(List<string> ids)
+        {
+            if (Order == null) return;
+            if (Order.Dish != null) ids.Add(Order.Dish);
+            if (Order.Burger) ids.Add(Catalog.Burger);
+            if (Order.Dog) ids.Add(Catalog.HotDog);
+            if (Order.Fries) ids.Add(Order.Herb ? Catalog.HerbFries : Catalog.Fries);
+            if (Order.Side != null) ids.Add(Order.Side);
+            if (Order.Kids != null) ids.Add(Order.Kids);
+            if (Order.Dessert != null) ids.Add(Order.Dessert);
+            if (Order.Drink != null) ids.Add(Order.Drink);
+        }
+
         internal int Dir;                 // +1 walking east, -1 west
         internal double Speed;
         internal List<Vec2> Path = new List<Vec2>();

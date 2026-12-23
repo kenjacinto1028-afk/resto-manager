@@ -40,4 +40,7 @@ if doexp:
         t = tris(o); print(f'{k}: {t} triangles' + ('  TOO MANY' if t > LIMIT else ''))
         export(o, mod.FOLDER, k)
         if getattr(mod, 'ICONS', None):
+            if getattr(mod, 'PICTURE', None):   # the picture uses other colours than the model (parts the game paints)
+                keep = {a: getattr(mod, a) for a in mod.PICTURE}; [setattr(mod, a, b) for a, b in mod.PICTURE.items()]
+                clear(); o = mod.MODELS[k]().finish(k, mod.SCALE); [setattr(mod, a, b) for a, b in keep.items()]
             icon(o, os.path.join(HERE, '..', '..', 'Assets', '_Game', 'Resources', mod.ICONS, k + '.png'), 256)

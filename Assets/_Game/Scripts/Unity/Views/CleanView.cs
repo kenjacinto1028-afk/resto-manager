@@ -19,7 +19,7 @@ namespace Cafe.Unity
         private Transform[] _scraps;
         private GameObject _bin;
         private int _scrapsShown = -1;
-        private bool _built;
+        private bool _built, _ownPuddles;   // step 6.2: our own puddle model (its own size is 1)
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
@@ -33,7 +33,9 @@ namespace Cafe.Unity
             _puddleSize = new float[MaxPuddles];
             for (int i = 0; i < MaxPuddles; i++)
             {
-                GameObject p = PlaceholderFactory.Cylinder("Puddle " + i, transform, Vector3.zero, 0.42f, 0.02f, mud);
+                GameObject p = ArtLibrary.Spawn("Own/Props/puddle", transform, Vector3.zero, i * 77f, Vector3.one);
+                if (p != null) { _ownPuddles = true; p.SetActive(false); _puddles[i] = p.transform; continue; }
+                p = PlaceholderFactory.Cylinder("Puddle " + i, transform, Vector3.zero, 0.42f, 0.02f, mud);
                 p.SetActive(false);
                 _puddles[i] = p.transform;
             }
@@ -43,15 +45,19 @@ namespace Cafe.Unity
                 // fixed spread around the stand and its tables
                 float x = -4.5f + Mathf.Repeat(i * 0.6180339f, 1f) * 9f;
                 float z = 1.8f + Mathf.Repeat(i * 0.7548777f, 1f) * 4.2f;
-                GameObject s = PlaceholderFactory.Box("Paper scrap " + i, transform, new Vector3(x, 0.02f, z), new Vector3(0.18f, 0.01f, 0.13f), paper);
+                GameObject s = ArtLibrary.Spawn(i % 2 == 0 ? "Own/Props/scrap_a" : "Own/Props/scrap_b", transform, new Vector3(x, 0.02f, z), 0f, Vector3.one);
+                if (s == null) s = PlaceholderFactory.Box("Paper scrap " + i, transform, new Vector3(x, 0.02f, z), new Vector3(0.18f, 0.01f, 0.13f), paper);
                 s.transform.rotation = Quaternion.Euler(0f, i * 53f, 0f);
                 s.SetActive(false);
                 _scraps[i] = s.transform;
             }
             // the litter bin, next to the stand
             Transform bin = PlaceholderFactory.Group("Litter bin", transform, new Vector3(2.9f, 0f, 2.3f));
+            if (ArtLibrary.Spawn("Own/Street/litter_bin", bin, Vector3.zero, 0f, Vector3.one) == null)
+            {
             PlaceholderFactory.Cylinder("Bin body", bin, new Vector3(0f, 0.35f, 0f), 0.2f, 0.7f, new Color(0.25f, 0.45f, 0.35f));
             PlaceholderFactory.Cylinder("Bin lid", bin, new Vector3(0f, 0.72f, 0f), 0.23f, 0.06f, new Color(0.18f, 0.32f, 0.26f));
+            }
             _bin = bin.gameObject;
             _bin.SetActive(false);
         }
@@ -76,6 +82,7 @@ namespace Cafe.Unity
                 Vec2 seat = sim.Seats[i];
                 _puddles[i].position = new Vector3((float)seat.X + 0.3f, 0.015f, (float)seat.Z - 0.3f);
                 float s = _puddleSize[i];
+                if (_ownPuddles) { _puddles[i].localScale = new Vector3(s, 1f, s); continue; }
                 _puddles[i].localScale = new Vector3(0.84f * s, 0.01f, 0.84f * s);
             }
 

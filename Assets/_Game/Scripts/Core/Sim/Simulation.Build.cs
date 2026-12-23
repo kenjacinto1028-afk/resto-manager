@@ -30,6 +30,12 @@ namespace Cafe.Core
         public Vec2 SeatFacing(int i) { return i >= 0 && i < _seatFace.Length ? _seatFace[i] : new Vec2(0, 1); }
         /// <summary>The middle of the table or bench seat <paramref name="i"/> belongs to.</summary>
         public Vec2 SeatTableCentre(int i) { return i >= 0 && i < _seatCentre.Length ? _seatCentre[i] : new Vec2(0, 0); }
+        /// <summary>Step 6.2, looks only: this seat is on a bench, so there is no table in front of it.</summary>
+        public bool SeatOnBench(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Def.Kind == FurnitureDef.KindSeating;
+        }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InShop { get { return _inShop; } }
 

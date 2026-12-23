@@ -38,7 +38,7 @@ if __name__ == '__main__':
         for f in sys.argv[sys.argv.index('--show') + 1:]:
             r = read(f); r['uv'] = r['uv'][:4]; print(os.path.basename(f)); [print('  ', k, v) for k, v in r.items()]
         sys.exit()
-    ref = read(os.path.join(ART, 'KayKit', 'Restaurant', 'chair_A.fbx')); bad = n = 0; size = 0
+    sizes = {}; ref = read(os.path.join(ART, 'KayKit', 'Restaurant', 'chair_A.fbx')); bad = n = 0; size = 0
     for f in sorted(glob.glob(os.path.join(ART, 'Own', '**', '*.fbx'), recursive=True)):
         r = read(f); n += 1; size += os.path.getsize(f); why = []
         for k in ('up', 'front', 'coord'):
@@ -53,6 +53,9 @@ if __name__ == '__main__':
         if max(hi[i] - lo[i] for i in range(3)) > 12 or max(hi[i] - lo[i] for i in range(3)) < .03: why.append('size looks wrong')
         if not r['nrm']: why.append('no normals')
         if not r['uv'] or any(abs((u * 256) % 1 - .5) > .02 for u in r['uv']): why.append('UVs not on palette cells')
+        sizes['Own/' + os.path.relpath(f, os.path.join(ART, 'Own')).replace(os.sep, '/')[:-4]] = {'size': [round(hi[i] - lo[i], 3) for i in range(3)]}
         if why: bad += 1; print('BAD', os.path.relpath(f, ART), '; '.join(why))
+    import json
+    json.dump({'note': 'Sizes in metres, written by tools/PropMaker/check_fbx.py. ArtLibrary uses them to catch a model that imported at the wrong unit.', 'models': sizes}['models'], open(os.path.join(ART, 'Own', 'sizes.json'), 'w'), indent=0)
     print(f'{n} models, {size / 1e6:.1f} MB, {bad} with problems')
     sys.exit(1 if bad else 0)

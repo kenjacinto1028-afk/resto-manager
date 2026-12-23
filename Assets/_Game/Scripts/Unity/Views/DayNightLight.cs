@@ -15,18 +15,24 @@ namespace Cafe.Unity
         private const float Sunrise = 6.0f;
         private const float Sunset = 19.5f;
 
+        /// <summary>0 by day, 1 while the lamps are on.</summary>
+        public static float NightAmount { get; private set; }
+
         private GameRunner _runner;
         private Light _sun;
         private Camera _cam;
         private readonly List<Light> _lamps = new List<Light>();
 
-        private static readonly Color SunLow = new Color(1.0f, 0.70f, 0.45f);
-        private static readonly Color SunNoon = new Color(1.0f, 0.96f, 0.88f);
-        private static readonly Color Moon = new Color(0.50f, 0.60f, 0.90f);
+        // step 6.4: the approved look. Sun + shade together never pass 1, so light ground keeps its colour instead of washing out to white.
+        private static readonly Color SunLow = new Color(1.0f, 0.74f, 0.52f);
+        private static readonly Color SunNoon = new Color(1.0f, 0.95f, 0.84f);
+        private static readonly Color Moon = new Color(0.62f, 0.58f, 0.92f);
+        private const float SunPower = 0.90f, SunPowerLow = 0.62f, MoonPower = 0.42f;
         private static readonly Color SkyDay = new Color(0.620f, 0.804f, 0.914f);     // #9ECDE9
         private static readonly Color SkyNight = new Color(0.114f, 0.141f, 0.251f);   // #1D2440
-        private static readonly Color AmbientDay = new Color(0.55f, 0.58f, 0.66f);
-        private static readonly Color AmbientNight = new Color(0.17f, 0.20f, 0.32f);
+        // shade from above, from the side and from below: gives round things their shape
+        private static readonly Color AmbientDay = new Color(0.62f, 0.66f, 0.74f), AmbientDaySide = new Color(0.56f, 0.55f, 0.58f), AmbientDayLow = new Color(0.46f, 0.42f, 0.38f);
+        private static readonly Color AmbientNight = new Color(0.38f, 0.33f, 0.52f), AmbientNightSide = new Color(0.33f, 0.28f, 0.44f), AmbientNightLow = new Color(0.24f, 0.19f, 0.28f);
         private static readonly Color RainGrey = new Color(0.68f, 0.71f, 0.75f);
         private static readonly Color LampColour = new Color(1.0f, 0.847f, 0.627f);  // #FFD8A0
 
@@ -36,7 +42,9 @@ namespace Cafe.Unity
             _runner = runner;
             _sun = sun;
             _cam = cam;
-            QualitySettings.shadowDistance = 60f;
+            QualitySettings.shadowDistance = 75f;
+            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 8);   // the lamps at night
+            if (_sun != null) { _sun.shadows = LightShadows.Soft; _sun.shadowStrength = 0.72f; }
             if (lampHeads != null)
             {
                 for (int i = 0; i < lampHeads.Count; i++)
@@ -84,23 +92,29 @@ namespace Cafe.Unity
 
             // colour: warm when low, white when high; cool blue at night
             Color sunColour = Color.Lerp(SunLow, SunNoon, Mathf.Clamp01(high * 2.2f));
-            float sunPower = Mathf.Lerp(0.55f, 1.15f, Mathf.Clamp01(high * 2f));
+            float sunPower = Mathf.Lerp(SunPowerLow, SunPower, Mathf.Clamp01(high * 2f));
             Color col = Color.Lerp(Moon, sunColour, day);
-            float power = Mathf.Lerp(0.25f, sunPower, day);
+            float power = Mathf.Lerp(MoonPower, sunPower, day);
+            if (QualitySettings.activeColorSpace == ColorSpace.Gamma) power *= 0.55f;   // the older colour setting adds light up more steeply
 
             Color ambient = Color.Lerp(AmbientNight, AmbientDay, day);
+            Color side = Color.Lerp(AmbientNightSide, AmbientDaySide, day), low = Color.Lerp(AmbientNightLow, AmbientDayLow, day);
             Color sky = Color.Lerp(SkyNight, SkyDay, day);
 
             // rain: dimmer (x0.6 at full rain) and greyer
-            power *= 1f - 0.4f * rain;
+            power *= 1f - 0.45f * rain;
             col = Color.Lerp(col, RainGrey * Mathf.Max(0.3f, power), 0.6f * rain);
-            ambient = Color.Lerp(ambient, RainGrey * 0.7f, 0.4f * rain);
+            Color wet = RainGrey * Mathf.Lerp(0.45f, 0.85f, day);
+            ambient = Color.Lerp(ambient, wet, 0.4f * rain);
+            side = Color.Lerp(side, wet * 0.9f, 0.4f * rain);
             sky = Color.Lerp(sky, RainGrey * Mathf.Lerp(0.35f, 1f, day), 0.5f * rain);
 
             _sun.color = col;
             _sun.intensity = power;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = ambient;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = ambient;
+            RenderSettings.ambientEquatorColor = side;
+            RenderSettings.ambientGroundColor = low;
             if (_cam != null) _cam.backgroundColor = sky;
 
             // street lamps: on from 19:00 to 06:30 (they take 15 minutes to fade in or out)
@@ -111,6 +125,10 @@ namespace Cafe.Unity
                 if (_lamps[i].enabled != on) _lamps[i].enabled = on;
                 if (on) _lamps[i].intensity = 1.4f * lampAmount;
             }
+            // our own lamps and fires, and the windows of the houses (they go dark again after midnight, a few hours before the lamps)
+            float windows = lampAmount * (h < 12f ? 0f : 1f);
+            ArtLibrary.SetNight(0.25f + 0.65f * lampAmount, windows);
+            NightAmount = lampAmount;
         }
     }
 }
