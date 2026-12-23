@@ -167,8 +167,8 @@ namespace Cafe.Unity
             BuildFrontage(t, place, tone, dark);
             // step 3.3: the kitchen has its own tiled floor and no back wall of its own (it runs to the back wall of the building);
             // a low partition (1.0 m) at x about 3.25 separates it from the dining room, with the pass side open at the counter
-            float kx0 = (float)Balance.Kitchen.X0, kx1 = (float)Balance.Kitchen.X1, kz0 = (float)Balance.Kitchen.Z0, kz1 = (float)Balance.Kitchen.AisleZ1;
-            KitchenFloor(t, tiles, kx0, kz0, kx1, kz1);
+            float kz0 = (float)Balance.Kitchen.Z0;
+            KitchenFloor(t, tiles, WallX0 + 0.1f, WallZBack + 0.1f, 3.19f, 2.0f);   // wall to wall
             Wall("Kitchen partition", new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
             Trim(false, (kz0 + 1.9f) * 0.5f, 1.9f - kz0, 3.25f, 0.18f, 1.02f, 0.05f, CapColour);
         }
@@ -351,7 +351,7 @@ namespace Cafe.Unity
         // ------------------------------------------------------------------ the new look (step 6.2)
 
         private const float TallHigh = 2.4f, LowHigh = 0.5f, BrickHigh = 0.36f, CapHigh = 0.08f;
-        private static readonly Color CapColour = CharacterLook.Hex(0xFFF6E4), RoofCap = CharacterLook.Hex(0xB4553F), Brick = CharacterLook.Hex(0xF2E2DA);
+        private static readonly Color CapColour = CharacterLook.Hex(0xFFF6E4), RoofCap = CharacterLook.Hex(0xB4553F), Brick = CharacterLook.Hex(0xC9705A);
 
         /// <summary>A box from a to b along a wall line, on one side's tall or low group.</summary>
         private static void Piece(Transform parent, bool alongX, float a, float b, float across, float thick, float y0, float y1, Color c, string texture = null, float metres = 1f)
@@ -453,6 +453,9 @@ namespace Cafe.Unity
             {
                 float at = a + (b - a) * (i + 0.5f) / n;
                 ArtLibrary.Spawn("Own/Building/window_big", _tall[(int)side].transform, x ? new Vector3(at, 1.66f, line) : new Vector3(line, 1.66f, at), x ? 0f : side == WallSide.West ? 90f : -90f, Vector3.one);
+                if (i == 0) continue;   // a picture between every two windows
+                float gap = a + (b - a) * i / n;
+                ArtLibrary.Spawn("Own/Furniture/frame_" + "abcd"[(i + (int)side) % 4], _tall[(int)side].transform, x ? new Vector3(gap, 1.62f, line) : new Vector3(line, 1.62f, gap), x ? 0f : side == WallSide.West ? 90f : -90f, Vector3.one * 1.1f);
             }
         }
 

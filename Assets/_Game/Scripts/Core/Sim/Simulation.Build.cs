@@ -36,6 +36,12 @@ namespace Cafe.Core
             PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
             return p != null && p.Def.Kind == FurnitureDef.KindSeating;
         }
+        /// <summary>Step 6.2, looks only: this seat is on a booth's long bench.</summary>
+        public bool SeatInBooth(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Id == Catalog.FurnBooth;
+        }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InShop { get { return _inShop; } }
 

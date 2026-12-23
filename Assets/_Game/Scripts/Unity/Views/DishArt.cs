@@ -59,7 +59,7 @@ namespace Cafe.Unity
             string b = (baseId ?? "").ToLowerInvariant();
             if (b.Contains("noodle") || b.Contains("ramen") || b.Contains("spaghetti") || b.Contains("pasta")) return "own_noodles";
             if (b.Contains("rice") || b.Contains("basmati")) return "own_rice";
-            if (b.Contains("pizza")) return "own_pizza";
+            if (b.Contains("pizza") || b == "dough") return "own_pizza";
             if (b.Contains("bao") || b.Contains("bun")) return "own_bao";
             if (b.Contains("baguette") || b.Contains("bread") && !b.Contains("flat")) return "own_baguette";
             if (b.Contains("tortilla")) return "own_tortilla";

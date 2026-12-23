@@ -411,7 +411,7 @@ namespace Cafe.Unity
             Vector3 dir = far > 0.01f ? to / far : new Vector3(0f, 0f, 1f);
             bool bench = _runner.Sim.SeatOnBench(g.Seat);
             t.rotation = Quaternion.Euler(0f, YawTo(dir.x, dir.z) + 180f, 0f);   // the dish's front looks at the guest
-            t.position = pos + dir * (bench ? 0.3f : Mathf.Max(0.34f, far - 0.3f)) + new Vector3(0f, bench ? 0.62f : TableTop, 0f);
+            t.position = pos + dir * (bench ? 0.3f : far < 0.5f ? 0.27f : Mathf.Max(0.34f, far - 0.3f)) + new Vector3(0f, bench ? 0.62f : TableTop, 0f);
         }
 
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>
@@ -448,6 +448,13 @@ namespace Cafe.Unity
             {
                 // sit on the chair, facing the middle of their table (or straight ahead on a bench); the seat comes from the furniture (step 3.1)
                 c = g.Seat >= 0 ? _runner.Sim.SeatTableCentre(g.Seat) : new Vec2(g.Pos.X, g.Pos.Z + 1.0);
+                if (_runner.Sim.SeatInBooth(g.Seat))   // step 6.2: two on one bench look straight across, and sit forward of its back
+                {
+                    double ax = c.X - g.Pos.X, az = c.Z - g.Pos.Z;
+                    c = System.Math.Abs(ax) > System.Math.Abs(az) ? new Vec2(c.X, g.Pos.Z) : new Vec2(g.Pos.X, c.Z);
+                    pos += new Vector3((float)(c.X - g.Pos.X), 0f, (float)(c.Z - g.Pos.Z)).normalized * 0.14f;
+                    t.position = pos;
+                }
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.Rig.Play("Sit_Chair_Idle");
                 SeatedMoment(e, g, pos, c);

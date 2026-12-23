@@ -317,7 +317,7 @@ namespace Cafe.Unity
                     PlaceholderFactory.Box("Shop counter", g, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), main);
                     _roofParts.Add(PlaceholderFactory.Box("Shop roof", g, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), main));
                 }
-                Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 3.1f, -1.0f));
+                Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 4.7f, 0f));
                 TruckSceneView.Text("Rival name text", label, Vector3.zero, 0.11f, Color.white).text = d.Shop;
                 _streetLabels.Add(label);
                 g.gameObject.SetActive(false);

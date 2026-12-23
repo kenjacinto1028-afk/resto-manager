@@ -102,9 +102,9 @@ namespace Cafe.Unity
             Color sky = Color.Lerp(SkyNight, SkyDay, day);
 
             // rain: dimmer (x0.6 at full rain) and greyer
-            power *= 1f - 0.45f * rain;
+            power *= 1f - 0.35f * rain;
             col = Color.Lerp(col, RainGrey * Mathf.Max(0.3f, power), 0.6f * rain);
-            Color wet = RainGrey * Mathf.Lerp(0.45f, 0.85f, day);
+            Color wet = RainGrey * Mathf.Lerp(0.45f, 1.05f, day);
             ambient = Color.Lerp(ambient, wet, 0.4f * rain);
             side = Color.Lerp(side, wet * 0.9f, 0.4f * rain);
             sky = Color.Lerp(sky, RainGrey * Mathf.Lerp(0.35f, 1f, day), 0.5f * rain);

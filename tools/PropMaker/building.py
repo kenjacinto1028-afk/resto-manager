@@ -102,5 +102,27 @@ def corner_post():
     return p
 
 
-MODELS = {'stand_awning_a': lambda: stand_awning(0), 'stand_awning_b': lambda: stand_awning(1), 'door_awning_a': lambda: door_awning(0), 'door_awning_b': lambda: door_awning(1),
+def window_box():
+    """The flower box you buy as a decoration, 0.92 wide, hung on the front. The game adds the blossoms in the colours you choose."""
+    p = P(); p.box(0, 0, 0, .92, .2, .17, WOOD2, bev=.02); p.box(0, -.1, .115, .96, .025, .06, WOOD3, bev=.01); p.box(0, -.1, .03, .96, .025, .06, WOOD, bev=.01)
+    for i in range(7): p.ball(-.36 + i * .12, .02 * (-1) ** i, .185, .085, 0x5FA04E if i % 2 else 0x77B85C, sc=(1, 1, .75), n=12)
+    return p
+
+
+def blossom():
+    p = P(); p.ball(0, 0, .02, .03, 0xFFE27A, n=8)
+    for i in range(5): a = i * math.tau / 5; p.ball(.036 * math.cos(a), .036 * math.sin(a), 0, .034, CREAM, sc=(1, 1, .7), n=8, tint=True)
+    return p
+
+
+def neon_board():
+    """The board behind the OPEN sign, 1.1 x 0.5, middle at the origin, its face to the front."""
+    p = P(); p.box(0, .02, -.25, 1.1, .06, .5, 0x2A2438, bev=.028)
+    x, z, k = .49, .19, .05
+    p.tube([(-x + k, -.03, -z), (x - k, -.03, -z), (x, -.03, -z + k), (x, -.03, z - k), (x - k, -.03, z), (-x + k, -.03, z), (-x, -.03, z - k), (-x, -.03, -z + k), (-x + k, -.03, -z)], .014, 0xFFD98A, m=6, glow=True)
+    for s in (-1, 1): p.cyl(s * .4, .02, .24, .012, .12, DARK)
+    return p
+
+
+MODELS = {'window_box': window_box, 'blossom': blossom, 'neon_board': neon_board, 'stand_awning_a': lambda: stand_awning(0), 'stand_awning_b': lambda: stand_awning(1), 'door_awning_a': lambda: door_awning(0), 'door_awning_b': lambda: door_awning(1),
           'door_frame': door_frame, 'sign_board': sign_board, 'counter': counter, 'pastry_case': pastry_case, 'window_big': window_big, 'window2': window2, 'street_sign': street_sign, 'menu_card': menu_card, 'corner_post': corner_post}

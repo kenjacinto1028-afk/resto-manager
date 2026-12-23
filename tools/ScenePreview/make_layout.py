@@ -25,7 +25,7 @@ for i in range(-6,7):                                                   # road t
 # --- buildings behind the stand (face the street)
 bl=["building_A","building_E","building_C","building_B","building_G","building_F","building_D","building_H"]
 for k,x in enumerate([-31.5,-22.5,-13.5,-4.5,4.5,13.5,22.5,31.5]):
-    m("City/"+bl[k],[x,0,-9.6],layer="city")
+    m("City/"+bl[k],[x,0,-10.9],layer="city")
 # low buildings far across the road, only at the edges so they never hide the rival
 
 # --- greenery and street props
@@ -51,20 +51,20 @@ m("City/car_sedan",[-20,0,8.9],yaw=90)
 # --- the stand (KayKit Restaurant Bits)
 for x in (-1.6,0,1.6):
     for z in (0.2,1.8): m("Restaurant/floor_kitchen_small",[x,-0.38,z])
-m("Restaurant/wall",[-0.8,0,-0.45],layer="wall"); m("Restaurant/wall_half",[0.8,0,-0.45],layer="wall")
+m("Restaurant/wall",[-0.8,0,-0.45],scale=[1,.7,1],layer="wall"); m("Restaurant/wall_half",[0.8,0,-0.45],scale=[1,.7,1],layer="wall")
 m("Own/Machines/stove",[-1.4,0,0.45])
 m("Own/Machines/stove_hood",[-1.4,0,0.05],layer="wall")
 m("Restaurant/kitchencounter_straight_B",[0.2,0,0.3],scale=[1,1,0.6])
 m("Restaurant/jar_A_small",[-0.05,0.8,0.3]); m("Restaurant/jar_B_small",[0.35,0.8,0.25]); m("Restaurant/papertowel",[0.7,0.8,0.3])
-m("Restaurant/kitchencounter_straight_A",[1.6,0,0.3],scale=[1,1,0.6],when="fryer")
-m("Restaurant/pot_large",[1.6,0.8,0.3],when="fryer")
+m("Own/Machines/fryer",[1.6,0,0.35],when="fryer")
 m("Restaurant/shelf_papertowel",[1.6,2.2,-0.25],when="nofryer",layer="wall")
 for x in (-1.6,0,1.6): m("Restaurant/kitchencounter_straight_A",[x,0,2.3],scale=[1,1,0.55])
 m("Restaurant/ketchup",[1.0,0.8,2.45]); m("Restaurant/mustard",[1.2,0.8,2.45])
 m("Own/Building/menu_card",[-0.7,0.8,2.55])
 m("Restaurant/jar_C_medium",[1.75,0.8,2.3],tint="#f6d55c",when="lemonade")
 # roof: pillars + striped awning (hidden with R)
-m("Restaurant/pillar_A",[-2.3,0,2.75],scale=[0.45,0.7,0.45],when="roof"); m("Restaurant/pillar_A",[2.3,0,2.75],scale=[0.45,0.7,0.45],when="roof")
+for x in (-2.12,2.12):   # slim painted posts, like the restaurant's door
+    p("box",[x,0,2.72],[.13,2.22,.13],"#2f6f62",when="roof"); p("box",[x,0,2.72],[.2,.16,.2],"#265a50",when="roof")
 m("Own/Building/stand_awning_a",[0,0,0],when="roof"); m("Own/Building/stand_awning_b",[0,0,0],when="roof")   # painted by the awning you choose
 # street sign, specials board
 m("Own/Building/street_sign",[-3.2,0,4.2],when="sign")
@@ -78,7 +78,7 @@ m("Restaurant/wall",[-3.5,0,19.2],yaw=180,when="rival",layer="wall")
 m("Own/Machines/stove",[-4.3,0,18.5],yaw=180,when="rival")
 for x in (-4.3,-2.7): m("Restaurant/kitchencounter_straight_B",[x,0,16.6],yaw=180,scale=[1,1,0.55],when="rival")
 for part,colour in (("a","#3f6fb5"),("b","#f6efe0")): m("Own/Building/stand_awning_"+part,[-3.5,0,18.8],yaw=180,scale=[.78,1,.86],when="rival",layer="roof",tint=colour)
-m("Restaurant/pillar_A",[-5.2,0,16.3],scale=[0.45,0.7,0.45],when="rival",layer="roof"); m("Restaurant/pillar_A",[-1.8,0,16.3],scale=[0.45,0.7,0.45],when="rival",layer="roof")
+for x in (-5.15,-1.85): p("box",[x,0,16.45],[.13,2.36,.13],"#33506e",when="rival",layer="roof")
 out={"version":1,
  "note":"Scene dressing for Cafe.Unity.SceneDressing. Units: metres, Unity axes (x east, z toward the street). pos = model pivot (floor) or, for prim boxes, the bottom centre. yaw in degrees (Unity, clockwise seen from above). scale = number or [x,y,z], multiplied by packScale. when = flag(s) joined by |: roof, sign, fryer, nofryer, lemonade, specials, rival. layer = roof, wall or city: the view switches (step 4.7c) can hide it further. Preview: tools/ScenePreview.",
  "packScale":{"Restaurant":0.8,"Furniture":0.8,"City":4.5,"Characters":0.8},

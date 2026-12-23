@@ -319,7 +319,10 @@ namespace Cafe.Unity
                 case "fair": ground = Rgb(0xD9BC6E); break;
                 default: ground = Rgb(0xEDF1F6); break;
             }
-            Box("Ground", 0f, -0.1f, 3f, 24f, 0.2f, 18f, ground);
+            string scene = day.Event.Scene;
+            bool lawn = scene == "park" || scene == "festival", paved = scene == "night" || scene == "stadium";
+            if (lawn || paved) PlaceholderFactory.TexBox("Ground", _root, new Vector3(0f, -0.1f, 3f), new Vector3(24f, 0.2f, 18f), lawn ? "grass" : "paving", lawn ? Color.white : Color.Lerp(ground, Color.white, 0.25f), lawn ? 8f : 2f);
+            else Box("Ground", 0f, -0.1f, 3f, 24f, 0.2f, 18f, ground);
 
             switch (day.Event.Scene)
             {
