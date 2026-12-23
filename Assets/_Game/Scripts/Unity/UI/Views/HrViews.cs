@@ -8,7 +8,8 @@ using Cafe.Unity.UI;
 
 namespace Cafe.Unity
 {
-    // Staff window, HR tab (step 3.5): the to-do list, contracts, training and the HR office.
+    // Staff window, HR tab (step 3.5): the to-do list, contracts, training and the HR office. The training and
+    // contract controls are sections of the person card (StaffViews).
     public static partial class GameWindows
     {
         private static readonly Dictionary<string, int> _trainPick = new Dictionary<string, int>();   // the skill chip picked per person
@@ -62,18 +63,6 @@ namespace Cafe.Unity
             return b;
         }
 
-        private static Button RenewBtn(UiCtx c, Employee e)
-        {
-            string id = e.Id;
-            Button b = Ui.Btn("", () => c.Sim.SetRenew(id, !e.Renew), "");
-            b.AddToClassList("btn-small");
-            c.BtnText(b, () => e.Renew ? "On" : "Off");
-            c.Class(b, "btn-on", () => e.Renew);
-            c.Enabled(b, () => c.Sim.HrUnlocked);
-            Tooltip.Add(b, () => e.Renew ? "The contract renews by itself. Click to let it run out instead." : "They leave when the contract ends (no fee). Click to renew it instead.");
-            return b;
-        }
-
         private static void BuildHrTodo(UiCtx c, VisualElement root)
         {
             List<VisualElement> rows = new List<VisualElement>();
@@ -93,8 +82,8 @@ namespace Cafe.Unity
                 if (e.ContractDays <= Balance.Hr.WarnDays)
                 {
                     VisualElement r = HrTodoRow(c, () => e.Name + "'s contract ends in " + Plural(e.ContractDays, "day", "days") + (e.Renew ? " and renews by itself." : ". They will leave."));
-                    r.Add(Ui.Text("Renew", "t-soft"));
-                    r.Add(RenewBtn(c, e));
+                    Employee who = e;
+                    r.Add(Ui.Switch(c, "Renew", () => who.Renew, () => c.Sim.SetRenew(id, !who.Renew)));
                     rows.Add(r);
                 }
                 if (e.NoticeDays > 0)
@@ -132,21 +121,38 @@ namespace Cafe.Unity
             return r;
         }
 
-        /// <summary>The buttons of one row: contract chips, training chips with the book button, and Let go.</summary>
-        private static VisualElement HrActions(UiCtx c, Employee e)
-        {
-            VisualElement col = Ui.Col();
-            if (e.IsRelative) { col.Add(Ui.Text("Family", "t-faint", "t-small")); return col; }
-            if (e.IsTemp) { col.Add(Ui.Text(TempTag, "t-faint", "t-small")); return col; }   // step 5.2
-            string id = e.Id;
+        private static readonly string[] ContractShort = { "Full", "Part", "Night" };
 
+        /// <summary>Card section: book or cancel a day's course.</summary>
+        private static void BuildTraining(UiCtx c, VisualElement root, Employee e)
+        {
+            string id = e.Id;
+            root.Add(Ui.SectionTitle("Training"));
+            root.Add(Ui.Segmented(c, Skills.Names, i => TrainPick(id) == i, i => _trainPick[id] = i, true));
+            Button book = Ui.Btn("Train for " + Ui.Money(Balance.Hr.TrainingCost), () => c.Sim.BookTraining(id, Skills.Ids[TrainPick(id)]), "warm");
+            Tooltip.Add(book, "Tomorrow they are away on a course (someone covers, no wage) and gain " + Balance.Hr.TrainingXp.ToString("0") + " hours of XP in the picked skill.");
+            root.Add(Ui.Why(c, book, () => c.Sim.TrainBlockReason(id, Skills.Ids[TrainPick(id)])));
+            Button cancel = Ui.Btn("Cancel training", () => c.Sim.CancelTraining(id), "");
+            Tooltip.Add(cancel, "Cancel the booking and get " + Ui.Money(Balance.Hr.TrainingCost) + " back.");
+            c.Visible(cancel, () => e.TrainSkill != "" && !e.InTraining);
+            c.Enabled(cancel, () => c.Sim.CancelTrainingBlockReason(id) == null);
+            root.Add(cancel);
+        }
+
+        /// <summary>Card section: the contract, changing it, and renewal.</summary>
+        private static void BuildContract(UiCtx c, VisualElement root, Employee e)
+        {
+            string id = e.Id;
+            root.Add(Ui.SectionTitle("Contract"));
+            Label con = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            c.Text(con, () => Contracts.Name(e.Contract) + ", " + DaysLeftText(e) + (e.Renew ? ", renews by itself." : ", ends then."));
+            root.Add(con);
             VisualElement types = Ui.Row();
-            string[] shortNames = { "Full", "Part", "Night" };
             for (int i = 0; i < Contracts.All.Length; i++)
             {
                 string type = Contracts.All[i];
                 // going part-time throws away painted hours, so it asks twice when there are any to lose
-                Button b = ConfirmBtn(c, shortNames[i], "Sure?", "", () => c.Sim.SetContract(id, type),
+                Button b = ConfirmBtn(c, ContractShort[i], "Sure?", "", () => c.Sim.SetContract(id, type),
                     () => type == Contracts.Part && c.Sim.Staff.Schedule.HoursOf(id) > Balance.Hr.PartHours);
                 b.AddToClassList("btn-small");
                 c.Class(b, "btn-on", () => e.Contract == type);
@@ -155,28 +161,10 @@ namespace Cafe.Unity
                     : c.Sim.SetContractBlockReason(id, type) ?? "Change to " + Contracts.Name(type) + " (starts a new " + Balance.Hr.ContractDays + "-day contract). " + ContractHelp(type));
                 types.Add(b);
             }
-            col.Add(types);
-
-            VisualElement train = Ui.Row();
-            string[] chips = { "C", "S", "Ch" };
-            for (int i = 0; i < Skills.Ids.Length; i++)
-            {
-                int k = i;
-                Button b = Ui.Btn(chips[i], () => _trainPick[id] = k, "");
-                b.AddToClassList("btn-small");
-                c.Class(b, "btn-on", () => TrainPick(id) == k);
-                Tooltip.Add(b, "Train " + Skills.Names[i] + ".");
-                train.Add(b);
-            }
-            Button book = ReasonBtn(c, "Train " + Ui.Money(Balance.Hr.TrainingCost), () => c.Sim.BookTraining(id, Skills.Ids[TrainPick(id)]),
-                () => c.Sim.TrainBlockReason(id, Skills.Ids[TrainPick(id)]), "warm",
-                "Tomorrow they are away on a course (someone covers, no wage) and gain " + Balance.Hr.TrainingXp.ToString("0") + " hours of XP in the picked skill.");
-            book.AddToClassList("btn-small");
-            train.Add(book);
-            col.Add(train);
-            if (TwoPlaces(c.Sim)) col.Add(MoveButtons(c, e, false));   // step 5.1
-            col.Add(LetGoBtn(c, e));
-            return col;
+            root.Add(types);
+            VisualElement renew = Ui.Switch(c, "Renew by itself", () => e.Renew, () => c.Sim.SetRenew(id, !e.Renew));
+            Tooltip.Add(renew, "On: the contract renews by itself. Off: they leave when it ends (no fee).");
+            root.Add(renew);
         }
 
         private static int TrainPick(string id)
@@ -206,22 +194,26 @@ namespace Cafe.Unity
             root.Add(Ui.SectionTitle("Contracts and training"));
             bool two = TwoPlaces(c.Sim);
             if (two) root.Add(PlaceFilterBar(c));
-            DataTable<Employee> t = new DataTable<Employee>("staff.hr") { Empty = "Nobody on the team yet." };
+            DataTable<Employee> t = new DataTable<Employee>("staff.hr") { Empty = "Nobody on the team yet.", DetailFirst = true };
             t.Filter("All", e => true);
             for (int i = 0; i < Contracts.All.Length; i++)
             {
                 string type = Contracts.All[i];
                 t.Filter(Contracts.Name(type), e => !e.IsRelative && !e.IsTemp && e.Contract == type);
             }
-            t.Col(new Column<Employee>("Name") { BoldText = true, SortKey = e => e.Name, Text = e => e.Name });
-            t.Col(new Column<Employee>("Contract", 92)
+            t.Col(new Column<Employee>("Name")
+            {
+                SortKey = e => e.Name,
+                Cell = (cx, e) => NameCell(cx, e, () => two ? e.Role + ", " + (e.SiteId.Length > 0 ? Catalog.PlaceName(e.SiteId) : "here") : e.Role)
+            });
+            t.Col(new Column<Employee>("Contract", 130)
             {
                 SortKey = e => e.IsRelative ? 99 : e.IsTemp ? 0 : e.ContractDays,
                 Text = e => ContractText(e),
                 Sub = e => DaysLeftText(e),
                 Tip = "Contract type and days left. Sorting puts the ones ending soonest first."
             });
-            t.Col(new Column<Employee>("Hours", 56)
+            t.Col(new Column<Employee>("Hours", 70)
             {
                 Right = true,
                 DescFirst = true,
@@ -229,61 +221,57 @@ namespace Cafe.Unity
                 Text = e => e.SiteId.Length > 0 ? "-" : c.Sim.Staff.Today.HoursOf(e.Id) + "/" + Contracts.MaxHours(e),
                 Tip = "Hours on today's schedule out of the most the contract allows."
             });
-            if (two) t.Col(PlaceCol(c, 86));   // step 5.1
-            t.Col(new Column<Employee>("Mood", 72)
+            t.Col(new Column<Employee>("Mood", 90)
             {
                 DescFirst = true,
                 SortKey = e => e.IsRelative || e.IsTemp ? 50 : e.Morale,
-                Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.MoodName(GrowthRules.MoodOf(e)),
-                Tip = "Morale: Happy works faster, Unhappy slower and may call in sick."
+                Tip = "Morale: Happy works faster, Unhappy slower and may call in sick.",
+                Cell = (cx, e) =>
+                {
+                    Label l = Ui.Text("");
+                    cx.Text(l, () => MoodText(e));
+                    if (!e.IsRelative && !e.IsTemp) MoodColour(cx, l, e);
+                    return l;
+                }
             });
-            t.Col(new Column<Employee>("Stress", 88)
+            t.Col(new Column<Employee>("Stress", 100)
             {
                 DescFirst = true,
                 SortKey = e => e.Stress,
-                Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.BandName(GrowthRules.BandOf(e)),
-                Tip = "Burned out people are slower and must rest."
+                Tip = "Burned out people are slower and must rest.",
+                Cell = (cx, e) =>
+                {
+                    Label l = Ui.Text("");
+                    cx.Text(l, () => StressText(e));
+                    if (!e.IsRelative && !e.IsTemp) StressColour(cx, l, e);
+                    return l;
+                }
             });
-            t.Col(new Column<Employee>("C/S/Ch", 54)
+            t.Col(new Column<Employee>("Training", 120)
             {
-                DescFirst = true,
-                SortKey = e => e.Cook + e.Service + e.Charm,
-                Text = e => e.Cook + "/" + e.Service + "/" + e.Charm,
-                Tip = "Cook, Service and Charm, 1 to 5."
+                SortKey = e => e.TrainSkill,
+                Text = e => e.InTraining ? "Today" : e.TrainSkill != "" && Skills.Index(e.TrainSkill) >= 0 ? Skills.Names[Skills.Index(e.TrainSkill)] : "-",
+                Sub = e => e.InTraining ? "at a course" : e.TrainSkill != "" ? "tomorrow" : "",
+                Tip = "Book a course on the person's card."
             });
-            t.Col(new Column<Employee>("Wage/h", 66)
-            {
-                Right = true,
-                DescFirst = true,
-                SortKey = e => e.Wage,
-                Text = e => e.Wage > 0 ? Ui.Money(e.Wage) : "Unpaid",
-                Tip = "What they cost per hour on the schedule."
-            });
-            t.Col(new Column<Employee>("Renew", 54)
-            {
-                Cell = (cx, e) => e.IsRelative || e.IsTemp ? Ui.Text("", "t-small") : (VisualElement)RenewBtn(cx, e),
-                Tip = "On: the contract renews by itself. Off: they leave when it ends."
-            });
-            t.Col(new Column<Employee>("Actions", 236)
-            {
-                Cell = (cx, e) => HrActions(cx, e),
-                Tip = "Change contract, book training (C Cook, S Service, Ch Charm) or let go."
-            });
+            t.Detail(e => e.Id, BuildPersonCard);
             root.Add(t.Build(c, () => PeopleShown(c.Sim)));
 
-            root.Add(Ui.SectionTitle("HR office"));
+            VisualElement office = Ui.Card();
+            office.Add(Ui.BoldText("HR office", "t-big"));
             Label level = Ui.Text("", "t-soft", "t-wrap");
-            c.Text(level, () => "HR office level " + c.Sim.HrLevel + " of " + Balance.Hr.MaxLevel + ".");
+            c.Text(level, () => "Level " + c.Sim.HrLevel + " of " + Balance.Hr.MaxLevel + ". A higher level brings better applicants.");
             Tooltip.Add(level, "Each level adds " + Balance.Staff.SkillPerHrLevel.ToString("0.0") + " to the skills new applicants are likely to have.");
-            root.Add(level);
-            Button up = ReasonBtn(c, "", () => c.Sim.BuyHrLevel(), () => c.Sim.HrLevelBlockReason(), "warm", "Better applicants from now on.");
-            c.BtnText(up, () => c.Sim.HrLevel >= Balance.Hr.MaxLevel ? "HR office at top level" : "HR office level " + (c.Sim.HrLevel + 1) + ", " + Ui.Money(Balance.Hr.LevelCost));
-            up.style.marginLeft = 0;
-            up.style.alignSelf = Align.FlexStart;
-            root.Add(up);
+            office.Add(level);
+            Button up = Ui.Btn("", () => c.Sim.BuyHrLevel(), "warm");
+            c.BtnText(up, () => c.Sim.HrLevel >= Balance.Hr.MaxLevel ? "HR office at top level" : "Level " + (c.Sim.HrLevel + 1) + " for " + Ui.Money(Balance.Hr.LevelCost));
+            VisualElement why = Ui.Why(c, up, () => c.Sim.HrLevelBlockReason());
+            why.style.alignSelf = Align.FlexStart;
+            office.Add(why);
             Label places = Ui.Note("");
             c.Text(places, () => "Team " + c.Sim.TeamText + " places" + (TwoPlaces(c.Sim) ? " here in " + c.Sim.HerePlace.TheName : "") + " (part-timers take half a place).");
-            root.Add(places);
+            office.Add(places);
+            root.Add(office);
         }
     }
 }

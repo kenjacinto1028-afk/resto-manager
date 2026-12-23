@@ -15,7 +15,7 @@ namespace Cafe.Unity.UI
 
     /// <summary>
     /// Step 6.13: columns on one baseline, made of plain boxes (classes "chart-..." in Cafe.uss). One series and one axis:
-    /// values above the baseline, losses below it in another colour. The best and the last column carry their value.
+    /// values above the baseline, losses below it in another colour, the best one highlighted. The best and the last column carry their value.
     /// </summary>
     public static class BarChart
     {
@@ -70,6 +70,7 @@ namespace Cafe.Unity.UI
                     VisualElement bar = Ui.El("chart-bar", down ? "down" : "up");
                     bar.style.top = Pct(a);
                     bar.style.height = Pct(b - a);
+                    if (i == best && !down) bar.AddToClassList("peak");
                     col.Add(bar);
                     if (i == best || i == last)
                     {
