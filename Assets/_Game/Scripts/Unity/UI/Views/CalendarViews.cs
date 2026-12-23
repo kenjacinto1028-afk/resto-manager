@@ -12,7 +12,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             StringBuilder sb = new StringBuilder();
-            sb.Append(sim.Day).Append('|').Append(sim.State.ChaptersCompleted).Append('|');
+            sb.Append(sim.Day).Append('|').Append(sim.State.UnlockChapters).Append('|');
             for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].OnlyIn != null && sim.OwnsItem(Catalog.Items[i].Id)) sb.Append(Catalog.Items[i].Id).Append(',');
             return sb.ToString();
         }

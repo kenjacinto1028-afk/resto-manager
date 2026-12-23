@@ -30,6 +30,8 @@ namespace Cafe.Core
     {
         /// <summary>Bought items (free items are always owned and are not listed).</summary>
         public readonly HashSet<string> Owned = new HashSet<string>();
+        /// <summary>Step 7.3: rewards your medals have earned. From records.json, never in a save.</summary>
+        internal readonly HashSet<string> Medals = new HashSet<string>();
         private readonly Dictionary<string, StylePick> _uniforms = new Dictionary<string, StylePick>();
         private readonly Dictionary<string, StyleExtra> _extras = new Dictionary<string, StyleExtra>();
         public StylePick Awning = new StylePick(StyleCatalog.AwningClassic, 0);
@@ -39,7 +41,7 @@ namespace Cafe.Core
         public bool Owns(string id)
         {
             StyleItem i = StyleCatalog.Get(id);
-            return i != null && (i.Free || Owned.Contains(id));
+            return i != null && (i.Free || Owned.Contains(id) || (i.IsMedal && Medals.Contains(id)));
         }
 
         /// <summary>What this crew wears ("cook", "counter", "waiter").</summary>
@@ -97,7 +99,7 @@ namespace Cafe.Core
             StylePick def = new StylePick(StyleCatalog.DefaultOf(kind), 0);
             if (p == null) return def;
             StyleItem i = StyleCatalog.Get(p.Id);
-            if (i == null || i.Kind != kind || !Owns(i.Id)) return def;
+            if (i == null || i.Kind != kind || (!Owns(i.Id) && !i.IsMedal)) return def;   // a medal reward stays on (records are not in the save)
             return new StylePick(i.Id, p.Color >= 0 && p.Color < i.ColorNames.Length ? p.Color : 0);
         }
 

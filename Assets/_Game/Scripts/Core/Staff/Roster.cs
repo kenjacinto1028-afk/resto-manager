@@ -206,7 +206,7 @@ namespace Cafe.Core
             for (int i = 0; i < People.Count; i++)
             {
                 Employee c = People[i];
-                if (c.Resting || c.OffGrid || !c.CanWorkAt(hour) || _today.IsBusy(c.Id, hour)) continue;
+                if (c.Resting || c.OffGrid || !CanWork(c, hour) || _today.IsBusy(c.Id, hour)) continue;
                 if (c.IsTemp && !TempFits(c, station)) continue;   // step 5.2: a cook temp cooks, a server temp serves
                 int worked = _today.HoursOf(c.Id);
                 if (worked >= Math.Min(Balance.Growth.CoverMaxHours, Contracts.MaxHours(c))) continue;   // step 3.5: part-timers cover 4 hours at most
@@ -369,7 +369,7 @@ namespace Cafe.Core
                 double quirk = 1.0;
                 if (e.Quirk == StaffCatalog.QuirkNightOwl && (hour >= Balance.Staff.NightOwlFromHour || night)) quirk = Balance.Staff.QuirkFastFactor;
                 else if (e.Quirk == StaffCatalog.QuirkEarlyBird && !night && hour < Balance.Staff.EarlyBirdUntilHour) quirk = Balance.Staff.QuirkFastFactor;
-                if (!e.IsRelative) common *= GrowthRules.MoodFactor(e);   // step 2.1: happy 5% faster, unhappy 10% slower, burned out 25% slower
+                if (!e.IsRelative && !MoodOff) common *= GrowthRules.MoodFactor(e);   // step 2.1: happy 5% faster, unhappy 10% slower, burned out 25% slower
                 if (lead != null && lead != e && duty.Contains(e)) common *= Balance.Growth.LeadFactor;   // step 2.1: shift lead
                 e.ServeMult = common;
                 e.CookMult = common * quirk;
@@ -391,7 +391,7 @@ namespace Cafe.Core
             if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
             if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
             if (Schedule.At(station, hour) == empId) return null;
-            if (!e.CanWorkAt(hour)) return e.Name + " only works 09:00-17:00.";
+            if (!CanWork(e, hour)) return e.Name + " only works 09:00-17:00.";
             if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
             if (Schedule.HoursOf(empId) >= Contracts.MaxHours(e))   // step 3.5: the contract sets the most hours
                 return !e.IsRelative && e.Contract == Contracts.Part
@@ -612,8 +612,15 @@ namespace Cafe.Core
         }
 
         /// <summary>Change everybody's morale (hired people only), kept between 0 and 100.</summary>
+        /// <summary>Step 7.2: the sandbox rule "staff trouble" is off.</summary>
+        internal bool MoodOff;
+        /// <summary>Step 7.3: the stand opens only in the evening, so the relative comes in then.</summary>
+        internal bool RelativeAnyHour;
+        internal bool CanWork(Employee e, int hour) { return e.CanWorkAt(hour) || (RelativeAnyHour && e.IsRelative); }
+
         internal void AddMorale(int delta)
         {
+            if (MoodOff) return;
             for (int i = 0; i < People.Count; i++) if (!People[i].IsRelative && !People[i].IsTemp) People[i].Morale = Math.Max(0, Math.Min(100, People[i].Morale + delta));
         }
 

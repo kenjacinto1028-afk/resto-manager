@@ -25,6 +25,15 @@ namespace Cafe.Unity
         public Simulation Sim { get; private set; }
         /// <summary>Reads and writes saves.</summary>
         public SaveService Saves { get; private set; }
+        /// <summary>Step 7.3: best scores and medals (records.json, outside the saves).</summary>
+        public Records Records { get; private set; }
+        private ISaveStore _store;
+
+        /// <summary>Step 7.4: today on the PC, in days since 1970 (UTC). The only place the date is read for the weekly challenge.</summary>
+        private static int TodayNumber { get { return (int)(DateTime.UtcNow.Date - new DateTime(1970, 1, 1)).TotalDays; } }
+        public static int ThisWeek { get { return WeeklyChallenge.WeekOf(TodayNumber); } }
+        public static int DaysLeftThisWeek { get { return WeeklyChallenge.DaysLeft(TodayNumber); } }
+
         /// <summary>Goes up by one every time a different game is loaded or started (views reset themselves).</summary>
         public int Generation { get; private set; }
         /// <summary>Index into Balance.Time.SpeedSteps: 1 = 1x ... 5 = 16x.</summary>
@@ -43,11 +52,15 @@ namespace Cafe.Unity
         private void Start()
         {
             string folder = Path.Combine(Application.persistentDataPath, "saves");
-            Saves = new SaveService(new FileSaveStore(folder));
+            _store = new FileSaveStore(folder);
+            Saves = new SaveService(_store);
+            Records = Records.Load(_store);
             // Continue where the player left off if there is an autosave, else start fresh.
-            Simulation loaded = Saves.Load(Balance.Save.AutoSlot);
+            string newest = Saves.NewestAutosave();   // step 7.1: of any mode
+            Simulation loaded = newest != null ? Saves.Load(newest) : null;
             if (loaded != null) Attach(loaded, false);
             else StartNewGame();
+            if (Records.Notice != null) AddToast(Records.Notice);
         }
 
         private void Update()
@@ -75,10 +88,53 @@ namespace Cafe.Unity
 
         // ---------- game lifecycle ----------
 
+        /// <summary>Start over in the mode you are playing, with the same start rules.</summary>
         public void StartNewGame()
         {
+            if (Sim == null) StartNewGame(Modes.Story, null);
+            else if (Sim.Mode.IsChallenge)   // try again (a challenge that cannot be read starts the first one)
+                StartChallenge(Sim.Challenge != null ? ChallengeCatalog.Again(Sim.Challenge, ThisWeek) : ChallengeCatalog.All[0], Sim.Mode.Rules.StartPlace);
+            else StartNewGame(Sim.Mode.Id, Sim.Mode.Upcoming);
+        }
+
+        public void StartNewGame(string modeId, ModeRules rules)
+        {
             uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
-            Attach(Simulation.NewGame(seed), true);
+            Saves.ClearDaily(modeId);   // only ever a sandbox or challenge ring
+            Attach(Simulation.NewGame(seed, modeId, rules), true);
+        }
+
+        public void StartChallenge(ChallengeDef def, string placeId)
+        {
+            uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
+            Saves.ClearDaily(Modes.Challenge);
+            Attach(Simulation.NewChallenge(def, seed, placeId), true);
+        }
+
+        /// <summary>A finished challenge goes on as a Sandbox game, saved under the sandbox names from now on.</summary>
+        public void KeepPlaying()
+        {
+            if (Sim == null || !Sim.KeepPlaying()) return;
+            Saves.Prefix = Modes.Prefix(Modes.Sandbox);
+            Saves.ClearDaily(Modes.Sandbox);
+            Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+            Saves.SaveDaily(Sim);
+            Generation++;
+        }
+
+        private void OnDayEnded(DayReport report)
+        {
+            if (Records.Offer(Sim, DateTime.Now.ToString("yyyy-MM-dd")))
+            {
+                if (!Records.Save(_store)) AddToast("Could not save your challenge record.");
+                Sim.SetMedalRewards(Records.Rewards());
+            }
+        }
+
+        /// <summary>Change the sandbox rules and keep them in the autosave.</summary>
+        public void SetRules(ModeRules rules)
+        {
+            if (Sim != null && Sim.SetRules(rules)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
 
         public bool LoadSlot(string slot)
@@ -89,7 +145,8 @@ namespace Cafe.Unity
                 AddToast("Could not load: " + Saves.LastError);
                 return false;
             }
-            Attach(s, slot != Balance.Save.AutoSlot);
+            // Rewrite the autosave unless this mode's own autosave was just loaded (the other mode's is rewritten so it counts as newest).
+            Attach(s, slot != Saves.Slot(Balance.Save.AutoSlot));
             AddToast("Loaded. Day " + s.Day + " starts now.");
             return true;
         }
@@ -125,6 +182,8 @@ namespace Cafe.Unity
 
         public static string SlotTitle(string slot)
         {
+            string prefix = SaveService.PrefixOf(slot);
+            if (prefix.Length > 0) return Modes.Name(prefix.TrimEnd('-')) + " " + SlotTitle(SaveService.BaseOf(slot)).ToLowerInvariant();
             switch (slot)
             {
                 case "autosave": return "Autosave";
@@ -140,23 +199,27 @@ namespace Cafe.Unity
             if (Sim != null)
             {
                 Sim.Events.DayStarted -= OnDayStarted;
+                Sim.Events.DayEnded -= OnDayEnded;
                 Sim.Events.Notice -= AddToast;
                 Sim.Events.TutorialFinished -= OnTutorialFinished;
             }
             Sim = sim;
+            Sim.SetMedalRewards(Records.Rewards());
+            Sim.Events.DayEnded += OnDayEnded;
+            Saves.Prefix = Modes.Prefix(sim.Mode.Id);   // step 7.1: each mode has its own save files
             Sim.Events.TutorialFinished += OnTutorialFinished;
             Generation++;
             Sim.Events.DayStarted += OnDayStarted;
             Sim.Events.Notice += AddToast;
             Paused = false;
-            if (autosaveNow) { Saves.Save(Balance.Save.AutoSlot, Sim); Saves.SaveDaily(Sim); }
+            if (autosaveNow) { Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); Saves.SaveDaily(Sim); }
         }
 
         private void OnTutorialFinished() { GoalsRequested = true; }
 
         private void OnDayStarted(int day)
         {
-            Saves.Save(Balance.Save.AutoSlot, Sim); // autosave each morning
+            Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); // autosave each morning
             Saves.SaveDaily(Sim);                   // step 1.6: and into the rolling daily ring (last 7 mornings)
             EventDef ev = Sim.TodayEvent;
             AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.TodayTitle + "."));   // step 4.5: the short name
@@ -172,6 +235,7 @@ namespace Cafe.Unity
         {
             if (Sim != null)
             {
+                Sim.Events.DayEnded -= OnDayEnded;
                 Sim.Events.DayStarted -= OnDayStarted;
                 Sim.Events.Notice -= AddToast;
                 Sim.Events.TutorialFinished -= OnTutorialFinished;

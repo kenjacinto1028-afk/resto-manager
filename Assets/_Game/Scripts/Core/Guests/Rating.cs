@@ -10,7 +10,7 @@ namespace Cafe.Core
     public static class Rating
     {
         /// <summary>The unrounded score. <paramref name="rng"/> is used for the 22% bad-luck roll.</summary>
-        public static double Raw(double waitedSeconds, double quality, double priceRatio, Employee server, bool tookSecondChoice, bool drinkSwapped, Rng rng, double extra = 0.0, double highRatio = Balance.Rating.PriceHighRatio)
+        public static double Raw(double waitedSeconds, double quality, double priceRatio, Employee server, bool tookSecondChoice, bool drinkSwapped, Rng rng, double extra = 0.0, double highRatio = Balance.Rating.PriceHighRatio, bool mood = true)
         {
             double r = Balance.Rating.Start;
             r -= Math.Floor(waitedSeconds / Balance.Rating.SecondsPerStarLost);
@@ -21,7 +21,7 @@ namespace Cafe.Core
             if (server != null)
             {
                 r += (server.Charm - Balance.Rating.CharmBaseline) * Balance.Rating.CharmWeight;
-                if (GrowthRules.MoodOf(server) == Mood.Happy) r += Balance.Growth.HappyCharm * Balance.Rating.CharmWeight;   // step 2.1: a happy server counts as Charm +0.5
+                if (mood && GrowthRules.MoodOf(server) == Mood.Happy) r += Balance.Growth.HappyCharm * Balance.Rating.CharmWeight;   // step 2.1: a happy server counts as Charm +0.5
                 if (server.Quirk == "chatty") r += Balance.Rating.ChatterboxBonus;
                 else if (server.Quirk == "blunt") r -= Balance.Rating.NoSmallTalkPenalty;
             }

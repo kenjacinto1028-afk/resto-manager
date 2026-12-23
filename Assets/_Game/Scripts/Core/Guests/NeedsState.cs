@@ -21,7 +21,10 @@ namespace Cafe.Core
         /// <summary>The last finished days, newest last.</summary>
         public readonly List<NeedsDay> Week = new List<NeedsDay>();
         /// <summary>Not saved: old tests and BalanceSim set it so that nobody gets a need.</summary>
-        public bool Frozen;
+        public bool Frozen { get { return _frozen || RuleOff; } set { _frozen = value; } }
+        private bool _frozen;
+        /// <summary>Step 7.2: the sandbox rule "needs and market" is off.</summary>
+        internal bool RuleOff;
 
         internal void Save(SaveState s)
         {

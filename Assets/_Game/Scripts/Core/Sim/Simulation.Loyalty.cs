@@ -16,13 +16,14 @@ namespace Cafe.Core
         // ---------- levels ----------
 
         /// <summary>Do levels, discounts and tiers work yet? (Chapter 2 done.)</summary>
-        public bool LoyaltyOn { get { return State.ChaptersCompleted >= Balance.Loyalty.UnlockChapter; } }
+        public bool LoyaltyOn { get { return State.UnlockChapters >= Balance.Loyalty.UnlockChapter; } }
 
         public int SupplierPoints(string supplierId) { return State.Suppliers.Points(supplierId); }
 
         /// <summary>The level that counts right now: 0 New customer ... 3 Partner (always 0 before Chapter 2).</summary>
         public int SupplierLevel(string supplierId)
         {
+            if (Rules.AllUnlocked) return Balance.Loyalty.ReserveLevel;   // step 7.2: everything unlocked = Partner
             return LoyaltyOn ? SupplierBook.LevelForPoints(SupplierPoints(supplierId)) : 0;
         }
 
@@ -193,12 +194,12 @@ namespace Cafe.Core
 
         /// <summary>
         /// Roll the bad batch for the delivery of the morning of <paramref name="morningDay"/>: each product line may be bad.
-        /// Never in the first 5 days, never during the tutorial, at most 1 per supplier per 5 days, at most 1 per morning.
+        /// Never in your first 5 days, never during the tutorial, at most 1 per supplier per 5 days, at most 1 per morning.
         /// Returns the held-back line, or null. Marks the supplier's last bad day.
         /// </summary>
         internal PendingBad PickBadBatch(List<KeyValuePair<string, int>> lines, int morningDay, Dictionary<string, double> cost = null)
         {
-            if (morningDay < Balance.Loyalty.BadFirstDay || State.Tutorial.On) return null;
+            if (morningDay - State.Mode.FirstDay + 1 < Balance.Loyalty.BadFirstDay || State.Tutorial.On) return null;   // days played
             for (int si = 0; si < Catalog.Suppliers.Length; si++)
             {
                 SupplierDef s = Catalog.Suppliers[si];

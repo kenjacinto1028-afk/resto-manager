@@ -1629,6 +1629,45 @@ namespace Cafe.Core
         }
 
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
+        /// <summary>Step 7.1 game modes (docs/specs/7.1-modes-sandbox.md).</summary>
+        public static class Modes
+        {
+            public const double UnlimitedCash = 999999.0;        // unlimited money: the cash always reads this
+            public const double MinStartCash = 100.0, MaxStartCash = 100000.0;
+            public static readonly double[] CashChoices = { 100, 120, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000 };
+            public static readonly double[] GuestChoices = { 0.5, 0.75, 1.0, 1.5, 2.0, 3.0 };
+            public const int KitchenFromChapter = 3;             // starting here or later gives the fryer, burger and lemonade
+            public const string RainEvent = "rain";             // the event behind "always rain"
+            public const double LowestMaxPrice = 3.0;            // step 7.3: a price limit is never below this
+            public const int ChallengeInspectMinute = 720;       // the first planned visit of "inspector every N days"
+            public const double TruckLeadWage = 8.0, TruckHelperWage = 6.5;
+            public const int BronzeAwningMedals = 3, SilverAwningMedals = 6, GoldAwningMedals = 9;
+        }
+
+        /// <summary>Step 7.4: the weekly challenge.</summary>
+        public static class Weekly
+        {
+            public const int WeeksKept = 8;
+            public const int CornerChapter = 1, StreetChapter = 3;
+            public const double CornerCash = 300, StreetCash = 3000;
+            public const int RatingGuests = 100;                 // an average rating counts from this many guests
+            public const double HardFactor = 0.85;               // medals per hard twist
+            public const double StarStep = 0.3, HardStars = 0.1, MaxStars = 4.9;
+
+            /// <summary>The bot's median by street, for 7 and 10 days: money made, guests served, average rating. tools/BalanceSim "challenge".</summary>
+            public static double Base(string place, ChallengeScore score, int days)
+            {
+                double[] r = place == "office" ? new[] { 560.0, 1210, 370, 600, 2.5 }
+                    : place == "lowrent" ? new[] { 570.0, 1170, 380, 590, 2.8 }
+                    : place == "nightlife" ? new[] { 660.0, 1290, 410, 640, 2.6 }
+                    : place == "park" ? new[] { 640.0, 1260, 370, 590, 2.7 }
+                    : place == "station" ? new[] { 680.0, 1350, 410, 650, 2.4 }
+                    : place == "theatre" ? new[] { 780.0, 1520, 400, 630, 2.2 }
+                    : new[] { 160.0, 110, 350, 550, 4.4 };
+                return score == ChallengeScore.Profit ? (days <= 7 ? r[0] : Math.Max(r[0], r[1])) : score == ChallengeScore.Guests ? r[days <= 7 ? 2 : 3] : r[4];   // ten days never ask less than seven
+            }
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

@@ -31,7 +31,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             if (!f.AtRestaurant) return;
             double back = f.DropFryerMachine(State.Owned);
-            if (back > 0) State.Wallet.Add(back);   // step 3.4: a bought second fryer is sold back for half with the Fryer
+            if (back > 0) State.Wallet.Add(BuildCost(back));   // step 3.4: a bought second fryer is sold back for half with the Fryer
             f.EnsureMachines(State.Owned);
             FurnitureChanged();
         }

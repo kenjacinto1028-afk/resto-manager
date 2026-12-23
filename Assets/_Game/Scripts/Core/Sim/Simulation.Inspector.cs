@@ -44,9 +44,11 @@ namespace Cafe.Core
         /// <summary>Plan the next visit 12-20 days after this day, at a random time between 11:00 and 16:00.</summary>
         private void InspectorPlan(int fromDay)
         {
+            if (!Rules.Inspector) return;   // step 7.2: nothing is planned; the grade you have stays
             Rng rng = InspectorDice(fromDay, 0x7A3B1D55u);
             InspectorState ins = State.Inspector;
             ins.NextDay = fromDay + rng.Int(Balance.Inspector.MinGapDays, Balance.Inspector.MaxGapDays);
+            if (Rules.InspectorEvery > 0) ins.NextDay = fromDay + Rules.InspectorEvery;   // step 7.3
             ins.NextMinute = rng.Int(Balance.Inspector.FromMinute, Balance.Inspector.ToMinute);
             ins.MovedSooner = false;
         }
@@ -54,14 +56,14 @@ namespace Cafe.Core
         /// <summary>Chapter 2 is done and nothing is planned yet: plan the first visit.</summary>
         private void InspectorChapterCheck()
         {
-            if (State.Inspector.NextDay == 0 && State.ChaptersCompleted >= Balance.Inspector.UnlockChapter) InspectorPlan(State.Day);
+            if (State.Inspector.NextDay == 0 && State.UnlockChapters >= Balance.Inspector.UnlockChapter) InspectorPlan(State.Day);
         }
 
         /// <summary>A cleanliness complaint or a used bad batch: a visit more than 8 days away comes 5-8 days from now. Once per planned visit.</summary>
         internal void InspectorSooner()
         {
             InspectorState ins = State.Inspector;
-            if (ins.NextDay <= 0 || ins.MovedSooner || ins.NextDay - State.Day <= Balance.Inspector.SoonThresholdDays) return;
+            if (Rules.InspectorEvery > 0 || ins.NextDay <= 0 || ins.MovedSooner || ins.NextDay - State.Day <= Balance.Inspector.SoonThresholdDays) return;
             Rng rng = InspectorDice(State.Day, 0x5C0FFEE1u);
             ins.NextDay = State.Day + rng.Int(Balance.Inspector.SoonMinDays, Balance.Inspector.SoonMaxDays);
             ins.MovedSooner = true;
@@ -72,8 +74,9 @@ namespace Cafe.Core
         {
             _inspectorToday = false;
             _closedByInspector = false;
-            InspectorChapterCheck();
             InspectorState ins = State.Inspector;
+            if (!Rules.Inspector) { ins.NextDay = 0; ins.NextMinute = 0; ins.MovedSooner = false; return; }   // step 7.2
+            InspectorChapterCheck();
             if (ins.NextDay <= 0) return;
             if (ins.NextDay < State.Day) ins.NextDay = State.Day;
             if (ins.NextDay != State.Day) return;
@@ -120,6 +123,7 @@ namespace Cafe.Core
             InspectionResult res = ComputeInspection();
             InspectorState ins = State.Inspector;
             ins.Grade = res.Grade;
+            if (Mode.Run != null) Mode.Run.AStreak = res.Grade == "A" ? Mode.Run.AStreak + 1 : 0;   // step 7.3
             ins.LastDay = State.Day;
             Stats.Inspection = res;
             if (res.Failed)

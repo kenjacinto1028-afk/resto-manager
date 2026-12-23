@@ -55,8 +55,8 @@ namespace Cafe.Unity
                 () => GameClock.Format(c.Sim.Clock.PlannedOpenMinute),
                 () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 - 1),
                 () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 + 1),
-                () => c.Sim.Clock.PlannedOpenMinute / 60 > 0,
-                () => c.Sim.Clock.PlannedOpenMinute / 60 < 11,
+                () => c.Sim.Clock.PlannedOpenMinute / 60 > c.Sim.EarliestOpenHour,
+                () => c.Sim.Clock.PlannedOpenMinute / 60 < c.Sim.LatestOpenHour,
                 "Open earlier", "Open later");
             root.Add(LabeledRow("Opens", opens, "When the stand opens. A change applies tomorrow."));
 
@@ -65,9 +65,12 @@ namespace Cafe.Unity
                 () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 - 1),
                 () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 + 1),
                 () => c.Sim.Clock.WantedCloseMinute / 60 > Balance.Time.EarliestCloseHour,
-                () => c.Sim.Clock.WantedCloseMinute / 60 < 24,
+                () => c.Sim.Clock.WantedCloseMinute / 60 < 24 && c.Sim.CloseHourBlockReason(c.Sim.Clock.WantedCloseMinute / 60 + 1) == null,
                 "Close earlier", "Close later");
             root.Add(LabeledRow("Closes", closes, "When the stand closes. After closing, the line is still served, then the clock fast-forwards to midnight."));
+
+            string limit = sim.HoursRuleText;   // step 7.3
+            if (limit != null) root.Add(Ui.Note(limit));
 
             Label until = Ui.Text("", "t-small", "t-soft");
             c.Text(until, () => "Staff scheduled until " + GameClock.Format(c.Sim.MaxCloseHour * 60));

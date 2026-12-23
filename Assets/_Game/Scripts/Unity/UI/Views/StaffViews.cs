@@ -243,7 +243,7 @@ namespace Cafe.Unity
             {
                 AdDef ad = StaffCatalog.Ads[i];
                 string id = ad.Id;
-                bool locked = c.Sim.State.ChaptersCompleted < ad.UnlockChapters;   // step 5.2
+                bool locked = c.Sim.State.UnlockChapters < ad.UnlockChapters;   // step 5.2
                 Button b = ReasonBtn(c, ad.Name + (ad.Cost > 0 ? " " + Ui.Money(ad.Cost) : " (free)") + (locked ? " \u00B7 Chapter " + ad.UnlockChapters : ""), () => c.Sim.RunAd(id), () => c.Sim.AdBlockReason(id), "warm",
                     ad.Description);
                 b.style.marginLeft = 0;

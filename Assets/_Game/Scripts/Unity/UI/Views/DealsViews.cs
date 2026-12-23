@@ -163,7 +163,7 @@ namespace Cafe.Unity
                 () => sim.StepComboPrice(index, -1),
                 () => sim.StepComboPrice(index, 1),
                 () => cb() != null && sim.ComboPriceNow(cb()) > sim.ComboMinPrice(cb()) + 1e-9,
-                () => cb() != null && sim.ComboPriceNow(cb()) < sim.ComboMaxPrice(cb()) - 1e-9,
+                () => cb() != null && sim.ComboPriceNow(cb()) < sim.ComboMaxPrice(cb()) - 1e-9 && sim.PriceUpBlockReason(sim.ComboPriceNow(cb())) == null,
                 "Cheaper", "Pricier"));
             card.Add(priceRow);
 

@@ -26,6 +26,7 @@ namespace Cafe.Core
         public void StepPrice(string itemId, int steps)
         {
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
+            if (steps > 0 && PriceUpBlockReason(State.Prices.Get(itemId)) != null) return;   // step 7.3
             double before = State.Prices.Get(itemId);
             State.Prices.Step(itemId, steps);
             if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
@@ -45,11 +46,13 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return;
             GameClock c = State.Clock;
             int wanted = Math.Max(Balance.Time.EarliestCloseHour, Math.Min(24, hour));
+            if (Rules.OpenUntil > 0) wanted = Math.Min(wanted, Rules.OpenUntil);   // step 7.3
             c.WantedCloseMinute = wanted * 60;
             if (Phase == DayPhase.Open && !c.Closed)
             {
                 int minClose = Math.Max(Balance.Time.EarliestCloseHour, (int)Math.Floor(c.Hour) + 1);
                 int h = Math.Min(MaxCloseHour, Math.Max(minClose, wanted));
+                if (Rules.OpenUntil > 0) h = Math.Min(h, Rules.OpenUntil);
                 c.CloseMinute = h * 60;
             }
         }
@@ -58,7 +61,7 @@ namespace Cafe.Core
         public void SetOpenHour(int hour)
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Clock.PlannedOpenMinute = Math.Max(0, Math.Min(11, hour)) * 60;
+            State.Clock.PlannedOpenMinute = Math.Max(EarliestOpenHour, Math.Min(LatestOpenHour, hour)) * 60;
         }
 
         // ---------- staff, hiring and the schedule (RULES §10) ----------
@@ -89,7 +92,7 @@ namespace Cafe.Core
         {
             AdDef ad = StaffCatalog.Ad(adId);
             if (ad == null) return "Unknown ad.";
-            if (State.ChaptersCompleted < ad.UnlockChapters) return "Unlocks with Chapter " + ad.UnlockChapters;   // step 5.2
+            if (State.UnlockChapters < ad.UnlockChapters) return "Unlocks with Chapter " + ad.UnlockChapters;   // step 5.2
             if (ad.NeedsHr && !HrUnlocked) return HrLockedText;   // step 3.5
             if (Phase != DayPhase.Open) return "You can only place an ad during the day.";
             if (State.Staff.PendingAdId != "") return "An ad is already running. Applicants arrive tomorrow morning.";
@@ -120,6 +123,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (!Contracts.IsType(contract)) return "Unknown contract.";
             if (contract != Contracts.Full && !HrUnlocked) return HrLockedText;   // step 3.5: before that everybody is full-time
+            if (StaffCapReason() != null) return StaffCapReason();   // step 7.3
             if (TeamCount + Contracts.PlaceOf(contract) > TeamMax + 1e-9)
                 return "Team is full (" + TeamMax + "): 1 person per equipment per shift. Plan longer hours, buy equipment or move to a bigger venue for more.";
             return null;
@@ -244,7 +248,7 @@ namespace Cafe.Core
             if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
                 if (!AtRestaurant) return "Only at a restaurant.";
-                if (State.ChaptersCompleted < u.UnlockChapters) return "Opens after Chapter " + u.UnlockChapters + ".";
+                if (State.UnlockChapters < u.UnlockChapters) return "Opens after Chapter " + u.UnlockChapters + ".";
             }
             if (upgradeId == Catalog.UpTrivia && !HasBar) return "Needs the Bar counter first.";   // step 4.8
             if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier)) return SupplierNeedText(u.NeedsSupplier);
@@ -260,7 +264,8 @@ namespace Cafe.Core
             }
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
-            if (!State.Wallet.CanAfford(u.Price)) return "Not enough cash.";
+            if (System.Array.IndexOf(Rules.BlockedUpgrades, upgradeId) >= 0) return (Mode.IsSandbox ? "These rules do" : "This challenge does") + " not allow this.";   // step 7.3
+            if (!State.Wallet.CanAfford(UpgradeCost(u))) return "Not enough cash.";
             return null;
         }
 
@@ -269,16 +274,25 @@ namespace Cafe.Core
         {
             if (BuyBlockReason(upgradeId) != null) return false;
             UpgradeDef u = Catalog.Upgrade(upgradeId);
-            State.Wallet.Spend(u.Price);
-            State.Ledger.Equipment += u.Price;
+            State.Wallet.Spend(UpgradeCost(u));
+            State.Ledger.Equipment += UpgradeCost(u);
             HashSet<string> before = SellableSet();   // step 3.7: new dishes may not fit on the menu
             State.Owned.Add(upgradeId);
             if (upgradeId == Catalog.UpSpecial) EnsureSpecial();   // step 5.3: offers at once
+            HashSet<string> foods = FoodsNowOn();   // step 7.3: a new food starts off when the menu is full
+            if (upgradeId == Catalog.UpTable) BuyExtraTable();   // step 3.1: a classic table where the second table stood
+            else GiveBundle(upgradeId);
+            Events.RaiseNotice(u.Name + " bought.");
+            FitNewItems(before);
+            FitMenuCap(foods);
+            return true;
+        }
+
+        /// <summary>The starting stock (and machine) that comes with a new piece of equipment.</summary>
+        private void GiveBundle(string upgradeId)
+        {
             switch (upgradeId)
             {
-                case Catalog.UpTable:
-                    BuyExtraTable();   // step 3.1: a classic table where the second table stood
-                    break;
                 case Catalog.UpLemonade:
                     AcceptStock(Catalog.Lemonade, Balance.Upgrades.LemonadeBundleCups, Balance.Upgrades.LemonadeBundleQuality, Balance.Upgrades.LemonadeBundleCost);
                     break;
@@ -296,15 +310,12 @@ namespace Cafe.Core
                     AcceptStock(Catalog.Coffee, Balance.Suppliers.EspressoBundleCoffees, Balance.Suppliers.EspressoBundleQuality, Balance.Suppliers.EspressoBundleCost);
                     break;
             }
-            Events.RaiseNotice(u.Name + " bought.");
-            FitNewItems(before);
-            return true;
         }
 
         /// <summary>What you still need before you can rent a restaurant (the Recipes window and the City window show it).</summary>
         public string VenueStatusText()
         {
-            bool chapter = State.ChaptersCompleted >= Balance.City.ChaptersNeeded;
+            bool chapter = State.UnlockChapters >= Balance.City.ChaptersNeeded;
             bool money = CashNotCountingLoans >= Balance.City.SignCost;
             if (City.HasLease) return "You rent a restaurant. See City.";
             if (chapter && money) return "Ready: open City and rent a restaurant.";
@@ -477,7 +488,7 @@ namespace Cafe.Core
         }
 
         /// <summary>True when "Open tomorrow" is possible (it is midnight and the order is affordable).</summary>
-        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
+        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && !ChallengeFinished && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
 
         // ---------- the bank (RULES §21) ----------
 
@@ -486,8 +497,9 @@ namespace Cafe.Core
             LoanDef d = Catalog.Loan(loanId);
             if (d == null) return "Unknown loan.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (Rules.NoLoans) return RulesSay + " no loans.";   // step 7.3
             if (State.Bank.HasLoan) return "One loan at a time.";
-            return State.Bank.LockedReason(d, State.Day, State.ChaptersCompleted);
+            return State.Bank.LockedReason(d, DaysPlayed, State.UnlockChapters);
         }
 
         /// <summary>Borrow money. Works during the day and on the end-of-day screen.</summary>
@@ -495,7 +507,7 @@ namespace Cafe.Core
         {
             if (LoanBlockReason(loanId) != null) return false;
             LoanDef d = Catalog.Loan(loanId);
-            bool ok = State.Bank.Take(d, State.Day, State.ChaptersCompleted, State.Wallet, State.Ledger);
+            bool ok = State.Bank.Take(d, DaysPlayed, State.UnlockChapters, State.Wallet, State.Ledger);
             if (ok) Events.RaiseNotice(d.Name + ": " + Wallet.Money(d.Amount) + " added to your cash.");
             return ok;
         }

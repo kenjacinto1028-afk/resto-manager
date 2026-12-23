@@ -72,7 +72,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             string sup = Catalog.SupplierForMachine(role);
             bool chef = role == FurnitureDef.MachineRange || role == FurnitureDef.MachineWineFridge;
-            if (chef && State.ChaptersCompleted < Balance.Chef.UnlockChapters) return "Opens after Chapter " + Balance.Chef.UnlockChapters + ".";   // step 5.3
+            if (chef && State.UnlockChapters < Balance.Chef.UnlockChapters) return "Opens after Chapter " + Balance.Chef.UnlockChapters + ".";   // step 5.3
             if (sup != null || role == FurnitureDef.MachineBar || chef)   // step 3.7: the big machines (step 4.8: the bar counter has no supplier)
             {
                 if (sup != null && !SupplierUnlocked(sup)) return SupplierNeedText(sup);
@@ -97,7 +97,7 @@ namespace Cafe.Core
             else return "Machines come with the kitchen.";
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
-            if (!State.Wallet.CanAfford(Catalog.CopyPrice(role))) return "Not enough cash.";
+            if (!State.Wallet.CanAfford(BuildCost(Catalog.CopyPrice(role)))) return "Not enough cash.";
             return null;
         }
 

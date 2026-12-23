@@ -165,7 +165,7 @@ namespace Cafe.Unity
         private static void BuildKnownAsTab(UiCtx c, VisualElement root)
         {
             BuildKnownAs(c, root);
-            if (c.Sim.State.ChaptersCompleted < Balance.Chef.UnlockChapters) { root.Add(Ui.Note("Two special names, Bistro and Fine dining, open when Chapter " + Balance.Chef.UnlockChapters + " is done.")); return; }
+            if (c.Sim.State.UnlockChapters < Balance.Chef.UnlockChapters) { root.Add(Ui.Note("Two special names, Bistro and Fine dining, open when Chapter " + Balance.Chef.UnlockChapters + " is done.")); return; }
             if (!c.Sim.AtRestaurant) { root.Add(Ui.Note("Bistro and Fine dining are for a restaurant.")); return; }
             BuildChecklist(c, root, "Bistro", MenuMixState.Bistro);
             BuildChecklist(c, root, "Fine dining", MenuMixState.FineDining);
@@ -247,7 +247,7 @@ namespace Cafe.Unity
                     () => cx.Sim.StepPrice(d.Id, -1),
                     () => cx.Sim.StepPrice(d.Id, 1),
                     () => cx.Sim.State.Prices.Get(d.Id) > d.MinPrice + 1e-9,
-                    () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9,
+                    () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9 && cx.Sim.PriceUpBlockReason(cx.Sim.State.Prices.Get(d.Id)) == null,
                     "Cheaper", "Pricier")
             });
             t.Col(new Column<MenuItemDef>("Cost", 70)

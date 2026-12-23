@@ -24,9 +24,12 @@ namespace Cafe.Core
         public Season? Season;       // only sold in this season (worn all year)
         public string[] ColorNames;  // the first colour is the one it is sold in
         public string Description = "";
+        /// <summary>Step 7.3: "medal" = a challenge reward (no price, not bought).</summary>
+        public string Source = "";
+        public bool IsMedal { get { return Source == StyleCatalog.SourceMedal; } }
 
         /// <summary>Free items are owned from the start.</summary>
-        public bool Free { get { return Price <= 0; } }
+        public bool Free { get { return Price <= 0 && !IsMedal; } }
     }
 
     /// <summary>
@@ -35,6 +38,8 @@ namespace Cafe.Core
     /// </summary>
     public static class StyleCatalog
     {
+        public const string SourceMedal = "medal";
+        public const string AwningBronze = "a_bronze", AwningSilver = "a_silver", AwningGold = "a_gold";
         public const string Classic = "u_classic", AwningClassic = "a_classic", TruckFactory = "t_factory", RoomStreet = "r_street";
         public const string Lights = "x_lights", Bunting = "x_bunting", Flowers = "x_flowers", Neon = "x_neon";
         public const string ThemeClassic = "classic", ThemeFood = "food", ThemeCute = "cute", ThemeSeasonal = "seasonal";
@@ -47,6 +52,11 @@ namespace Cafe.Core
         private static StyleItem I(string kind, string id, string name, double price, string desc, params string[] colors)
         {
             return new StyleItem { Id = id, Kind = kind, Name = name, Price = price, Description = desc, ColorNames = colors };
+        }
+
+        private static StyleItem M(string id, string name, string how, string color)
+        {
+            return new StyleItem { Id = id, Kind = StyleKinds.Awning, Name = name, Price = 0, Source = SourceMedal, Description = how, ColorNames = new[] { color } };
         }
 
         private static StyleItem S(StyleItem i, Season season) { i.Season = season; return i; }
@@ -70,6 +80,9 @@ namespace Cafe.Core
             I(StyleKinds.Awning, AwningClassic, "Classic stripes", 0, "Red and cream, as it was.", "Red and cream"),
             I(StyleKinds.Awning, "a_fresh", "Fresh stripes", 50, "Light stripes with cream.", "Mint", "Sky", "Lemon"),
             I(StyleKinds.Awning, "a_candy", "Candy stripes", 80, "Sweet shop colours.", "Pink and white", "Lilac and pink", "Peach and mint"),
+            M(AwningBronze, "Bronze stripes", "Win any " + Balance.Modes.BronzeAwningMedals + " medals in Challenges.", "Bronze and cream"),
+            M(AwningSilver, "Silver stripes", "Win " + Balance.Modes.SilverAwningMedals + " silver or gold medals in Challenges.", "Silver and white"),
+            M(AwningGold, "Gold stripes", "Win " + Balance.Modes.GoldAwningMedals + " gold medals in Challenges.", "Gold and cream"),
             I(StyleKinds.Awning, "a_night", "Night market", 120, "Deep colours for the evening.", "Navy and gold", "Black and red", "Plum and teal"),
 
             I(StyleKinds.Truck, TruckFactory, "Factory paint", 0, "The truck's own colours.", "Factory"),

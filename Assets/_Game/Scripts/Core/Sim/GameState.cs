@@ -13,6 +13,25 @@ namespace Cafe.Core
     public sealed partial class GameState
     {
         public int Day = 1;
+        /// <summary>Step 7.1: the game mode and its rules. Left out of a Story save.</summary>
+        public ModeState Mode = new ModeState();
+        /// <summary>How long you have played: 1 on the first day (a sandbox game may begin in a later season).</summary>
+        public int DaysPlayed { get { return Day - Mode.FirstDay + 1; } }
+        /// <summary>Chapters done, for "is this open yet?" only: all of them with "everything unlocked".</summary>
+        public int UnlockChapters { get { return Mode.Rules.AllUnlocked ? ProgressCatalog.Chapters.Length : ChaptersCompleted; } }
+
+        /// <summary>Hand today's rules to the parts that keep their own switch.</summary>
+        internal void ApplyRuleFlags()
+        {
+            ModeRules r = Mode.Rules;
+            if (Wallet.Unlimited != r.UnlimitedMoney) Wallet.SetUnlimited(r.UnlimitedMoney);
+            Market.RuleOff = !r.NeedsAndMarket;
+            Needs.RuleOff = !r.NeedsAndMarket;
+            Staff.MoodOff = !r.StaffMood;
+            Prices.Cap = r.MaxPrice;
+            Specials.Cap = r.MaxPrice;
+            Staff.RelativeAnyHour = r.OpenFrom > 0;
+        }
         public readonly GameClock Clock = new GameClock();
         public readonly Wallet Wallet = new Wallet();
         public readonly Ledger Ledger = new Ledger();
@@ -135,6 +154,7 @@ namespace Cafe.Core
         public void Save(SaveState s)
         {
             s.Day = Day;
+            s.Mode = Mode.Write();   // step 7.1
             s.OpenMin = Clock.PlannedOpenMinute;
             s.CloseWantMin = Clock.WantedCloseMinute;
             s.Cash = Wallet.Cash;
@@ -202,6 +222,7 @@ namespace Cafe.Core
         {
             GameState g = NewGame(s.RngState);
             g.Day = Math.Max(1, s.Day);
+            g.Mode = ModeState.Read(s, g.Day);   // step 7.1: first, so "everything unlocked" keeps its orders and prices
             g.Wallet.Cash = s.Cash;
             g.Rng.State = s.RngState;
             g.Prices.Load(s);
@@ -235,7 +256,7 @@ namespace Cafe.Core
             g.Progress.Load(s);
             g.Franchise.Load(s, g.Day, g.Owned);   // step 5.5 (after the upgrades)
             g.Owner.Load(s, g.Day, OwnerCatalog.PointsFor(g.ChaptersCompleted, g.LifetimeServed));   // step 5B.1 (after the chapters and guests served)
-            g.Market.Load(s, g.Day, g.ChaptersCompleted);   // step 5B.2 (after the chapters)
+            g.Market.Load(s, g.Day, g.UnlockChapters);   // step 5B.2 (after the chapters)
             g.Needs.Load(s, g.Day);   // step 5B.3
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
@@ -264,7 +285,7 @@ namespace Cafe.Core
             g.Style.Load(s);   // step 4.7b
             FloorPlan plan = g.City.LotPaid > 0 && g.City.AtRestaurant ? FloorPlan.FromSave(s.City.Lot, g.Style) : null;   // step 5.4
             g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant, plan);   // step 3.1
-            if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
+            if (g.Furniture.LoadRefund > 0 && !g.Mode.Rules.FreeBuilding) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
             g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
             g.SyncExtraTable();
             g.Tutorial.Load(s);
@@ -273,6 +294,7 @@ namespace Cafe.Core
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
             g.Clock.PlannedOpenMinute = s.OpenMin;
             g.Clock.WantedCloseMinute = s.CloseWantMin;
+            g.ApplyRuleFlags();
             return g;
         }
 
@@ -309,7 +331,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in order)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, ChaptersCompleted)) bad.Add(kv.Key);
+                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, UnlockChapters)) bad.Add(kv.Key);
             }
             for (int i = 0; i < bad.Count; i++) order.Remove(bad[i]);
         }

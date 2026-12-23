@@ -62,7 +62,7 @@ namespace Cafe.Unity
             {
                 VisualElement none = Ui.Card();
                 none.Add(Ui.BoldText("No restaurant yet", "t-big"));
-                none.Add(Ui.Text(sim.CityRentReason("office") == null || sim.State.ChaptersCompleted >= Balance.City.ChaptersNeeded ? "Open the map and pick a neighbourhood." : "Finish Chapter " + Balance.City.ChaptersNeeded + " first. Then you can rent a restaurant.", "t-wrap"));
+                none.Add(Ui.Text(sim.CityRentReason("office") == null || sim.State.UnlockChapters >= Balance.City.ChaptersNeeded ? "Open the map and pick a neighbourhood." : "Finish Chapter " + Balance.City.ChaptersNeeded + " first. Then you can rent a restaurant.", "t-wrap"));
                 none.Add(Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), "primary"));
                 root.Add(none);
             }
@@ -94,7 +94,7 @@ namespace Cafe.Unity
             }
             root.Add(stand);
 
-            if (city.HasLease && sim.State.ChaptersCompleted >= Balance.Sites.UnlockChapters && sim.SiteCount < sim.MaxSites)
+            if (city.HasLease && sim.State.UnlockChapters >= Balance.Sites.UnlockChapters && sim.SiteCount < sim.MaxSites)
             {
                 root.Add(Ui.Note("You can rent another restaurant or buy a lot. Pick a street on the map."));
                 root.Add(Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), ""));
@@ -220,7 +220,7 @@ namespace Cafe.Unity
             else if (r != null && r.PlaceName == p.Name) YesterdayRows(card, true, r.Sales, OwnProfit(r), r.AverageRating);
             else YesterdayRows(card, false, 0, 0, 0);
             LeaseRows(sim, card, id, city.Deposit, city.NightsRented);
-            if (TwoPlaces(sim) || sim.State.ChaptersCompleted >= Balance.Sites.UnlockChapters)
+            if (TwoPlaces(sim) || sim.State.UnlockChapters >= Balance.Sites.UnlockChapters)
             {
                 Label earn = Ui.Text("", "t-small", "t-soft", "t-wrap");
                 c.Text(earn, () => "Without you, this place should earn: " + EarnText(c.Sim.SiteForecast(id)));

@@ -168,7 +168,7 @@ namespace Cafe.Unity
                 Right = true,
                 DescFirst = true,
                 SortKey = i => i.Price,
-                Text = i => i.Free ? "Free" : Ui.Money(i.Price),
+                Text = i => i.IsMedal ? "Medals" : i.Free ? "Free" : Ui.Money(c.Sim.BuildCost(i.Price)),
                 Tip = "What it costs once. Every colour is included."
             });
             table.Col(new Column<StyleItem>("Colour", 96) { Cell = (cx, i) => StyleSwatches(cx, i, tab), Tip = "Click a colour to choose it." });
@@ -254,9 +254,9 @@ namespace Cafe.Unity
             tryOn.AddToClassList("btn-small");
             Tooltip.Add(tryOn, "See it for free until you leave this tab.");
             c.Visible(tryOn, () => !c.Sim.Style.Owns(i.Id) && (i.Kind != StyleKinds.Paint || c.Sim.OwnsHere));   // step 5.4b: nothing to see elsewhere
-            Button buy = ReasonBtn(c, "Buy " + Ui.Money(i.Price), () => c.Sim.BuyStyle(i.Id), () => c.Sim.StyleBlockReason(i.Id), "warm", "Pay once and keep it.");
+            Button buy = ReasonBtn(c, "Buy " + Ui.Money(c.Sim.BuildCost(i.Price)), () => c.Sim.BuyStyle(i.Id), () => c.Sim.StyleBlockReason(i.Id), "warm", "Pay once and keep it.");
             buy.AddToClassList("btn-small");
-            c.Visible(buy, () => !c.Sim.Style.Owns(i.Id));
+            c.Visible(buy, () => !i.IsMedal && !c.Sim.Style.Owns(i.Id));
             box.Add(tryOn);
             box.Add(buy);
 

@@ -32,7 +32,7 @@ namespace Cafe.Core
         {
             return new GameOverStats
             {
-                Day = State.Day, GuestsServed = State.LifetimeServed, BestDay = State.BestDayServed,
+                Day = DaysPlayed, GuestsServed = State.LifetimeServed, BestDay = State.BestDayServed,
                 TotalEarned = State.Rescue.TotalEarned, Achievements = State.Progress.EarnedCount
             };
         }
@@ -54,7 +54,7 @@ namespace Cafe.Core
         public double SellBackPrice(string upgradeId)
         {
             UpgradeDef u = Catalog.Upgrade(upgradeId);
-            return u == null ? 0.0 : u.Price * Balance.Rescue.SellBackFactor;
+            return u == null ? 0.0 : (IsEquipment(u) ? BuildCost(u.Price) : u.Price) * Balance.Rescue.SellBackFactor;
         }
 
         public string SellBackBlockReason(string upgradeId)
@@ -100,6 +100,7 @@ namespace Cafe.Core
         public string FamilyLoanBlockReason()
         {
             if (!RescueOpen) return "Only in Money trouble.";
+            if (Rules.NoLoans) return RulesSay + " no loans.";   // step 7.3
             if (State.Rescue.FamilyLoanLeft > 0) return "You still owe your relative.";
             return null;
         }

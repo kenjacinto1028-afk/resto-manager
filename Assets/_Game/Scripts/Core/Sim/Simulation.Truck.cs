@@ -24,7 +24,7 @@ namespace Cafe.Core
         public TruckDay TruckToday { get; private set; }
         /// <summary>The truck is away at an event right now.</summary>
         public bool TruckOut { get { return TruckToday != null && !TruckToday.Finished; } }
-        public bool TruckUnlocked { get { return State.ChaptersCompleted >= Balance.Truck.ChaptersNeeded; } }
+        public bool TruckUnlocked { get { return State.UnlockChapters >= Balance.Truck.ChaptersNeeded; } }
 
         private TruckBooking _truckPlan;
         private TruckReport _truckReport;
@@ -212,7 +212,8 @@ namespace Cafe.Core
         /// <summary>The truck's price of an item: your home price times the price level, on the $0.25 grid.</summary>
         public double TruckItemPrice(string itemId)
         {
-            return Math.Floor(State.Prices.Get(itemId) * Truck.Level / Balance.Truck.PriceRound + 0.5) * Balance.Truck.PriceRound;
+            double p = Math.Floor(State.Prices.Get(itemId) * Truck.Level / Balance.Truck.PriceRound + 0.5) * Balance.Truck.PriceRound;
+            return Rules.MaxPrice > 0 ? Math.Min(Rules.MaxPrice, p) : p;   // step 7.3
         }
 
         private bool RunsStand(Employee e)
@@ -354,7 +355,7 @@ namespace Cafe.Core
             TruckDay t = new TruckDay
             {
                 Event = ev, Day = State.Day, IsNew = Truck.IsNew, Fee = ev.Fee, Upkeep = Balance.Truck.Upkeep, CrewPay = TruckCrewPay(ev),
-                Reputation = State.Reputation, Rain = State.TodayEvent.Rain, Snow = State.TodayEvent.Snow, HeatWave = State.TodayEvent.HeatWave
+                Mood = !State.Staff.MoodOff, Reputation = State.Reputation, Rain = State.TodayEvent.Rain, Snow = State.TodayEvent.Snow, HeatWave = State.TodayEvent.HeatWave
             };
             unchecked { t.Rng = new Rng(_tasteSeed ^ ((uint)State.Day * 0x9E3779B1u) ^ 0x7C4A9F13u); }
             t.CrewList.AddRange(TruckCrewPeople());
@@ -385,7 +386,7 @@ namespace Cafe.Core
             unchecked
             {
                 Rng rng = new Rng(_tasteSeed ^ ((uint)State.Day * 0x85EBCA77u) ^ 0x5BE0CD19u);
-                t.TinaHere = rng.Chance(Balance.StreetRival.EventChance);
+                t.TinaHere = rng.Chance(Balance.StreetRival.EventChance) && Rules.Rival;
                 t.CriticToday = rng.Chance(Balance.StreetCritic.FestivalChance);
             }
             if (!t.TinaHere) return;

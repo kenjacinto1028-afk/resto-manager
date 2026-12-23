@@ -28,6 +28,9 @@ namespace Cafe.Unity
         public const string Regulars = "regulars";
         public const string Goals = "goals";
         public const string Game = "game";
+        public const string NewGame = "newgame";        // step 7.1
+        public const string SandboxSetup = "sandbox";   // step 7.2
+        public const string ChallengesWin = "challenges";   // step 7.3
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
 
@@ -99,8 +102,8 @@ namespace Cafe.Unity
             wm.Register(regs);
 
             WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Wide = true, Help = "Goals: chapters with rewards, achievements, how you are doing against the rivals, the critics' reviews, and the calendar of seasons and holidays." };
-            goals.Subtitle = () => "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
-            goals.Tab("chapters", "Chapters", BuildChapters, SigChapters);
+            goals.Subtitle = () => Sim.Challenge != null ? "Day " + System.Math.Min(Sim.Challenge.Days, Sim.DaysPlayed) + " of " + Sim.Challenge.Days : "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
+            goals.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
             goals.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
             goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
             goals.Tab("rival", "Rivals", BuildRivals, SigRival);
@@ -113,10 +116,15 @@ namespace Cafe.Unity
             RegisterTruck(wm);       // step 4.1
 
             WindowDef game = new WindowDef { Id = Game, Title = "Game", Icon = "game", Help = "Game: save and load, sound volume, and the controls." };
+            game.Wide = true;   // step 7.1: the Load table needs the room
             game.Tab("saves", "Saves", BuildSaves, SigSaves);
+            game.Tab("rules", "Rules", BuildRules, SigRules).Available = () => Sim.Mode.IsSandbox;   // step 7.2
             game.Tab("sound", "Sound", BuildSound, null);
             game.Tab("controls", "Controls", BuildControls, null);
             wm.Register(game);
+
+            RegisterModes(wm);
+            RegisterChallenges(wm);   // step 7.1 and 7.2
 
             WindowDef eod = new WindowDef { Id = EndOfDay, Icon = "news", Closable = false, Centered = true, InDock = false };
             eod.DynamicTitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day + " is over" + (Sim.LastReport.Holiday != null ? " (" + Sim.LastReport.Holiday + ")" : "") : "End of day";
@@ -183,7 +191,7 @@ namespace Cafe.Unity
         /// <summary>Step 5.3: the prices table, and new choices for the chef's special.</summary>
         private static string SigPrices() { return SigOwnedItems() + Sim.SpecialUnlocked + string.Join(",", Sim.SpecialOffers); }
 
-        private static string SigKnownAs() { return "" + Sim.AtRestaurant + (Sim.State.ChaptersCompleted >= Balance.Chef.UnlockChapters); }
+        private static string SigKnownAs() { return "" + Sim.AtRestaurant + (Sim.State.UnlockChapters >= Balance.Chef.UnlockChapters); }
 
         /// <summary>Changes when an item is bought (new rows in item lists).</summary>
         private static string SigOwnedItems()

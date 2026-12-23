@@ -15,7 +15,7 @@ namespace Cafe.Core
         public const string TempsFullText = "Two temps are booked already.";
         public const string TempSuffix = " (temp)";
 
-        public bool AgencyUnlocked { get { return State.ChaptersCompleted >= Balance.Agency.UnlockChapters; } }
+        public bool AgencyUnlocked { get { return State.UnlockChapters >= Balance.Agency.UnlockChapters; } }
 
         // ---------- booking ----------
 
@@ -38,6 +38,7 @@ namespace Cafe.Core
             if (!AgencyUnlocked) return AgencyLockedText;
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (TempsBookedTotal >= Balance.Agency.TempMax) return TempsFullText;
+            if (StaffCapReason() != null) return StaffCapReason();   // step 7.3
             return null;
         }
 
@@ -185,7 +186,7 @@ namespace Cafe.Core
                     {
                         int more;
                         extra.TryGetValue(c.Id, out more);
-                        if (c.IsTemp || c.OffGrid || away.Contains(c) || used.Contains(c.Id) || !c.CanWorkAt(h) || st.Schedule.IsBusy(c.Id, h)
+                        if (c.IsTemp || c.OffGrid || away.Contains(c) || used.Contains(c.Id) || !st.CanWork(c, h) || st.Schedule.IsBusy(c.Id, h)
                             || st.Schedule.HoursOf(c.Id) + more >= Math.Min(Balance.Growth.CoverMaxHours, Contracts.MaxHours(c))) continue;
                         cover = c;
                         break;

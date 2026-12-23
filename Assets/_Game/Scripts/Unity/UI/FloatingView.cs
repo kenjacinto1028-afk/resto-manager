@@ -258,12 +258,27 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ pop-ups: manager moment, game over
 
+        /// <summary>The finished challenge whose result you closed to look at the last day.</summary>
+        private static Simulation _resultHidden;
+        public static void ShowResultAgain() { _resultHidden = null; UiRoot.MarkDirty(); }
+
         private void TickModal()
         {
             object want = null;
-            if (Sim.Phase == DayPhase.GameOver) want = "gameover";
+            bool choosing = _ui.Windows.IsOpen(GameWindows.NewGame) || _ui.Windows.IsOpen(GameWindows.SandboxSetup) || _ui.Windows.IsOpen(GameWindows.ChallengesWin);
+            if (Sim.ChallengeFinished)
+            {
+                // the result pops up once: after you leave it, only "Show the result" brings it back
+                if (choosing && _modalFor is string) _resultHidden = Sim;
+                if (!choosing && _resultHidden != Sim) want = "result:" + _ui.Runner.Generation;
+            }
+            else if (Sim.Phase == DayPhase.GameOver)
+            {
+                // step 7.1: the pop-up lies over the windows, so it steps aside while you set up a new game
+                if (!choosing) want = "gameover";
+            }
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
-            if (want == _modalFor) return;
+            if (Equals(want, _modalFor)) return;
             _modalFor = want;
             _modalCtx.Clear();
             if (_modal != null) _modal.RemoveFromHierarchy();
@@ -273,6 +288,7 @@ namespace Cafe.Unity
             VisualElement scrim = Ui.El("scrim");
             VisualElement card = Ui.Card("modal");
             if (want is Moment) BuildMoment(card, (Moment)want);
+            else if (Sim.ChallengeFinished) BuildResult(card);
             else BuildGameOver(card);
             scrim.Add(card);
             _modals.Add(scrim);
@@ -307,6 +323,47 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>Step 7.3: the end of a challenge.</summary>
+        private void BuildResult(VisualElement card)
+        {
+            Simulation sim = Sim;
+            ChallengeDef def = sim.Challenge;
+            double score = sim.ChallengeScoreNow();
+            int medal = def.MedalFor(score);
+            card.Add(Ui.Bold(Ui.Text(def.Name + " is over", "modal-title", "t-wrap")));
+            card.Add(Ui.Text(def.ScoreName + ": " + def.ScoreText(score) + ". " + ChallengeDef.MedalName(medal) + ".", "modal-text"));
+            VisualElement stats = Ui.El("card-sunken");
+            ChallengeRecord best = _ui.Runner.Records.Best(def);
+            Ui.KeyValue(stats, "Best so far", best == null ? def.ScoreText(score) : def.ScoreText(best.Score) + " (" + ChallengeDef.MedalName(best.Medal).ToLowerInvariant() + ")");
+            if (def.Score == ChallengeScore.AStreak) Ui.KeyValue(stats, "Cash", Ui.Money(sim.Cash));
+            card.Add(stats);
+            card.Add(Ui.SectionTitle("What helped"));
+            VisualElement helped = Ui.El("card-sunken");
+            Ui.KeyValue(helped, "Best day", sim.State.BestDayServed + " guests");
+            Ui.KeyValue(helped, "Average rating", sim.ChallengeRating.ToString("0.0") + " stars");
+            Ui.KeyValue(helped, "Wages paid", Ui.Money(sim.ChallengeWages));
+            card.Add(helped);
+
+            VisualElement foot = Ui.Row();
+            foot.style.marginTop = 12;
+            foot.style.flexWrap = Wrap.Wrap;
+            Button look = Ui.Btn("See the last day", () => { _resultHidden = Sim; UiRoot.MarkDirty(); }, "ghost");
+            foot.Add(look);
+            foot.Add(Ui.Spacer());
+            foot.Add(Ui.Btn("Try again", () => _ui.Runner.StartNewGame(), "primary"));
+            foot.Add(Ui.Btn("Other challenges", () => _ui.Windows.Open(GameWindows.ChallengesWin)));
+            bool armed = false;
+            Button keep = null;
+            keep = Ui.Btn("Keep playing", () =>
+            {
+                if (!armed && _ui.Runner.Saves.HasAutosave(Modes.Sandbox)) { armed = true; keep.text = "Replace your sandbox autosave?"; return; }
+                _ui.Runner.KeepPlaying();
+            });
+            Tooltip.Add(keep, "Go on with this game in Sandbox, with the same rules.");
+            foot.Add(keep);
+            card.Add(foot);
+        }
+
         private void BuildGameOver(VisualElement card)
         {
             Simulation sim = Sim;
@@ -314,7 +371,7 @@ namespace Cafe.Unity
             DayReport r = sim.LastReport;
             card.Add(Ui.Text(r != null && r.RedWarning != null ? r.RedWarning : "The bank has closed the stand.", "modal-text"));
             VisualElement stats = Ui.El("card-sunken");
-            Ui.KeyValue(stats, "Days open", sim.Day.ToString());
+            Ui.KeyValue(stats, "Days open", sim.DaysPlayed.ToString());
             Ui.KeyValue(stats, "Guests served", sim.State.LifetimeServed.ToString());
             Ui.KeyValue(stats, "Best day", sim.State.BestDayServed + " guests");
             GameOverStats go = sim.GameOverInfo();
@@ -346,7 +403,8 @@ namespace Cafe.Unity
             VisualElement foot = Ui.Row();
             foot.style.marginTop = 12;
             foot.Add(Ui.Spacer());
-            foot.Add(Ui.Btn("Start a new stand", () => _ui.Runner.StartNewGame(), ""));
+            if (sim.Challenge != null) foot.Add(Ui.Btn("Try again", () => _ui.Runner.StartNewGame(), "primary"));   // step 7.3
+            foot.Add(Ui.Btn("Start a new stand", () => _ui.Windows.Open(GameWindows.NewGame), ""));
             card.Add(foot);
         }
     }

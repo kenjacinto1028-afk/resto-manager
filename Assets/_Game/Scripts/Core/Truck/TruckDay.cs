@@ -48,6 +48,8 @@ namespace Cafe.Core
     /// </summary>
     public sealed class TruckDay
     {
+        /// <summary>Step 7.2: false while "staff trouble" is off.</summary>
+        public bool Mood = true;
         public TruckEventDef Event { get; internal set; }
         public int Day { get; internal set; }
         public int OpenMinute { get { return Event.OpenHour * 60; } }
@@ -442,7 +444,7 @@ namespace Cafe.Core
             if (liked) extra += Balance.Truck.LikedRatingBonus;
             if (Event.GoodFood) extra += Balance.Truck.GoodFoodPerStar * (quality - Balance.Truck.GoodFoodBaseline);
             Served++;
-            int stars = Rating.Stars(Rating.Raw(g.Waited, quality, ratio, Lead, g.SecondChoice, false, Rng, extra));
+            int stars = Rating.Stars(Rating.Raw(g.Waited, quality, ratio, Lead, g.SecondChoice, false, Rng, extra, Balance.Rating.PriceHighRatio, Mood));
             Ratings.Add(stars);
             if (g.IsCritic) CriticStars = stars;
 

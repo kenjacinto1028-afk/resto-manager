@@ -305,7 +305,7 @@ namespace Cafe.Core
         {
             LoadRoom(site.Room);
             Furniture.LoadRoom(site.Room.Copy().Furniture, Balance.City.AreaPrefix + site.Place, Owned, site.Plan == null ? null : site.Plan.Copy());   // the same clean-up as a load
-            if (Furniture.LoadRefund > 0) Wallet.Add(Furniture.LoadRefund);
+            if (Furniture.LoadRefund > 0 && !Mode.Rules.FreeBuilding) Wallet.Add(Furniture.LoadRefund);
         }
     }
 }

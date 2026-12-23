@@ -34,7 +34,8 @@ namespace Cafe.Unity
 
             VisualElement money = Ui.Card();
             money.Add(Ui.BoldText(r.Sites.Count > 0 ? "Money, all your places" : "Money", "t-big"));
-            Kv(money, "Opening cash", Ui.Money(r.OpenCash), "What you had when the day began.");
+            bool unlimited = c.Sim.State.Wallet.Unlimited;   // step 7.2
+            Kv(money, "Opening cash", unlimited ? "\u221E" : Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
@@ -61,7 +62,7 @@ namespace Cafe.Unity
             if (r.FranchiseSigned > 0) Kv(money, "Franchises signed", "+" + Ui.Money(r.FranchiseSigned), "What new owners paid for your name. It is a one-time sale, so it is not counted in the day's profit.");   // step 5.5
             double building = r.Property + r.FranchiseSigned;
             if (building != 0) Kv(money, "Building", (building > 0 ? "-" : "+") + Ui.Money(System.Math.Abs(building)), "Lots and floor you bought, minus refunds and sales. It is property, so it is not counted in the day's profit.");
-            Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
+            Kv(money, "Closing cash", unlimited ? "\u221E" : Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
             if (!string.IsNullOrEmpty(r.MarketLine))   // step 5B.2
@@ -282,9 +283,9 @@ namespace Cafe.Unity
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
             Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
-            c.Class(hint, "t-bad", () => !c.Sim.CanStartNextDay || c.Sim.RescueOpen);
-            c.Class(hint, "t-soft", () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
+            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
+            c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
             hint.style.flexShrink = 1;
             foot.Add(hint);
             foot.Add(Ui.Spacer());
@@ -296,7 +297,11 @@ namespace Cafe.Unity
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
             c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
             Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));
+            c.Visible(go, () => !c.Sim.ChallengeFinished);
             foot.Add(go);
+            Button result = Ui.Btn("Show the result", () => FloatingView.ShowResultAgain(), "primary");   // step 7.3
+            c.Visible(result, () => c.Sim.ChallengeFinished);
+            foot.Add(result);
         }
     }
 }

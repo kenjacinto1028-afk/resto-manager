@@ -234,7 +234,7 @@ namespace Cafe.Core
             double min = c.Minute;
             switch (id)
             {
-                case MomentIds.Raise: return RaiseCandidates().Count > 0;
+                case MomentIds.Raise: return Rules.StaffMood && RaiseCandidates().Count > 0;
                 case MomentIds.Influencer: return Stats.Served >= Balance.Moments2.InfluencerAfterServed && PriciestPrice() > 0;
                 case MomentIds.Noise:
                     return min > Balance.Moments2.NoiseAfterMinute && c.CloseMinute >= Balance.Moments2.NoiseCloseFromMinute && (AtRestaurant || HasPlaced(Catalog.FurnSpeaker));
@@ -242,7 +242,7 @@ namespace Cafe.Core
                 case MomentIds.Charity: return true;
                 case MomentIds.FilmCrew: return AtRestaurant && min >= Balance.Moments2.FilmFromMinute && min < Balance.Moments2.FilmToMinute;
                 case MomentIds.TourGroup: return !Raining && min >= Balance.Moments2.TourFromMinute && min < Balance.Moments2.TourToMinute;
-                case MomentIds.SickStaff: return OnShiftHired().Count > 0;
+                case MomentIds.SickStaff: return Rules.StaffMood && OnShiftHired().Count > 0;
                 case MomentIds.Birthday: return Stats.Served >= Balance.Moments2.BirthdayAfterServed && TreatItem() != null;
                 case MomentIds.SupplierSample: return min < Balance.Moments2.SampleBeforeMinute && SampleProducts().Count > 0;
                 case MomentIds.RegularNews: return PresentRegulars().Count > 0;
@@ -250,7 +250,7 @@ namespace Cafe.Core
                 case MomentIds.StreetCat: return !Raining;
                 case MomentIds.OfficeOrder:
                     return (!AtRestaurant || HerePlace.Id == Balance.Events2.OfficePlace) && min >= Balance.Moments2.OfficeFromMinute && min < Balance.Moments2.OfficeToMinute;
-                case MomentIds.InspectorTip: return Cleanliness < Balance.Moments2.TipCleanliness && State.ChaptersCompleted >= Balance.Inspector.UnlockChapter;
+                case MomentIds.InspectorTip: return Rules.Inspector && Cleanliness < Balance.Moments2.TipCleanliness && State.UnlockChapters >= Balance.Inspector.UnlockChapter;
                 case MomentIds.RoadSign:
                     return State.TodayEventId == Catalog.EventRoadWorks && State.Spell.Id == Catalog.EventRoadWorks && State.Spell.FromDay == State.Day && !State.Moments2.RoadSign;
                 case MomentIds.Generator: return State.TodayEvent.PowerCut && !_generator && OwnsFryerItem();

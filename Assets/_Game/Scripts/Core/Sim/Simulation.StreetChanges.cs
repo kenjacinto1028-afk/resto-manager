@@ -43,7 +43,7 @@ namespace Cafe.Core
         /// <summary>Midnight: a week before a season starts, one or two changes are planned.</summary>
         private void StreetChangesMidnight()
         {
-            if (State.ChaptersCompleted < Balance.StreetChange.ChaptersNeeded) return;
+            if (State.UnlockChapters < Balance.StreetChange.ChaptersNeeded) return;
             if (Calendar.DayOfSeason(State.Day) != Balance.StreetChange.AnnounceDayOfSeason) return;
             int from = State.Day + Calendar.DaysPerSeason - Balance.StreetChange.AnnounceDayOfSeason + 1;
             Rng rng;

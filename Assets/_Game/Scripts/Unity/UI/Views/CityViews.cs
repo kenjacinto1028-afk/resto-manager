@@ -45,7 +45,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _cityRentStaff.Count; i++) sb.Append(_cityRentStaff[i]).Append(',');
             sb.Append('|');
             for (int i = 0; i < _cityStandPick.Count; i++) sb.Append(_cityStandPick[i]).Append(',');
-            sb.Append('|').Append(sim.State.ChaptersCompleted).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
+            sb.Append('|').Append(sim.State.UnlockChapters).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
             SigFranchise(sb);   // step 5.5
             sb.Append(sim.OwnerHas(OwnerCatalog.Ty3)).Append(sim.OwnerHas(OwnerCatalog.Ty4));   // step 5B.1: rent and wages shown
@@ -111,14 +111,14 @@ namespace Cafe.Unity
             if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
             bool owned = c.Sim.OwnsPlace(id);   // step 5.4
             card.Add(Ui.Text(owned ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + " a night", "t-small"));   // step 5B.1
-            if (!owned && c.Sim.State.ChaptersCompleted >= Balance.Lot.UnlockChapters) card.Add(Ui.Text("Lot " + Simulation.Dollars(Simulation.LotPrice(id)), "t-small", "t-soft"));
+            if (!owned && c.Sim.State.UnlockChapters >= Balance.Lot.UnlockChapters) card.Add(Ui.Text("Lot " + Simulation.Dollars(Simulation.LotPrice(id)), "t-small", "t-soft"));
             VisualElement chips = Ui.Row();
             if (owned) chips.Add(Ui.Chip("Your building", "check", "good"));
             if (c.Sim.City.Here == id) chips.Add(Ui.Chip("You are here", "check", "good"));
             else if (!owned && c.Sim.City.Rented == id) chips.Add(Ui.Chip("Rented", "check", "warm"));
             else if (!owned && c.Sim.ParkedSite(id) != null) chips.Add(Ui.Chip("Yours", "check", "warm"));   // step 5.1
             if (c.Sim.State.Sites.NewLease == id || c.Sim.State.Sites.SwitchTo == id) chips.Add(Ui.Chip("You move here tonight", "clock", "cool"));
-            if (c.Sim.State.ChaptersCompleted < p.UnlockChapters) chips.Add(Ui.Chip("Opens after Chapter " + p.UnlockChapters, "clock", ""));
+            if (c.Sim.State.UnlockChapters < p.UnlockChapters) chips.Add(Ui.Chip("Opens after Chapter " + p.UnlockChapters, "clock", ""));
             card.Add(chips);
             string change = c.Sim.StreetChangeText(id);
             if (change.Length > 0) card.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));

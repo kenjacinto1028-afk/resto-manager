@@ -287,6 +287,11 @@ namespace CoreCheck
             CheckSaves();
 
             Console.WriteLine();
+            Console.WriteLine("=== Game mode checks ===");
+            CheckModes();
+            CheckChallenges();
+
+            Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");
             CheckBot();
 

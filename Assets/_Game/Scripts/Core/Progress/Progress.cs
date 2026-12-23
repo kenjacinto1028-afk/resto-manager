@@ -86,6 +86,13 @@ namespace Cafe.Core
         public int EarnedCount { get { return _earned.Count; } }
         public int AvailableCount { get { int n = 0; for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) if (ProgressCatalog.Achievements[i].Available) n++; return n; } }
 
+        /// <summary>Step 7.2: a game that starts at a later chapter has the earlier goals ticked (no rewards).</summary>
+        internal void SkipChapters(int chapters)
+        {
+            for (int c = 0; c < chapters && c < ProgressCatalog.Chapters.Length; c++)
+                for (int i = 0; i < ProgressCatalog.Chapters[c].Goals.Length; i++) _goalsDone.Add(ProgressCatalog.Chapters[c].Goals[i].Id);
+        }
+
         internal void NewMorning()
         {
             GoalsToday.Clear();
@@ -99,6 +106,7 @@ namespace Cafe.Core
         internal void Check(Simulation sim)
         {
             GameState st = sim.State;
+            if (st.Mode.IsChallenge) return;   // step 7.3: the challenge has its own goal; chapter rewards would spoil the score
             // a chapter at a time; finishing one may let the next one's goals count straight away
             for (int guard = 0; guard < ProgressCatalog.Chapters.Length && st.ChaptersCompleted < ProgressCatalog.Chapters.Length; guard++)
             {
@@ -107,7 +115,7 @@ namespace Cafe.Core
                 for (int i = 0; i < c.Goals.Length; i++)
                 {
                     GoalDef g = c.Goals[i];
-                    if (_goalsDone.Contains(g.Id)) continue;
+                    if (_goalsDone.Contains(g.Id) || sim.GoalSkipReason(g.Id) != null) continue;   // a switched-off rule never blocks a chapter
                     if (g.Value(sim) >= g.Target - 1e-9)
                     {
                         _goalsDone.Add(g.Id);
@@ -133,13 +141,13 @@ namespace Cafe.Core
                 if (st.ChaptersCompleted == Balance.Sites.UnlockChapters) sim.Events.RaiseNotice("New: a second restaurant. Run yours for " + Balance.Sites.MinHistoryDays + " days, then see City.");   // step 5.1
                 if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See City.");
                 if (st.ChaptersCompleted == Balance.Franchise.UnlockChapters) sim.Events.RaiseNotice("New: franchising. See City, Franchises.");   // step 5.5
-                string title = ProgressCatalog.TitleFor(st.ChaptersCompleted);
+                string title = st.Mode.IsStory ? ProgressCatalog.TitleFor(st.ChaptersCompleted) : "";   // step 7.1: titles are for Story
                 bool newTitle = title.Length > 0 && title != ProgressCatalog.TitleFor(st.ChaptersCompleted - 1);
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."
                     + (newTitle ? " You are now the " + title + "." : "")
                     + (st.ChaptersCompleted < ProgressCatalog.Chapters.Length ? " Next chapter: " + ProgressCatalog.Chapters[st.ChaptersCompleted].Name + "." : ""));
             }
-            for (int i = 0; i < ProgressCatalog.Achievements.Length; i++)
+            for (int i = 0; st.Mode.IsStory && i < ProgressCatalog.Achievements.Length; i++)   // step 7.1: achievements are for Story
             {
                 AchievementDef a = ProgressCatalog.Achievements[i];
                 if (!a.Available || _earned.ContainsKey(a.Id) || !a.Check(sim)) continue;
