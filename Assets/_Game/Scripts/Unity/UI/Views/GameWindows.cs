@@ -248,10 +248,17 @@ namespace Cafe.Unity
         {
             DayReport r = Sim.LastReport;
             if (r == null) return "End of day";
-            // taken once at midnight, so shopping afterwards does not change the day's result
-            if (r != _profitFor) { _profitFor = r; _profit = System.Math.Round(Sim.TotalProfitToday, 2); }
+            DayProfit();
             if (_profit < 0) return "A hard day. You lost " + Ui.Money(-_profit);
             return (_profit < 50 ? "A quiet day" : "A good day") + ". You made " + Ui.Money(_profit);
+        }
+
+        /// <summary>Taken once at midnight, so shopping afterwards does not change the day's result.</summary>
+        private static double DayProfit()
+        {
+            DayReport r = Sim.LastReport;
+            if (r != _profitFor) { _profitFor = r; _profit = System.Math.Round(Sim.TotalProfitToday, 2); }
+            return _profit;
         }
 
         // ------------------------------------------------------------------ tutorial "Show me"

@@ -48,17 +48,13 @@ namespace Cafe.Unity
 
             // loans
             card.Add(Ui.SectionTitle("Borrow"));
-            string eb = sim.EmergencyLoanBlockReason();
             Button emergency = Ui.Btn("Emergency loan: $300 from the bank", () => { sim.TakeEmergencyLoan(); UiRoot.MarkDirty(); });
-            emergency.SetEnabled(eb == null);
-            Tooltip.Add(emergency, eb ?? "The bank's small loan: $300 now, paid back over 10 nights with 15% interest.");
-            card.Add(emergency);
-            string fb = sim.FamilyLoanBlockReason();
+            Tooltip.Add(emergency, "The bank's small loan: $300 now, paid back over 10 nights with 15% interest.");
+            card.Add(Ui.Why(c, emergency, () => sim.EmergencyLoanBlockReason()));
             Button family = Ui.Btn("Family loan: $200, no interest", () => { sim.TakeFamilyLoan(); UiRoot.MarkDirty(); });
             family.style.marginTop = 4;
-            family.SetEnabled(fb == null);
-            Tooltip.Add(family, fb ?? "Your relative lends $200. You pay back $20 a night from 3 nights later, only on nights you end above $20.");
-            card.Add(family);
+            Tooltip.Add(family, "Your relative lends $200. You pay back $20 a night from 3 nights later, only on nights you end above $20.");
+            card.Add(Ui.Why(c, family, () => sim.FamilyLoanBlockReason()));
 
             Button manage = Ui.Btn("I'll manage", () => { sim.DeclineRescue(); UiRoot.MarkDirty(); }, "primary");
             manage.style.marginTop = 8;
