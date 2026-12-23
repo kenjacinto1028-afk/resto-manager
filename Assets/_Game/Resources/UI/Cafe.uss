@@ -310,8 +310,8 @@
 }
 .dock-btn:hover { translate: 0 -3px; }
 .dock-btn:active { translate: 0 1px; }
-.dock-btn .dock-pic { position: absolute; left: 0; right: 0; top: -10px; height: 62px; align-items: center; justify-content: center; }
-.dock-btn .dock-pic > * { width: 62px; height: 62px; }
+.dock-btn .dock-pic { position: absolute; left: 0; right: 0; top: -13px; height: 60px; overflow: hidden; align-items: center; justify-content: center; }
+.dock-btn .dock-pic > * { width: 60px; height: 60px; }
 .dock-btn .dock-label { font-size: 15px; color: var(--ink); margin: 0; padding: 0; }
 .dock-btn.on { translate: 0 -8px; }
 .dock-btn.on .dock-label { color: #FFFFFF; }
@@ -388,6 +388,8 @@
 .detail { position: absolute; left: 986px; top: 86px; width: 292px; max-height: 686px; padding: 14px 16px; }
 .detail-in { position: relative; left: 0; top: 0; max-height: none; margin: 0 16px 12px 0; border-width: 0; border-radius: 16px; background-color: var(--inset); }
 .detail .card, .detail .card-sunken { margin: 5px 0; }
+.detail > .detail-close { position: absolute; top: 9px; right: 9px; width: 29px; min-height: 29px; margin: 0; border-radius: 10px; }
+.detail-close > .icon { width: 13px; height: 13px; }
 .detail-title { font-size: 22px; color: var(--ink); white-space: normal; margin: 6px 0 0 0; padding: 0; }
 .hero { height: 140px; border-radius: 13px; background-color: #FFDFA6; align-items: center; justify-content: center; margin-bottom: 6px; flex-shrink: 0; }
 .hero > .pic { width: 124px; height: 124px; }

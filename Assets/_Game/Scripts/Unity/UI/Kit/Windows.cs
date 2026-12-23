@@ -618,14 +618,13 @@ namespace Cafe.Unity.UI
             _detailBuild = build;
             _detailAlive = alive;
             _detail = Ui.Col("card", "detail");
-            Button close = Ui.IconBtn("close", HideDetail, "Close this card", "ghost");
+            Button close = Ui.IconBtn("close", HideDetail, "Close this card");
             close.AddToClassList("detail-close");
-            close.style.alignSelf = Align.FlexEnd;
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.AddToClassList("detail-body");
             scroll.style.flexShrink = 1;
-            _detail.Add(close);
             _detail.Add(scroll);
+            _detail.Add(close);   // over the picture
             if (_split != null)
             {
                 _detail.AddToClassList("detail-in");
