@@ -51,6 +51,8 @@ namespace Cafe.Unity
             }
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
+            if (scene == "stand-crew" && ViewToggles.RoofOn) ViewToggles.ToggleRoof();   // to see the people
+            if (scene == "stand-crew") foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Fryer }) Hire(s, "p" + s.State.Staff.People.Count, st);   // step 6.18
             return s;
         }
 
@@ -75,7 +77,7 @@ namespace Cafe.Unity
             if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
             Add<StreetView>(world).Build(dressing);
-            StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build();
+            StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build(); Add<StandCrewView>(world).Bind(runner);
             Add<StyleView>(world).Bind(runner, stand, dressing); Add<GuestView>(world).Bind(runner);
             TrafficView traffic = Add<TrafficView>(world); traffic.Bind(runner); traffic.Build();
             CleanView clean = Add<CleanView>(world); clean.Bind(runner); clean.Build();

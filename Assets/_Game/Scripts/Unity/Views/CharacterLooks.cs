@@ -86,6 +86,21 @@ namespace Cafe.Unity
             return new CharacterLook { Model = "Cook", Skin = Hex(0xD9A27A), Hair = Hex(0x2E2522), Top = Hex(0xFAF8F0), Bottom = Hex(0x33363D), Shoes = Hex(0x2A2A2E), Hat = Hex(0xFAF8F0), Apron = Hex(0x8FB7D9) };
         }
 
+        private static readonly Color[] Aprons = { Hex(0xE9A07C), Hex(0xF0C24A), Hex(0x8FC7A0), Hex(0xE8A0C8), Hex(0xB7A0DC), Hex(0xD9544F) };
+
+        /// <summary>A hired person: the cook's model with skin, hair and apron from their id, so they look the same every day.</summary>
+        public static CharacterLook ForStaff(Employee e)
+        {
+            if (e == null || e.IsRelative) return Cook();
+            uint h = 2166136261u;
+            for (int i = 0; i < e.Id.Length; i++) h = (h ^ e.Id[i]) * 16777619u;   // string.GetHashCode is not the same every run
+            CharacterLook l = Cook();
+            h = Mix(h); l.Skin = SkinTones[(int)(h % (uint)SkinTones.Length)];
+            h = Mix(h); l.Hair = HairColours[(int)(h % (uint)HairColours.Length)];
+            h = Mix(h); l.Apron = Aprons[(int)(h % (uint)Aprons.Length)];
+            return l;
+        }
+
         public static CharacterLook Marco()
         {
             return new CharacterLook { Model = "Marco", Skin = Hex(0xD9A27A), Hair = Hex(0x4A3326), Top = Hex(0x5B84C9), Bottom = Hex(0x6B6F78), Shoes = Hex(0x5A3D2B) };

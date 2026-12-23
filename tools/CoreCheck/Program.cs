@@ -162,6 +162,7 @@ namespace CoreCheck
             Console.WriteLine("=== The Shop at the stand (step 3.1) ===");
             CheckBuild();
             CheckLayouts();
+            CheckPurchases();
             Console.WriteLine();
             Console.WriteLine("=== City map and renting (step 3.2) ===");
             CheckCity();
@@ -173,6 +174,10 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== HR, job fair and contracts (step 3.5) ===");
             CheckHr();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Hours draft and applicants (step 6.18) ===");
+            CheckHoursDraft();
 
             Console.WriteLine();
             Console.WriteLine("=== Walk-in cooler, Cash & Carry and standing orders (step 3.6) ===");
@@ -304,6 +309,10 @@ namespace CoreCheck
             CheckModes();
             CheckChallenges();
             CheckFollow();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Own brand (step 6.10) ===");
+            CheckBrand();
 
             Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");

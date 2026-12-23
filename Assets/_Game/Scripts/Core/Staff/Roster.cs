@@ -379,7 +379,10 @@ namespace Cafe.Core
         // ---------- scheduling rules ----------
 
         /// <summary>Why this person cannot go on this station at this hour, or null when it is fine.</summary>
-        public string AssignBlockReason(string station, int hour, string empId, bool hasFryer)
+        public string AssignBlockReason(string station, int hour, string empId, bool hasFryer) { return AssignBlockReason(Schedule, station, hour, empId, hasFryer); }
+
+        /// <summary>The same rules on any grid (the hours draft has its own, step 6.18).</summary>
+        public string AssignBlockReason(Schedule grid, string station, int hour, string empId, bool hasFryer)
         {
             if (hour < 0 || hour >= Schedule.Hours) return "That hour does not exist.";
             if (Array.IndexOf(Stations.Every, station) < 0) return "Unknown station.";
@@ -390,10 +393,10 @@ namespace Cafe.Core
             if (e.AtStand) return e.Name + " runs the stand.";   // step 3.2
             if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
             if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
-            if (Schedule.At(station, hour) == empId) return null;
+            if (grid.At(station, hour) == empId) return null;
             if (!CanWork(e, hour)) return e.Name + " only works 09:00-17:00.";
-            if (Schedule.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
-            if (Schedule.HoursOf(empId) >= Contracts.MaxHours(e))   // step 3.5: the contract sets the most hours
+            if (grid.IsBusy(empId, hour)) return e.Name + " is already working at " + GameClock.Format(hour * 60) + ".";
+            if (grid.HoursOf(empId) >= Contracts.MaxHours(e))   // step 3.5: the contract sets the most hours
                 return !e.IsRelative && e.Contract == Contracts.Part
                     ? e.Name + " is part-time: " + Balance.Hr.PartHours + " hours a day at most."
                     : e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours (the maximum).";
@@ -428,7 +431,9 @@ namespace Cafe.Core
         /// Auto-fill (RULES §10): fills one station at a time, grill for every hour first, then counter,
         /// then fryer, so a small team covers the whole day before helpers are added. Only fills empty hours.
         /// </summary>
-        public void AutoFill(int fromHour, bool hasFryer)
+        public void AutoFill(int fromHour, bool hasFryer) { AutoFill(Schedule, fromHour, hasFryer); }
+
+        public void AutoFill(Schedule grid, int fromHour, bool hasFryer)
         {
             string[] act = ActiveStations(hasFryer);
             for (int s = 0; s < act.Length; s++)
@@ -436,17 +441,17 @@ namespace Cafe.Core
                 string st = act[s];
                 for (int h = Math.Max(0, fromHour); h < Schedule.Hours; h++)
                 {
-                    if (Schedule.At(st, h) != "") continue;
+                    if (grid.At(st, h) != "") continue;
                     Employee best = null;
                     for (int i = 0; i < People.Count; i++)
                     {
                         Employee e = People[i];
-                        if (AssignBlockReason(st, h, e.Id, hasFryer) != null) continue;
+                        if (AssignBlockReason(grid, st, h, e.Id, hasFryer) != null) continue;
                         if (e.IsTemp && !TempFits(e, st)) continue;   // step 5.2
-                        if (h > 0 && Schedule.At(st, h - 1) == e.Id) { best = e; break; }   // keep the same person going
+                        if (h > 0 && grid.At(st, h - 1) == e.Id) { best = e; break; }   // keep the same person going
                         if (best == null || Better(st, e, best)) best = e;
                     }
-                    if (best != null) Schedule.Put(st, h, best.Id);
+                    if (best != null) grid.Put(st, h, best.Id);
                 }
             }
         }

@@ -20,6 +20,8 @@ namespace Cafe.Core
         public bool Unlimited;    // a save with unlimited money shows the infinity sign
         public string Label = "";
         public string SavedAtUtc = "";
+        /// <summary>Step 6.10: the name of the business in this save, "" while it has none.</summary>
+        public string BrandName = "";
     }
 
     /// <summary>
@@ -304,6 +306,7 @@ namespace Cafe.Core
             si.Label = f.Summary.Label;
             si.Unlimited = prefix.Length > 0 && f.Summary.Cash == Balance.Modes.UnlimitedCash;
             si.SavedAtUtc = f.SavedAtUtc;
+            si.BrandName = BrandCatalog.CleanName(f.State.Brand == null ? null : f.State.Brand.Name);
             return si;
         }
     }

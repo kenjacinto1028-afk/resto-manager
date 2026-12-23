@@ -12,9 +12,10 @@ namespace Cafe.Unity
     {
         /// <summary>
         /// A button that asks twice for anything destructive: the first click turns it into "Sure?" (red) for
-        /// 3 seconds, the second click does it. When needsConfirm says no, one click is enough.
+        /// 5 seconds, the second click does it. When needsConfirm says no, one click is enough. liveSure, when given, is the question
+        /// worked out now (for a price that changes).
         /// </summary>
-        internal static Button ConfirmBtn(UiCtx c, string text, string sureText, string kind, Action action, Func<bool> needsConfirm = null, string tip = null, Func<string> liveText = null)
+        internal static Button ConfirmBtn(UiCtx c, string text, string sureText, string kind, Action action, Func<bool> needsConfirm = null, string tip = null, Func<string> liveText = null, Func<string> liveSure = null)
         {
             bool armed = false;
             float until = 0f;
@@ -23,15 +24,15 @@ namespace Cafe.Unity
             {
                 bool ask = needsConfirm == null || needsConfirm();
                 if (!ask || (armed && Time.unscaledTime <= until)) { armed = false; action(); }
-                else { armed = true; until = Time.unscaledTime + 3f; }
+                else { armed = true; until = Time.unscaledTime + 5f; }
             }, kind);
             c.Add(() =>
             {
                 if (armed && Time.unscaledTime > until) armed = false;
-                Ui.SetBtnText(b, armed ? sureText : (liveText != null ? liveText() : text));
+                Ui.SetBtnText(b, armed ? (liveSure != null ? liveSure() : sureText) : (liveText != null ? liveText() : text));
                 b.EnableInClassList("btn-danger", armed || kind == "danger");
             });
-            if (tip != null) Tooltip.Add(b, () => armed ? "Click again within 3 seconds to confirm." : tip);
+            if (tip != null) Tooltip.Add(b, () => armed ? "Click again within 5 seconds to confirm." : tip);
             return b;
         }
 

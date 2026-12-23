@@ -1,0 +1,14 @@
+// The logo: shape + ring + symbol or letters. Same drawing for the UI, the pictures and the 3D signs.
+const fs=require('fs');
+const sym=n=>fs.readFileSync(__dirname+'/node_modules/@phosphor-icons/core/assets/fill/'+n+'-fill.svg','utf8').replace(/<\/?svg[^>]*>/g,'');
+const scallop=(n,R,a)=>{let d='';for(let i=0;i<=180;i++){const t=i/180*2*Math.PI,r=R+a*Math.abs(Math.sin(n*t/2));d+=(i?'L':'M')+(100+r*Math.cos(t)).toFixed(1)+' '+(100+r*Math.sin(t)).toFixed(1)}return d+'Z'};
+const SH={Circle:'M100 6A94 94 0 1 1 99.9 6Z',Square:'M48 8H152A40 40 0 0 1 192 48V152A40 40 0 0 1 152 192H48A40 40 0 0 1 8 152V48A40 40 0 0 1 48 8Z',Shield:'M100 5C128 22 158 26 186 26C190 100 172 160 100 195C28 160 10 100 14 26C42 26 72 22 100 5Z',Flower:scallop(12,82,13),Hexagon:'M88 9Q100 2 112 9L176 46Q188 53 188 66V134Q188 147 176 154L112 191Q100 198 88 191L24 154Q12 147 12 134V66Q12 53 24 46Z',Plate:'M100 28C160 28 196 60 196 100S160 172 100 172S4 140 4 100S40 28 100 28Z'};
+const logo=(b,px)=>{const {shape='Circle',symbol,letters,c1,c2,ink='#FFFBF2'}=b,k=shape=='Plate'?.72:shape=='Shield'?.86:1;
+let m='';if(symbol){const s=(letters?.40:.52)*k*200/256;m+=`<g fill="${ink}" transform="translate(${100-128*s} ${(letters?76:shape=='Shield'?92:100)-128*s}) scale(${s})">${sym(symbol)}</g>`}
+if(letters)m+=`<text x=100 y=${symbol?158:shape=='Shield'?116:122} text-anchor=middle font-family=Fredoka font-weight=600 font-size=${symbol?40:[0,110,84,62][letters.length]*(k<.8?.85:1)} fill="${ink}">${letters}</text>`.replace(/=(\w+|[\d.]+)(?=[ >])/g,'="$1"');
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" ${px?`width="${px}" height="${px}"`:''}><path d="${SH[shape]}" fill="${c1}"/><g transform="translate(100 100) scale(.86) translate(-100 -100)"><path d="${SH[shape]}" fill="none" stroke="${c2}" stroke-width="7"/></g>${m}</svg>`};
+const BR={ember:{name:'Little Ember',shape:'Flower',symbol:'pepper',c1:'#D8432F',c2:'#FFC94D',c3:'#FFF3DC'},whisker:{name:'Blue Whisker',shape:'Circle',symbol:'cat',c1:'#2F4B8F',c2:'#FF9DB5',c3:'#FFF6EE'},onigiri:{name:'Rice & Shine',shape:'Shield',symbol:'onigiri',c1:'#1F7A5C',c2:'#F7D35E',c3:'#FFF8E6'},dot:{name:"Kit's Corner",shape:'Square',letters:'KC',c1:'#6B4BB0',c2:'#6FD6C2',c3:'#F7F1FF'}};
+module.exports={logo,BR,SH,sym};
+if(require.main===module)(async()=>{const {chromium}=require('playwright');const b=await chromium.launch();const p=await b.newPage({viewport:{width:512,height:512}});
+const F=`<style>@font-face{font-family:Fredoka;font-weight:600;src:url(node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2)}*{margin:0}</style>`;
+for(const k in BR){fs.writeFileSync('l.html','<meta charset=utf8>'+F+logo(BR[k],512));await p.goto('file://'+__dirname+'/l.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:`../brand/logo_${k}.png`,omitBackground:true})}await b.close()})()
