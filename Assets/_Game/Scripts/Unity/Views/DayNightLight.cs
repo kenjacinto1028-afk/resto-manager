@@ -34,14 +34,14 @@ namespace Cafe.Unity
         }
 
         // The approved look (step 6.4), with a mood for every part of the day. Sun + shade together never pass 1, so light ground keeps its colour.
-        // At 05:30 and 19:45 the light is almost out: there the sun and the moon change places without a jump.
+        // At 05:30 and 19:45 the light and its shadows are out: there the sun and the moon change places without a jump.
         private const float SunUp = 5.5f, SunDown = 19.75f;
         private static readonly Moment[] Day =
         {
             //          hour      sun      power  shadow  above     side      below     sky
             new Moment( 0.0f, 0x98A4F4, 0.56f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1A2140),   // night
             new Moment( 4.5f, 0x98A4F4, 0.54f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1D2446),
-            new Moment( 5.5f, 0xC0A0D8, 0.05f, 0.40f, 0x8A82B0, 0x847296, 0x584A60, 0x6A5C8A),   // first light
+            new Moment( 5.5f, 0xC0A0D8, 0.00f, 0.00f, 0x8A82B0, 0x847296, 0x584A60, 0x6A5C8A),   // first light
             new Moment( 6.5f, 0xFFB488, 0.92f, 0.52f, 0x9A92B4, 0x988294, 0x6E5C64, 0xF2B8A0),   // sunrise, pink
             new Moment( 8.0f, 0xFFCF98, 0.96f, 0.64f, 0x9A9EBA, 0x928C94, 0x746860, 0xC4D6E2),   // golden morning
             new Moment(10.0f, 0xFFEBC6, 0.90f, 0.72f, 0x9CA8BE, 0x8E8E96, 0x766E62, 0xA2D0EA),
@@ -49,7 +49,7 @@ namespace Cafe.Unity
             new Moment(15.5f, 0xFFE8BE, 0.91f, 0.72f, 0x9CA4BC, 0x908C92, 0x786C5E, 0xA0CEE8),
             new Moment(17.5f, 0xFFC884, 1.00f, 0.62f, 0x9C98B4, 0x9A8890, 0x786258, 0xE8CFA8),   // late sun, honey
             new Moment(18.8f, 0xFFA468, 1.02f, 0.55f, 0x968CB2, 0x9C7E90, 0x705860, 0xF6A67E),   // sunset, orange and rose
-            new Moment(19.75f, 0xE08098, 0.05f, 0.40f, 0x9488B8, 0x907698, 0x604E66, 0x9A6E92),   // the sun is gone
+            new Moment(19.75f, 0xE08098, 0.00f, 0.00f, 0x9488B8, 0x907698, 0x604E66, 0x9A6E92),   // the sun is gone
             new Moment(21.0f, 0x98A4F4, 0.54f, 0.55f, 0x726CA8, 0x665E94, 0x483E5C, 0x2A2C56),   // blue evening
             new Moment(24.0f, 0x98A4F4, 0.56f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1A2140),
         };
@@ -176,7 +176,7 @@ namespace Cafe.Unity
             float windows = lampAmount * (h < 12f ? 0f : 1f);
             ArtLibrary.SetNight(0.25f + 0.65f * lampAmount, windows);
             NightAmount = lampAmount;
-            if (_look != null) _look.Set(lampAmount, sunUp ? Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(h - 6.8f), Mathf.Abs(h - 18.2f)) / 1.6f) * (1f - rain) : 0f);
+            if (_look != null) _look.Set(lampAmount, sunUp ? Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(h - 6.8f), Mathf.Abs(h - 18.2f)) / 1.3f) * (1f - rain) : 0f);
         }
     }
 }
