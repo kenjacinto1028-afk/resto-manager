@@ -19,6 +19,9 @@ namespace Cafe.Unity
             PageDef style = build.Page(StyleWin, "Style");
             style.Help = "Style: uniforms, paint and decorations. Looks only, so pick what you like.";
             style.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
+            TabDef brand = style.Tab(BrandTab, BrandTabTitle, BuildBrand, SigBrand);   // step 6.10, BrandViews.cs
+            brand.Look = "brand";
+            brand.Words = "logo name sign colours";
             style.Tab("uniforms", "Uniforms", (c, r) => BuildStyle(c, r, StyleKinds.Uniform, "uniforms"));
             style.Tab("awning", "Awning", (c, r) => BuildStyle(c, r, StyleKinds.Awning, "awning"));
             style.Tab("truck", "Food truck", (c, r) => BuildStyle(c, r, StyleKinds.Truck, "truck"));
@@ -32,6 +35,13 @@ namespace Cafe.Unity
         private static IEnumerable<StyleItem> StyleRows(string kind)
         {
             for (int i = 0; i < StyleCatalog.All.Length; i++) if (StyleCatalog.All[i].Kind == kind) yield return StyleCatalog.All[i];
+        }
+
+        /// <summary>Step 6.10: your brand is on show where this kind of item would be, so the picked one is not.</summary>
+        private static bool StyleCovered(Simulation sim, string kind)
+        {
+            return kind == StyleKinds.Uniform && sim.Brand.Shows(BrandCatalog.Uniforms) || kind == StyleKinds.Awning && sim.Brand.Shows(BrandCatalog.Awning)
+                || kind == StyleKinds.Truck && sim.Brand.Shows(BrandCatalog.Truck);
         }
 
         private static bool CrewPicked(int crew) { return _styleWho == 0 || _styleWho - 1 == crew; }
@@ -73,7 +83,7 @@ namespace Cafe.Unity
         {
             StyleColours[i.Id] = colour;
             if (StyleView.TryingId == i.Id) StyleView.Try(i.Id, colour, StyleCrew, tab);
-            if (!sim.Style.Owns(i.Id)) return;
+            if (!sim.Style.Owns(i.Id) || StyleCovered(sim, i.Kind)) return;   // under the brand, only "Wear" puts it on
             if (i.Kind == StyleKinds.Uniform)
             {
                 for (int k = 0; k < StyleCrews.All.Length; k++)
@@ -86,7 +96,7 @@ namespace Cafe.Unity
         private static string CrewWears(Simulation sim)
         {
             string[] names = { "Cooks", "Counter", "Waiters" };
-            System.Text.StringBuilder sb = new System.Text.StringBuilder("Now wearing: ");
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(StyleCovered(sim, StyleKinds.Uniform) ? "Picked: " : "Now wearing: ");
             for (int k = 0; k < StyleCrews.All.Length; k++)
             {
                 StylePick p = sim.Style.Uniform(StyleCrews.All[k]);
@@ -113,6 +123,15 @@ namespace Cafe.Unity
             bar.Add(barRow);
             c.Visible(bar, () => StyleView.TryingId != null);
             root.Add(bar);
+
+            if (kind == StyleKinds.Uniform || kind == StyleKinds.Awning || kind == StyleKinds.Truck)
+            {
+                string where = uniforms ? "your team's uniforms" : kind == StyleKinds.Awning ? "the awning" : "the food truck";
+                VisualElement covered = Ui.Card("card-tip", "brand-covers");
+                covered.Add(Ui.Text("Your brand is showing on " + where + ". Put one of these on to use it instead.", "t-wrap"));
+                c.Visible(covered, () => StyleCovered(c.Sim, kind));
+                root.Add(covered);
+            }
 
             if (uniforms)
             {
@@ -180,10 +199,13 @@ namespace Cafe.Unity
                 {
                     VisualElement box = Ui.Col();
                     VisualElement used = Ui.Chip(StyleUsedWord(i.Kind), "check", "good");
-                    cx.Visible(used, () => cx.Sim.Style.Owns(i.Id) && StyleInUse(cx.Sim, i));
+                    cx.Visible(used, () => cx.Sim.Style.Owns(i.Id) && StyleInUse(cx.Sim, i) && !StyleCovered(cx.Sim, i.Kind));
+                    VisualElement picked = Ui.Chip("Picked");
+                    cx.Visible(picked, () => cx.Sim.Style.Owns(i.Id) && StyleInUse(cx.Sim, i) && StyleCovered(cx.Sim, i.Kind));
                     VisualElement owned = Ui.Chip("Owned");
                     cx.Visible(owned, () => cx.Sim.Style.Owns(i.Id) && !StyleInUse(cx.Sim, i));
                     box.Add(used);
+                    box.Add(picked);
                     box.Add(owned);
                     return box;
                 }
@@ -340,9 +362,9 @@ namespace Cafe.Unity
                 if (i.Kind == StyleKinds.Uniform) c.Sim.WearUniform(StyleCrew, i.Id, StyleColour(c.Sim, i));
                 else c.Sim.SetStyle(i.Id, StyleColour(c.Sim, i));
             }, "primary");
-            c.Visible(wear, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
+            c.Visible(wear, () => c.Sim.Style.Owns(i.Id) && (!StyleInUse(c.Sim, i) || StyleCovered(c.Sim, i.Kind)));
             VisualElement wearing = Ui.Chip("Wearing", "check", "good");
-            c.Visible(wearing, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i));
+            c.Visible(wearing, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i) && !StyleCovered(c.Sim, i.Kind));
             box.Add(wear);
             box.Add(wearing);
         }
