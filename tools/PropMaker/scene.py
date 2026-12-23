@@ -126,6 +126,9 @@ if True: # string lights across the dining room
     for (ax,ay,bx,by) in ((X0,.0,XM,Y1),(X0,Y1,XM,.0)):
         for i in range(25):
             u=i/24;zz=2.7-.75*4*u*(1-u)*.55;O.ball(ax+(bx-ax)*u,ay+(by-ay)*u,zz,.05 if i%1==0 else 0,0xFFD98A,emit=5 if eve else 1.2)
+        pts=[Vector((ax+(bx-ax)*i/24,ay+(by-ay)*i/24,2.76-1.65*(i/24)*(1-i/24))) for i in range(25)]
+        for p,q in zip(pts,pts[1:]):
+            c=O.cyl(0,0,0,.013,(q-p).length,DARK,v=8,bev=0);c.location=(p+q)/2;c.rotation_euler=(q-p).to_track_quat('Z','Y').to_euler()
     for x,y in((X0,0),(XM,0)): O.cyl(x,y,.5,.05,2.25,DARK)
 O.done('o')
 for i,(x,y,s) in enumerate([(-10.4,1.0,1.15),(8.9,2.2,1.2),(11.5,5,1.1),(-12.5,-10.8,1.1),(9.5,-11.2,1.25),(-2.5,-11.4,1.0)]): props.tree(seed=i+1).done('tr',(x,y,0),i,s)
