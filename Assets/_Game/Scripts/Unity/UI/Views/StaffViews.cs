@@ -166,7 +166,7 @@ namespace Cafe.Unity
             if (e.Resting) return "Resting";
             string now = StatusText(sim, e);
             if (now != "Off") return now;
-            return ShiftText(sim, e.Id).Length > 0 ? "Off now" : "Off";
+            return ShiftText(sim, e.Id).Length == 0 ? "Off" : sim.Phase == DayPhase.Open ? "Off now" : "On duty";
         }
 
         private static string TagText(Employee e)
