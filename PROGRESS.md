@@ -3,19 +3,25 @@
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
 ## Play test: open this version
-**Branch to open: `claude/project-thread-90rtiq`.** It holds everything built so far (pull requests 1 to 62 and the game modes). You do not need any other branch.
+**Branch to open: `claude/project-thread-gyrnyw`.** It holds everything built so far, with all fixes from your second play test: free camera, new looks and lighting, the screens, hiring and hours fixes, and the new movements. You do not need any other branch.
 
-1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-90rtiq`. Press **Pull** if it shows.
-2. Open the project in Unity and wait until it has finished loading. Press **Play**. (First time: `docs/UNITY-SETUP.md`.)
-3. **Story (about 15 minutes):** Game > Saves > **New game** > Story > **Start**. Play two days. Check that the five bugs from play test 1 are gone: the Restock window, the top bar chips, the rented restaurant, the Shop cards and "End tutorial".
-4. **Sandbox (about 15 minutes):** New game > Sandbox > **Set up** > **Tester** > **Start**. You get Chapter 5, $20,000 and everything unlocked. Press **C** to rent a restaurant and **B** to build in it. This is the quick way to see the kitchens, waiters, delivery, truck and city.
-5. **Challenge (about 10 minutes):** New game > Challenges > **Beat Marco** > **Start**. Look at the chip in the top bar and the Goals window. The result window comes after day 10, so use a fast speed.
-6. **Saves:** Game > Saves > **Load**. Your Story game must still be there with the same day and cash.
-7. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
+1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-gyrnyw`. Press **Pull** if it shows.
+2. Open the project in Unity and wait until it has finished loading (a few minutes the first time, there are many new models). Press **Play**.
+3. **Camera (6.15):** **Q / E** turn, **R / F** tilt, wheel to zoom until you stand inside the stall, **W A S D** to walk, **Home** to go back.
+4. **People (9.1):** stand close and watch guests walk, queue, sit down, eat and drink, and the crew cook, pour, take money and carry trays.
+5. **Hiring and hours (6.18):** hire someone, give them hours, press **Confirm new hours**, open the stand: they must be there. Change the closing time and look at the hours grid.
+6. **Confirm buttons (6.18):** Restock (with the food filters and yesterday's sales) and Build.
+7. **Light (6.17):** watch one whole day, from sunrise to night.
+8. **Quick way to a restaurant:** New game > Sandbox > **Set up** > **Tester** > **Start**, then **C** to rent and **B** to build.
+9. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
 
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **9.1 better movement, check in Unity (Kenneth):** branch `claude/project-thread-gyrnyw` (the joined version). 43 new movements of our own: five ways of walking, queueing (looking around, phone, impatient), sitting down, eating with a fork or with the hands, drinking, chatting, laughing, reading, cards, photo, and for the crew flipping, stirring, frying, chopping, pouring, the till, taking notes, serving and carrying. Feet no longer slide, food, trays and tools are really held in the hand, and chairs, tables and people stand on the restaurant floor instead of 8 cm in it. Look for: anyone frozen with the arms out, a hand far from the thing it holds, or movements that are too fast or slow.
+  - **Joined here:** pull requests 71 (camera), 72 (looks and lighting), 73 (screens, hiring, hours) and this one. The hired crew at the stand use the new movements too.
+  - **Tested:** all game checks (3,979 passed), the strict Unity code check (0 errors), the asset check (0 problems), and a filmed test cafe (`tools/SceneShot`, now makes films). Not yet in real Unity. Opus planned, Sonnet built, Haiku reviewed. Plan: `docs/specs/9.1-movement.md`.
+  - Seen, not changed: a long line at the window stands very close together, so heads overlap from low camera angles.
 - **6.18 play test 2 fixes, check in Unity (Kenneth):** branch `claude/project-thread-zx3ocz`.
   1. **Hiring:** hire someone, open Team > Hours, pick them, click hours, press **Confirm new hours**. They now stand in the stand while on shift (switch the roof off to see them). Before, the stand only ever drew your relative.
   2. **Hours:** change Closes: the green row moves at once, changed hours get a dark frame, and nothing counts until you confirm. **Undo changes** puts it back. Closing time now also moves up when you add later shifts.
@@ -26,8 +32,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   - Tell me if any of these questions gets annoying: each one is easy to take off. Plan: `docs/specs/6.18-screens-hiring-hours.md`.
   - **Tested:** all game checks (3,967 passed), the strict Unity code check (0 errors), pictures of the screens and of the stand with three workers. Not yet in real Unity. Opus planned, Sonnet built, Haiku reviewed.
 - **6.17 looks and lighting, check in Unity (Kenneth):** branch `claude/project-thread-9riqaf`. Look for: the stand has four posts and beams, also with the roof off (R); the paper roll hangs on a wall; the bistro table is white marble with iron chairs; Shop cards show real pictures; the light changes from pink sunrise to golden morning, midday, honey afternoon, orange sunset, blue evening and night with warm lamps. **If the picture is black, pink or upside down,** the new finishing touch (`Resources/Shaders/CafeLook.shader`) is the cause: tell me, it can be switched off on its own.
-  - Done: all 252 own models and 17 scenes checked for floating parts (new tool `tools/SceneShot/floating.py`), 14 models repaired, 3 new ones, 40 Shop pictures. Food in the hands of standing guests and the waiter's tray still hover: that belongs to the movement work.
-- **6.8 check in Unity (Kenneth):** open branch `claude/project-thread-gz21r8`. The bottom bar now has eight buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals (keys and Esc still work). Open each one and click a row: a card opens beside the window. Press **F** and type a dish or a name. Press **Needs you** at the top. Finish a day and walk through the four end-of-day steps. Tell me what is hard to find, cut off or too small, and send the first red Console line. These screens were only seen in a preview tool so far, not in real Unity.
+  - Done: all 252 own models and 17 scenes checked for floating parts (new tool `tools/SceneShot/floating.py`), 14 models repaired, 3 new ones, 40 Shop pictures.
 - **6.15 check in Unity (Kenneth):** branch `claude/project-thread-4wxugo`. Hold **Q / E** to turn and **R / F** to tilt, any angle. Roll the wheel over the stall until you stand inside it, then tilt down with **F** and look around; **W A S D** walks. **Home** brings the normal view back. Moved keys: roof is **X**, follow and find is **G**, turning furniture in the Shop is **T**. Try a click on a guest and on a table from a low angle, and photo mode. Tell me if turning, tilting or zooming feels too fast or slow, and if shadows look odd close up or far away.
 - **6.8 check in Unity (Kenneth):** open branch `claude/project-thread-gz21r8`. The bottom bar now has eight buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals (keys and Esc still work). Open each one and click a row: a card opens beside the window. Press **G** and type a dish or a name. Press **Needs you** at the top. Finish a day and walk through the four end-of-day steps. Tell me what is hard to find, cut off or too small, and send the first red Console line. These screens were only seen in a preview tool so far, not in real Unity.
 - **6.14 check in Unity (Kenneth):** at a rented restaurant (Sandbox > Tester), open **Food > My dishes**. Pick a cuisine, base, main, up to 3 extras and a way of cooking, press **Test cook** ($40), type a name, then **Add to menu** ($150). Play a day: guests should ask for it by name, and the day report has a line for it. Then try Change, Rename and Remove. Tell me if the chips look cramped or if typing a name triggers a game key.
