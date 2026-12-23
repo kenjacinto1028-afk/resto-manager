@@ -51,7 +51,7 @@
 "Own/Building/neon_board": {
 "size": [
 1.1,
-0.61,
+0.67,
 0.094
 ]
 },
@@ -65,8 +65,8 @@
 "Own/Building/sign_board": {
 "size": [
 3.24,
-1.24,
-0.182
+2.7,
+0.23
 ]
 },
 "Own/Building/stand_awning_a": {
@@ -81,6 +81,13 @@
 4.4,
 0.485,
 3.921
+]
+},
+"Own/Building/stand_frame": {
+"size": [
+4.44,
+2.47,
+3.66
 ]
 },
 "Own/Building/street_sign": {
@@ -919,7 +926,7 @@
 "Own/Food/spring_rolls": {
 "size": [
 0.399,
-0.22,
+0.156,
 0.274
 ]
 },
@@ -1042,6 +1049,20 @@
 0.96
 ]
 },
+"Own/Furniture/bistro_chair": {
+"size": [
+0.53,
+0.963,
+0.584
+]
+},
+"Own/Furniture/bistro_table": {
+"size": [
+1.042,
+1.028,
+1.042
+]
+},
 "Own/Furniture/booth": {
 "size": [
 1.98,
@@ -1066,7 +1087,7 @@
 "Own/Furniture/flower_box": {
 "size": [
 0.99,
-0.553,
+0.518,
 0.45
 ]
 },
@@ -1269,7 +1290,7 @@
 "Own/Machines/plancha": {
 "size": [
 1.46,
-1.077,
+1.022,
 0.953
 ]
 },
@@ -1325,7 +1346,7 @@
 "Own/Machines/taps": {
 "size": [
 1.0,
-1.522,
+1.48,
 0.5
 ]
 },
@@ -1528,8 +1549,8 @@
 "Own/Street/closed_sign": {
 "size": [
 1.64,
-1.066,
-0.161
+0.806,
+0.142
 ]
 },
 "Own/Street/combo_board": {

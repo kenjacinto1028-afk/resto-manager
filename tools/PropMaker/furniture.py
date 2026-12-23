@@ -87,6 +87,56 @@ def table_square():
     return p
 
 
+IRON = 0x35404A
+
+
+def bend(pts, k=4):
+    """Rounds a line of points off: k short pieces between every two."""
+    q = [Vector(a) for a in [pts[0]] + list(pts) + [pts[-1]]]; out = []
+    for i in range(1, len(q) - 2):
+        a, b, c, d = q[i - 1:i + 3]
+        for j in range(k):
+            t = j / k; out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out + [tuple(q[-1])]
+
+
+def bistro_table():
+    """A small Paris cafe table: white marble with a brass rim on one slim iron leg with three curled feet. Top 0.80."""
+    p = P()
+    for i in range(3):
+        a = PI / 2 + i * 2 * PI / 3; u = lambda r, z: (r * math.cos(a), r * math.sin(a), z)
+        p.tube(bend([u(.02, .34), u(.1, .3), u(.18, .17), u(.27, .05), u(.35, .035), u(.385, .075), u(.36, .105)], 3), .026, IRON, r2=.016)
+        p.ball(*u(.31, .03), .03, IRON, n=8)
+    p.cyl(0, 0, .16, .034, .58, IRON, n=14); p.ring(0, 0, .36, .04, .018, BRASS, n=16, m=6); p.ring(0, 0, .62, .036, .014, BRASS, n=16, m=6)
+    p.cyl(0, 0, .70, .05, .06, IRON, r2=.2, n=20)
+    p.cyl(0, 0, .752, .5, .044, 0xF7F6F2, n=40, bev=.012); p.ring(0, 0, .772, .5, .021, BRASS, n=40, m=8)
+    for pts in ([(-.34, .2), (-.12, .1), (.04, .16), (.3, .02)], [(-.2, -.33), (-.06, -.18), (.16, -.22), (.3, -.3)], [(-.12, .1), (-.16, -.08), (-.3, -.12)]):   # marble veins
+        p.tube(bend([(x, y, .7945) for x, y in pts]), .004, 0xC9CDD4, m=5)
+    # an espresso, a sugar pot and one flower
+    p.cyl(.02, -.2, .796, .07, .01, PLATE, n=18, bev=.003); p.lathe(.02, -.2, .806, [(0, 0), (.025, 0), (.04, .045), (.033, .045), (0, .036)], PLATE, n=14); p.cyl(.02, -.2, .838, .031, .006, 0x5A3222, n=12, bev=0)
+    p.cyl(-.13, .06, .796, .036, .06, 0xE2574C, n=14); p.ball(-.13, .06, .864, .014, BRASS, n=8)
+    p.lathe(.07, .1, .796, [(0, 0), (.03, 0), (.036, .05), (.016, .1), (.02, .125), (0, .12)], 0x3FA796, n=14)
+    p.tube([(.07, .1, .9), (.08, .1, 1.0)], .006, GREEN, m=5); flower(p, .08, .1, 1.0, YELLOW, .04, ORANGE)
+    return p
+
+
+def bistro_chair():
+    """Bent iron chair with a round woven seat and a heart-round back. Seat 0.40 like the other chairs; the weave takes the colour choice."""
+    p = P()
+    for x, y in ((-.19, -.17), (.19, -.17)): p.tube([(x * .85, y * .85, .37), (x, y, .18), (x * 1.12, y * 1.12, .0)], .019, IRON)
+    side = [(.235, .26, 0), (.2, .2, .2), (.19, .19, .4), (.2, .235, .62), (.185, .27, .8), (.11, .292, .9)]
+    p.tube(bend(side + [(0, .3, .935)] + [(-x, y, z) for x, y, z in reversed(side)], 3), .021, IRON)
+    p.ring(0, 0, .2, .262, .013, IRON, n=28, m=6)
+    p.cyl(0, 0, .355, .245, .045, TINT, n=30, bev=.018, tint=True); p.ring(0, 0, .37, .245, .02, IRON, n=30, m=8)
+    for r in (.07, .13, .19): p.ring(0, 0, .3985, r, .006, 0xD9C6A0, n=26, m=5)
+    # the woven back sits inside the iron bow
+    back = [(-.165, .0), (.165, 0), (.172, .15), (.15, .27), (.08, .35), (0, .372), (-.08, .35), (-.15, .27), (-.172, .15)]
+    p.prism(0, .255, .36, back, .03, TINT, bev=.01, rot=(PI / 2 - .2, 0, 0), tint=True); p.parts[-1].location = (0, .222, .545)
+    for z in (.62, .7, .78): p.box(0, .222 + (z - .545) * .2 - .02, z, .29, .012, .014, 0xD9C6A0, bev=0, rot=(-.2, 0, 0))
+    p.tube([(-.19, .205, .535), (0, .215, .53), (.19, .205, .535)], .015, IRON)
+    return p
+
+
 def picnic_table():
     p = P()
     for s in (-1, 1):
@@ -200,7 +250,7 @@ def floor_lamp():
     p = P()
     disc(p, 0, 0, 0, .2, .05, CHOC, n=24)
     p.lathe(0, 0, .04, [(.14, 0), (.05, .05), (.028, .12)], BRASS, n=16)
-    p.cyl(0, 0, .12, .022, 1.2, BRASS, n=10)
+    p.cyl(0, 0, .12, .022, 1.49, BRASS, n=10)
     p.ball(0, 0, .5, .05, TEAL, sc=(1, 1, 1.4), n=12)
     p.lathe(0, 0, 1.22, [(.24, 0), (.14, .34)], 0xFFE2A0, n=28, glow=True)
     p.lathe(0, 0, 1.56, [(.14, 0), (.11, .025), (0, .035)], TEAL, n=28)
@@ -480,7 +530,7 @@ def flower_box():
         x = -.37 + i * .074
         p.ball(x, rnd.uniform(-.07, .09), .39, rnd.uniform(.07, .095), rnd.choice((LEAF, GREEN, 0x6DB65B)), sc=(1, 1, .85), n=8)
     for i in range(12):
-        flower(p, -.37 + i * .067, (-.08, .07, .0)[i % 3] + rnd.uniform(-.02, .02), .475 + (i % 3) * .022, (RED, YELLOW, PINK, WHITE)[i % 4], .048)
+        flower(p, -.37 + i * .067, (-.08, .07, .0)[i % 3] + rnd.uniform(-.02, .02), .452 + (i % 3) * .016, (RED, YELLOW, PINK, WHITE)[i % 4], .048)
     return p
 
 
@@ -582,7 +632,7 @@ def rug_round():
     return p
 
 
-MODELS = {'booth': booth, 'table_square': table_square, 'picnic_table': picnic_table, 'bench': bench, 'fine_table': fine_table,
+MODELS = {'booth': booth, 'bistro_table': bistro_table, 'bistro_chair': bistro_chair, 'table_square': table_square, 'picnic_table': picnic_table, 'bench': bench, 'fine_table': fine_table,
           'ramen_counter': ramen_counter, 'floor_lamp': floor_lamp, 'wall_art': wall_art, 'awning': awning, 'patio_heater': patio_heater,
           'neon_sign': neon_sign, 'music_speaker': music_speaker, 'parasol': parasol, 'string_lights': string_lights,
           'string_lights_pastel': string_lights_pastel, 'flower_box': flower_box, 'big_planter': big_planter,

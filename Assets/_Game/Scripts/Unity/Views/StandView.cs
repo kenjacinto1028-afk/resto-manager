@@ -342,7 +342,7 @@ namespace Cafe.Unity
         /// <summary>Step 2.5: a red board across the counter while the inspector has closed the stand (the word CLOSED is a label from WorldOverlay).</summary>
         private void BuildClosedSign(Transform root)
         {
-            Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0.3f, 0f, 2.35f));
+            Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0f, 0f, 2.72f));
             if (ArtLibrary.Spawn("Own/Street/closed_sign", sign, Vector3.zero, 0f, Vector3.one) == null)
             {
             PlaceholderFactory.Box("Closed sign board", sign, new Vector3(0f, 1.6f, 0f), new Vector3(1.6f, 0.4f, 0.05f), new Color(0.75f, 0.27f, 0.24f));
@@ -379,7 +379,11 @@ namespace Cafe.Unity
             for (int i = 0; i < _roofParts.Count; i++) _roofParts[i].SetActive(ViewToggles.RoofOn);
             for (int i = 0; i < _wallParts.Count; i++) _wallParts[i].SetActive(ViewToggles.WallsOn);
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
-            if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
+            if (_closedSign != null)   // step 2.5: hangs from the front beam of the stand, or over the restaurant's door
+            {
+                _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open && (!sim.AtRestaurant || ViewToggles.WallsOn));
+                _closedSign.transform.localPosition = sim.AtRestaurant ? new Vector3((float)(Balance.Lot.DoorGapX0 + Balance.Lot.DoorGapX1) * 0.5f, 0.08f, 3.06f) : new Vector3(0f, 0f, 2.72f);
+            }
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
             GameObject cookGo = _dressing != null ? (_cookRig != null ? _cookRig.gameObject : null) : _cook;
             if (cookGo != null && cookGo.activeSelf == sim.AtRestaurant) cookGo.SetActive(!sim.AtRestaurant);

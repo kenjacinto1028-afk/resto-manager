@@ -18,6 +18,7 @@ namespace Cafe.Unity
 
         private static Simulation Game(string scene)
         {
+            if (scene == "stand-fresh") return Simulation.NewGame(71);   // the first day of a Story game: nothing bought yet
             string place = scene.StartsWith("stand") || scene.StartsWith("truck") ? Balance.City.CornerId : scene.StartsWith("rival-") ? scene.Substring(6) : "office";   // rival-park, rival-station...
             ModeRules rules = new ModeRules { StartCash = 90000, StartChapter = 8, StartPlace = place, UnlimitedMoney = true, AllUnlocked = true, FreeBuilding = true, Guests = 3, StartSeason = 1, WeatherLock = scene.EndsWith("rain") ? ModeRules.WeatherRain : ModeRules.WeatherSunny };
             Simulation s = Simulation.NewGame(71, Modes.Sandbox, rules);
@@ -49,6 +50,7 @@ namespace Cafe.Unity
                 Put(s, "booth", 9.5, -4.75); Put(s, "table_square", 5.0, -4.5); Put(s, "table_square", 7.25, -1.5); Put(s, "fine_set", 10.5, -1.75); Put(s, "fine_set", 10.5, 0.5); Put(s, "table_classic", 5.0, -1.75); Put(s, "ramen_bar", 6.0, 0.75);
                 Put(s, "floor_lamp", 3.75, -5.75); Put(s, "wall_art", 11.0, -5.75); Put(s, "plant_pot", 11.75, 1.75); Put(s, "big_planter", 7.0, -5.5);
             }
+            if (scene == "stand-marco") s.State.Rival.Active = true;
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
             return s;
@@ -70,9 +72,10 @@ namespace Cafe.Unity
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
             DishArt.OwnRecipe = id => { OwnDish d = sim.FindOwnDish(id); return d == null ? null : d.Recipe; };   // as in Bootstrap
-            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>(); cam.transform.rotation = Quaternion.Euler(30f, a.Length > 3 ? float.Parse(a[3]) : 225f, 0f);
+            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>(); cam.transform.rotation = Quaternion.Euler(a.Length > 4 ? float.Parse(a[4]) : 30f, a.Length > 3 ? float.Parse(a[3]) : 225f, 0f);
             Light sun = new GameObject("Sun").AddComponent<Light>();
             if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "furniture") { AllFurniture(world.transform); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
             Add<StreetView>(world).Build(dressing);
             StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build();
@@ -106,6 +109,16 @@ namespace Cafe.Unity
                 string id = made == null ? "own_" + (i + 1) : made.Id;
                 GameObject go = DishArt.Spawn(id, world, new Vector3(0.75f - i * 0.5f, 0f, -0.75f + i * 0.5f), 0f, 1f);
                 Console.WriteLine(id + " " + b.Id + " + " + m.Id + (made == null ? " NOT MADE: " + s.AddOwnDishBlockReason(d, "Dish") : "") + ": model " + (go == null ? "none" : go.Model ?? go.name) + ", picture " + (DishArt.Picture(id) == null ? "none" : DishArt.Picture(id).name));
+            }
+        }
+
+        /// <summary>Everything the Build screen sells, in rows of eight, 2.5 m apart.</summary>
+        private static void AllFurniture(Transform world)
+        {
+            int n = 0;
+            foreach (FurnitureDef d in Catalog.Furniture.Concat(Catalog.Machines).Concat(Catalog.BigMachines).Distinct())
+            {
+                Transform t = FurnitureView.Build(d, 0, 0, null, world); t.position = new Vector3(n % 8 * 2.5f, 0f, n / 8 * 2.5f); Console.WriteLine(n % 8 + "," + n / 8 + " " + d.Id + " " + d.Name); n++;
             }
         }
 

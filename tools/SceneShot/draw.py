@@ -107,5 +107,8 @@ zoom = float(sys.argv[5]) if len(sys.argv) > 5 else D['zoom']
 if len(sys.argv) > 7: look = Vector((float(sys.argv[6]), float(sys.argv[7]), 0))
 rt = f.cross(u); cam.matrix_world = Matrix(((rt.x, u.x, -f.x, look.x - f.x * 40), (rt.y, u.y, -f.y, look.y - f.y * 40), (rt.z, u.z, -f.z, look.z - f.z * 40), (0, 0, 0, 1)))
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = zoom * 2 * max(1, W / HT); cam.data.clip_end = 200
+if os.environ.get('EYE'):   # EYE=x,y,z AT=x,y,z (Unity metres): stand somewhere and look, for close-ups with perspective. FOV in degrees
+    e, a = [sw([float(v) for v in os.environ[k].split(',')]) for k in ('EYE', 'AT')]; cam.data.type = 'PERSP'; cam.data.angle = math.radians(float(os.environ.get('FOV', 50))); cam.data.clip_start = .05
+    cam.matrix_world = Matrix.Translation(e) @ (a - e).to_track_quat('-Z', 'Y').to_matrix().to_4x4()
 sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = int(os.environ.get("SAMPLES", 24)); c.use_denoising = True; c.max_bounces = 0; c.transparent_max_bounces = 8; sc.render.resolution_x, sc.render.resolution_y = W, HT; sc.view_settings.view_transform = 'Standard'
 sc.render.filepath = os.path.abspath(sys.argv[2]); bpy.ops.render.render(write_still=True)

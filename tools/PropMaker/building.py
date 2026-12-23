@@ -16,6 +16,24 @@ def _stripes(p, which, n, w, depth, y0, z0, drop, lip=.22, tint=True):
         p.parts[-1].location = (x, y0 - depth + .0, z0 - drop + .02)
 
 
+def stand_frame():
+    """What carries the stand's cloth roof: four posts with metal shoes, beams all round and a rafter. The roof is 6 cm thick and drops .22 over 3.9 m."""
+    p = P(); G, SHOE, slope = 0xF4EFE6, 0x4A4F58, .22 / 3.9
+    under = lambda y: 2.475 - (.9 - y) * slope          # the underside of the cloth
+    F, B, X, a = -2.72, .74, 2.12, math.atan(slope)     # front and back posts; the back ones stand just behind the wall
+    for s in (-1, 1):
+        for y in (F, B):
+            p.box(s * X, y, 0, .13, .13, under(y) - .03, G, bev=.022, tint=True); p.box(s * X, y, 0, .2, .2, .15, SHOE, bev=.03)
+        L = B - F; m = (B + F) / 2
+        p.box(s * X, m, under(m) - .1, .09, L, .1, G, bev=.018, rot=(a, 0, 0), tint=True)
+        p.tube([(s * X, F + .02, 1.78), (s * X, F + .36, under(F) - .06)], .032, G, m=8, tint=True)          # braces
+        p.tube([(s * (X - .02), F, 1.78), (s * (X - .36), F, under(F) - .06)], .032, G, m=8, tint=True)
+    m = (B + F) / 2
+    p.box(0, m, under(m) - .075, .07, B - F, .08, G, bev=.015, rot=(a, 0, 0), tint=True)
+    for y in (F, B): p.box(0, y, under(y) - .11, 2 * X, .1, .11, G, bev=.02, tint=True)
+    return p
+
+
 def stand_awning(which):
     p = P(); _stripes(p, which, 12, .4, 3.9, .9, 2.5, .22, .26); return p
 
@@ -36,7 +54,7 @@ def door_frame():
 
 def sign_board():
     p = P(); p.box(0, 0, 0, 3.24, .1, .74, CREAM, bev=.05); p.box(0, -.035, .06, 3.08, .1, .62, 0xF4EFE6, bev=.04, tint=True)
-    for s in (-1, 1): p.cyl(s * 1.2, .02, -.5, .03, .55, DARK); p.ball(s * 1.44, -.1, .37, .035, BRASS, n=10)
+    for s in (-1, 1): p.cyl(s * 1.2, .02, -1.96, .04, 2.3, DARK); p.cyl(s * 1.2, .02, -1.96, .08, .05, DARK); p.ball(s * 1.44, -.1, .37, .035, BRASS, n=10)
     return p
 
 
@@ -120,9 +138,9 @@ def neon_board():
     p = P(); p.box(0, .02, -.25, 1.1, .06, .5, 0x2A2438, bev=.028)
     x, z, k = .49, .19, .05
     p.tube([(-x + k, -.03, -z), (x - k, -.03, -z), (x, -.03, -z + k), (x, -.03, z - k), (x - k, -.03, z), (-x + k, -.03, z), (-x, -.03, z - k), (-x, -.03, -z + k), (-x + k, -.03, -z)], .014, 0xFFD98A, m=6, glow=True)
-    for s in (-1, 1): p.cyl(s * .4, .02, .24, .012, .12, DARK)
+    for s in (-1, 1): p.cyl(s * .4, .02, -.42, .02, .2, DARK)
     return p
 
 
-MODELS = {'window_box': window_box, 'blossom': blossom, 'neon_board': neon_board, 'stand_awning_a': lambda: stand_awning(0), 'stand_awning_b': lambda: stand_awning(1), 'door_awning_a': lambda: door_awning(0), 'door_awning_b': lambda: door_awning(1),
+MODELS = {'window_box': window_box, 'blossom': blossom, 'neon_board': neon_board, 'stand_frame': stand_frame, 'stand_awning_a': lambda: stand_awning(0), 'stand_awning_b': lambda: stand_awning(1), 'door_awning_a': lambda: door_awning(0), 'door_awning_b': lambda: door_awning(1),
           'door_frame': door_frame, 'sign_board': sign_board, 'counter': counter, 'pastry_case': pastry_case, 'window_big': window_big, 'window2': window2, 'street_sign': street_sign, 'menu_card': menu_card, 'corner_post': corner_post}
