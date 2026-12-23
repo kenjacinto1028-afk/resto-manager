@@ -177,7 +177,7 @@ namespace Cafe.Unity
         public void TryExit()
         {
             Simulation sim = _runner != null ? _runner.Sim : null;
-            if (_active && sim != null && sim.InShop && sim.ShopPending > 0) { PendingWarn = true; SetHint("Confirm or cancel first.", true); UiRoot.MarkDirty(); return; }
+            if (_active && sim != null && sim.InShop && sim.ShopPending > 0) { PickedUpgrade = null; PendingWarn = true; SetHint("Confirm or cancel first.", true); UiRoot.MarkDirty(); return; }
             Exit();
         }
 

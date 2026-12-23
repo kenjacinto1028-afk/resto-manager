@@ -183,7 +183,7 @@ namespace Cafe.Core
             if (newClose) SetCloseHour(d.Close);   // after the grid, so today's closing sees the new cover
             AfterScheduleChange();
             _draft = null;
-            Events.RaiseNotice("New hours confirmed." + (newOpen ? " The new opening time starts tomorrow." : ""));
+            Events.RaiseNotice((fails.Count > 0 ? "New hours confirmed, but some shifts could not be placed." : "New hours confirmed.") + (newOpen ? " The new opening time starts tomorrow." : ""));
             return fails;
         }
     }
