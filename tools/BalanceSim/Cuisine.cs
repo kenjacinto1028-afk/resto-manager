@@ -120,6 +120,7 @@ namespace BalanceSim
             if (Chinese || Korean || Thai) foreach (string id in new[] { Catalog.Adobo, Catalog.Pancit, Catalog.Lumpia, Catalog.GarlicRice }) sim.SetOnMenu(id, false);   // menu pack 3: the wok burner's Filipino starters go off before the recipes fill the menu
             if (CafeMenu) foreach (string id in new[] { Catalog.Margherita, Catalog.PepperoniPizza, Catalog.GarlicBread }) sim.SetOnMenu(id, false);   // menu pack 9: the oven's Italian starters go off: the Café number is Café food
             if (Japanese) sim.SetOnMenu(Catalog.Pho, false);   // menu pack 7: the stock pot holds phở too; the Japanese number is Japanese food only
+            if (JapaneseHome || (Menu == "japanese" && Environment.GetEnvironmentVariable("STANDOFF") == "1")) foreach (string id in new[] { Catalog.Lemonade, Catalog.Fries }) sim.SetOnMenu(id, false);   // menu pack 11: the 16 places have to hold the whole Japanese menu (udon too)
             if (Menu == "japanese") sim.SetOnMenu(Catalog.Udon, false);   // menu pack 11: plain Japanese is the menu from before the pack
             foreach (string u in recipes) if (!sim.BuyUpgrade(u)) Console.WriteLine("could not buy " + u);
             SetSpice(sim);
