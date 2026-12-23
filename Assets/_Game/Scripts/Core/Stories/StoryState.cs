@@ -10,6 +10,8 @@ namespace Cafe.Core
         public string Card;
         public int Option, Day;
         public int Factor = 1;   // the money size then, so the timeline shows what was really paid
+        /// <summary>Staff cards (step 8.3): who it was about, and their names then (they may have left since).</summary>
+        public string A, B, NameA, NameB;
     }
 
     /// <summary>Where the stories have got to (step 8.1). Saved in the optional "stories" block.</summary>
@@ -47,6 +49,8 @@ namespace Cafe.Core
                 {
                     JObject x = new JObject { ["card"] = d.Card, ["option"] = d.Option, ["day"] = d.Day };
                     if (d.Factor != 1) x["x"] = d.Factor;
+                    if (d.A != null) x["a"] = new JArray(d.A, d.NameA);
+                    if (d.B != null) x["b"] = new JArray(d.B, d.NameB);
                     a.Add(x);
                 }
                 o["done"] = a;
@@ -85,10 +89,15 @@ namespace Cafe.Core
                 JObject x = done[i] as JObject;
                 JToken id = x == null ? null : x["card"];
                 StoryCard c = id != null && id.Type == JTokenType.String ? StoryCards.Card((string)id) : null;
-                if (c == null || Find(c.Id) != null) continue;
+                if (c == null || (c.Arc.Group != StoryGroup.Staff && Find(c.Id) != null)) continue;   // a staff card comes again for somebody else
                 int option = Int(x["option"], 0, int.MaxValue);
                 int factor = Int(x["x"], 1, Balance.Stories.HugeFactor);
-                Done.Add(new StoryDone { Card = c.Id, Option = option < c.Options.Length ? option : 0, Day = Int(x["day"], 1, day), Factor = factor });
+                StoryDone entry = new StoryDone { Card = c.Id, Option = option < c.Options.Length ? option : 0, Day = Int(x["day"], 1, day), Factor = factor };
+                if (c.Arc.Group == StoryGroup.Staff)
+                {
+                    if (!Person(x["a"], out entry.A, out entry.NameA) || (c.Who == "pair" && !Person(x["b"], out entry.B, out entry.NameB))) continue;
+                }
+                Done.Add(entry);
             }
             LastDay = Int(o["lastDay"], 0, day);
             ReadDays(o["snoozed"] as JObject, Snoozed, day);
@@ -105,6 +114,15 @@ namespace Cafe.Core
                 }
             ReadBoost(o["boost"] as JArray, day, 1.0, Balance.Stories.BoostCap, out Pull, out PullUntil);
             ReadBoost(o["rate"] as JArray, day, 0.0, Balance.Stories.RateCap, out Rate, out RateUntil);
+        }
+
+        private static bool Person(JToken t, out string id, out string name)
+        {
+            id = null; name = null;
+            JArray a = t as JArray;
+            if (a == null || a.Count < 2 || a[0].Type != JTokenType.String || a[1].Type != JTokenType.String) return false;
+            id = (string)a[0]; name = (string)a[1];
+            return true;
         }
 
         private static void ReadDays(JObject o, SortedDictionary<string, int> into, int max)

@@ -171,6 +171,10 @@ namespace Cafe.Core
                 {
                     GoToRival(g);
                 }
+                else if (_sim.SmallRivalTakes(g))
+                {
+                    // step 8.3: a former employee's little shop, after the rival's pick: they walk on
+                }
                 else if (!_sim.FoodLeft() && !(_sim.TableServiceOn && reg == null && !g.IsCritic && _sim.ChefMainLeft()))   // step 5.3: a table can still eat
                 {
                     _sim.Stats.SoldOut++;

@@ -565,6 +565,7 @@ namespace Cafe.Core
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
+            StaffMoneyMidnight();   // step 8.3: loans come back and friends' places pay, before the bankrupt check
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -602,8 +603,11 @@ namespace Cafe.Core
             StreetRival competed = StreetRivalsMidnight(streetAnnounced);   // step 4.4
             if (competed != null) rivalWon = competed.LastWon;
             CleanMidnight();   // step 1.3: closing score and the spotless streak
+            _townNews.Clear();
+            BondsMidnight();   // step 8.3: before the growth, so a clash counts towards handing in notice
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             Moments2Staff();    // step 4.5: days worked, and a rest after going home ill
+            StaffLeftMidnight();   // step 8.3: after the leavers have left
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
             int skillPoints = OwnerMidnight();   // step 5B.1: after the chapters
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
@@ -723,6 +727,7 @@ namespace Cafe.Core
             r.SavedForTomorrow = Stats.SavedForTomorrow;
             r.OtherSpending = l.Other;
             r.ExtraIncome = l.Extra;   // step 4.5
+            r.FriendPlaces = l.FriendPlaces;   // step 8.3
             r.Rewards = l.Rewards;
             r.GoalsReached.AddRange(State.Progress.GoalsToday);
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);

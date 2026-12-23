@@ -1746,7 +1746,7 @@ namespace Cafe.Core
         public static class Stories
         {
             // step 8.1 and 8.2, docs/specs/8.1-story-engine.md
-            public static readonly StoryGroup[] Offered = { StoryGroup.Regulars };   // steps 8.3 to 8.6 add the others
+            public static readonly StoryGroup[] Offered = { StoryGroup.Regulars, StoryGroup.Staff };   // steps 8.4 to 8.6 add the others
             public const int UnlockChapters = 3;                  // chapters done, unless a card asks for more
             public const int FirstHearts = 5, LaterHearts = 4;    // a regular's first card, and the ones after
             public const int LetterDays = 14;                     // ready this long without a visit: it comes by post
@@ -1763,6 +1763,25 @@ namespace Cafe.Core
             public const double TheoWage = 0.9, MiloWage = 0.8, MiloLearn = 1.5;
             public const int ApplicantDays = 7;
             public const int MaxDaysAhead = 400;                  // saved days further off than this are silly
+
+            // step 8.3 staff friendships and stories, docs/specs/8.3-staff-stories.md
+            public const int BondMin = -100, BondMax = 100;
+            public const int SharedHours = 2;                     // hours together at one place that count as a shared shift
+            public const int BondGoodMorale = 70, BondLowMorale = 30, BondHighStress = 70;
+            public const int BondFadeDays = 7;                    // apart: 1 step towards 0 every so many days
+            public const int FriendsFrom = 40, ClashFrom = -30;
+            public const int BondMorale = 3;                      // morale a day for friends (+) and for a clash (-)
+            public const double StaffCardChance = 0.10;           // a day, when a staff card fits
+            public const int HouseFrom = 70, LessonFrom = 30, LessonGap = 2, ClashAgainDays = 28;
+            public const int ExamDays = 14, AdvanceDays = 21, AdvanceMorale = 40, MumDays = 28, SongCharm = 4, SongDays = 14, SongAgainDays = 56;
+            public const int DreamCook = 5, DreamDays = 84, DreamChapters = 5, DreamAgainDays = 112;
+            public const int LoanDays = 5, MaxLoan = 80;
+            public const double StayRaise = 3.0;
+            public const int StayMorale = 20;
+            public const int MaxFriendPlaces = 2;
+            public const double FriendPlacePay = 25.0, FriendPlaceSwing = 0.2;
+            public const int SmallRivalDays = 56;
+            public const double SmallRivalShare = 0.03;
         }
 
         public static class Save

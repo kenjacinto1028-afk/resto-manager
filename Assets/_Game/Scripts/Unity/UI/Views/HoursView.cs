@@ -20,6 +20,7 @@ namespace Cafe.Unity
             sb.Append(Sim.HasFryer).Append(string.Join(",", Sim.HoursRows()));
             for (int i = 0; i < p.Count; i++) sb.Append(p[i].Resting ? "r" : "w").Append(p[i].Contract);
             SigPeoplePlaces(sb);   // step 5.1
+            sb.Append(SigBonds(Sim));   // step 8.3
             return sb.ToString();
         }
 
@@ -273,6 +274,7 @@ namespace Cafe.Unity
             VisualElement now = LegendItem(legend, Color.clear, "Now");
             now.AddToClassList("tm-now");
             root.Add(legend);
+            BuildShiftBonds(c, root);   // step 8.3
         }
     }
 }

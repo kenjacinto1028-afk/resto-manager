@@ -81,6 +81,9 @@ namespace CoreCheck
             return dir;
         }
 
+        /// <summary>The regulars' stories (the other groups have their own checks).</summary>
+        private static IEnumerable<StoryArc> ScRegularArcs() { return StoryCards.All.Where(a => a.Group == StoryGroup.Regulars && Simulation.StoryGroupOffered(a.Group)); }
+
         private static string ScStr(JToken t) { return t == null || t.Type == JTokenType.Null ? null : (string)t; }
 
         private static void CheckStoryData()
@@ -144,9 +147,9 @@ namespace CoreCheck
             Check("8.1: links, flags and effect codes are valid; card text at most 45 words", bad.Count == 0, string.Join(",", bad.Take(8)));
             Check("8.1: every story starts with one card", StoryCards.All.All(a => a.Id == "staffpair" || a.Id == "staffone" || a.Cards.Count(c => c.AfterCard == null) == 1),
                 string.Join(",", StoryCards.All.Where(a => a.Cards.Count(c => c.AfterCard == null) != 1).Select(a => a.Id)));
-            string[] offered = StoryCards.All.Where(a => Simulation.StoryGroupOffered(a.Group)).SelectMany(a => a.People).Distinct().ToArray();
-            Check("8.2: only the 35 regulars' stories are offered", offered.Length == 35 && offered.All(id => RegularCatalog.ById(id) != null)
-                && StoryCards.All.Where(a => Simulation.StoryGroupOffered(a.Group)).Sum(a => a.Cards.Length) == 80, offered.Length + " people");
+            string[] offered = ScRegularArcs().SelectMany(a => a.People).Distinct().ToArray();
+            Check("8.2: the 35 regulars' stories are offered, 80 cards", offered.Length == 35 && offered.All(id => RegularCatalog.ById(id) != null)
+                && ScRegularArcs().Sum(a => a.Cards.Length) == 80, offered.Length + " people");
 
             // money: what a choice says is what it takes
             List<string> wrong = new List<string>();
@@ -176,13 +179,12 @@ namespace CoreCheck
         {
             HashSet<string> reached = new HashSet<string>();
             int paths = 0;
-            foreach (StoryArc a in StoryCards.All)
+            foreach (StoryArc a in ScRegularArcs())
             {
-                if (!Simulation.StoryGroupOffered(a.Group)) continue;
                 Simulation s = ScSim(81001);
                 ScWalk(s, a, "{}", reached, ref paths, 0);
             }
-            List<string> missed = StoryCards.All.Where(a => Simulation.StoryGroupOffered(a.Group)).SelectMany(a => a.Cards).Where(c => !reached.Contains(c.Id)).Select(c => c.Id).ToList();
+            List<string> missed = ScRegularArcs().SelectMany(a => a.Cards).Where(c => !reached.Contains(c.Id)).Select(c => c.Id).ToList();
             Check("8.2: the engine reaches every regular's card through every branch", missed.Count == 0 && reached.Count == 80, reached.Count + " cards, " + paths + " endings; missed " + string.Join(",", missed));
 
             // the other groups are data only: follow the links
@@ -510,7 +512,7 @@ namespace CoreCheck
         private static void ScApply(Simulation s, string effect)
         {
             typeof(Simulation).GetMethod("ApplyStoryEffect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                .Invoke(s, new object[] { StoryCards.Card("okafor_6"), effect });
+                .Invoke(s, new object[] { StoryCards.Card("okafor_6"), effect, null, null });
         }
 
         // ------------------------------------------------------------------ people who leave and come back

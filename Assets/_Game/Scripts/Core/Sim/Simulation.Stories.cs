@@ -8,6 +8,8 @@ namespace Cafe.Core
     public sealed class StoryCardView
     {
         public string Card, Arc, Who, Title, Text, Reply;
+        /// <summary>Staff cards (step 8.3): the people it is about.</summary>
+        public string A, B;
         public readonly List<MomentOption> Options = new List<MomentOption>();
     }
 
@@ -15,7 +17,7 @@ namespace Cafe.Core
     public sealed class StoryEntry
     {
         public int Day;
-        public string Who, Text, Choice, Reply, Keep;
+        public string Who, From, Text, Choice, Reply, Keep;
     }
 
     /// <summary>
@@ -40,6 +42,8 @@ namespace Cafe.Core
         private bool _storyLook;   // twice a second, like the goals
         private readonly List<string> _storyNews = new List<string>();
         private readonly List<string> _storyHires = new List<string>();   // applicants for tomorrow
+        private readonly List<NewsStory> _townNews = new List<NewsStory>();   // tonight's paper
+        internal List<NewsStory> StoryNews { get { return _townNews; } }
 
         private StoryState Stories { get { return State.Stories; } }
 
@@ -81,7 +85,7 @@ namespace Cafe.Core
             if (!StoriesOn || FastStories) return;
             foreach (StoryArc a in StoryCards.All)
             {
-                if (!StoryGroupOffered(a.Group)) continue;
+                if (!StoryGroupOffered(a.Group) || a.Group == StoryGroup.Staff) continue;
                 foreach (StoryCard c in a.Cards)
                 {
                     if (Stories.Ready.ContainsKey(c.Id) || Stories.Find(c.Id) != null || !StoryFits(c)) continue;
@@ -127,13 +131,17 @@ namespace Cafe.Core
             if (StoryCardNow != null || PendingMoment != null || StoryHold) return;
             if (QueueList.Count >= Balance.Stories.BusyLine) return;
             for (int i = 0; i < QueueList.Count; i++) if (QueueList[i].Waited > Balance.Stories.MaxWaitSeconds) return;
-            StoryCard c = StoryCardReady();
-            if (c != null) OpenStory(c);
+            Employee one, two;
+            StoryCard c = StoryCardReady(out one, out two);
+            if (c != null) OpenStory(c, one, two);
         }
 
         /// <summary>The card that would come up at a quiet moment now, or null.</summary>
-        public StoryCard StoryCardReady()
+        public StoryCard StoryCardReady() { Employee a, b; return StoryCardReady(out a, out b); }
+
+        private StoryCard StoryCardReady(out Employee one, out Employee two)
         {
+            one = null; two = null;
             if (!StoriesOn) return null;
             bool fast = FastStories;
             if (!fast)
@@ -147,7 +155,7 @@ namespace Cafe.Core
             int bestReady = 0;
             foreach (StoryArc a in StoryCards.All)
             {
-                if (!StoryGroupOffered(a.Group) || (best != null && a.Group > best.Arc.Group)) continue;
+                if (!StoryGroupOffered(a.Group) || a.Group == StoryGroup.Staff || (best != null && a.Group > best.Arc.Group)) continue;
                 foreach (StoryCard c in a.Cards)
                 {
                     if (Stories.Find(c.Id) != null || !StoryFits(c)) continue;
@@ -166,6 +174,8 @@ namespace Cafe.Core
                     bestReady = ready;
                 }
             }
+            // step 8.3: the team comes last in the order, with its own dice
+            if (best == null && StoryGroupOffered(StoryGroup.Staff)) return StaffCardReady(out one, out two);
             return best;
         }
 
@@ -181,7 +191,7 @@ namespace Cafe.Core
             return false;
         }
 
-        private void OpenStory(StoryCard c)
+        private void OpenStory(StoryCard c, Employee one, Employee two)
         {
             int factor = StoryCards.SizeFactor(State.UnlockChapters);
             Stories.LastDay = State.Day;
@@ -189,14 +199,16 @@ namespace Cafe.Core
             Regular r = State.Regulars.Get(c.Who);
             string name = StoryCards.PersonName(c.Who);
             string title = r != null ? (c.Post || !r.ServedToday ? "A letter from " + name : name) : c.Who == "relative" || c.Who == "marco" ? name : c.Arc.Title;
-            StoryCardView v = new StoryCardView { Card = c.Id, Arc = c.Arc.Id, Who = c.Who, Title = title, Text = c.Text };
+            string a = one == null ? null : one.Name, b = two == null ? null : two.Name;
+            if (one != null) title = two == null ? a : a + " and " + b;
+            StoryCardView v = new StoryCardView { Card = c.Id, Arc = c.Arc.Id, Who = c.Who, Title = title, Text = StoryCards.Named(c.Text, a, b), A = one == null ? null : one.Id, B = two == null ? null : two.Id };
             for (int i = 0; i < c.Options.Length; i++)
             {
                 StoryOption o = c.Options[i];
                 int money = StoryCards.Money(c, i, factor);
                 string no = o.NeedsCard != null && Stories.Find(o.NeedsCard) == null ? (o.NeedsCard == "priya_5" ? "You don't know a lawyer yet." : "Not yet.")
                     : money < 0 && !State.Wallet.CanAfford(-money) ? "Not enough cash." : null;
-                v.Options.Add(new MomentOption { Label = StoryCards.Words(c, i, o.Label, factor), Detail = StoryCards.Detail(c, i, factor), DisabledReason = no });
+                v.Options.Add(new MomentOption { Label = StoryCards.Named(StoryCards.Words(c, i, o.Label, factor), a, b), Detail = StoryCards.Named(StoryCards.Detail(c, i, factor), a, b), DisabledReason = no });
             }
             StoryCardNow = v;
         }
@@ -210,14 +222,18 @@ namespace Cafe.Core
             if (v == null || v.Reply != null || index < 0 || index >= v.Options.Count || v.Options[index].DisabledReason != null) return false;
             StoryCard c = StoryCards.Card(v.Card);
             int factor = StoryCards.SizeFactor(State.UnlockChapters);
-            Stories.Done.Add(new StoryDone { Card = c.Id, Option = index, Day = State.Day, Factor = factor });
+            Employee one = v.A == null ? null : State.Staff.Find(v.A), two = v.B == null ? null : State.Staff.Find(v.B);
+            StoryDone done = new StoryDone { Card = c.Id, Option = index, Day = State.Day, Factor = factor };
+            if (one != null) { done.A = one.Id; done.NameA = one.Name; }
+            if (two != null) { done.B = two.Id; done.NameB = two.Name; }
+            Stories.Done.Add(done);
             Stories.Ready.Remove(c.Id);
-            v.Reply = StoryCards.Words(c, index, c.Options[index].Reply, factor);
+            v.Reply = StoryCards.Named(StoryCards.Words(c, index, c.Options[index].Reply, factor), done.NameA, done.NameB);
 
             int money = StoryCards.Money(c, index, factor);
             if (money < 0) Spend(-money);
             else if (money > 0) Receive(money);
-            foreach (string effect in c.Options[index].Effects) ApplyStoryEffect(c, effect);
+            foreach (string effect in c.Options[index].Effects) ApplyStoryEffect(c, effect, one, two);
             return true;
         }
 
@@ -235,11 +251,12 @@ namespace Cafe.Core
         private static double Dec(string s) { return double.Parse(s, CultureInfo.InvariantCulture); }
         private static int Whole(string s) { return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture); }
 
-        /// <summary>Money is paid in <see cref="ChooseStory"/>. Codes of steps 8.3 to 8.6 fall through and do nothing.</summary>
-        private void ApplyStoryEffect(StoryCard c, string e)
+        /// <summary>Money is paid in <see cref="ChooseStory"/>. Codes of steps 8.4 to 8.6 fall through and do nothing.</summary>
+        private void ApplyStoryEffect(StoryCard c, string e, Employee one, Employee two)
         {
             string[] p = e.Split(':');
             string code = p[0];
+            if (ApplyStaffEffect(code, p, one, two)) return;
             if (code == "h+1")
             {
                 Regular r = State.Regulars.Get(p.Length > 1 ? p[1] : c.Who);
@@ -364,8 +381,10 @@ namespace Cafe.Core
                 StoryOption o = c.Options[d.Option];
                 res.Add(new StoryEntry
                 {
-                    Day = d.Day, Who = c.Who, Text = c.Text, Choice = StoryCards.Words(c, d.Option, o.Label, d.Factor),
-                    Reply = StoryCards.Words(c, d.Option, o.Reply, d.Factor), Keep = o.Keep
+                    Day = d.Day, Who = c.Who, Text = StoryCards.Named(c.Text, d.NameA, d.NameB),
+                    From = d.NameA == null ? StoryCards.PersonName(c.Who) : d.NameB == null ? d.NameA : d.NameA + " and " + d.NameB,
+                    Choice = StoryCards.Named(StoryCards.Words(c, d.Option, o.Label, d.Factor), d.NameA, d.NameB),
+                    Reply = StoryCards.Named(StoryCards.Words(c, d.Option, o.Reply, d.Factor), d.NameA, d.NameB), Keep = o.Keep
                 });
             }
             return res;

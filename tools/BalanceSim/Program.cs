@@ -64,6 +64,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "challenge") return ChallengeMain(args.Length > 1 ? int.Parse(args[1]) : 5);   // step 7.3
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
+            if (args.Length > 0 && args[0] == "staff") return StaffMain(args.Length > 1 ? int.Parse(args[1]) : 40, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.3
             if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
@@ -80,6 +81,7 @@ namespace BalanceSim
         {
             Simulation sim = Market(Simulation.NewGame(seed));
             sim.EndTutorial();
+            if (TeamOf > 0) { sim.Mode.Rules.Stories = BondsOn; sim.State.ChaptersCompleted = 3; }
             Dictionary<string, int> sold = new Dictionary<string, int>();
             int prevChapters = 0;
             bool combosSet = false;
@@ -88,7 +90,7 @@ namespace BalanceSim
             {
                 if (Friends) BefriendAll(sim);
                 Buy(sim);
-                if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60)
+                if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60 && (TeamOf == 0 || sim.State.Staff.People.Count < TeamOf))
                     sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
                 if (style == Style.Deals && sim.DealsBlockReason() == null)
                 {
@@ -151,7 +153,7 @@ namespace BalanceSim
                     }
                 }
                 if (sim.Cash > 150) sim.SetCloseHour(24);
-                while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150)
+                while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150 && (TeamOf == 0 || sim.State.Staff.People.Count < TeamOf))
                 {
                     Employee best = sim.Staff.Applicants.OrderByDescending(e => (e.Cook + e.Service) - e.Wage * 0.5).First();
                     if (!sim.Hire(best.Id)) break;
@@ -164,6 +166,7 @@ namespace BalanceSim
                 if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) s.BadBatches++;
             }
             _finalCash = sim.Cash;
+            sim.BondCounts(out _friends, out _clashes);
             s.Cash60 += sim.Cash;
             s.BulkLevel += sim.SupplierLevel("bulk");
             s.TeamEnd += sim.TeamCount;
@@ -174,6 +177,34 @@ namespace BalanceSim
             sim.State.ChaptersCompleted = Math.Max(3, sim.State.ChaptersCompleted);
             foreach (Regular r in sim.State.Regulars.All) r.Hearts = Balance.Regulars.MaxHearts;
         }
+
+        private static int TeamOf;          // step 8.3: hire up to this many people (0 = as many as fit)
+        private static bool BondsOn;
+
+        /// <summary>Step 8.3: a team of six, with the friendships and staff cards and without them, on the same seeds.</summary>
+        private static int StaffMain(int seeds, int days)
+        {
+            TeamOf = 6;
+            foreach (bool on in new[] { false, true })
+            {
+                BondsOn = on;
+                _cards = 0;
+                Stats s = new Stats();
+                double cash = 0, friends = 0, clashes = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    _finalCash = 0;
+                    Play(Style.Normal, seed * 7919 + 3, days, s);
+                    cash += _finalCash;
+                    friends += _friends; clashes += _clashes;
+                }
+                Console.WriteLine((on ? "with 8.3:   " : "without 8.3:") + " " + seeds + " games, " + days + " days: profit " + F(cash / seeds - Balance.Start.Cash) + ", average morale " + F(s.MoraleSum / Math.Max(1, s.MoraleN))
+                    + ", team " + F(s.TeamEnd / seeds) + ", quits " + F(s.Quits / (double)seeds) + ", friends " + F(friends / seeds) + " pairs, clashes " + F(clashes / seeds) + ", cards " + F(_cards / (double)seeds) + ", bankrupt " + s.Bankrupt);
+            }
+            return 0;
+        }
+
+        private static int _friends, _clashes;
 
         /// <summary>Step 8.1 check 9: the normal bot over many seeds; run with STORIES unset, on and cheap and compare.</summary>
         private static int StoriesMain(int seeds, int days)

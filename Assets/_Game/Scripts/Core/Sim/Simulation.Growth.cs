@@ -264,9 +264,10 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 7.2, "staff trouble" off: nobody is stressed, burned out, asking for more or leaving.</summary>
-        private static void CalmDown(Employee e)
+        private void CalmDown(Employee e)
         {
-            e.Stress = 0; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+            e.Stress = 0; e.ForcedRest = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+            if (!State.Bonds.Leaving(e.Id)) e.NoticeDays = 0;   // step 8.3: leaving for a place of their own is not trouble
         }
 
         private void ChangeMorale(Employee e, int delta)

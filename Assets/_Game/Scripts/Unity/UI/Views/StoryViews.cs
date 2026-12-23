@@ -16,9 +16,25 @@ namespace Cafe.Unity
             card.style.width = 700;
             VisualElement row = Ui.Row();
             row.style.alignItems = Align.FlexStart;
-            VisualElement face = GameWindows.StoryFace(v.Who);
-            face.AddToClassList("who-big");
-            GameWindows.Round(face, 116, new Color(0.99f, 0.93f, 0.84f));
+            VisualElement face;
+            if (v.A != null)   // step 8.3: the employee's own tile, both of them for a pair
+            {
+                face = Ui.Col();
+                face.style.flexShrink = 0;
+                face.Add(GameWindows.StaffFace(v.A, v.B == null ? 116 : 88));
+                if (v.B != null)
+                {
+                    VisualElement second = GameWindows.StaffFace(v.B, 88);
+                    second.style.marginTop = 8;
+                    face.Add(second);
+                }
+            }
+            else
+            {
+                face = GameWindows.StoryFace(v.Who);
+                face.AddToClassList("who-big");
+                GameWindows.Round(face, 116, new Color(0.99f, 0.93f, 0.84f));
+            }
             face.style.marginRight = 18;
             row.Add(face);
 
@@ -156,7 +172,7 @@ namespace Cafe.Unity
             {
                 VisualElement entry = Ui.El("clip");
                 VisualElement top = Ui.Row();
-                top.Add(Ui.BoldText(StoryCards.PersonName(e.Who).ToUpperInvariant(), "clip-section"));
+                top.Add(Ui.BoldText(e.From.ToUpperInvariant(), "clip-section"));
                 top.Add(Ui.Spacer());
                 top.Add(Ui.BoldText("Day " + e.Day, "t-small", "t-soft"));
                 entry.Add(top);
@@ -183,7 +199,7 @@ namespace Cafe.Unity
                     words.style.flexBasis = 0;
                     words.style.marginLeft = 10;
                     words.Add(Ui.BoldText(e.Keep, "t-wrap"));
-                    words.Add(Ui.Text("From " + StoryCards.PersonName(e.Who) + ", day " + e.Day, "t-small", "t-soft", "t-wrap"));
+                    words.Add(Ui.Text("From " + e.From + ", day " + e.Day, "t-small", "t-soft", "t-wrap"));
                     keep.Add(words);
                     grid.Add(keep);
                 }

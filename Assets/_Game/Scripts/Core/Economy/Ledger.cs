@@ -41,6 +41,7 @@ namespace Cafe.Core
         public double Property;        // lots and floors, minus refunds and sales: money moved into or out of property, not profit
 
         public double FranchiseFees;   // step 5.5: the franchises' 6% (part of the day's profit)
+        public double FriendPlaces;    // step 8.3: what your friends' places paid you tonight
         public double FranchiseSigned; // step 5.5: signing prices new owners paid you today (also taken off Property)
 
         public void Reset(double openCash)
@@ -53,7 +54,7 @@ namespace Cafe.Core
             SiteSales = 0; SiteFood = 0; SiteWages = 0; SiteRent = 0;
             Extra = 0;
             Upkeep = 0; Property = 0;
-            FranchiseFees = 0; FranchiseSigned = 0;
+            FranchiseFees = 0; FranchiseSigned = 0; FriendPlaces = 0;
         }
 
         /// <summary>Profit that ignores borrowed money and loan principal (RULES §17), the food truck's trip (step 4.1) and money put into property (step 5.4).</summary>

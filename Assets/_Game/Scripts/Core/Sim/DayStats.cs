@@ -289,6 +289,7 @@ namespace Cafe.Core
         public double OtherSpending;
         /// <summary>Step 4.5: money a manager moment brought in.</summary>
         public double ExtraIncome;
+        public double FriendPlaces;   // step 8.3
         public double Rewards;
         public List<string> GoalsReached = new List<string>();
         public List<string> ChaptersDone = new List<string>();

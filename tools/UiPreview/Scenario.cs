@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard" };
 
         public static Simulation Make(string name)
         {
@@ -23,6 +23,9 @@ namespace UiPreview
                 case "story": return Stories("pip", false);
                 case "story2": return Stories("okafor", false);
                 case "reply": return Stories("okafor", true);
+                case "team": return Team(null);
+                case "paircard": return Team("pair_friends");
+                case "onecard": return Team("one_exam");
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -125,6 +128,46 @@ namespace UiPreview
             Until(s, 13, 0);
             if (open != null && answered) s.ChooseStory(0);
             if (open == null) { s.SkipStory(); s.State.Stories.Away["okafor"] = new[] { s.Day, 0 }; }
+            return s;
+        }
+
+        /// <summary>Step 8.3: the mid game with friends, a clash and a friend's place; or one staff card up.</summary>
+        private static Simulation Team(string card)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 5;
+            s.State.Wallet.Cash = 5000;
+            var hands = s.State.Staff.People.Where(e => !e.IsRelative && !e.IsTemp).ToList();
+            foreach (Employee e in hands) { e.RestToday = 0; e.NoticeDays = 0; e.DaysWorked = 30; }
+            void Set(int a, int b, int v)
+            {
+                if (a < hands.Count && b < hands.Count) typeof(BondState).GetMethod("Change", Any).Invoke(s.State.Bonds, new object[] { hands[a].Id, hands[b].Id, v - s.State.Bonds.Value(hands[a].Id, hands[b].Id) });
+            }
+            Set(0, 1, 62); Set(0, 2, -45); Set(1, 2, 12);
+            s.State.Bonds.Places.Add(new StaffVenture { Emp = "gone", Name = "Marta" });
+            s.SkipStory();   // one that came up while the game was played
+            s.State.Stories.Snoozed.Clear();
+            s.State.Stories.LastDay = 0;
+            foreach (Regular r in s.State.Regulars.All) r.Hearts = 0;   // no regular gets in first
+            if (card == null) { s.StoryHold = true; Until(s, 13, 0); return s; }
+            // every other staff card is used up, so the one asked for is the only one that can come
+            foreach (StoryArc arc in new[] { StoryCards.Arc("staffpair"), StoryCards.Arc("staffone") })
+                foreach (StoryCard c in arc.Cards)
+                    if (c.Id != card)
+                        foreach (Employee a in hands)
+                        {
+                            s.State.Stories.Done.Add(new StoryDone { Card = c.Id, A = a.Id, NameA = a.Name, B = hands[0].Id, NameB = hands[0].Name, Day = s.Day });
+                            foreach (Employee b in hands) s.State.Stories.Done.Add(new StoryDone { Card = c.Id, A = a.Id, NameA = a.Name, B = b.Id, NameB = b.Name, Day = s.Day });
+                        }
+            for (int day = 0; day < 60 && s.StoryCardNow == null; day++)
+            {
+                for (int t = 0; t < 40 && s.StoryCardNow == null; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                if (s.StoryCardNow != null) break;
+                ToMidnight(s); Night(s);
+                foreach (Employee e in hands) { e.RestToday = 0; e.NoticeDays = 0; }
+                foreach (Regular r in s.State.Regulars.All) r.Hearts = 0;
+            }
+            if (s.StoryCardNow == null || s.StoryCardNow.Card != card) throw new InvalidOperationException("no staff card came: " + card + " " + s.StoryCardNow?.Card + " fast " + s.FastStories + " hands " + string.Join(",", s.State.Staff.People.Select(e => e.Id + e.Name)) + " bonds " + s.State.Bonds.Pairs.Count);
             return s;
         }
 

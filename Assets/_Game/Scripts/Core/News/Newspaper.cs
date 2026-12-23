@@ -175,6 +175,7 @@ namespace Cafe.Core
             if (r.NewKnownAs.Length > 0)   // step 3.7
                 paper.Add(new NewsStory { Section = "Around town", Headline = "Word gets around", Text = "Around town they now call you " + MenuMixState.WithArticle(r.NewKnownAs) + "." });
             paper.AddRange(sim.Stats.FranchiseStories);   // step 5.5
+            paper.AddRange(sim.StoryNews);   // steps 8.3 to 8.6
             AddStreetChangeStories(sim, r, paper);   // step 4.6
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);

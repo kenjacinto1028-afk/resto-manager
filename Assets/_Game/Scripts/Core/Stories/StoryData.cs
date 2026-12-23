@@ -117,7 +117,7 @@ namespace Cafe.Core
             @"^(\$[+-]\d+|h\+1(:\w+)?|(pull|rate\+)\d+\.\d+x\d+|morale\+\d+|clean[+-]\d+|(away|back)\d+:\w+|hire:\w+" +
             @"|bond[+-]\d+|xp:B:\d+|mor:A[+-]\d+|off:A|loan:A:\d+|dream:\w+|mood[+-]\d+|marco:\w+|dish:\w+|festival:\w+|change:\w+:\w+)$");
 
-        /// <summary>Is this a code the game knows? The ones for steps 8.3-8.6 do nothing yet.</summary>
+        /// <summary>Is this a code the game knows? The ones for steps 8.4-8.6 do nothing yet.</summary>
         public static bool Knows(string effect) { return Known.IsMatch(effect); }
 
         /// <summary>x1 up to 4 chapters done, x3 with 5 or 6, x8 from 7.</summary>
@@ -145,7 +145,15 @@ namespace Cafe.Core
             int sum = 0;
             foreach (string e in c.Options[option].Effects)
                 if (e[0] == '$') sum += int.Parse(e.Substring(1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+                else if (e.StartsWith("loan:", StringComparison.Ordinal)) sum -= int.Parse(e.Substring(e.LastIndexOf(':') + 1), CultureInfo.InvariantCulture);   // lent now, back later
             return Scale(sum, IsFixed(c, option) ? 1 : factor);
+        }
+
+        /// <summary>A staff card's words with the first names filled in (step 8.3).</summary>
+        public static string Named(string text, string a, string b)
+        {
+            if (a != null) text = text.Replace("{A}", a);
+            return b == null ? text : text.Replace("{B}", b);
         }
 
         public static string Dollars(int amount) { return "$" + Math.Abs(amount).ToString("#,0", CultureInfo.InvariantCulture); }

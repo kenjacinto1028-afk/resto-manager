@@ -416,6 +416,7 @@ namespace CoreCheck
             Restock(s);
             SiRun(s);
             s.State.Stories.Load(null, s.State.Day);   // step 8.1: and before story cards; none is answered here, they are only noted in the save
+            s.State.Bonds.Pairs.Clear();   // step 8.3: and before friendships, which move morale once a pair has worked together for weeks
             log.Append(F(s.Cash)).Append('/').Append(s.LastReport.Served).Append('/').Append(s.State.Rng.State).Append(' ').Append(OwFnv(OwWithoutNewGoods(SiNow(s)))).Append('\n');
         }
 

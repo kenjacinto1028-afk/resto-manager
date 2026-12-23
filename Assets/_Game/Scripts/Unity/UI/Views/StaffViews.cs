@@ -349,6 +349,7 @@ namespace Cafe.Unity
             root.Add(how);
 
             SkillLines(c, root, e);
+            BuildGetsOn(c, root, e);   // step 8.3
 
             root.Add(Ui.SectionTitle("About"));
             root.Add(Small(e.Personality + ": " + StaffCatalog.PersonalityText(e.Personality)));
