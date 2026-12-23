@@ -8,7 +8,7 @@ namespace Cafe.Unity
     /// The people who cook at a rented restaurant (step 3.3): the lead cook, the counter helper and the fry person on shift, drawn with the same
     /// character models as everywhere else. Each one walks along the Core's route (<see cref="Simulation.KitchenRoute"/>, a list of cell middles from the
     /// pass to the machine) and back: the cook to the grill for the Cook step, the fry person (or the cook, when alone) to the fryer, the helper
-    /// (or the cook, when alone) to the drinks station for the Drink step. Walking_A on the way, Working_A at the machine, Idle_A at the pass.
+    /// (or the cook, when alone) to the drinks station for the Drink step. A walk on the way, the move of that machine there, resting (or the till) at the pass.
     /// It only READS the game; the real delays are the Core's (0.3 s per tile past the first two). Hidden at the stand.
     /// </summary>
     public sealed class KitchenStaffView : MonoBehaviour
@@ -24,6 +24,7 @@ namespace Cafe.Unity
             public Vector3 Offset;             // where this person stands at the pass, so three people do not stack up
             public string Wanted = "";         // the machine this person should be at, "" = the pass
             public bool Active;
+            public string AtPass = "Cook_Rest";   // step 9.1: what they do while at the pass
             public int Lane = 1;               // step 3.4: the window this person works at (2 = the second till)
             public readonly List<Vec2> Route = new List<Vec2>();   // the current route, refilled in place each frame (no allocation in Update)
         }
@@ -98,6 +99,10 @@ namespace Cafe.Unity
             Show(helper, on && crew.Helper != null);
             Show(fry, on && crew.Fry != null);
             lead.Wanted = ""; helper.Wanted = ""; fry.Wanted = "";
+            lead.AtPass = helper.AtPass = fry.AtPass = "Cook_Rest";
+            // step 9.1: the till is the helper's job, else the cook's
+            if (line != null && line.CurrentGuestId >= 0 && (line.Phase == ServicePhase.Order || line.Phase == ServicePhase.HandOff))
+                (crew.Helper != null ? helper : lead).AtPass = line.Phase == ServicePhase.Order ? "Till_Take" : "Till_Hand";
             if (line != null && line.CurrentGuestId >= 0)
             {
                 if (line.Phase == ServicePhase.Cook)
@@ -136,6 +141,8 @@ namespace Cafe.Unity
         private void Step(Simulation sim, Walker w)
         {
             if (!w.Active) return;
+            w.Rig.Freeze(_runner.Paused);
+            float dt = _runner.Paused ? 0f : Time.deltaTime;
             float speed = 1f / (float)Balance.Kitchen.LooksSecondsPerTile;   // tiles per second
             List<Vec2> route = null;
             if (w.Role != "") { sim.KitchenRouteInto(w.Role, w.Route, w.Lane); route = w.Route; }
@@ -147,7 +154,7 @@ namespace Cafe.Unity
             if (w.Wanted != "" && w.Role == w.Wanted) target = end;
             else target = 0f;   // not at the right machine: walk back to the pass first
             float before = w.S;
-            w.S = Mathf.MoveTowards(w.S, target, speed * Time.deltaTime);
+            w.S = Mathf.MoveTowards(w.S, target, speed * dt);
             bool moving = Mathf.Abs(w.S - before) > 1e-4f;
             if (w.S <= 0f && w.Wanted != "" && w.Role != w.Wanted)
             {
@@ -169,18 +176,41 @@ namespace Cafe.Unity
             w.Rig.transform.position = pos;
 
             float yaw = w.Yaw;
-            string clip;
-            if (moving && dir.sqrMagnitude > 1e-6f) { yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; clip = "Walking_A"; }
+            string clip = null, tool = null;
+            if (moving && dir.sqrMagnitude > 1e-6f) yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             else if (w.Role != "" && route != null && Mathf.Abs(w.S - end) < 0.01f && w.Wanted == w.Role)
             {
                 yaw = FacingMachine(sim, w.Role, yaw, w.Lane);
-                clip = "Working_A";
+                clip = WorkAt(w.Role, out tool);
             }
-            else { yaw = 0f; clip = "Idle_A"; }   // at the pass, looking at the counter and the guests (+z)
-            w.Yaw = Mathf.LerpAngle(w.Yaw, yaw, Mathf.Clamp01(Time.deltaTime * 10f));
+            else { yaw = 0f; clip = w.AtPass; }   // at the pass, looking at the counter and the guests (+z)
+            w.Yaw = Mathf.LerpAngle(w.Yaw, yaw, Mathf.Clamp01(dt * 10f));
             w.Rig.transform.rotation = Quaternion.Euler(0f, w.Yaw, 0f);
-            if (clip == "Walking_A") w.Rig.Play(clip, true, 0.2f, speed * 0.5f / 1.4f);   // 1 tile is 0.5 m
-            else w.Rig.Play(clip);
+            if (dt <= 0f && w.Rig.Current != "") return;   // paused: the pose and what is in the hand stay
+            w.Rig.Tool(tool);
+            if (clip == null) w.Rig.Walk(speed * 0.5f);   // 1 tile is 0.5 m
+            else w.Rig.Play(clip, clip != "Till_Hand", 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
+        }
+
+        /// <summary>Step 9.1: the move and the tool for work at a machine.</summary>
+        private static string WorkAt(string role, out string tool)
+        {
+            tool = null;
+            switch (role)
+            {
+                case FurnitureDef.MachineGrill:
+                case FurnitureDef.MachinePlancha: tool = "Spatula"; return "Cook_Flip";
+                case FurnitureDef.MachineFryer: tool = "Basket"; return "Cook_Fry";
+                case FurnitureDef.MachineWok:
+                case FurnitureDef.MachinePasta:
+                case FurnitureDef.MachineNoodle:
+                case FurnitureDef.MachineStockPot:
+                case FurnitureDef.MachineRange: tool = "Ladle"; return "Cook_Stir";
+                case FurnitureDef.MachineDrinks:
+                case FurnitureDef.MachineTaps:
+                case FurnitureDef.MachineBar: tool = "Jug"; return "Cook_Pour";
+                default: tool = "Knife"; return "Cook_Prep";
+            }
         }
 
         private static Vector3 Point(List<Vec2> route, float s)

@@ -33,6 +33,7 @@ namespace Cafe.Unity
             public CharacterRig Rig;
             public string Model;
             public float Yaw;
+            public Pace Pace;
             public TextMesh Bubble;
             public TextMesh Tag;   // step 4.4: the festival critic
         }
@@ -122,7 +123,9 @@ namespace Cafe.Unity
         private void UpdateGuests(TruckDay day)
         {
             _seen.Clear();
-            float dt = Time.deltaTime;
+            float dt = _runner.Paused ? 0f : Time.deltaTime;
+            float rate = CharacterRig.Rate(_runner.SpeedMultiplier);
+            bool atHatch = false;
             Camera cam = Camera.main;
             foreach (TruckGuest g in day.Guests)
             {
@@ -140,7 +143,12 @@ namespace Cafe.Unity
                 float dz = g.Moving ? (float)g.Heading.Z : (float)(TruckLayout.Hatch.Z - g.Pos.Z);
                 if (dx != 0f || dz != 0f) a.Yaw = Mathf.LerpAngle(a.Yaw, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg, Mathf.Clamp01(dt * 12f));
                 t.rotation = Quaternion.Euler(0f, a.Yaw, 0f);
-                a.Rig.Play(g.Moving ? "Walking_A" : "Idle_A");
+                float pace = a.Pace.Measure(t.position, dt);
+                a.Rig.Freeze(_runner.Paused);
+                if (g.Moving) a.Rig.Walk(pace, g.Id % 3 == 0 ? "Walk_A" : g.Id % 3 == 1 ? "Walk_B" : "Walk_C");
+                else a.Rig.Play((g.Id & 1) == 0 ? "Stand_A" : "Stand_B", true, 0.2f, rate);
+                float hx = (float)(g.Pos.X - TruckLayout.Hatch.X), hz = (float)(g.Pos.Z - TruckLayout.Hatch.Z);
+                if (!g.Moving && hx * hx + hz * hz < 1f) atHatch = true;
                 string say = g.Bubble ?? "";
                 if (a.Bubble.text != say) a.Bubble.text = say;
                 if (cam != null) a.Bubble.transform.rotation = cam.transform.rotation;
@@ -149,12 +157,20 @@ namespace Cafe.Unity
                 if (cam != null) a.Tag.transform.rotation = cam.transform.rotation;
             }
 
+            // step 9.1: somebody at the hatch: the first of the crew takes the order
+            for (int i = 0; i < _crewRigs.Count; i++)
+            {
+                _crewRigs[i].Freeze(_runner.Paused);
+                _crewRigs[i].Play(i == 0 && atHatch ? "Till_Take" : "Cook_Rest", true, 0.2f, rate);
+            }
+
             _gone.Clear();
             foreach (KeyValuePair<int, Actor> kv in _actors) if (!_seen.Contains(kv.Key)) _gone.Add(kv.Key);
             for (int i = 0; i < _gone.Count; i++)
             {
                 Actor a = _actors[_gone[i]];
                 _actors.Remove(_gone[i]);
+                a.Rig.ResetPlayback();
                 a.Rig.gameObject.SetActive(false);
                 Stack<Actor> s;
                 if (!_pool.TryGetValue(a.Model, out s)) _pool[a.Model] = s = new Stack<Actor>();
@@ -172,9 +188,12 @@ namespace Cafe.Unity
                 Actor old = s.Pop();
                 old.Rig.gameObject.SetActive(true);
                 old.Rig.SetLook(look);
+                old.Rig.Offset01 = Mathf.Repeat(g.Id * 0.618f, 1f);
+                old.Pace = default(Pace);
                 return old;
             }
             Actor a = new Actor { Model = look.Model, Rig = CharacterRig.Create("Truck guest", _scene.transform, look) };
+            a.Rig.Offset01 = Mathf.Repeat(g.Id * 0.618f, 1f);
             a.Bubble = Text("Bubble", a.Rig.transform, new Vector3(0f, 2.5f, 0f), 0.07f, new Color(0.15f, 0.12f, 0.1f));
             a.Tag = Text("Tag", a.Rig.transform, new Vector3(0f, 2.9f, 0f), 0.07f, new Color(0.55f, 0.18f, 0.24f));
             return a;
@@ -432,7 +451,8 @@ namespace Cafe.Unity
                 CharacterRig rig = CharacterRig.Create(e.Name, _root, look);
                 rig.transform.localPosition = new Vector3(-0.9f + i * 0.9f, 0.65f, 0.8f);
                 rig.transform.localRotation = Quaternion.identity;   // facing out of the hatch
-                rig.Play("Idle_A");
+                rig.Offset01 = i * 0.37f;
+                rig.Play("Cook_Rest");
                 _crewRigs.Add(rig);
                 _crewPeople.Add(look);
             }

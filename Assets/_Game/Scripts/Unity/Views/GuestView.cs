@@ -17,10 +17,8 @@ namespace Cafe.Unity
         {
             public CharacterRig Rig;
             public double Look;
-            /// <summary>An umbrella (flat canopy and a pole) that follows the guest while they carry one.</summary>
+            /// <summary>An umbrella in this guest's colour, held while they carry one.</summary>
             public GameObject Umbrella;
-            /// <summary>The health inspector's clipboard (step 2.5): placeholder boxes held in front of them.</summary>
-            public GameObject Clipboard;
             public Vector3 LastPos;
             public bool HasPos;
             public float Speed;       // smoothed metres per second, measured from how far the guest moved
@@ -28,7 +26,17 @@ namespace Cafe.Unity
             public float Yaw;
             /// <summary>Little props for seated moments (phone, bird, cards, fries, umbrella), made when first needed.</summary>
             public Transform Props;
-            public GameObject Phone, Flash, Bird, Cards, Fries, SeatUmbrella;
+            public GameObject Flash, Bird, Cards, Fries, SeatUmbrella;
+            // step 9.1: the small copies of a dish and a drink in the hand
+            public GameObject Snack, Cup;
+            public string SnackId, CupId;
+            public bool WasSeated;
+            public float SitT = -1f;      // seconds since they began to sit down, -1 = not sitting down
+            public Vector3 SitFrom;
+            public int Mark;              // the clip's loop count that was already answered
+            public string Wait = "Stand_A";   // what they do in line now
+            public int Choices;
+            public int Eat, EatLeft, Meals;   // 0 bites, 1 a drink, 2 a rest
             /// <summary>Step 6.2: the dishes in front of a guest who eats.</summary>
             public PlateSet Plates;
             public float FlashUntil;      // real time when the photo flash ends
@@ -43,8 +51,8 @@ namespace Cafe.Unity
         private int _generation = -1;
         private CharacterRig _musician;
 
-        // speed of a normal walk, used to scale the walking animation
-        private const float WalkSpeed = 1.4f;
+        private const float SitSeconds = 0.3f;
+        private static readonly string[] Walks = { "Walk_A", "Walk_B", "Walk_C" };
 
         private static readonly Color[] UmbrellaColours =
         {
@@ -65,52 +73,51 @@ namespace Cafe.Unity
             return found;
         }
 
-        /// <summary>An umbrella over the head of guests who carry one (rain, step 0.3e): flat canopy on a thin pole.</summary>
-        private void UpdateUmbrella(Entry e, Guest g, Vector3 pos)
+        /// <summary>An umbrella for guests who carry one (rain, step 0.3e): canopy on a thin pole, held in the hand (step 9.1).</summary>
+        private GameObject Umbrella(Entry e, Guest g)
         {
-            bool show = g.Umbrella && g.State != GuestState.EatingAtSeat && g.State != GuestState.Lingering;
-            if (!show)
-            {
-                if (e.Umbrella != null && e.Umbrella.activeSelf) e.Umbrella.SetActive(false);
-                return;
-            }
             if (e.Umbrella == null)
             {
                 Color c = UmbrellaColours[Mathf.Abs(g.Id) % UmbrellaColours.Length];
                 Transform grp = PlaceholderFactory.Group("Umbrella", transform, Vector3.zero);
                 if (ArtLibrary.Spawn("Own/Props/umbrella", grp, Vector3.zero, 0f, Vector3.one, "#" + ColorUtility.ToHtmlStringRGB(c)) == null)
                 {
-                PlaceholderFactory.Cylinder("Canopy", grp, new Vector3(0f, 2.0f, 0f), 0.55f, 0.06f, c);
-                PlaceholderFactory.Cylinder("Pole", grp, new Vector3(0f, 1.5f, 0f), 0.02f, 1.0f, new Color(0.2f, 0.2f, 0.22f));
+                    PlaceholderFactory.Cylinder("Canopy", grp, new Vector3(0f, 2.0f, 0f), 0.55f, 0.06f, c);
+                    PlaceholderFactory.Cylinder("Pole", grp, new Vector3(0f, 1.5f, 0f), 0.02f, 1.0f, new Color(0.2f, 0.2f, 0.22f));
                 }
                 e.Umbrella = grp.gameObject;
             }
-            if (!e.Umbrella.activeSelf) e.Umbrella.SetActive(true);
-            e.Umbrella.transform.position = new Vector3(pos.x, 0f, pos.z);
+            return e.Umbrella;
         }
 
-        /// <summary>Step 2.5: the inspector holds a clipboard (brown board, white paper, steel clip) in front of the body.</summary>
-        private void UpdateClipboard(Entry e, Guest g, Vector3 pos)
+        /// <summary>A small copy of a dish for the hand, made again only when it is another dish.</summary>
+        private GameObject HandDish(ref GameObject group, ref string has, string id, float size)
         {
-            if (!g.IsInspector)
+            if (group == null) group = PlaceholderFactory.Group("Held dish", transform, Vector3.zero).gameObject;
+            if (has != id)
             {
-                if (e.Clipboard != null && e.Clipboard.activeSelf) e.Clipboard.SetActive(false);
-                return;
+                for (int i = group.transform.childCount - 1; i >= 0; i--) Destroy(group.transform.GetChild(i).gameObject);
+                DishArt.Spawn(id, group.transform, Vector3.zero, 0f, size);
+                has = id;
             }
-            if (e.Clipboard == null)
-            {
-                Transform grp = PlaceholderFactory.Group("Clipboard", transform, Vector3.zero);
-                if (ArtLibrary.Spawn("Own/Props/clipboard", grp, Vector3.zero, 0f, Vector3.one) == null)
-                {
-                PlaceholderFactory.Box("Board", grp, new Vector3(0f, 1.05f, 0.32f), new Vector3(0.28f, 0.36f, 0.03f), new Color(0.50f, 0.34f, 0.20f));
-                PlaceholderFactory.Box("Paper", grp, new Vector3(0f, 1.05f, 0.335f), new Vector3(0.23f, 0.30f, 0.01f), new Color(0.97f, 0.96f, 0.92f));
-                PlaceholderFactory.Box("Clip", grp, new Vector3(0f, 1.24f, 0.34f), new Vector3(0.10f, 0.04f, 0.02f), new Color(0.65f, 0.67f, 0.70f));
-                }
-                e.Clipboard = grp.gameObject;
-            }
-            if (!e.Clipboard.activeSelf) e.Clipboard.SetActive(true);
-            e.Clipboard.transform.position = new Vector3(pos.x, 0f, pos.z);
-            e.Clipboard.transform.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
+            return group;
+        }
+
+        private void HoldSnack(Entry e, string id) { e.Rig.Hold("Snack", HandDish(ref e.Snack, ref e.SnackId, id, 0.5f)); }
+
+        /// <summary>Plays a clip (at the speed for clips that are not walks).</summary>
+        private void Play(Entry e, string clip, bool loop = true)
+        {
+            if (e.Rig.Current != clip) e.Mark = 0;
+            e.Rig.Play(clip, loop, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
+        }
+
+        /// <summary>True once each time the clip that is playing went round.</summary>
+        private static bool LoopEnded(Entry e)
+        {
+            if (e.Rig.Loops <= e.Mark) return false;
+            e.Mark = e.Rig.Loops;
+            return true;
         }
 
         /// <summary>The street musician from the manager moment: a mannequin by the stand while they play.</summary>
@@ -125,6 +132,7 @@ namespace Cafe.Unity
                 _musician.Play("Idle_B");
             }
             if (_musician.gameObject.activeSelf != playing) _musician.gameObject.SetActive(playing);
+            _musician.Freeze(_runner.Paused);
         }
 
         private Entry Take(CharacterLook look)
@@ -144,10 +152,14 @@ namespace Cafe.Unity
 
         private void Recycle(Entry e)
         {
+            e.Rig.ResetPlayback();   // empty hands, no clip
             e.Rig.gameObject.SetActive(false);
-            if (e.Umbrella != null) e.Umbrella.SetActive(false);
-            if (e.Clipboard != null) e.Clipboard.SetActive(false);
             e.HasPos = false;
+            e.WasSeated = false;
+            e.SitT = -1f;
+            e.Mark = e.Choices = e.EatLeft = e.Meals = 0;
+            e.Wait = "Stand_A";
+            e.FlashDone = false;
             HideSeatProps(e);
             if (e.Plates != null) e.Plates.SetActive(false);
             Stack<Entry> pool;
@@ -174,7 +186,7 @@ namespace Cafe.Unity
                 _generation = _runner.Generation;
             }
 
-            float dt = Time.deltaTime;
+            float dt = _runner.Paused ? 0f : Time.deltaTime;
             IReadOnlyList<Guest> guests = _runner.Sim.Guests;
             _seen.Clear();
             for (int i = 0; i < guests.Count; i++)
@@ -186,10 +198,13 @@ namespace Cafe.Unity
                 {
                     e = Take(CharacterLook.Of(g));
                     e.Rig.transform.localScale = Vector3.one * (g.IsKid ? (float)Balance.Needs.KidSize : 1f);   // step 5B.3: set every time, the figure is reused
+                    e.Rig.Offset01 = Mathf.Repeat(g.Id * 0.618f, 1f);   // nobody moves in step with their neighbour
+                    e.Eat = g.Id % 3;
                     e.Look = g.Look;
                     e.HasPos = false;
                     _active[g.Id] = e;
                 }
+                e.Rig.Freeze(_runner.Paused);
                 Animate(e, g, dt);
             }
 
@@ -209,35 +224,6 @@ namespace Cafe.Unity
         /// <summary>Seat-time phase for the little procedural motions (so two guests do not move in step).</summary>
         private static float Phase(Guest g) { return g.Id * 1.7f; }
 
-        /// <summary>
-        /// The KayKit pack only has standing and sitting-still clips (no seated talk, laugh or photo), so every moment
-        /// is the sitting clip plus a small procedural motion on the body and a prop. See SeatedPose and the props.
-        /// </summary>
-        private void SeatedPose(Entry e, Guest g, Transform t)
-        {
-            float now = Time.time + Phase(g);
-            Vector3 pos = t.position;
-            float yaw = e.Yaw, pitch = 0f, lift = 0f, roll = 0f;
-            if (_runner.Sim.SingAlongOn) { roll = Mathf.Sin(now * 3.2f) * 5f; lift = Mathf.Abs(Mathf.Sin(now * 3.2f)) * 0.01f; }
-            else
-            {
-                switch (g.Activity)
-                {
-                    case SeatActivity.Chat: yaw += Mathf.Sin(now * 1.3f) * 14f; pitch = Mathf.Sin(now * 2.1f) * 2f; break;
-                    case SeatActivity.Laugh: lift = Mathf.Abs(Mathf.Sin(now * 9f)) * 0.04f; roll = Mathf.Sin(now * 9f) * 4f; pitch = -4f; break;
-                    case SeatActivity.Photo: pitch = -6f; break;
-                    case SeatActivity.FeedPigeon: pitch = 12f + Mathf.Sin(now * 5f) * 4f; break;
-                    case SeatActivity.PlayCards: pitch = 8f; yaw += Mathf.Sin(now * 0.8f) * 5f; break;
-                    case SeatActivity.ShareFries: pitch = 6f + Mathf.Sin(now * 1.6f) * 3f; break;
-                    case SeatActivity.ShakeUmbrella: roll = Mathf.Sin(now * 14f) * 6f; break;
-                    case SeatActivity.ReadPaper: pitch = 10f; break;
-                    default: if (g.State == GuestState.EatingAtSeat) pitch = Mathf.Max(0f, Mathf.Sin(now * 1.1f)) * 5f; break;   // bites
-                }
-            }
-            t.position = pos + new Vector3(0f, lift, 0f);
-            t.rotation = Quaternion.Euler(pitch, yaw, roll);
-        }
-
         private GameObject Prop(Entry e, ref GameObject slot, string name, System.Action<Transform> build)
         {
             if (slot == null)
@@ -255,23 +241,20 @@ namespace Cafe.Unity
         private void HideSeatProps(Entry e)
         {
             if (e.Props == null) return;
-            Show(e.Phone, false); Show(e.Flash, false); Show(e.Bird, false); Show(e.Cards, false); Show(e.Fries, false); Show(e.SeatUmbrella, false);
+            Show(e.Flash, false); Show(e.Bird, false); Show(e.Cards, false); Show(e.Fries, false); Show(e.SeatUmbrella, false);
         }
 
-        /// <summary>Props and flashes for what a seated guest does (phone, pigeon, cards, fries, umbrella).</summary>
+        /// <summary>Things on the table and flashes for what a seated guest does (photo, pigeon, cards, fries, umbrella).</summary>
         private void SeatedMoment(Entry e, Guest g, Vector3 pos, Vec2 table)
         {
             SeatActivity a = _runner.Sim.SingAlongOn ? SeatActivity.Eat : g.Activity;
-            Vector3 centre = new Vector3((float)table.X, 0.78f, (float)table.Z);
+            Vector3 centre = new Vector3((float)table.X, pos.y + 0.78f, (float)table.Z);
             Vector3 fwd = new Vector3(centre.x - pos.x, 0f, centre.z - pos.z).normalized;
             float now = Time.time + Phase(g);
 
             if (a == SeatActivity.Photo)
             {
-                GameObject ph = Prop(e, ref e.Phone, "Phone", p => { if (ArtLibrary.Spawn("Own/Props/phone", p, Vector3.zero, 0f, Vector3.one) == null) PlaceholderFactory.Box("Phone", p, Vector3.zero, new Vector3(0.1f, 0.18f, 0.02f), new Color(0.15f, 0.16f, 0.2f)); });
-                ph.SetActive(true);
-                ph.transform.position = pos + fwd * 0.45f + new Vector3(0f, 1.25f, 0f);
-                ph.transform.rotation = Quaternion.LookRotation(fwd);
+                GameObject ph = e.Rig.Tool("PhoneUp");
                 // a white flash for a moment, a second after the phone comes up
                 float left = (float)g.ActivityTimer;
                 GameObject fl = Prop(e, ref e.Flash, "Flash", p => PlaceholderFactory.Cylinder("Flash", p, Vector3.zero, 0.12f, 0.12f, Color.white));
@@ -279,7 +262,7 @@ namespace Cafe.Unity
                 Show(fl, Time.unscaledTime < e.FlashUntil);
                 fl.transform.position = ph.transform.position + fwd * 0.12f;
             }
-            else { Show(e.Phone, false); Show(e.Flash, false); e.FlashDone = false; }
+            else { Show(e.Flash, false); e.FlashDone = false; }
 
             if (a == SeatActivity.FeedPigeon)
             {
@@ -341,28 +324,21 @@ namespace Cafe.Unity
         private readonly List<string> _dishIds = new List<string>();
 
         /// <summary>
-        /// Step 6.2: what the guest ordered stands on the table in front of them (on a bench: on their lap; standing: in their hands)
-        /// while they eat. Somebody who lingers keeps only the drink.
+        /// Step 6.2: what the guest ordered stands on the table in front of them (on a bench: on their lap) while they eat.
+        /// Somebody who lingers keeps only the drink. Standing guests have their food in the hand (step 9.1).
         /// </summary>
         private void UpdatePlates(Entry e, Guest g, Vector3 pos, Vec2 table)
         {
             bool sitting = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering;
-            bool standing = g.State == GuestState.EatingStanding;
-            if (!sitting && !standing) { if (e.Plates != null) e.Plates.SetActive(false); return; }
+            if (!sitting) { if (e.Plates != null) e.Plates.SetActive(false); return; }
             if (e.Plates == null) e.Plates = new PlateSet(transform);
             _dishIds.Clear();
             g.DishIds(_dishIds);
             if (g.State == GuestState.Lingering && _dishIds.Count > 1) _dishIds.RemoveRange(0, _dishIds.Count - 1);
-            if (standing && _dishIds.Count > 1) _dishIds.RemoveRange(1, _dishIds.Count - 1);
-            e.Plates.Show(_dishIds, 3, 0.24f, standing ? 0.7f : 0.8f);
+            e.Plates.Show(_dishIds, 3, 0.24f, 0.8f);
+            e.Plates.Hide(e.Rig.Current == "Sit_Drink" && e.Rig.InHand ? e.CupId : null);
             e.Plates.SetActive(true);
             Transform t = e.Plates.Root;
-            if (standing)
-            {
-                t.rotation = Quaternion.Euler(0f, e.Yaw + 180f, 0f);
-                t.position = pos + Quaternion.Euler(0f, e.Yaw, 0f) * new Vector3(0f, 0.95f, 0.36f);
-                return;
-            }
             Vector3 to = new Vector3((float)table.X - pos.x, 0f, (float)table.Z - pos.z);
             float far = to.magnitude;
             Vector3 dir = far > 0.01f ? to / far : new Vector3(0f, 0f, 1f);
@@ -371,21 +347,154 @@ namespace Cafe.Unity
             t.position = pos + dir * (bench ? 0.3f : far < 0.5f ? 0.27f : Mathf.Max(0.34f, far - 0.3f)) + new Vector3(0f, bench ? 0.62f : TableTop, 0f);
         }
 
+        // ------------------------------------------------------------------ what they do (step 9.1)
+
+        private bool Ordering(Guest g)
+        {
+            ServiceLine a = _runner.Sim.ServiceLine, b = _runner.Sim.ServiceLine2;
+            return (a.CurrentGuestId == g.Id && a.Phase == ServicePhase.Order) || (b != null && b.CurrentGuestId == g.Id && b.Phase == ServicePhase.Order);
+        }
+
+        /// <summary>The first food and the drink of the order (null if there is none).</summary>
+        private void Meal(Guest g, out string food, out string drink)
+        {
+            _dishIds.Clear();
+            g.DishIds(_dishIds);
+            food = _dishIds.Count > 0 && !DishArt.IsDrink(_dishIds[0]) ? _dishIds[0] : null;
+            drink = _dishIds.Count > 0 && DishArt.IsDrink(_dishIds[_dishIds.Count - 1]) ? _dishIds[_dishIds.Count - 1] : null;
+        }
+
+        private void Walking(Entry e, Guest g)
+        {
+            string food, drink;
+            if (g.Umbrella)
+            {
+                e.Rig.Hold("Umbrella", Umbrella(e, g));
+                e.Rig.Walk(e.Speed, "Walk_Umbrella");
+                return;
+            }
+            if (g.EatingToGo)
+            {
+                Meal(g, out food, out drink);
+                if (food != null || drink != null)
+                {
+                    HoldSnack(e, food ?? drink);
+                    e.Rig.Walk(e.Speed, "Walk_Food");
+                    return;
+                }
+            }
+            if (g.IsInspector) e.Rig.Tool("Clipboard"); else e.Rig.Drop();
+            e.Rig.Walk(e.Speed, Walks[g.Id % Walks.Length]);
+        }
+
+        private void Standing(Entry e, Guest g)
+        {
+            if (g.IsInspector)
+            {
+                e.Rig.Tool("Clipboard");
+                Play(e, g.State == GuestState.Inspecting ? "Inspect_Write" : "Stand_A");
+            }
+            else if (g.State == GuestState.EatingStanding)
+            {
+                string food, drink;
+                Meal(g, out food, out drink);
+                if (food != null || drink != null) HoldSnack(e, food ?? drink); else e.Rig.Drop();
+                Play(e, "Stand_Eat");
+            }
+            else if (g.Umbrella)
+            {
+                e.Rig.Hold("Umbrella", Umbrella(e, g));
+                Play(e, "Stand_Umbrella");
+            }
+            else if (g.State == GuestState.Queued || g.State == GuestState.WaitingForTable)
+            {
+                double patience = g.PatienceShare;
+                string clip;
+                if (patience >= 0.0 && patience <= 0.35) clip = "Queue_Impatient";
+                else
+                {
+                    // chosen each time a clip ends, from the id (no random numbers of the game)
+                    if (LoopEnded(e))
+                    {
+                        int n = (g.Id * 31 + ++e.Choices * 17) % 10;
+                        e.Wait = n < 3 ? "Stand_A" : n < 6 ? "Stand_B" : n < 8 ? "Queue_Look" : "Queue_Phone";
+                    }
+                    clip = e.Wait;
+                }
+                if (clip == "Queue_Phone") e.Rig.Tool("Phone"); else e.Rig.Drop();
+                Play(e, clip);
+            }
+            else
+            {
+                e.Rig.Drop();
+                Play(e, Ordering(g) ? "Order_Talk" : g.State == GuestState.Ordering || (g.Id & 1) == 0 ? "Stand_A" : "Stand_B");
+            }
+        }
+
+        private void Seated(Entry e, Guest g)
+        {
+            if (_runner.Sim.SingAlongOn) { e.Rig.Drop(); Play(e, "Sit_Sing"); return; }
+            if (g.State == GuestState.SeatedWaiting) { e.Rig.Drop(); Play(e, "Sit_Wait"); return; }
+            switch (g.Activity)
+            {
+                case SeatActivity.Chat: e.Rig.Drop(); Play(e, "Sit_Chat"); break;
+                case SeatActivity.Laugh: e.Rig.Drop(); Play(e, "Sit_Laugh"); break;
+                case SeatActivity.Photo: e.Rig.Tool("PhoneUp"); Play(e, "Sit_Photo"); break;
+                case SeatActivity.ReadPaper: e.Rig.Tool("Paper"); Play(e, "Sit_Read"); break;
+                case SeatActivity.PlayCards: e.Rig.Drop(); Play(e, "Sit_Cards"); break;
+                case SeatActivity.FeedPigeon: e.Rig.Drop(); Play(e, "Sit_Feed"); break;
+                case SeatActivity.ShareFries: HoldSnack(e, Catalog.Fries); Play(e, "Sit_EatHands"); break;
+                case SeatActivity.ShakeUmbrella: e.Rig.Drop(); Play(e, "Sit_Rest"); break;
+                default: Eating(e, g); break;
+            }
+        }
+
+        /// <summary>Two or three bites, a drink, a short rest, and again. Somebody who lingers only drinks and rests.</summary>
+        private void Eating(Entry e, Guest g)
+        {
+            string food, drink;
+            Meal(g, out food, out drink);
+            if (g.State == GuestState.Lingering) food = null;
+            if (LoopEnded(e)) e.EatLeft--;
+            if (e.EatLeft <= 0)
+            {
+                e.Eat = (e.Eat + 1) % 3;
+                if (e.Eat == 0) e.Meals++;
+                e.EatLeft = e.Eat == 0 ? 2 + ((g.Id + e.Meals) & 1) : 1;
+                e.Mark = e.Rig.Loops;
+            }
+            int kind = e.Eat;
+            if (kind == 0 && food == null) kind = drink != null ? 1 : 2;
+            if (kind == 1 && drink == null) kind = 2;
+            if (kind == 1)
+            {
+                e.Rig.Hold("Cup", HandDish(ref e.Cup, ref e.CupId, drink, 0.7f));
+                Play(e, "Sit_Drink");
+            }
+            else if (kind == 2) { e.Rig.Drop(); Play(e, "Sit_Rest"); }
+            else if (DishArt.EatenByHand(food)) { HoldSnack(e, food); Play(e, "Sit_EatHands"); }
+            else { e.Rig.Tool("Fork"); Play(e, "Sit_Eat"); }
+        }
+
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>
         private void Animate(Entry e, Guest g, float dt)
         {
-            Vector3 pos = new Vector3((float)g.Pos.X, 0f, (float)g.Pos.Z);
             Transform t = e.Rig.transform;
-            t.position = pos;
+            Vector3 drawn = t.position;
+            // step up or down at the door in a moment, not in a jump
+            float floor = RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z);
+            Vector3 pos = new Vector3((float)g.Pos.X, e.HasPos ? Mathf.MoveTowards(drawn.y, floor, dt * 0.6f) : floor, (float)g.Pos.Z);
 
             // how fast is the guest really moving? (measured from the position change, not guessed from the state)
             float heading = YawTo((float)g.Heading.X, (float)g.Heading.Z);
+            bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering || g.State == GuestState.SeatedWaiting;   // step 3.4: waiting at the table sits too
             if (!e.HasPos)
             {
                 e.HasPos = true;
                 e.LastPos = pos;
                 e.Speed = 0f;
                 e.Moving = false;
+                e.WasSeated = seated;
                 e.Yaw = (g.Heading.X != 0.0 || g.Heading.Z != 0.0) ? heading : 0f;
             }
             else if (dt > 0.0001f)
@@ -398,7 +507,6 @@ namespace Cafe.Unity
                 else e.Moving = e.Speed > 0.3f;
             }
 
-            bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering || g.State == GuestState.SeatedWaiting;   // step 3.4: waiting at the table sits too
             float targetYaw = e.Yaw;
             Vec2 c = default(Vec2);
             if (seated)
@@ -410,34 +518,40 @@ namespace Cafe.Unity
                     double ax = c.X - g.Pos.X, az = c.Z - g.Pos.Z;
                     c = System.Math.Abs(ax) > System.Math.Abs(az) ? new Vec2(c.X, g.Pos.Z) : new Vec2(g.Pos.X, c.Z);
                     pos += new Vector3((float)(c.X - g.Pos.X), 0f, (float)(c.Z - g.Pos.Z)).normalized * 0.14f;
-                    t.position = pos;
                 }
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
-                e.Rig.Play("Sit_Chair_Idle");
-                SeatedMoment(e, g, pos, c);
-            }
-            else if (e.Moving)
-            {
-                HideSeatProps(e);
-                if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
-                e.Rig.Play("Walking_A", true, 0.2f, Mathf.Clamp(e.Speed / WalkSpeed, 0.5f, 3f));
+                if (!e.WasSeated) { e.SitT = 0f; e.SitFrom = drawn; }
+                if (e.SitT >= 0f)
+                {
+                    // down once, sliding from where they stood onto the chair
+                    e.SitT += dt;
+                    HideSeatProps(e);
+                    e.Rig.Drop();
+                    Play(e, "Sit_Down", false);
+                    t.position = Vector3.Lerp(e.SitFrom, pos, e.SitT / SitSeconds);
+                    if (e.SitT >= SitSeconds && (e.Rig.Done || e.SitT > 1.5f)) e.SitT = -1f;
+                }
+                else
+                {
+                    t.position = pos;
+                    Seated(e, g);
+                    SeatedMoment(e, g, pos, c);
+                }
             }
             else
             {
+                e.SitT = -1f;
                 HideSeatProps(e);
                 if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
-                bool standingEat = g.State == GuestState.EatingStanding;
-                bool idleB = standingEat || (g.Id & 1) == 1;
-                e.Rig.Play(idleB ? "Idle_B" : "Idle_A");
+                t.position = pos;
+                if (e.Moving) Walking(e, g); else Standing(e, g);
             }
+            e.WasSeated = seated;
 
             // turn smoothly
             e.Yaw = Mathf.LerpAngle(e.Yaw, targetYaw, Mathf.Clamp01(dt * 12f));
             t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
-            if (seated) SeatedPose(e, g, t);
             UpdatePlates(e, g, pos, c);
-            UpdateUmbrella(e, g, pos);
-            UpdateClipboard(e, g, pos);
         }
     }
 }

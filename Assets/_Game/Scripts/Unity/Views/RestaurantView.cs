@@ -86,7 +86,7 @@ namespace Cafe.Unity
             {
                 _generation = _runner.Generation;
                 if (_shell != null) Destroy(_shell);
-                _shell = null; _builtFor = "";
+                _shell = null; _builtFor = ""; Floors.Clear();
                 _walls = _strips = _front = null;
             }
             bool at = sim.AtRestaurant;
@@ -108,6 +108,7 @@ namespace Cafe.Unity
         private void BuildShell(PlaceDef place, FloorPlan plan, bool walkIn)
         {
             if (_shell != null) Destroy(_shell);
+            Floors.Clear();
             _builtFor = place.Id;
             _builtPlan = plan;
             _shell = new GameObject("Restaurant shell");
@@ -504,8 +505,22 @@ namespace Cafe.Unity
             _lamps.Add(l);
         }
 
+        /// <summary>Step 9.1: the floor boards lie this much above the street.</summary>
+        public const float FloorTop = 0.08f;
+        private static readonly System.Collections.Generic.List<Rect> Floors = new System.Collections.Generic.List<Rect>();   // the floor pieces of the shell that stands now
+
+        /// <summary>Step 9.1: how high the ground is at this spot: on a restaurant's floor, or 0 on the street. Furniture, plates and people all use it.</summary>
+        public static float FloorAt(Simulation sim, double x, double z)
+        {
+            if (!sim.AtRestaurant) return 0f;
+            Vector2 p = new Vector2((float)x, (float)z);
+            for (int i = 0; i < Floors.Count; i++) if (Floors[i].Contains(p)) return FloorTop;
+            return 0f;
+        }
+
         private static void FloorBox(Transform t, StyleLooks.Pattern pattern, Color c, float x0, float z0, float x1, float z1)
         {
+            Floors.Add(Rect.MinMaxRect(x0, z0, x1, z1));
             Vector3 pos = new Vector3((x0 + x1) * 0.5f, 0.04f, (z0 + z1) * 0.5f), size = new Vector3(x1 - x0, 0.08f, z1 - z0);
             if (pattern == StyleLooks.Pattern.Planks) PlaceholderFactory.TexBox("Floor", t, pos, size, "planks", c, 2f);
             else Box("Floor", t, pos, size, c);

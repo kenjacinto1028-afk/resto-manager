@@ -146,7 +146,8 @@ namespace Cafe.Unity
             bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
             Vector3 target = cooking ? GrillSpot : window;
             Vector3 cur = _cookRig.transform.position;
-            Vector3 next = Vector3.MoveTowards(cur, target, CookSpeed * Time.deltaTime);
+            Vector3 next = Vector3.MoveTowards(cur, target, _runner.Paused ? 0f : CookSpeed * Time.deltaTime);
+            _cookRig.Freeze(_runner.Paused);
             bool moving = Vector3.Distance(next, target) > 0.02f;
             _cookRig.transform.position = next;
             float yaw = _cookYaw;
@@ -154,17 +155,21 @@ namespace Cafe.Unity
             {
                 Vector3 step = target - cur;
                 if (step.sqrMagnitude > 0.0001f) yaw = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg;
-                _cookRig.Play("Walking_A", true, 0.2f, CookSpeed / 1.4f);
+                _cookRig.Tool(null);
+                _cookRig.Walk(CookSpeed);
             }
             else if (cooking)
             {
                 yaw = 180f;   // facing the grill (-z)
-                _cookRig.Play("Working_A");
+                _cookRig.Tool("Spatula");
+                _cookRig.Play("Cook_Flip", true, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             else
             {
                 yaw = 0f;     // facing the street (+z)
-                _cookRig.Play("Idle_A");
+                ServicePhase step = sim.ServiceLine.Phase;
+                _cookRig.Tool(null);
+                _cookRig.Play(step == ServicePhase.Order ? "Till_Take" : step == ServicePhase.HandOff ? "Till_Hand" : "Cook_Rest", step != ServicePhase.HandOff, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             _cookYaw = Mathf.LerpAngle(_cookYaw, yaw, Mathf.Clamp01(Time.deltaTime * 10f));
             _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);

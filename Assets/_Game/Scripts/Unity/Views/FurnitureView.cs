@@ -80,7 +80,7 @@ namespace Cafe.Unity
                 v.X = p.X; v.Z = p.Z;
                 bool show = !Hidden.Contains(p.Uid);
                 if (v.Root.gameObject.activeSelf != show) v.Root.gameObject.SetActive(show);
-                float lift = Lifted.Contains(p.Uid) ? LiftHeight : 0f;
+                float lift = (Lifted.Contains(p.Uid) ? LiftHeight : 0f) + RestaurantView.FloorAt(_runner.Sim, p.X, p.Z);
                 v.Root.position = new Vector3((float)p.X, lift, (float)p.Z);
             }
         }

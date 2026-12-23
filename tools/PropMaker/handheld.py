@@ -349,6 +349,106 @@ def trophy():
     return p
 
 
+# ---- step 9.1: things in the hand. The origin is where the hand holds them; long things point up (+z), things you read face the holder (+Y).
+
+def fork():
+    p = P()
+    p.tube([(0, 0, -.05), (0, 0, .085)], .0075, STEEL, m=6)
+    p.box(0, 0, .08, .036, .009, .03, STEEL, bev=.004)
+    for x in (-.0135, 0, .0135): p.box(x, 0, .105, .007, .008, .05, STEEL, bev=.002)
+    p.ball(0, 0, .15, .02, 0xE9A857, sc=(1.1, .9, .8), n=10)      # a bite on it
+    return p
+
+
+def knife():
+    p = P()
+    p.box(0, 0, -.06, .022, .03, .11, WOOD2, bev=.008)
+    p.prism(0, 0, .05, [(-.02, 0), (.028, 0), (.028, .1), (-.02, .16)], .007, STEEL, bev=.002, rot=(PI / 2, 0, PI / 2))
+    return p
+
+
+def spatula():
+    p = P()
+    p.tube([(0, 0, -.07), (0, 0, .06)], .014, WOOD2, m=8)
+    p.tube([(0, 0, .06), (0, 0, .2)], .008, STEEL2, m=6)
+    p.box(0, .004, .19, .085, .008, .10, STEEL, bev=.004)
+    for x in (-.022, 0, .022): p.box(x, .0045, .215, .008, .0095, .05, DARK, bev=0)
+    return p
+
+
+def ladle():
+    p = P()
+    p.tube([(0, 0, -.09), (0, 0, .23)], .011, WOOD, m=8)
+    p.ball(0, 0, .25, .042, WOOD, sc=(1, .55, 1.25), n=14)
+    return p
+
+
+def fry_basket():
+    p = P()
+    p.tube([(0, .05, 0), (0, -.10, 0)], .016, RED, m=8)
+    p.tube([(0, -.10, 0), (0, -.17, -.01)], .009, STEEL2, m=6)
+    y, w, d, h = -.27, .17, .2, .1
+    for z in (-.01, -h):
+        for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            p.tube([(a[0] * w / 2, y + a[1] * d / 2, z), (b[0] * w / 2, y + b[1] * d / 2, z)], .008, STEEL2, m=4)
+    for i in range(4):
+        x = (i - 1.5) * w / 3
+        for s in (-1, 1): p.tube([(x, y + s * d / 2, -.01), (x, y + s * d / 2, -h)], .005, STEEL2, m=4)
+        q = y + (i - 1.5) * d / 3
+        for s in (-1, 1): p.tube([(s * w / 2, q, -.01), (s * w / 2, q, -h)], .005, STEEL2, m=4)
+    rnd = random.Random(3)
+    for i in range(14):
+        p.box(rnd.uniform(-.055, .055), y + rnd.uniform(-.07, .07), -h + .01 + (i % 4) * .02, .017, .085, .017, YELLOW if i % 3 else 0xF6BE45, bev=0, rot=(rnd.uniform(-.5, .5), 0, rnd.uniform(0, 3)))
+    return p
+
+
+def jug():
+    """The handle is at the origin, the body to its left (+x), like a jug in the right hand."""
+    p = P()
+    p.lathe(.095, 0, -.1, [(0, 0), (.05, 0), (.062, .02), (.06, .1), (.045, .15), (.05, .19), (.04, .19), (.036, .15), (.036, .14), (0, .14)], TEAL, n=18)
+    p.cyl(.095, 0, .035, .037, .006, YELLOW, n=16, bev=0)
+    p.tube([(.05, 0, .05), (.01, 0, .05), (-.004, 0, .02), (-.004, 0, -.03), (.01, 0, -.055), (.045, 0, -.055)], .009, TEAL, m=7)
+    return p
+
+
+def newspaper():
+    """Open and upright: the two halves fold away from the reader. Origin = the middle of the bottom edge."""
+    p = P()
+    for s in (-1, 1):
+        c, k = s * .135, s * .22
+        p.box(c, -.03, 0, .275, .008, .36, 0xF4EFE3, bev=.002, rot=(0, 0, k))
+        def on(u, z, w, h, col, side):   # a block printed on this half: u = across, side = +1 reader's side
+            n = side * .0052; p.box(c + math.cos(k) * u - math.sin(k) * n, -.03 + math.sin(k) * u + math.cos(k) * n, z, w, .0015, h, col, bev=0, rot=(0, 0, k))
+        for side in (-1, 1):
+            on(0, .30, .22, .03, INK, side)
+            on(-.055, .17, .10, .11, 0x9FB4C4 if s * side > 0 else 0xD9B48A, side)
+            for i in range(5): on(.055, .27 - i * .025, .09, .007, 0xA9A396, side)
+            for i in range(5): on(0, .14 - i * .025, .21, .007, 0xA9A396, side)
+    return p
+
+
+def notepad():
+    p = P()
+    p.box(0, -.006, 0, .12, .012, .16, TEAL, bev=.004)
+    p.box(0, .002, .006, .108, .008, .14, PAPER, bev=.002)
+    for i in range(4): p.box(-.01, .0062, .115 - i * .026, .07, .0015, .006, 0x8C8F98, bev=0)
+    for i in range(5): p.ring(-.04 + i * .02, 0, .16, .008, .003, STEEL2, rot=(0, PI / 2, 0), n=8, m=5)
+    return p
+
+
+def clipboard_hand():
+    p = P()
+    p.box(0, 0, -.04, .27, .022, .35, 0xA8703F, bev=.012)
+    p.box(0, .0135, -.02, .22, .008, .29, PAPER, bev=.003)
+    p.box(0, .02, .285, .11, .018, .045, STEEL2, bev=.008)
+    for i, w in enumerate((.11, .15, .15, .12)):
+        z = .235 - i * .057
+        p.box(.08, .0185, z, .025, .003, .025, GREEN if i < 2 else 0xD9D2C6, bev=0)
+        p.box(.055 - w / 2, .0185, z + .007, w, .003, .012, 0x8C8F98, bev=0)
+    return p
+
+
 MODELS = {f.__name__: f for f in (
     umbrella, umbrella_small, clipboard, phone, pigeon, cards, fries_hand, tray, courier_bag, paper_bag, tablet, till_receipt,
-    mug_dev, sign_tunde, easel_pip, spatula_sal, lantern_nina, puddle, scrap_a, scrap_b, trophy)}
+    mug_dev, sign_tunde, easel_pip, spatula_sal, lantern_nina, puddle, scrap_a, scrap_b, trophy,
+    fork, knife, spatula, ladle, fry_basket, jug, newspaper, notepad, clipboard_hand)}

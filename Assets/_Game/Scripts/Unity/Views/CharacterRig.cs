@@ -12,6 +12,7 @@ namespace Cafe.Unity
     /// KayKit "Rig_Medium" FBX files and play on every model because they share the same bones. We play them
     /// with a tiny PlayableGraph (a mixer with two inputs) so that changing from, say, Idle to Walking blends
     /// smoothly over 0.2 seconds. Without a model <see cref="Play"/> does nothing.
+    /// Step 9.1: our own clips (<see cref="MoveTable.File"/>) play on the same bones, and a character can hold a thing in the hand.
     /// </summary>
     public sealed class CharacterRig : MonoBehaviour
     {
@@ -44,10 +45,53 @@ namespace Cafe.Unity
         private readonly bool[] _slotUsed = new bool[2];
         private readonly AnimationClip[] _slotClip = new AnimationClip[2];
         private readonly bool[] _slotLoop = new bool[2];
+        private readonly float[] _slotSpeed = new float[2];
         private int _cur;
         private bool _hasCur;
         private bool _fading;
         private float _fadeT, _fadeDur, _oldStartWeight;
+        private bool _frozen, _hurry;
+
+        // step 9.1: the one thing in the hand, and the tools made for this character so far
+        private GameObject _prop;
+        private string _grip;
+        private Dictionary<string, GameObject> _tools;
+        private Dictionary<string, Transform> _bones;
+
+        /// <summary>Where in its cycle (0..1) a new loop starts for this person, so people in a line do not move in step.</summary>
+        public float Offset01 { get; set; }
+
+        /// <summary>How many times the clip went round since it was started.</summary>
+        public int Loops { get; private set; }
+
+        /// <summary>0..1 through the clip that is playing.</summary>
+        public float Phase
+        {
+            get
+            {
+                if (!_hasCur || !_graph.IsValid()) return 0f;
+                float len = _slotClip[_cur].length;
+                return len > 0.01f ? Mathf.Clamp01((float)(_slots[_cur].GetTime() / len)) : 0f;
+            }
+        }
+
+        /// <summary>A once-clip has reached its end (it then holds its last frame).</summary>
+        public bool Done { get { return _hasCur && !_slotLoop[_cur] && Phase >= 0.999f; } }
+
+        /// <summary>The thing the current clip is about is in the hand now (<see cref="MoveTable.Held"/>); clips not listed: always.</summary>
+        public bool InHand
+        {
+            get
+            {
+                Vector2 part;
+                if (string.IsNullOrEmpty(Current) || !MoveTable.Held.TryGetValue(Ours(Current), out part)) return true;
+                float p = Phase;
+                return p >= part.x && p <= part.y;
+            }
+        }
+
+        /// <summary>Clips that are not walks run at normal speed, a bit faster at the fast game speeds.</summary>
+        public static float Rate(double gameSpeed) { return gameSpeed >= 4.0 ? 1.5f : 1f; }
 
         /// <summary>Name of the clip that is playing now (or empty).</summary>
         public string Current { get; private set; }
@@ -209,12 +253,13 @@ namespace Cafe.Unity
         {
             if (_clips != null) return;
             _clips = new Dictionary<string, AnimationClip>();
-            for (int f = 0; f < ClipFiles.Length; f++)
+            for (int f = 0; f <= ClipFiles.Length; f++)
             {
-                AnimationClip[] all = Resources.LoadAll<AnimationClip>(ClipFiles[f]);
+                string file = f < ClipFiles.Length ? ClipFiles[f] : MoveTable.File;
+                AnimationClip[] all = Resources.LoadAll<AnimationClip>(file);
                 if (all == null || all.Length == 0)
                 {
-                    Debug.LogWarning("CharacterRig: no animation clips found in " + ClipFiles[f]);
+                    Debug.LogWarning("CharacterRig: no animation clips found in " + file);
                     continue;
                 }
                 for (int i = 0; i < all.Length; i++)
@@ -228,11 +273,45 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>The older KayKit names that other views still ask for, and our clip for each.</summary>
+        private static string Ours(string clip)
+        {
+            switch (clip)
+            {
+                case "Walking_A": return "Walk_A";
+                case "Idle_A": return "Stand_A";
+                case "Idle_B": return "Stand_B";
+                case "Working_A": return "Cook_Prep";
+                case "Sit_Chair_Idle": return "Sit_Rest";
+                default: return clip;
+            }
+        }
+
+        /// <summary>The KayKit clip that stands in when our own file is missing.</summary>
+        private static string Theirs(string clip)
+        {
+            if (clip.StartsWith("Walk_")) return "Walking_A";
+            if (clip.StartsWith("Sit_")) return "Sit_Chair_Idle";
+            if (clip == "Stand_B") return "Idle_B";
+            if (clip == "Cook_Rest" || clip == "Waiter_Rest" || clip.StartsWith("Stand_") || clip.StartsWith("Queue_") || clip == "Order_Talk") return "Idle_A";
+            return "Working_A";
+        }
+
+        /// <summary>The imported clip for a name (ours first), or null.</summary>
+        private static AnimationClip Find(string clip)
+        {
+            LoadClips();
+            AnimationClip ac;
+            string ours = Ours(clip);
+            if (_clips.TryGetValue(ours, out ac) || _clips.TryGetValue(clip, out ac) || _clips.TryGetValue(Theirs(ours), out ac)) return ac;
+            return null;
+        }
+
         /// <summary>True if an animation clip with this short name was imported (so a caller can pick a fallback instead of a warning).</summary>
         public bool HasClip(string clip)
         {
             LoadClips();
-            return _clips.ContainsKey(clip);
+            return _clips.ContainsKey(clip) || _clips.ContainsKey(Ours(clip));
         }
 
         private void BuildGraph()
@@ -246,43 +325,49 @@ namespace Cafe.Unity
         }
 
         /// <summary>
-        /// Plays an animation by its short name (for example "Walking_A"). Blends from the old one over
-        /// <paramref name="fade"/> seconds. Playing the same clip again only changes its speed.
+        /// Plays an animation by its short name (for example "Sit_Eat"). Blends from the old one over
+        /// <paramref name="fade"/> seconds. Playing the same clip again only changes its speed. While frozen, the pose stays.
         /// </summary>
         public void Play(string clip, bool loop = true, float fade = 0.2f, float speed = 1f)
         {
-            if (!_hasModel) return;
-            LoadClips();
-            AnimationClip ac;
-            if (!_clips.TryGetValue(clip, out ac))
+            if (!_hasModel || (_frozen && _hasCur)) return;
+            AnimationClip ac = Find(clip);
+            if (ac == null)
             {
                 if (Warned.Add(clip)) Debug.LogWarning("CharacterRig: animation clip not found: " + clip);
                 return;
             }
             if (!_graph.IsValid()) BuildGraph();
 
-            if (_hasCur && _slotUsed[_cur] && _slotClip[_cur] == ac && _slotLoop[_cur] == loop)
+            // old callers give a speed made for "1.4 m/s at speed 1"
+            float per;
+            if (clip == "Walking_A" && _clips.ContainsKey("Walk_A") && MoveTable.WalkSpeed.TryGetValue("Walk_A", out per) && per > 0.01f) speed *= 1.4f / per;
+            float run = _frozen ? 0f : speed;
+
+            if (_hasCur && _slotClip[_cur] == ac && _slotLoop[_cur] == loop)
             {
-                _slots[_cur].SetSpeed(speed);
+                if (Current != clip) { Current = clip; Loops = 0; }
+                _slotSpeed[_cur] = speed;
+                _slots[_cur].SetSpeed(run);
                 return;
             }
 
+            // walk to walk: the legs carry on where they are
+            float start = loop ? Mathf.Repeat(Offset01, 1f) : 0f;
+            if (_hasCur && loop && Ours(clip).StartsWith("Walk_") && Ours(Current).StartsWith("Walk_")) start = Phase;
+
             int next = _hasCur ? 1 - _cur : 0;
-            if (_slotUsed[next])
-            {
-                _graph.Disconnect(_mixer, next);
-                _graph.DestroyPlayable(_slots[next]);
-                _slotUsed[next] = false;
-            }
+            Free(next);
             _slots[next] = AnimationClipPlayable.Create(_graph, ac);
-            _slots[next].SetTime(0.0);
-            _slots[next].SetSpeed(speed);
+            _slots[next].SetTime(start * ac.length);
+            _slots[next].SetSpeed(run);
+            _slotSpeed[next] = speed;
             _graph.Connect(_slots[next], 0, _mixer, next);
             _slotUsed[next] = true;
             _slotClip[next] = ac;
             _slotLoop[next] = loop;
 
-            if (_hasCur && fade > 0.001f)
+            if (_hasCur && fade > 0.001f && !_frozen)
             {
                 _oldStartWeight = _fading ? Mathf.Clamp01(_fadeT / _fadeDur) : 1f;
                 _fading = true;
@@ -299,6 +384,131 @@ namespace Cafe.Unity
             _cur = next;
             _hasCur = true;
             Current = clip;
+            Loops = 0;
+        }
+
+        /// <summary>
+        /// Walks (or runs) at this many metres per second without the feet sliding. <paramref name="clip"/> is one of the walks
+        /// (null = Walk_A). Very fast changes to Walk_Hurry, unless the walk has something in the hands.
+        /// </summary>
+        public void Walk(float metresPerSecond, string clip = null)
+        {
+            if (_frozen && _hasCur) return;
+            string c = clip ?? "Walk_A";
+            if (c != "Walk_Tray" && c != "Walk_Bag" && c != "Walk_Umbrella" && c != "Walk_Food")
+            {
+                _hurry = _hurry ? metresPerSecond > 2.1f : metresPerSecond > 2.4f;
+                if (_hurry) c = "Walk_Hurry";
+            }
+            LoadClips();
+            float per;
+            if (!_clips.ContainsKey(c) || !MoveTable.WalkSpeed.TryGetValue(c, out per) || per <= 0.01f) per = 1.4f;   // KayKit's walk
+            float size = Mathf.Max(0.1f, transform.localScale.y);
+            Play(c, true, 0.2f, Mathf.Clamp(metresPerSecond / (per * size), 0.3f, 2.6f));
+        }
+
+        /// <summary>Holds the pose (while the game is paused). A character that has not played anything yet still gets its first pose.</summary>
+        public void Freeze(bool on)
+        {
+            if (_frozen == on) return;
+            _frozen = on;
+            for (int s = 0; s < 2; s++) if (_slotUsed[s]) _slots[s].SetSpeed(on ? 0f : _slotSpeed[s]);
+        }
+
+        /// <summary>For a pooled character that goes to somebody else: no clip, empty hands, not frozen.</summary>
+        public void ResetPlayback()
+        {
+            Drop();
+            for (int s = 0; s < 2; s++) Free(s);
+            _hasCur = _fading = _frozen = _hurry = false;
+            Loops = 0;
+            Current = "";
+        }
+
+        private void Free(int slot)
+        {
+            if (!_slotUsed[slot]) return;
+            _graph.Disconnect(_mixer, slot);
+            _graph.DestroyPlayable(_slots[slot]);
+            _slotUsed[slot] = false;
+        }
+
+        // ------------------------------------------------------------------ things in the hand
+
+        /// <summary>A bone of the model by name, or null.</summary>
+        public Transform Bone(string boneName)
+        {
+            if (_bones == null) _bones = new Dictionary<string, Transform>();
+            Transform found;
+            if (_bones.TryGetValue(boneName, out found)) return found;
+            Transform[] all = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++) if (all[i].name == boneName) { found = all[i]; break; }
+            _bones[boneName] = found;
+            return found;
+        }
+
+        /// <summary>Puts a thing in the hand (or hands) the way <see cref="MoveTable.Grips"/> says, instead of what was there.</summary>
+        public void Hold(string grip, GameObject prop)
+        {
+            if (prop == _prop && grip == _grip) return;
+            Drop();
+            if (prop == null) return;
+            MoveTable.Grip g;
+            bool has = MoveTable.Grips.TryGetValue(grip, out g);
+            Transform at = !has ? null : string.IsNullOrEmpty(g.Bone) ? transform : Bone(g.Bone);
+            Vector3 pos = g.Pos;
+            Quaternion rot = g.Rot;
+            if (at == null)   // capsule or mannequin without that bone: in front of the body (the umbrella has its own height)
+            {
+                at = transform;
+                pos = grip == "Umbrella" ? Vector3.zero : new Vector3(0.2f, 1.0f, 0.35f);
+                rot = Quaternion.identity;
+            }
+            // drawn at the character's own size, whatever the bone's scale is
+            Vector3 mine = transform.lossyScale, theirs = at.lossyScale;
+            Vector3 k = new Vector3(mine.x / theirs.x, mine.y / theirs.y, mine.z / theirs.z);
+            Transform t = prop.transform;
+            t.SetParent(at, false);
+            t.localScale = k;
+            t.localRotation = rot;
+            t.localPosition = Vector3.Scale(pos, k);
+            _prop = prop;
+            _grip = grip;
+            prop.SetActive(InHand);
+        }
+
+        /// <summary>Empties the hand. The thing is hidden and stays with the character.</summary>
+        public void Drop()
+        {
+            if (_prop != null)
+            {
+                _prop.SetActive(false);
+                _prop.transform.SetParent(transform, false);
+            }
+            _prop = null;
+            _grip = null;
+        }
+
+        /// <summary>Holds this character's own tool for a grip ("Phone", "Spatula"...), made the first time; null empties the hand.</summary>
+        public GameObject Tool(string grip)
+        {
+            if (grip == null) { Drop(); return null; }
+            if (_tools == null) _tools = new Dictionary<string, GameObject>();
+            GameObject prop;
+            if (!_tools.TryGetValue(grip, out prop) || prop == null) _tools[grip] = prop = HandProps.Make(grip, transform);
+            Hold(grip, prop);
+            return prop;
+        }
+
+        /// <summary>After a rebuild (a new uniform): the same thing in the hand and the same clip.</summary>
+        public void TakeOver(CharacterRig old)
+        {
+            Offset01 = old.Offset01;
+            GameObject prop = old._prop;
+            string grip = old._grip;
+            old._prop = null;
+            if (prop != null) Hold(grip, prop);
+            if (gameObject.activeSelf && !string.IsNullOrEmpty(old.Current)) Play(old.Current, old._slotLoop[old._cur], 0f);
         }
 
         private void OnDisable()
@@ -326,7 +536,11 @@ namespace Cafe.Unity
                 double t = _slots[s].GetTime();
                 if (_slotLoop[s])
                 {
-                    if (t >= len) _slots[s].SetTime(t % len);
+                    if (t >= len)
+                    {
+                        _slots[s].SetTime(t % len);
+                        if (s == _cur) Loops += (int)(t / len);
+                    }
                 }
                 else if (t > len)
                 {
@@ -334,7 +548,7 @@ namespace Cafe.Unity
                 }
             }
 
-            if (_fading)
+            if (_fading && !_frozen)
             {
                 _fadeT += Time.deltaTime;
                 float w = Mathf.Clamp01(_fadeT / _fadeDur);
@@ -344,11 +558,82 @@ namespace Cafe.Unity
             }
         }
 
+        private void LateUpdate()
+        {
+            if (_prop == null) return;
+            bool show = InHand;
+            if (_prop.activeSelf != show) _prop.SetActive(show);
+        }
+
         private void OnDestroy()
         {
             if (_graph.IsValid()) _graph.Destroy();
             if (_material != null) Object.Destroy(_material);
             for (int i = 0; i < _parts.Count; i++) if (_parts[i] != null) Object.Destroy(_parts[i]);
+        }
+    }
+
+    /// <summary>Step 9.1: how fast somebody is really walking, measured from how far they moved.</summary>
+    public struct Pace
+    {
+        private Vector3 _last;
+        private bool _has;
+        public float Speed;   // smoothed metres per second
+
+        public float Measure(Vector3 pos, float dt)
+        {
+            if (!_has) { _has = true; _last = pos; Speed = 1.4f; return Speed; }
+            if (dt > 0.0001f)
+            {
+                Speed = Mathf.Lerp(Speed, Vector3.Distance(pos, _last) / dt, Mathf.Clamp01(dt * 10f));
+                _last = pos;
+            }
+            return Speed;
+        }
+    }
+
+    /// <summary>Step 9.1: the small things people hold, by grip name (Art/Own/Props), with plain boxes if a model is missing.</summary>
+    public static class HandProps
+    {
+        public static GameObject Make(string grip, Transform parent)
+        {
+            Transform g = PlaceholderFactory.Group(grip, parent, Vector3.zero);
+            string model = grip == "Paper" ? "newspaper" : grip == "Basket" ? "fry_basket" : grip == "Bag" ? "paper_bag" : grip == "PhoneUp" ? "phone"
+                : grip == "Clipboard" ? "clipboard_hand" : grip.ToLowerInvariant();
+            if (ArtLibrary.Spawn("Own/Props/" + model, g, Vector3.zero, 0f, Vector3.one) == null) Fallback(grip, g);
+            return g.gameObject;
+        }
+
+        private static void Fallback(string grip, Transform g)
+        {
+            Color steel = new Color(0.72f, 0.74f, 0.78f), dark = new Color(0.2f, 0.2f, 0.22f), paper = new Color(0.97f, 0.96f, 0.92f), wood = new Color(0.50f, 0.34f, 0.20f);
+            switch (grip)
+            {
+                case "PhoneUp":
+                case "Phone": Box(g, 0f, 0f, 0f, 0.1f, 0.18f, 0.02f, dark); break;
+                case "Paper": Box(g, 0f, 0.13f, 0f, 0.36f, 0.26f, 0.01f, paper); break;
+                case "Notepad": Box(g, 0f, 0f, 0f, 0.1f, 0.14f, 0.02f, paper); break;
+                case "Tray": Box(g, 0f, 0f, 0f, 0.4f, 0.03f, 0.3f, steel); break;
+                case "Bag": Box(g, 0f, 0f, 0f, 0.22f, 0.24f, 0.16f, new Color(0.72f, 0.55f, 0.35f)); break;
+                case "Fork": Box(g, 0f, 0f, 0f, 0.02f, 0.16f, 0.01f, steel); break;
+                case "Spatula": Box(g, 0f, 0f, 0f, 0.03f, 0.22f, 0.02f, wood); Box(g, 0f, 0.15f, 0f, 0.09f, 0.1f, 0.01f, steel); break;
+                case "Ladle": Box(g, 0f, 0f, 0f, 0.02f, 0.3f, 0.02f, steel); Box(g, 0f, -0.17f, 0f, 0.08f, 0.05f, 0.08f, steel); break;
+                case "Basket": Box(g, 0f, 0f, 0f, 0.02f, 0.02f, 0.2f, dark); Box(g, 0f, 0f, 0.18f, 0.16f, 0.09f, 0.16f, steel); break;
+                case "Umbrella":   // like the model: the canopy high above its own middle
+                    PlaceholderFactory.Cylinder("Canopy", g, new Vector3(0f, 2.0f, 0f), 0.55f, 0.06f, new Color(0.18f, 0.44f, 0.71f));
+                    PlaceholderFactory.Cylinder("Pole", g, new Vector3(0f, 1.5f, 0f), 0.02f, 1.0f, dark);
+                    break;
+                case "Knife": Box(g, 0f, 0f, 0f, 0.02f, 0.11f, 0.02f, wood); Box(g, 0f, 0.12f, 0f, 0.008f, 0.14f, 0.04f, steel); break;
+                case "Clipboard":
+                    Box(g, 0f, 0.13f, 0f, 0.28f, 0.36f, 0.03f, wood); Box(g, 0f, 0.13f, 0.02f, 0.23f, 0.30f, 0.01f, paper);
+                    Box(g, 0f, 0.31f, 0.025f, 0.10f, 0.04f, 0.02f, steel);
+                    break;
+            }
+        }
+
+        private static void Box(Transform g, float x, float y, float z, float sx, float sy, float sz, Color c)
+        {
+            PlaceholderFactory.Box("Part", g, new Vector3(x, y, z), new Vector3(sx, sy, sz), c);
         }
     }
 }

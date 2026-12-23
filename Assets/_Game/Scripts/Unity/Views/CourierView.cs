@@ -15,6 +15,7 @@ namespace Cafe.Unity
             public CharacterRig Rig;
             public GameObject Bag;
             public float Yaw;
+            public Pace Pace;
         }
 
         private GameRunner _runner;
@@ -37,8 +38,8 @@ namespace Cafe.Unity
             Entry e = new Entry { Rig = CharacterRig.Create("Courier " + id, transform, look) };
             if (ArtLibrary.Spawn("Own/Props/courier_bag", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), 0f, Vector3.one) == null)
                 PlaceholderFactory.Box("Backpack", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), new Vector3(0.45f, 0.45f, 0.25f), CharacterLook.Hex(0x1E8A34));
-            e.Bag = ArtLibrary.Spawn("Own/Props/paper_bag", e.Rig.transform, new Vector3(0f, 0.78f, 0.35f), 0f, Vector3.one);
-            if (e.Bag == null) e.Bag = PlaceholderFactory.Box("Bag", e.Rig.transform, new Vector3(0f, 0.9f, 0.35f), new Vector3(0.22f, 0.24f, 0.16f), new Color(0.72f, 0.55f, 0.35f));
+            e.Bag = HandProps.Make("Bag", e.Rig.transform);
+            e.Bag.SetActive(false);
             return e;
         }
 
@@ -72,11 +73,15 @@ namespace Cafe.Unity
                 _seen.Add(k.Id);
                 Transform t = e.Rig.transform;
                 t.position = new Vector3((float)k.Pos.X, FloorY, (float)k.Pos.Z);
-                if (k.Heading.X != 0.0 || k.Heading.Z != 0.0) e.Yaw = Mathf.LerpAngle(e.Yaw, Mathf.Atan2((float)k.Heading.X, (float)k.Heading.Z) * Mathf.Rad2Deg, Mathf.Clamp01(Time.deltaTime * 12f));
+                float dt = _runner.Paused ? 0f : Time.deltaTime;
+                float pace = e.Pace.Measure(t.position, dt);
+                e.Rig.Freeze(_runner.Paused);
+                if (k.Heading.X != 0.0 || k.Heading.Z != 0.0) e.Yaw = Mathf.LerpAngle(e.Yaw, Mathf.Atan2((float)k.Heading.X, (float)k.Heading.Z) * Mathf.Rad2Deg, Mathf.Clamp01(dt * 12f));
                 t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
-                e.Bag.SetActive(k.Carrying);
-                if (k.Moving) e.Rig.Play("Walking_A", true, 0.2f, 1f);
-                else e.Rig.Play("Idle_A");
+                if (k.Carrying) e.Rig.Hold("Bag", e.Bag); else e.Rig.Drop();
+                if (k.Moving) e.Rig.Walk(pace, k.Carrying ? "Walk_Bag" : null);
+                else if (k.Carrying) e.Rig.Play("Stand_Bag");
+                else e.Rig.Play("Stand_A", true, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             _gone.Clear();
             foreach (KeyValuePair<int, Entry> kv in _entries) if (!_seen.Contains(kv.Key)) _gone.Add(kv.Key);

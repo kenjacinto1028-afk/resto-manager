@@ -168,6 +168,17 @@ namespace Cafe.Core
         public string Taste { get; internal set; }
         /// <summary>Carries an umbrella (65% of people who arrive while it rains).</summary>
         public bool Umbrella { get; internal set; }
+        /// <summary>Step 9.1, looks only: share of their patience left while they wait to order (0..1), else -1.</summary>
+        public double PatienceShare
+        {
+            get
+            {
+                bool waiting = State == GuestState.ToQueue || State == GuestState.Queued;
+                return waiting && MaxPatience > 0 ? PatienceLeft / MaxPatience : -1.0;
+            }
+        }
+        /// <summary>Step 9.1, looks only: walking off with food they have not finished yet.</summary>
+        public bool EatingToGo { get { return ToGo && State == GuestState.Leaving && EatTimer > 0 && Order != null; } }
         /// <summary>What they are doing while lingering ("Reading a book", "Waiting out the rain"...), else null.</summary>
         public string LingerText { get; internal set; }
         /// <summary>Mrs. Okafor reading the morning paper at her table.</summary>

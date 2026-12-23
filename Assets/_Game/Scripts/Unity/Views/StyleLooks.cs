@@ -190,7 +190,7 @@ namespace Cafe.Unity
 
         /// <summary>
         /// Puts a look on a character that is already there. The same model is only recoloured; another model is rebuilt in place
-        /// (same name, position, turning, active state and animation). <paramref name="keep"/> is moved over to the new character.
+        /// (same name, position, turning, active state, animation and held thing). <paramref name="keep"/> is moved over to the new character.
         /// </summary>
         public static CharacterRig Redress(CharacterRig rig, CharacterLook look, Transform keep = null)
         {
@@ -202,7 +202,7 @@ namespace Cafe.Unity
             next.transform.localScale = old.transform.localScale;
             if (keep != null) keep.SetParent(next.transform, false);
             if (!old.activeSelf) next.gameObject.SetActive(false);
-            else if (!string.IsNullOrEmpty(rig.Current)) next.Play(rig.Current, true, 0f);
+            next.TakeOver(rig);   // the clip and what is in the hand
             old.SetActive(false);
             Object.Destroy(old);
             return next;
