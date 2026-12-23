@@ -251,6 +251,10 @@ namespace CoreCheck
             CheckPack11();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 12: Italian and Mexican, part 2 ===");
+            CheckPack12();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 
