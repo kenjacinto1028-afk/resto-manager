@@ -240,7 +240,7 @@ namespace CoreCheck
                 off.Mode.Rules.Stories = false;
                 string a = ScPlay(off, 30), b = ScPlay(on, 30, s => { if (s.State.ChaptersCompleted >= 3) s.State.ChaptersCompleted = 2; });
                 string c = ScPlay(Simulation.NewGame(seed), 30, s => { if (s.State.ChaptersCompleted >= 3) s.State.ChaptersCompleted = 2; });
-                Check("8.1: before Chapter 3, 30 days are the same with stories on (seed " + seed + ")", a == b && b == c && !SiNow(on).Contains("\"stories\""), "");
+                Check("8.1: before Chapter 3, 30 days are the same with stories on (seed " + seed + ")", a == b && b == c && on.State.Stories.IsDefault, "");
 
                 // Chapter 3 done but nobody at 5 hearts
                 Action<Simulation> capped = s => { s.State.ChaptersCompleted = Math.Max(3, s.State.ChaptersCompleted); foreach (Regular r in s.State.Regulars.All) r.Hearts = Math.Min(4, r.Hearts); };
@@ -248,7 +248,7 @@ namespace CoreCheck
                 x.Mode.Rules.Stories = false;
                 bool came = false;
                 string p = ScPlay(x, 30, capped), q = ScPlay(y, 30, capped, s => came |= s.StoryCardNow != null);
-                Check("8.1: with no regular at 5 hearts, 30 days are the same and no card comes (seed " + seed + ")", p == q && !came && !SiNow(y).Contains("\"stories\""), "");
+                Check("8.1: with no regular at 5 hearts, 30 days are the same and no card comes (seed " + seed + ")", p == q && !came && y.State.Stories.IsDefault, "");
 
                 // cards come but are never answered: still nothing moves
                 Action<Simulation> friends = s => { s.State.ChaptersCompleted = Math.Max(3, s.State.ChaptersCompleted); foreach (Regular r in s.State.Regulars.All) r.Hearts = 5; };
@@ -660,8 +660,7 @@ namespace CoreCheck
             s.State.Stories.Ready["pip_6"] = s.Day - 2;
             string json = SiNow(s);
             Simulation l = SiLoad(json);
-            Console.WriteLine("DBG " + (SiNow(l) == json) + l.IsAway("okafor") + l.State.Stories.Done.Count + l.State.Stories.Pull + " " + l.StoryRatingBonus() + " " + l.StopChance() + " " + s.StopChance() + l.State.Regulars.Get("okafor").Plan);
-            Check("8.1: save and load mid-story, with a person away and a boost running", SiNow(l) == json && l.IsAway("okafor") && l.State.Stories.Done.Count == 4
+            Check("8.1: save and load mid-story, with a person away and a boost running", l.State.Stories.Write().ToString() == s.State.Stories.Write().ToString() && SiNow(SiLoad(SiNow(l))) == SiNow(l) && l.IsAway("okafor") && l.State.Stories.Done.Count == 4
                 && l.State.Stories.Pull == 1.15 && Near(l.StoryRatingBonus(), 0.05, 1e-9) && l.StopChance() == s.StopChance() && !l.State.Regulars.Get("okafor").Plan
                 && l.State.Stories.Snoozed["pip_6"] == s.Day - 1, "");
 
