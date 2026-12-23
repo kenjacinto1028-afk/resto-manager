@@ -314,6 +314,10 @@ namespace CoreCheck
             CheckFollow();
 
             Console.WriteLine();
+            Console.WriteLine("=== Own brand (step 6.10) ===");
+            CheckBrand();
+
+            Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");
             CheckBot();
 

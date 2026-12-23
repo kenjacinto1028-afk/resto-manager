@@ -97,12 +97,13 @@ namespace Cafe.Unity
                     string tint = (string)it["tint"];
                     GameObject go = ArtLibrary.Spawn(model, holder.transform, pos, yaw, scale, tint);
                     if (go != null) modelsOk++;
+                    if (go != null && model == "Own/Building/stand_awning_a" && tint == null) _stripeA.AddRange(go.GetComponentsInChildren<Renderer>());   // step 6.2
+                    if (go != null && model == "Own/Building/stand_awning_b" && tint == null) _stripeB.AddRange(go.GetComponentsInChildren<Renderer>());
                     if (go != null && model == "City/streetlight") _lampHeads.Add(pos + Vector3.up * 3.8f);
                 }
                 else if (prim == "box" || prim == "cyl")
                 {
                     BuildPrim(it, holder.transform, pos, prim);
-                    NoteStripe(it, holder);
                 }
 
                 Item item = new Item();
@@ -133,20 +134,10 @@ namespace Cafe.Unity
             Refresh();
         }
 
-        private void NoteStripe(JObject it, GameObject holder)
-        {
-            if ((string)it["prim"] != "box" || (string)it["when"] != "roof") return;
-            string colour = ((string)it["color"] ?? "").ToLowerInvariant();
-            Renderer r = holder.GetComponentInChildren<Renderer>();
-            if (r == null) return;
-            if (colour == "#e8574a") _stripeA.Add(r);
-            else if (colour == "#f6efe0") _stripeB.Add(r);
-        }
-
         /// <summary>Step 4.7b: paint the roof stripes. Materials are swapped, never changed, so other things that share them keep their colour.</summary>
         public void SetAwning(Color a, Color b)
         {
-            Material ma = PlaceholderFactory.MakeMaterial(a), mb = PlaceholderFactory.MakeMaterial(b);
+            Material ma = ArtLibrary.OwnPaint(a), mb = ArtLibrary.OwnPaint(b);
             for (int i = 0; i < _stripeA.Count; i++) if (_stripeA[i] != null) _stripeA[i].sharedMaterial = ma;
             for (int i = 0; i < _stripeB.Count; i++) if (_stripeB[i] != null) _stripeB[i].sharedMaterial = mb;
         }
@@ -158,7 +149,12 @@ namespace Cafe.Unity
             bool shadow = it["shadow"] == null || (bool)it["shadow"];
             // "pos" of a prim is its BOTTOM centre, the box itself is centred
             GameObject go;
-            if (prim == "box")
+            string tex = (string)it["tex"];   // step 6.2: a repeating picture from Art/Own/Textures; "metres" = how much ground one picture covers
+            if (prim == "box" && tex != null)
+            {
+                go = PlaceholderFactory.TexBox("Ground", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size, tex, colour, it["metres"] != null ? (float)it["metres"] : 2f);
+            }
+            else if (prim == "box")
             {
                 go = PlaceholderFactory.Box("Box", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size, colour);
             }

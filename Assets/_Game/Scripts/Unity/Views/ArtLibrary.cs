@@ -13,6 +13,9 @@ namespace Cafe.Unity
     public static class ArtLibrary
     {
         private const string Root = "Art/KayKit/";
+        // step 6.2: our own models (tools/PropMaker) live in Art/Own and are named "Own/Food/burger", "Own/Machines/oven"...
+        private const string OwnPack = "Own";
+        private const string OwnPalette = "Art/Own/palette", CityGlow = "Art/Own/city_glow";
 
         private static readonly Dictionary<string, GameObject> Prefabs = new Dictionary<string, GameObject>();
         private static readonly HashSet<string> Warned = new HashSet<string>();
@@ -88,7 +91,8 @@ namespace Cafe.Unity
             {
                 case "Restaurant": return Root + "Restaurant/restaurantbits_texture";
                 case "Furniture": return Root + "Furniture/furniturebits_texture";
-                case "City": return Root + "City/citybits_texture";
+                case "City": case "CityNight": return Root + "City/citybits_texture";
+                case OwnPack: case "OwnGlow": return OwnPalette;
                 default: return null;   // characters get a plain colour instead
             }
         }
@@ -100,8 +104,9 @@ namespace Cafe.Unity
         {
             GameObject prefab;
             if (Prefabs.TryGetValue(model, out prefab)) return prefab;
-            prefab = Resources.Load<GameObject>(Root + model);
-            if (prefab == null) WarnOnce("model:" + model, "ArtLibrary: model not found: " + Root + model + " (using a placeholder instead).");
+            string path = model.StartsWith("Own/") ? "Art/" + model : Root + model;
+            prefab = Resources.Load<GameObject>(path);
+            if (prefab == null) WarnOnce("model:" + model, "ArtLibrary: model not found: " + path + " (using a placeholder instead).");
             Prefabs[model] = prefab;
             return prefab;
         }
@@ -125,6 +130,51 @@ namespace Cafe.Unity
             return m;
         }
 
+        /// <summary>The material for one part of our own model, by the name of its slot in the file: "Tint" takes the colour choice, "Glow" shines at night, the rest is plain.</summary>
+        private static Material OwnPart(Material slot, Material tinted)
+        {
+            string name = slot != null ? slot.name : "";
+            if (name.StartsWith("Tint")) return tinted;
+            return PackMaterial(name.StartsWith("Glow") ? "OwnGlow" : OwnPack);
+        }
+
+        /// <summary>The shared material of a painted part in this colour (awning stripes and the like).</summary>
+        public static Material OwnPaint(Color colour) { return TintMaterial(OwnPack, "#" + ColorUtility.ToHtmlStringRGB(colour)); }
+
+        private static float _glow = -1f, _windows = -1f;
+
+        /// <summary>Step 6.4: how strongly our lamps, fires and screens shine, and the windows of the houses (0 = off, 1 = night). Cheap when nothing changed.</summary>
+        public static void SetNight(float lamps, float windows)
+        {
+            if (Mathf.Abs(lamps - _glow) > 0.01f) { _glow = lamps; Shine("OwnGlow", OwnPalette, new Color(lamps, lamps, lamps)); }
+            if (Mathf.Abs(windows - _windows) > 0.01f) { _windows = windows; Shine("CityNight", CityGlow, new Color(windows, windows * 0.92f, windows * 0.8f)); }
+        }
+
+        private static void Shine(string pack, string map, Color strength)
+        {
+            Material m = PackMaterial(pack);
+            if (!m.HasProperty("_EmissionColor")) return;
+            if (m.GetTexture("_EmissionMap") == null) m.SetTexture("_EmissionMap", Resources.Load<Texture2D>(map));
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", strength);
+        }
+
+        private static readonly Dictionary<string, Material> Textured = new Dictionary<string, Material>();
+
+        /// <summary>Step 6.2: a repeating picture from Art/Own/Textures (brick, planks, paving...) times a colour. Falls back to the plain colour.</summary>
+        public static Material TextureMaterial(string texture, Color colour)
+        {
+            string key = texture + "|" + ColorUtility.ToHtmlStringRGB(colour);
+            Material m;
+            if (Textured.TryGetValue(key, out m) && m != null) return m;
+            m = NewMaterial("", colour);
+            Texture2D tex = Resources.Load<Texture2D>("Art/Own/Textures/" + texture);
+            if (tex == null) WarnOnce("tex:" + texture, "ArtLibrary: texture not found: Art/Own/Textures/" + texture);
+            else { tex.wrapMode = TextureWrapMode.Repeat; tex.anisoLevel = 4; m.mainTexture = tex; }
+            Textured[key] = m;
+            return m;
+        }
+
         private static Material NewMaterial(string pack, Color colour)
         {
             Material m = new Material(PlaceholderFactory.FindShader());
@@ -138,8 +188,27 @@ namespace Cafe.Unity
             }
             // matte look: the Standard shader is shiny by default
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.1f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             return m;
+        }
+
+        private static JObject _ownSizes;
+        private static bool _ownSizesRead;
+
+        private static JObject OwnSize(string model)
+        {
+            if (!_ownSizesRead)
+            {
+                _ownSizesRead = true;
+                TextAsset ta = Resources.Load<TextAsset>("Art/Own/sizes");
+                if (ta != null)
+                {
+                    try { _ownSizes = JObject.Parse(ta.text); }
+                    catch (System.Exception ex) { WarnOnce("ownsizes", "ArtLibrary: could not read Own/sizes.json: " + ex.Message); }
+                }
+            }
+            return _ownSizes != null ? _ownSizes[model] as JObject : null;
         }
 
         private static float ExpectedHeight(string model)
@@ -157,6 +226,7 @@ namespace Cafe.Unity
             if (_sizes == null) return 0f;
             JObject all = _sizes["models"] as JObject;
             JObject entry = all != null ? all[model] as JObject : null;
+            if (entry == null) entry = OwnSize(model);
             JToken size = entry != null ? entry["size"] : null;
             JArray arr = size as JArray;
             try { return arr != null && arr.Count > 1 ? (float)arr[1] : 0f; }
@@ -165,9 +235,10 @@ namespace Cafe.Unity
 
         /// <summary>
         /// Puts a model into the scene. Position and yaw are local to the parent; scaleMul multiplies the pack
-        /// scale. tintHex ("#rrggbb") colours the model (texture x colour). Returns null if the model is missing.
+        /// scale. tintHex ("#rrggbb") colours the model (texture x colour); on our own models only the part made for it,
+        /// unless ghost is set (the green or red shape while placing). Returns null if the model is missing.
         /// </summary>
-        public static GameObject Spawn(string model, Transform parent, Vector3 localPos, float yawDeg, Vector3 scaleMul, string tintHex = null)
+        public static GameObject Spawn(string model, Transform parent, Vector3 localPos, float yawDeg, Vector3 scaleMul, string tintHex = null, bool ghost = false)
         {
             GameObject prefab = LoadPrefab(model);
             if (prefab == null) return null;
@@ -182,14 +253,16 @@ namespace Cafe.Unity
             Vector3 scale = new Vector3(ps * scaleMul.x, ps * scaleMul.y, ps * scaleMul.z);
             go.transform.localScale = scale;
 
-            // one shared material per pack (a tint gets its own shared material)
-            Material mat = string.IsNullOrEmpty(tintHex) ? PackMaterial(pack) : TintMaterial(pack, tintHex);
+            // one shared material per pack (a tint gets its own shared material); our own models have up to three parts, see OwnPart
+            string matPack = pack == "City" && model.StartsWith("City/building_") ? "CityNight" : pack;
+            Material mat = string.IsNullOrEmpty(tintHex) ? PackMaterial(matPack) : TintMaterial(matPack, tintHex);
             Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
             for (int i = 0; i < renderers.Length; i++)
             {
                 Renderer r = renderers[i];
-                Material[] mats = new Material[r.sharedMaterials.Length > 0 ? r.sharedMaterials.Length : 1];
-                for (int k = 0; k < mats.Length; k++) mats[k] = mat;
+                Material[] src = r.sharedMaterials;
+                Material[] mats = new Material[src.Length > 0 ? src.Length : 1];
+                for (int k = 0; k < mats.Length; k++) mats[k] = pack == OwnPack && !ghost ? OwnPart(k < src.Length ? src[k] : null, mat) : mat;
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 r.receiveShadows = true;

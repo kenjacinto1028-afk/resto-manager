@@ -19,3 +19,6 @@ Everything below is **CC0** (public domain) or ours unless the row says otherwis
 | Street day/night, rain, grill sizzle, soda pop | `.../Audio/Ambience`, `.../Audio/Sfx` | Made for this project (synthesised, `tools` not needed) | CC0 / ours |
 
 Swapping a sound: replace the file with another one of the **same name** (any .ogg/.wav). The game picks it up by name.
+
+## Our own models and pictures (steps 6.2 to 6.4)
+Everything in `Resources/Art/Own`, `Resources/UI/Dishes` and `Resources/UI/Buttons` is made by us in Blender with `tools/PropMaker`. No outside files. The button pictures of the crate, armchair and building show KayKit models (CC0, see above).

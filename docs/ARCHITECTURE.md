@@ -163,6 +163,15 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - **Sound:** `AudioDirector` (on GameRoot, `AudioDirector.Instance.Play("name")`). Music changes by time of day with a 3 s crossfade, ambience (street, rain, grill) fades in and out, effects come from `GameEvents` plus a once-a-second check for things without an event (achievement, moment, sing-along, unhappy guest). Volumes are in PlayerPrefs (`vol_master`, `vol_music`, `vol_ambience`, `vol_effects`) and set with the sliders in the Game panel; M mutes.
 - **How to swap a sound:** replace the file in `Resources/Audio/...` and keep the same name (any format Unity reads). Nothing in the code changes. A missing sound only logs one warning.
 
+### 7b. Our own models (steps 6.2 to 6.4)
+- Made in Blender by `tools/PropMaker` (one Python function per model), exported to `Resources/Art/Own/<folder>/<name>.fbx`, named `Own/<folder>/<name>` in code. Change the function, then run `make.py <file> <name> --export` and `check_fbx.py`; never edit an FBX by hand.
+- All use one picture, `palette.png`, and up to three material slots: `Own` (plain), `Tint` (the player's colour), `Glow` (shines at night). `ArtLibrary.Spawn` puts the right shared material on each.
+- `DishArt` is the only place that knows dish models and pictures; an unknown id shows `any_food` or `any_drink`. `PlateSet` draws the plates of a guest or a waiter.
+- `PlaceholderFactory.TexBox` is a box with a repeating picture (planks, brick, paving, grass) laid out in world metres.
+- `RestaurantView` builds each outside wall twice, tall and low, and shows the tall one only while it stands behind the room.
+- `DayNightLight` owns the light. Sun plus shade stay below full white so pale ground keeps its colour.
+- `tools/SceneShot` draws the world without Unity, from the real view scripts.
+
 ## 8. Window UI (0.4b)
 
 - **UI Toolkit, all in code.** `UiRoot` creates a `PanelSettings` (1600x900 reference, scales with the screen) and a `UIDocument` at runtime, loads `Resources/UI/CafeTheme.tss` (Unity's default runtime theme), `Resources/UI/Cafe.uss` (our look), the Nunito font and the white PNG icons in `Resources/UI/Icons` (tinted by the stylesheet). No scene setup, no UXML.
