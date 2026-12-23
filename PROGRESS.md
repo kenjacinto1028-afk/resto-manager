@@ -2,6 +2,19 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## Play test: open this version
+**Branch to open: `claude/project-thread-90rtiq`.** It holds everything built so far (pull requests 1 to 62 and the game modes). You do not need any other branch.
+
+1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-90rtiq`. Press **Pull** if it shows.
+2. Open the project in Unity and wait until it has finished loading. Press **Play**. (First time: `docs/UNITY-SETUP.md`.)
+3. **Story (about 15 minutes):** Game > Saves > **New game** > Story > **Start**. Play two days. Check that the five bugs from play test 1 are gone: the Restock window, the top bar chips, the rented restaurant, the Shop cards and "End tutorial".
+4. **Sandbox (about 15 minutes):** New game > Sandbox > **Set up** > **Tester** > **Start**. You get Chapter 5, $20,000 and everything unlocked. Press **C** to rent a restaurant and **B** to build in it. This is the quick way to see the kitchens, waiters, delivery, truck and city.
+5. **Challenge (about 10 minutes):** New game > Challenges > **Beat Marco** > **Start**. Look at the chip in the top bar and the Goals window. The result window comes after day 10, so use a fast speed.
+6. **Saves:** Game > Saves > **Load**. Your Story game must still be there with the same day and cash.
+7. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
+
+The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
+
 ## Next up
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
 - **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
@@ -59,9 +72,45 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 - **5B.1 check in Unity (Kenneth):** open **Goals > My skills** (new tab after Chapters; the title shows free points, like "My skills (2)"). Three columns, Chef, Host and Tycoon, five cards each. Learn one: its card gets a teal edge and "Learned". With Signature dish learned, pick a food on its card at midnight. **Start again** at the bottom gives all points back for $250. Tell me if the three columns look cramped or the text is cut off.
 - **5B.3 check in Unity (Kenneth):** at a rented restaurant open **Menu > Needs** (new tab). Look for a table with six kinds of guests, a **Kids' menu** switch and colours in the last column. Turn the switch on, put a waiter on shift and watch the door: now and then a family comes in with a small child. Click guests until one says "Vegetarian" or "Here with a kid". In **Menu > Prices** the dishes have small letters (V, VG, GF, DF) you can point at. Tell me if the child looks odd at a table or the letters make the table cramped.
 - **Idea needed (Kenneth):** after Chapter 8 about $2,400 a day comes in and there is nothing big left to buy.
-- **Phase 5 plan: `docs/specs/5.0-phase5-plan.md`. 5.1 (second location, Manager, Chapter 6), menu pack 7 (Vietnamese) and 5.2 (importer and agency), 5.3 (Chef's kitchen, Bistro and Fine dining) and 5.4 (own building, inside walls, doors, windows, paint) and menu pack 8 (Middle Eastern) , 5.5 (franchising, Chapter 8) and 5.6 (late-game balance) built: Phase 5 is finished. 5B.1 (owner skills), 5B.2 (ingredient prices) and 5B.3 (guest needs) built too: Phase 5B is finished. Next are the game modes (`7.1-modes-sandbox.md`, `7.3-challenges.md`).** The specs still to build are on branch `claude/project-thread-u3hz3t` (PR 28).
+- **Phase 5 plan: `docs/specs/5.0-phase5-plan.md`. 5.1 (second location, Manager, Chapter 6), menu pack 7 (Vietnamese) and 5.2 (importer and agency), 5.3 (Chef's kitchen, Bistro and Fine dining) and 5.4 (own building, inside walls, doors, windows, paint) and menu pack 8 (Middle Eastern) , 5.5 (franchising, Chapter 8) and 5.6 (late-game balance) built: Phase 5 is finished. 5B.1 (owner skills), 5B.2 (ingredient prices) and 5B.3 (guest needs) built too: Phase 5B is finished. The game modes (7.1 to 7.4) are built too. Next is Kenneth's play test, then Phase 6 (look and sound), which needs Kenneth's choice of style.** The plan for Phases 6, 8 and 9 is on branch `claude/project-thread-u3hz3t` (PR 28).
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-23 · Steps 7.1 to 7.4 Sandbox, challenges and the weekly challenge (branch `claude/project-thread-90rtiq`, on top of the play test 1 fixes)
+- **What:** "New game" now opens a screen with **Story**, **Sandbox** and **Challenges**. Specs: `docs/specs/7.1-modes-sandbox.md` (section 8 wins) and `docs/specs/7.3-challenges.md` (section 9 wins).
+  - **Sandbox:** pick your money, chapter (0 to 8), street, season, guests, weather and which troubles exist (rivals, inspector, spoilage, bankruptcy, staff mood). Ready-made sets: Relaxed, Creative, Busy, Tester. Most rules can be changed later in Game > Rules. No achievements here.
+  - **Challenges:** 12 short games with bronze, silver and gold, plus one weekly challenge that is the same for everybody. Medals open three awning colours (3 medals, 6 silver, 9 gold).
+  - **Saves:** every mode has its own save files. A sandbox or challenge game cannot write over a Story save.
+- **Medals** come from the test bot (5 seeds): bronze is 80%, silver 105% and gold 135% of what it reached.
+
+| Challenge | Bot | Bronze / Silver / Gold |
+|---|---|---|
+| Survive winter | $389 | $310 / $410 / $550 |
+| Inherited debt | $304 | $240 / $320 / $410 |
+| Night owl | $337 | $270 / $350 / $450 |
+| Skeleton crew | $2,467 | $1,950 / $2,600 / $3,300 |
+| Beat Marco | 6 days | 5 / 6 / 8 days |
+| Critic week | 2.0 stars | 2.5 / 3.2 / 4.0 stars |
+| Grade C rescue | 3 A's | 1 / 2 / 3 A's |
+| Budget bites | 386 guests | 310 / 410 / 500 |
+| Rainy season | 434 guests | 350 / 460 / 600 |
+| One-dish wonder | $767 | $600 / $800 / $1,050 |
+| Truck tour | 450 guests | 360 / 470 / 600 |
+| Fresh start | $1,218 | $950 / $1,300 / $1,650 |
+
+- **Tested:** all 3,618 checks pass (131 new, in `ModeChecks.cs` and `ChallengeChecks.cs`), Unity type check 0 errors. Two reviews found 11 small bugs, all fixed. **Not run in real Unity**, so nobody has seen the new screens yet.
+- **Story is unchanged:** 60-day bot games on 3 seeds gave exactly the same saves and reports as before.
+- **Faster checks:** `tools/check-fast.sh` runs all checks in about 2 minutes instead of 9.
+- **Guesses:**
+  - Inherited debt starts with $1,100 instead of $300, because the bot went bankrupt.
+  - The medal numbers for Critic week and Grade C rescue are chosen by hand.
+  - With rivals or the inspector switched off, chapter goals that need them are skipped.
+  - Free building does not cover recipes, licences, walls, floors or lots.
+  - In Night owl your relative can work evenings. Truck tour starts with a two-person crew.
+  - Challenges pay no chapter rewards.
+- **May need tuning after the play test:** Grade C rescue looks too easy (the bot got gold every time), and so do the weekly rating medals on rented streets.
+- **Not built:** "Franchise rush". It needs weeks of play, so it does not fit a short game.
+- **Next:** Kenneth's play test.
 
 ## 2026-12-23 · Play test 1 fixes (branch `claude/project-thread-u86mgd`, on top of 5B.3)
 - **What:** the bugs from the first test in real Unity (project files `playtest/playtest-1-bugs.md`). All five main ones were still in the newest version.

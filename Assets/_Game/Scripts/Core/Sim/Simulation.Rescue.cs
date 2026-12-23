@@ -100,6 +100,7 @@ namespace Cafe.Core
         public string FamilyLoanBlockReason()
         {
             if (!RescueOpen) return "Only in Money trouble.";
+            if (Rules.NoLoans) return RulesSay + " no loans.";   // step 7.3
             if (State.Rescue.FamilyLoanLeft > 0) return "You still owe your relative.";
             return null;
         }

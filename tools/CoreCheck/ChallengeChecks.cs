@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cafe.Core;
+using Cafe.Unity;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CoreCheck
 {
@@ -18,6 +20,71 @@ namespace CoreCheck
             CheckChallengeEnd();
             CheckRecords();
             CheckWeekly();
+            CheckChallengeReviewFixes();
+        }
+
+        private static void CheckChallengeReviewFixes()
+        {
+            // "no loans" also in Money trouble, and there is still a way on
+            Simulation s = Ch("debt");
+            s.State.Wallet.Cash = -100;
+            RunDay(s, null);
+            Check("rules: no loans also means no family loan in Money trouble", s.RescueOpen && s.FamilyLoanBlockReason() == "This challenge allows no loans."
+                && !s.TakeFamilyLoan() && !s.TakeEmergencyLoan() && s.State.Rescue.FamilyLoanLeft == 0, s.Phase + " " + s.FamilyLoanBlockReason());
+            s.DeclineRescue();
+            s.ClearOrder();
+            Check("rules: and I'll manage still goes on", !s.RescueOpen && s.StartNextDay() && s.Phase == DayPhase.Open, s.Phase + "");
+
+            // a challenge that cannot be read
+            foreach (string run in new[] { "{\"id\":\"nosuch\"}", "7", null })
+            {
+                MemorySaveStore store = new MemorySaveStore();
+                SaveService saves = new SaveService(store, () => "2026-01-01T00:00:00Z");
+                Simulation c = Ch("winter");
+                SaveState morning = JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(c.MorningSnapshot));
+                JObject mode = (JObject)morning.Mode;
+                if (run == null) mode.Remove("run"); else mode["run"] = JToken.Parse(run);
+                Simulation lost = Simulation.FromSave(morning);
+                saves.Prefix = "challenge-";
+                saves.SaveDaily(lost);
+                bool ok = lost.ChallengeUnreadable && lost.Challenge == null && !saves.Save("sandbox-slot1", lost) && !saves.Save("slot1", lost)
+                    && !store.Exists("autosave") && !store.Exists("sandbox-autosave") && lost.KeepPlayingBlockReason() == null && lost.KeepPlaying()
+                    && lost.State.Mode.IsSandbox && lost.State.Mode.Rules.SnowDays.Length == 4 && !lost.ChallengeUnreadable;
+                Check("challenges: an unreadable run (" + (run ?? "missing") + ") can go on in Sandbox, only when asked", ok, saves.LastError);
+            }
+            Check("challenges: a readable one in progress cannot keep playing", !Ch("winter").KeepPlaying() && !Simulation.NewGame(71).KeepPlaying(), "");
+
+            // records: the backup, the notice, old weeks, the redraw counter, "try again"
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "records-" + Guid.NewGuid().ToString("N"));
+            FileSaveStore disk = new FileSaveStore(folder);
+            ChallengeDef d = ChallengeCatalog.Get("winter");
+            Records r = new Records();
+            int before = r.Version;
+            r.Offer(d, d.Gold, 0, "2026-01-01");
+            Check("records: the version goes up when a record changes, and only then", r.Version == before + 1 && !r.Offer(d, d.Bronze, 0, "x") && r.Version == before + 1, "");
+            r.Save(disk);
+            r.Save(disk);
+            string main = System.IO.Path.Combine(folder, Records.StoreName + ".json");
+            System.IO.File.Delete(main);
+            Records gone = Records.Load(disk);
+            Check("records: a missing file with a backup loads the backup", gone.Restored && gone.Medals(3) == 1 && gone.Notice.Contains("restored from the backup"), gone.Notice);
+            System.IO.File.WriteAllText(main, "{{{");
+            Records bad = Records.Load(disk);
+            Check("records: a damaged file with a backup says it was restored", bad.Restored && bad.Medals(3) == 1 && bad.Notice.Contains("restored"), bad.Notice);
+            System.IO.File.WriteAllText(main + ".bak", "{{{");
+            Records both = Records.Load(disk);
+            Check("records: with both damaged it says they start from empty", !both.Restored && both.Challenges.Count == 0 && both.Notice.Contains("start again from empty"), both.Notice);
+            disk.Delete(Records.StoreName);
+            Check("records: nothing there, nothing to say", Records.Load(disk).Notice == null, "");
+            System.IO.Directory.Delete(folder);
+
+            Records weeks = new Records();
+            for (int w = 101; w <= 108; w++) weeks.Offer(WeeklyChallenge.For(w), 5, 0, "d");
+            int v = weeks.Version;
+            Check("records: a week older than the eight kept is not a new record", !weeks.Offer(WeeklyChallenge.For(90), 999999, 0, "d") && weeks.Version == v && weeks.Weeks.Count == 8, "");
+            Check("weekly: try again starts this week's, others the same one", ChallengeCatalog.Again(WeeklyChallenge.For(100), 103).Week == 103 && ChallengeCatalog.Again(d, 103) == d, "");
+            bool never = Catalog.Neighbourhoods.All(p => Balance.Weekly.Base(p.Id, ChallengeScore.Profit, 10) >= Balance.Weekly.Base(p.Id, ChallengeScore.Profit, 7));
+            Check("weekly: ten days never ask for less money than seven", never, "");
         }
 
         private static Simulation Ch(string id, string place = null) { return Simulation.NewChallenge(ChallengeCatalog.Get(id), 71, place); }

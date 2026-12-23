@@ -96,9 +96,12 @@ namespace Cafe.Core
 
         // ---------- keep playing ----------
 
-        public string KeepPlayingBlockReason() { return ChallengeFinished ? null : "Finish the challenge first."; }
+        public string KeepPlayingBlockReason() { return ChallengeFinished || ChallengeUnreadable ? null : "Finish the challenge first."; }
 
-        /// <summary>Turn the finished challenge into a Sandbox game with the same rules. From now on it saves under the sandbox names.</summary>
+        /// <summary>A challenge save whose progress cannot be read (an unknown challenge or a damaged file): it can only go on as a Sandbox game.</summary>
+        public bool ChallengeUnreadable { get { return Mode.IsChallenge && Mode.Run == null; } }
+
+        /// <summary>Turn the finished (or unreadable) challenge into a Sandbox game with the same rules. From now on it saves under the sandbox names.</summary>
         public bool KeepPlaying()
         {
             if (KeepPlayingBlockReason() != null) return false;

@@ -42,6 +42,17 @@ namespace Cafe.Unity
         {
             Simulation sim = c.Sim;
             if (sim.Challenge != null) { BuildChallengeGoals(c, root); return; }   // step 7.3: the challenge's own goal
+            if (sim.ChallengeUnreadable)
+            {
+                VisualElement lost = Ui.Card("card-warn");
+                lost.Add(Ui.Text("This challenge cannot be read, so it has no score or medals. You can go on with the game in Sandbox, with the same rules.", "t-wrap"));
+                VisualElement row = Ui.Row();
+                row.Add(ConfirmBtn(c, "Keep playing", "Replace your sandbox autosave?", "primary",
+                    () => c.Runner.KeepPlaying(), () => c.Runner.Saves.HasAutosave(Modes.Sandbox), "Go on in Sandbox. It saves under the sandbox names from now on."));
+                lost.Add(row);
+                root.Add(lost);
+                return;
+            }
             string title = sim.PlayerTitle;   // step 7.1: titles are for Story   // step 4.2: Street Legend after Chapter 3, Talk of the Town after Chapter 5
             if (title.Length > 0)
             {

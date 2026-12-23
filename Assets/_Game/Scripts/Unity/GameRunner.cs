@@ -60,7 +60,7 @@ namespace Cafe.Unity
             Simulation loaded = newest != null ? Saves.Load(newest) : null;
             if (loaded != null) Attach(loaded, false);
             else StartNewGame();
-            if (Records.Damaged) AddToast("Your challenge records could not be read. They start again from empty.");
+            if (Records.Notice != null) AddToast(Records.Notice);
         }
 
         private void Update()
@@ -92,7 +92,8 @@ namespace Cafe.Unity
         public void StartNewGame()
         {
             if (Sim == null) StartNewGame(Modes.Story, null);
-            else if (Sim.Challenge != null) StartChallenge(Sim.Challenge, Sim.Mode.Rules.StartPlace);   // try again
+            else if (Sim.Mode.IsChallenge)   // try again (a challenge that cannot be read starts the first one)
+                StartChallenge(Sim.Challenge != null ? ChallengeCatalog.Again(Sim.Challenge, ThisWeek) : ChallengeCatalog.All[0], Sim.Mode.Rules.StartPlace);
             else StartNewGame(Sim.Mode.Id, Sim.Mode.Upcoming);
         }
 

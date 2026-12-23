@@ -1664,7 +1664,7 @@ namespace Cafe.Core
                     : place == "station" ? new[] { 680.0, 1350, 410, 650, 2.4 }
                     : place == "theatre" ? new[] { 780.0, 1520, 400, 630, 2.2 }
                     : new[] { 160.0, 110, 350, 550, 4.4 };
-                return score == ChallengeScore.Profit ? r[days <= 7 ? 0 : 1] : score == ChallengeScore.Guests ? r[days <= 7 ? 2 : 3] : r[4];
+                return score == ChallengeScore.Profit ? (days <= 7 ? r[0] : Math.Max(r[0], r[1])) : score == ChallengeScore.Guests ? r[days <= 7 ? 2 : 3] : r[4];   // ten days never ask less than seven
             }
         }
 

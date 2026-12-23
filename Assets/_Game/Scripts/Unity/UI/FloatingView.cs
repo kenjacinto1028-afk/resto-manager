@@ -268,6 +268,8 @@ namespace Cafe.Unity
             bool choosing = _ui.Windows.IsOpen(GameWindows.NewGame) || _ui.Windows.IsOpen(GameWindows.SandboxSetup) || _ui.Windows.IsOpen(GameWindows.ChallengesWin);
             if (Sim.ChallengeFinished)
             {
+                // the result pops up once: after you leave it, only "Show the result" brings it back
+                if (choosing && _modalFor is string) _resultHidden = Sim;
                 if (!choosing && _resultHidden != Sim) want = "result:" + _ui.Runner.Generation;
             }
             else if (Sim.Phase == DayPhase.GameOver)

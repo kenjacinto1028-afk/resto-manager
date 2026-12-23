@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -28,20 +29,31 @@ namespace Cafe.Core
         public readonly SortedDictionary<int, ChallengeRecord> Weeks = new SortedDictionary<int, ChallengeRecord>();
         /// <summary>The file was there but could not be read (tell the player once).</summary>
         public bool Damaged { get; private set; }
+        /// <summary>The records came from the backup copy.</summary>
+        public bool Restored { get; private set; }
+        /// <summary>What to tell the player after loading (null = all was well).</summary>
+        public string Notice
+        {
+            get
+            {
+                if (Restored) return "Your challenge records were restored from the backup.";
+                return Damaged ? "Your challenge records could not be read. They start again from empty." : null;
+            }
+        }
+        /// <summary>Goes up when a record changes, so that screens know to redraw.</summary>
+        public int Version { get; private set; }
 
         public static Records Load(ISaveStore store)
         {
             string main = null, bak = null;
-            bool exists = false;
-            try { exists = store.Exists(StoreName); } catch (Exception) { }
-            if (!exists) return new Records();
-            try { main = store.Read(StoreName); } catch (Exception) { }
+            bool unreadable = false;
+            try { main = store.Read(StoreName); } catch (Exception) { unreadable = true; }
             Records r = Parse(main);
             if (r != null) return r;
-            try { bak = store.ReadBackup(StoreName); } catch (Exception) { }
-            r = Parse(bak) ?? new Records();
-            r.Damaged = true;
-            return r;
+            try { bak = store.ReadBackup(StoreName); } catch (Exception) { unreadable = true; }
+            r = Parse(bak);
+            if (r != null) { r.Restored = true; return r; }   // also when the file itself is gone
+            return new Records { Damaged = unreadable || main != null || bak != null };
         }
 
         private static Records Parse(string json)
@@ -124,10 +136,12 @@ namespace Cafe.Core
         {
             if (def == null) return false;
             ChallengeRecord old = Best(def);
+            if (def.Id == ChallengeCatalog.Weekly && old == null && Weeks.Count >= Balance.Weekly.WeeksKept && def.Week < Weeks.Keys.First()) return false;   // too old to be kept
             if (old != null && (score < old.Score - 1e-9 || (score <= old.Score + 1e-9 && cash <= old.Cash + 1e-9))) return false;
             ChallengeRecord r = new ChallengeRecord { Score = score, Cash = cash, Medal = Math.Max(def.MedalFor(score), old == null ? 0 : old.Medal), Date = date ?? "" };
             if (def.Id == ChallengeCatalog.Weekly) { Weeks[def.Week] = r; Trim(); }
             else Challenges[def.Id] = r;
+            Version++;
             return true;
         }
 

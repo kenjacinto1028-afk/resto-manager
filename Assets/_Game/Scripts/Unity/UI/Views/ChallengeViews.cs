@@ -13,6 +13,8 @@ namespace Cafe.Unity
         /// <summary>The challenge whose card is shown (null = none yet) and the street picked for "Fresh start".</summary>
         private static string _chPick;
         private static string _chPlace = "office";
+        /// <summary>The "By place" filter ("" = every place).</summary>
+        private static string _chWhere = "";
 
         private static void RegisterChallenges(WindowManager wm)
         {
@@ -26,7 +28,7 @@ namespace Cafe.Unity
             wm.Register(w);
         }
 
-        private static string SigChallengeList() { return _chPick + "|" + _chPlace + "|" + GameRunner.ThisWeek + "|" + _ui.Runner.Generation; }
+        private static string SigChallengeList() { return _chPick + "|" + _chPlace + "|" + _chWhere + "|" + GameRunner.ThisWeek + "|" + _ui.Runner.Generation + "|" + _ui.Runner.Records.Version; }
 
         private static int Medal(UiCtx c, ChallengeDef d)
         {
@@ -64,6 +66,14 @@ namespace Cafe.Unity
             ChallengeDef picked = _chPick == ChallengeCatalog.Weekly ? week : ChallengeCatalog.Get(_chPick);
             if (picked != null) ChallengeCard(c, root, picked);
 
+            // "By place": works together with the medal filters of the table
+            List<string> where = new List<string> { "" };
+            foreach (ChallengeDef d in ChallengeCatalog.All) if (!where.Contains(d.PlaceName)) where.Add(d.PlaceName);
+            string[] whereNames = where.ToArray();
+            whereNames[0] = "Every place";
+            root.Add(Ui.SectionTitle("By place"));
+            root.Add(Ui.Segmented(c, whereNames, i => _chWhere == where[i], i => { _chWhere = where[i]; UiRoot.MarkDirty(); }, true));
+
             DataTable<ChallengeDef> t = new DataTable<ChallengeDef>("modes.challenges") { Empty = "Nothing here yet." };
             t.Filter("All", d => true);
             t.Filter("Not tried", d => c.Runner.Records.Best(d) == null);
@@ -77,7 +87,7 @@ namespace Cafe.Unity
             t.Col(new Column<ChallengeDef>("Best medal", 100) { DescFirst = true, SortKey = d => Medal(c, d), Text = d => c.Runner.Records.Best(d) == null ? "not tried" : ChallengeDef.MedalName(Medal(c, d)) });
             t.RowClick = d => { _chPick = d.Id; UiRoot.MarkDirty(); };
             t.RowTip = d => "Click to see the rules and start.";
-            root.Add(t.Build(c, () => ChallengeCatalog.All));
+            root.Add(t.Build(c, () => Array.FindAll(ChallengeCatalog.All, d => _chWhere.Length == 0 || d.PlaceName == _chWhere)));
 
             if (c.Runner.Records.Weeks.Count > 0)
             {

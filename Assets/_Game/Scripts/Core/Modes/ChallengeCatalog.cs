@@ -116,6 +116,9 @@ namespace Cafe.Core
             return null;
         }
 
+        /// <summary>What "Try again" starts: the same challenge, but for the weekly one always this week's.</summary>
+        public static ChallengeDef Again(ChallengeDef def, int thisWeek) { return def.Id == Weekly ? WeeklyChallenge.For(thisWeek) : def; }
+
         /// <summary>The challenge a saved game belongs to (null when this version does not know it).</summary>
         public static ChallengeDef Resolve(string id, int week) { return id == Weekly ? (week > 0 ? WeeklyChallenge.For(week) : null) : Get(id); }
     }
