@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -23,20 +24,30 @@ namespace Cafe.Unity
             return sb.ToString();
         }
 
-        private static string WarmerNow(Simulation sim, string id)
+        private static int WarmerFresh(Simulation sim, string id)
         {
             Tray t = sim.Warmer.Get(id);
             double fl = sim.FreshLimit(id);
             int fresh = 0;
             for (int k = 0; k < t.Items.Count; k++) if (t.Items[k].Age < fl) fresh++;
-            string state = t.Count == 0 ? "empty" : (t.Count + " in the warmer: " + fresh + " fresh, " + (t.Count - fresh) + " getting old");
-            return "Now: " + state + (t.Busy ? " (cooking one...)" : "");
+            return fresh;
+        }
+
+        private static VisualElement FoodHead(string picId, string name, out VisualElement col)
+        {
+            VisualElement head = Ui.Row("tbl-name");
+            head.Add(Ui.DishPic(picId));
+            col = Ui.Col();
+            col.Add(Ui.BoldText(name, "t-big"));
+            head.Add(col);
+            return head;
         }
 
         private static void BuildPrep(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
             root.Add(Ui.SectionTitle("Prep ahead"));
+            VisualElement cards = Ui.El("food-cards");
             bool any = false;
             for (int i = 0; i < Warmer.ItemIds.Length; i++)
             {
@@ -45,18 +56,16 @@ namespace Cafe.Unity
                 any = true;
                 MenuItemDef d = Catalog.Item(id);
 
-                VisualElement card = Ui.Card();
-                card.style.marginBottom = 8;
-                VisualElement head = Ui.Row();
-                Label name = Ui.BoldText(d.Name, "t-big");
-                name.style.flexGrow = 1;
-                head.Add(name);
-                VisualElement mode = Ui.Segmented(c, new[] { "Cook to order", "Prep ahead" },
-                    k => c.Sim.Warmer.Get(id).PrepAhead == (k == 1),
-                    k => c.Sim.SetPrepAhead(id, k == 1), true);
-                Tooltip.Add(mode, "Cook to order: each hot item is made when a guest asks. Prep ahead: keep some ready in the warmer so guests are served at once (old food tastes worse).");
-                head.Add(mode);
-                card.Add(head);
+                VisualElement card = Ui.Card("food-card");
+                VisualElement col;
+                card.Add(FoodHead(id, d.Name, out col));
+                Label how = Ui.Text("", "tbl-sub");
+                c.Text(how, () => c.Sim.Warmer.Get(id).PrepAhead ? "Kept ready in the warmer" : "Cooked to order");
+                col.Add(how);
+                VisualElement mode = Ui.Switch(c, "Prep ahead", () => c.Sim.Warmer.Get(id).PrepAhead,
+                    () => c.Sim.SetPrepAhead(id, !c.Sim.Warmer.Get(id).PrepAhead));
+                Tooltip.Add(mode, "Off: each hot item is made when a guest asks. On: keep some ready in the warmer so guests are served at once (old food tastes worse).");
+                card.Add(mode);
 
                 if (sim.Warmer.Get(id).PrepAhead)
                 {
@@ -67,74 +76,84 @@ namespace Cafe.Unity
                         () => c.Sim.Warmer.Get(id).Target > Balance.Warmer.TargetMin,
                         () => c.Sim.Warmer.Get(id).Target < Balance.Warmer.TargetMax,
                         "Keep fewer", "Keep more");
-                    card.Add(LabeledRow("Keep in warmer", target, "How many portions the kitchen tries to keep ready."));
+                    card.Add(LabeledRow("Keep ready", target, "How many portions the kitchen tries to keep ready (" + Balance.Warmer.TargetMin + " to " + Balance.Warmer.TargetMax + ")."));
 
                     VisualElement refill = Ui.Segmented(c, new[] { "When empty", "Keep topped up" },
                         k => c.Sim.Warmer.Get(id).Refill == (k == 0 ? Tray.RefillWhenEmpty : Tray.RefillTopUp),
                         k => c.Sim.SetPrepRefill(id, k == 0 ? Tray.RefillWhenEmpty : Tray.RefillTopUp), true);
-                    card.Add(LabeledRow("Refill", refill, "When empty: cook a new batch only when the warmer runs out. Keep topped up: cook one whenever you are below the number you want."));
+                    Tooltip.Add(refill, "Refill. When empty: cook a new batch only when the warmer runs out. Keep topped up: cook one whenever you are below the number you want.");
+                    card.Add(refill);
                 }
 
-                VisualElement now = Ui.Col("card-sunken");
-                Label nowText = Ui.Text("", "t-small");
-                c.Text(nowText, () => WarmerNow(c.Sim, id));
-                now.Add(nowText);
+                VisualElement boxes = Ui.Big3(c,
+                    ("In warmer", () => c.Sim.Warmer.Get(id).Count.ToString()),
+                    ("Fresh", () => WarmerFresh(c.Sim, id).ToString()),
+                    ("Getting old", () => (c.Sim.Warmer.Get(id).Count - WarmerFresh(c.Sim, id)).ToString()));
+                Tooltip.Add(boxes, "Food is fresh for a while, then gets old: old food tastes worse and is finally thrown out.");
+                card.Add(boxes);
                 VisualElement bar = Ui.Bar(0f, "warm");
-                bar.style.marginTop = 4;
+                bar.AddToClassList("food-bar");
                 c.BarValue(bar, () =>
                 {
                     Tray t = c.Sim.Warmer.Get(id);
                     float cap = t.PrepAhead ? Mathf.Max(1, t.Target) : Balance.Warmer.TargetMax;
                     return t.Count / cap;
                 });
-                now.Add(bar);
-                Label fresh = Ui.Text("", "t-small", "t-soft");
-                c.Text(fresh, () => "Fresh for " + (int)c.Sim.FreshLimit(id) + " min, thrown out after " + (int)c.Sim.TossLimit(id) + " min.");
-                now.Add(fresh);
-                Tooltip.Add(now, "How full the warmer is. Food is fresh for a while, then gets old: old food tastes worse and is finally thrown out.");
-                card.Add(now);
-                root.Add(card);
+                card.Add(bar);
+                Label fresh = Ui.Text("", "t-small", "t-soft", "t-wrap");
+                c.Text(fresh, () => (c.Sim.Warmer.Get(id).Busy ? "Cooking one now. " : "") + "Fresh for " + (int)c.Sim.FreshLimit(id) + " min, thrown out after " + (int)c.Sim.TossLimit(id) + " min.");
+                card.Add(fresh);
+                cards.Add(card);
             }
+            root.Add(cards);
             if (!any) root.Add(Ui.Note("Nothing on your menu can be prepped yet."));
-            root.Add(Ui.Note("Prepped food is served at once. Old food tastes worse and is thrown out. No prepping in the last 30 min."));
+            root.Add(Ui.Note("Prepped food is served at once. No prepping in the last 30 min."));
         }
 
         private static void BuildSpecials(UiCtx c, VisualElement root)
         {
             root.Add(Ui.SectionTitle("Specials board"));
-            VisualElement mode = Ui.Segmented(c, new[] { "Leftovers become specials", "Throw leftovers out" },
-                k => c.Sim.Specials.On == (k == 0),
-                k => c.Sim.SetSpecialsOn(k == 0));
+            VisualElement mode = Ui.Switch(c, "Sell leftovers as specials", () => c.Sim.Specials.On, () => c.Sim.SetSpecialsOn(!c.Sim.Specials.On));
+            mode.style.alignSelf = Align.FlexStart;
             Tooltip.Add(mode, "What happens to hot dogs and fries left in the warmer when you close.");
             root.Add(mode);
+            Label off = Ui.Text("", "why", "t-wrap");
+            c.Text(off, () => "Off: leftover food is thrown out at closing.");
+            c.Visible(off, () => !c.Sim.Specials.On);
+            root.Add(off);
 
+            VisualElement cards = Ui.El("food-cards");
             string[] ids = { Catalog.SpecialDog, Catalog.SpecialFries };
+            string[] pics = { Catalog.HotDog, Catalog.Fries };
             string[] names = { "Chili dog", "Loaded fries" };
             for (int i = 0; i < ids.Length; i++)
             {
                 string id = ids[i];
-                VisualElement card = Ui.Card();
-                card.style.marginTop = 8;
-                VisualElement row = Ui.Row();
-                Label n = Ui.BoldText(names[i], "t-big");
-                n.style.flexGrow = 1;
-                row.Add(n);
-                row.Add(Ui.Stepper(c,
+                VisualElement card = Ui.Card("food-card");
+                VisualElement col;
+                card.Add(FoodHead(pics[i], names[i], out col));
+                Label left = Ui.Text("", "tbl-sub");
+                c.Text(left, () => (id == Catalog.SpecialFries ? c.Sim.Specials.Fries : c.Sim.Specials.Dog) + " on the board today");
+                Tooltip.Add(left, "How many of this special are ready to sell today.");
+                col.Add(left);
+                Func<bool> canDown = () => c.Sim.Specials.PriceOf(id) > Balance.Specials.MinPrice + 1e-9;
+                Func<bool> canUp = () => c.Sim.Specials.PriceOf(id) < Balance.Specials.MaxPrice - 1e-9 && c.Sim.PriceUpBlockReason(c.Sim.Specials.PriceOf(id)) == null;
+                card.Add(LabeledRow("Price", Ui.Stepper(c,
                     () => Ui.Money(c.Sim.Specials.PriceOf(id)),
                     () => c.Sim.StepSpecialPrice(id, -1),
                     () => c.Sim.StepSpecialPrice(id, 1),
-                    () => c.Sim.Specials.PriceOf(id) > Balance.Specials.MinPrice + 1e-9,
-                    () => c.Sim.Specials.PriceOf(id) < Balance.Specials.MaxPrice - 1e-9 && c.Sim.PriceUpBlockReason(c.Sim.Specials.PriceOf(id)) == null,
-                    "Cheaper", "Pricier"));
-                card.Add(row);
-                Label left = Ui.Text("", "t-small", "t-soft");
-                c.Text(left, () => (id == Catalog.SpecialFries ? c.Sim.Specials.Fries : c.Sim.Specials.Dog) + " on the board today");
-                Tooltip.Add(left, "How many of this special are ready to sell today.");
-                card.Add(left);
+                    canDown, canUp, "Cheaper", "Pricier")));
+                Label why = Ui.Text("", "why", "t-wrap");
+                c.Text(why, () => !canDown() ? "This is the lowest price." : !canUp() ? c.Sim.PriceUpBlockReason(c.Sim.Specials.PriceOf(id)) ?? "This is the highest price." : "");
+                c.Visible(why, () => !canDown() || !canUp());
+                card.Add(why);
                 if (id == Catalog.SpecialFries) c.Visible(card, () => c.Sim.HasFryer);
-                root.Add(card);
+                cards.Add(card);
             }
-            root.Add(Ui.Note("Hot dogs and fries still in the warmer at closing are kept and sold tomorrow as cheap specials (about 4 in 10 guests pick one). Unsold specials are thrown out at the next closing. Burgers are always thrown out."));
+            root.Add(cards);
+            Label note = Ui.Note("Leftovers are sold tomorrow as cheap specials. About 4 in 10 guests pick one.");
+            Tooltip.Add(note, "Hot dogs and fries still in the warmer at closing are kept and sold tomorrow. Unsold specials are thrown out at the next closing. Burgers are always thrown out.");
+            root.Add(note);
         }
     }
 }
