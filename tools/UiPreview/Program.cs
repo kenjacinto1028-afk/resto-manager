@@ -22,7 +22,7 @@ namespace UiPreview
         private const string Usage = "shot.sh <scenario> <window[/tab]|none|shop[/tab]> <out.png> [flags]\n"
             + "shot.sh --all <outdir> [--scenario mid] [flags]\n"
             + "scenarios: day2 mid midnight late\n"
-            + "flags: --size 1920x1080  --guest  --click \"Button text\" (repeatable)  --find text  --scroll px  --toasts  --html";
+            + "flags: --brand \"Name\" (a brand in use)  --size 1920x1080  --guest  --click \"Button text\" (repeatable)  --find text  --scroll px  --toasts  --html";
 
         private static GameRunner _runner;
         private static UiRoot _ui;
@@ -31,7 +31,7 @@ namespace UiPreview
         private static readonly List<Task> Shots = new List<Task>();
         private static readonly HashSet<string> HudLints = new HashSet<string>();
         private static readonly List<string> Clicks = new List<string>();
-        private static string _find, _work;
+        private static string _find, _work, _brand;
         private static int _width = 1600, _height = 900, _scroll, _job;
         private static bool _guest, _toasts, _keepHtml, _failed;
 
@@ -54,6 +54,7 @@ namespace UiPreview
                     case "--click": Clicks.Add(args[++i]); break;
                     case "--find": _find = args[++i]; break;
                     case "--scroll": _scroll = int.Parse(args[++i]); break;
+                    case "--brand": _brand = args[++i]; break;
                     case "--toasts": _toasts = true; break;
                     case "--html": _keepHtml = true; break;
                     default: plain.Add(args[i]); break;
@@ -94,6 +95,7 @@ namespace UiPreview
             _runner = new GameObject("game").AddComponent<GameRunner>();
             _runner.Send("Start");
             Attach(sim);
+            if (_brand != null) { _runner.UseBrand(new BrandState { Name = _brand, Shape = "flower", Picture = "pepper" }); _runner.SaveSlot(_runner.Saves.Slot("slot1")); }
             _ui = new GameObject("ui").AddComponent<UiRoot>();
             _ui.Bind(_runner, new StandView(), null);
             Pump();

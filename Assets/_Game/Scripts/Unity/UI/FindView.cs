@@ -172,6 +172,7 @@ namespace Cafe.Unity
                     TabDef tab = t;
                     string group = tab.Group != null && tab.Group != def.Title ? " \u203A " + tab.Group : "";
                     Add(tab.Title(), name + group, pic, () => w.Open(tab.Page, tab.Id));
+                    if (tab.Words != null) _all[_all.Count - 1].Words += " " + tab.Words;
                 }
             }
 
