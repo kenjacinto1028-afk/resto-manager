@@ -216,7 +216,7 @@ namespace Cafe.Core
         {
             int need = Balance.StreetChange.ChaptersNeeded;
             if (r.ChaptersDone.Count > 0 && sim.State.ChaptersCompleted >= need && sim.State.ChaptersCompleted - r.ChaptersDone.Count < need)
-                paper.Add(new NewsStory { Section = "Around town", Headline = "Two new streets open up", Text = "Station square and Theatre row now have restaurants to rent. See City." });
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Two new streets open up", Text = "Station square and Theatre row now have restaurants to rent. See Town." });
             for (int i = 0; i < sim.StreetChanges.All.Count; i++)
             {
                 StreetChange c = sim.StreetChanges.All[i];

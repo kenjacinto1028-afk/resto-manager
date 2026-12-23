@@ -492,7 +492,7 @@ namespace Cafe.Core
             List<string> names = new List<string>();
             foreach (Employee e in State.Staff.People)
                 if (!e.IsRelative && !e.IsTemp && !e.OffGrid && !GoesWithYou(e) && State.Staff.Schedule.HoursOf(e.Id) == 0) names.Add(e.Name);
-            if (names.Count > 0) Events.RaiseNotice(string.Join(", ", names.ToArray()) + (names.Count == 1 ? " has" : " have") + " no hours here yet. See Staff, Hours.");
+            if (names.Count > 0) Events.RaiseNotice(string.Join(", ", names.ToArray()) + (names.Count == 1 ? " has" : " have") + " no hours here yet. See Team, Hours.");
         }
 
         private void PayBackCredit(Site s)

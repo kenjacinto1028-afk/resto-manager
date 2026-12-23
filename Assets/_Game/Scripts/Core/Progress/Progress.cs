@@ -134,13 +134,13 @@ namespace Cafe.Core
                     SupplierDef sup = Catalog.Suppliers[k];
                     if (sup.UnlockChapters == st.ChaptersCompleted && sup.NeedsUpgrade == null) sim.Events.RaiseNotice(sup.Name + " now delivers: " + sup.Delivers + ".");
                 }
-                if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Menu > Deals.");
-                if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open the Truck window to buy one and book events.");   // step 4.2
-                if (st.ChaptersCompleted == Balance.StreetChange.ChaptersNeeded) sim.Events.RaiseNotice("New: Station square and Theatre row have restaurants to rent. See City.");   // step 4.6
-                if (st.ChaptersCompleted == Balance.Agency.UnlockChapters) sim.Events.RaiseNotice("New: the hiring agency and one-day temps. See Staff, Hire.");   // step 5.2
+                if (st.ChaptersCompleted == Balance.Deals.UnlockChapter) sim.Events.RaiseNotice("New: Deals. Set up a stamp card or a combo in Food, Deals.");
+                if (st.ChaptersCompleted == Balance.Truck.ChaptersNeeded) sim.Events.RaiseNotice("New: the food truck. Open Town, Truck to buy one and book events.");   // step 4.2
+                if (st.ChaptersCompleted == Balance.StreetChange.ChaptersNeeded) sim.Events.RaiseNotice("New: Station square and Theatre row have restaurants to rent. See Town.");   // step 4.6
+                if (st.ChaptersCompleted == Balance.Agency.UnlockChapters) sim.Events.RaiseNotice("New: the hiring agency and one-day temps. See Team, Hire.");   // step 5.2
                 if (st.ChaptersCompleted == Balance.Sites.UnlockChapters) sim.Events.RaiseNotice("New: a second restaurant. Run yours for " + Balance.Sites.MinHistoryDays + " days, then see City.");   // step 5.1
-                if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See City.");
-                if (st.ChaptersCompleted == Balance.Franchise.UnlockChapters) sim.Events.RaiseNotice("New: franchising. See City, Franchises.");   // step 5.5
+                if (st.ChaptersCompleted == Balance.Sites.ThirdChapters) sim.Events.RaiseNotice("New: you can rent a third restaurant. See Town.");
+                if (st.ChaptersCompleted == Balance.Franchise.UnlockChapters) sim.Events.RaiseNotice("New: franchising. See Town, Franchises.");   // step 5.5
                 string title = st.Mode.IsStory ? ProgressCatalog.TitleFor(st.ChaptersCompleted) : "";   // step 7.1: titles are for Story
                 bool newTitle = title.Length > 0 && title != ProgressCatalog.TitleFor(st.ChaptersCompleted - 1);
                 sim.Events.RaiseNotice("Chapter complete: " + c.Name + "! Reward: " + c.RewardText + "."

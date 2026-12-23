@@ -52,9 +52,12 @@ namespace Cafe.Unity
             if (e.type != EventType.KeyDown) return;
             if (PhotoMode.Active) { PhotoMode.Instance.HandleKey(e); return; }   // photo mode has its own keys
             if (ShopMode.Active && (e.keyCode == KeyCode.R || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
+            if (newUi && ui.Find.IsOpen && e.keyCode != KeyCode.Escape) return;
             switch (e.keyCode)
             {
-                case KeyCode.F: if (newUi && !ShopMode.Active) ui.ToggleFollow(); e.Use(); break;   // step 6.11: follow the person on the card
+                case KeyCode.F:   // follow the person on the card, else Find anything
+                    if (newUi && !ShopMode.Active) { if (ui.CardGuestId >= 0) ui.ToggleFollow(); else ui.Find.Open(); }
+                    e.Use(); break;
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
                 case KeyCode.T:   // step 4.1: the Truck window

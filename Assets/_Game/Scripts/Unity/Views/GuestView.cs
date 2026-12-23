@@ -44,28 +44,11 @@ namespace Cafe.Unity
         // speed of a normal walk, used to scale the walking animation
         private const float WalkSpeed = 1.4f;
 
-        // outfit colours of the passers-by (picked by the guest's Look and Id)
-        private static readonly Color[] Outfits =
-        {
-            Hex(0xF2C46D), Hex(0x8FB8F0), Hex(0xF29A9A), Hex(0xC6A6F0), Hex(0x9EDB8A),
-            Hex(0xF0B27A), Hex(0x8FD3E8), Hex(0xE8A0C8), Hex(0xB8D86B), Hex(0xF5D76E)
-        };
-        // each regular keeps the same colour every visit
-        private static readonly Color[] RegularOutfits =
-        {
-            Hex(0xE07A5F), Hex(0x81B29A), Hex(0x6C8EAD), Hex(0xB08968), Hex(0xA78BCA)
-        };
-
         private static readonly Color[] UmbrellaColours =
         {
             new Color(0.18f, 0.44f, 0.71f), new Color(0.85f, 0.33f, 0.31f), new Color(0.20f, 0.23f, 0.27f),
             new Color(0.94f, 0.76f, 0.29f), new Color(0.42f, 0.64f, 0.44f)
         };
-
-        private static Color Hex(int rgb)
-        {
-            return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        }
 
         /// <summary>Step 6.11: the one that draws the street, and where it has drawn a guest.</summary>
         public static GuestView Instance { get; private set; }
@@ -78,32 +61,6 @@ namespace Cafe.Unity
             bool found = _active.TryGetValue(guestId, out e);
             pos = found ? e.Rig.transform.position : Vector3.zero;
             return found;
-        }
-
-        /// <summary>
-        /// How a guest looks: the critic and each regular always look the same (a regular without a model of
-        /// their own keeps a fixed top colour); everybody else gets a model and colours from Look and Id.
-        /// </summary>
-        private static CharacterLook LookFor(Guest g)
-        {
-            if (g.IsInspector) return CharacterLook.Inspector();
-            if (g.IsCritic) return CharacterLook.Critic();
-            int seed = Mathf.Abs(g.Id) * 7 + Mathf.FloorToInt((float)g.Look * 1000f);
-            if (g.Regular != null)
-            {
-                string id = g.Regular.Def.Id;
-                CharacterLook own = CharacterLook.ForRegular(id);
-                if (own != null) return own;
-                if (g.Regular.Def.Street != null)   // step 4.5b: no new art: the ordinary character maker, seeded by their own Look
-                {
-                    int mine = Mathf.RoundToInt((float)g.Look * 1000f);
-                    return CharacterLook.ForGuest(mine, Outfits[Mathf.RoundToInt((float)g.Look * 100f) % Outfits.Length]);
-                }
-                int sum = 0;
-                for (int i = 0; i < id.Length; i++) sum += id[i];
-                return CharacterLook.ForGuest(sum, RegularOutfits[sum % RegularOutfits.Length]);
-            }
-            return CharacterLook.ForGuest(seed, Outfits[seed % Outfits.Length]);
         }
 
         /// <summary>An umbrella over the head of guests who carry one (rain, step 0.3e): flat canopy on a thin pole.</summary>
@@ -218,7 +175,7 @@ namespace Cafe.Unity
                 Entry e;
                 if (!_active.TryGetValue(g.Id, out e))
                 {
-                    e = Take(LookFor(g));
+                    e = Take(CharacterLook.Of(g));
                     e.Rig.transform.localScale = Vector3.one * (g.IsKid ? (float)Balance.Needs.KidSize : 1f);   // step 5B.3: set every time, the figure is reused
                     e.Look = g.Look;
                     e.HasPos = false;

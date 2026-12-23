@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -15,7 +16,7 @@ namespace Cafe.Unity
     public sealed class FloatingView
     {
         private readonly UiRoot _ui;
-        private readonly VisualElement _cards, _toasts, _modals;
+        private readonly VisualElement _toasts, _modals;
         private readonly UiCtx _cardCtx, _tutCtx, _modalCtx;
         private Simulation Sim { get { return _ui.Sim; } }
 
@@ -24,7 +25,6 @@ namespace Cafe.Unity
         private readonly List<GameRunner.Toast> _gone = new List<GameRunner.Toast>();
 
         // guest card
-        private VisualElement _guestCard;
         private int _guestShown = -2;
 
         // tutorial
@@ -42,12 +42,17 @@ namespace Cafe.Unity
         public FloatingView(UiRoot ui, VisualElement cards, VisualElement toasts, VisualElement modals)
         {
             _ui = ui;
-            _cards = cards;
             _toasts = toasts;
             _modals = modals;
             _cardCtx = new UiCtx(ui.Runner, ui);
             _tutCtx = new UiCtx(ui.Runner, ui);
             _modalCtx = new UiCtx(ui.Runner, ui);
+            _column = Ui.El("side-col");
+            _column.pickingMode = PickingMode.Ignore;
+            cards.Add(_column);
+            _needsSlot = Slot("needs-slot");
+            _guestSlot = Slot("guest-slot");
+            _tutSlot = Slot("tut-slot");
         }
 
         public void Tick(bool now)
@@ -56,6 +61,8 @@ namespace Cafe.Unity
             if (!now && Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.15f;
             TickModal();
+            TickColumn();
+            TickNeeds();
             TickGuestCard();
             TickTutorial();
             _cardCtx.Refresh();
@@ -101,7 +108,123 @@ namespace Cafe.Unity
             }
         }
 
+        // ------------------------------------------------------------------ the right column
+
+        private readonly VisualElement _column, _needsSlot, _guestSlot, _tutSlot;
+        private string _needsShown = "";
+        private bool _allNeeds;
+
+        private VisualElement Slot(string cls)
+        {
+            VisualElement e = Ui.El(cls);
+            e.pickingMode = PickingMode.Ignore;
+            _column.Add(e);
+            return e;
+        }
+
+        private void TickColumn()
+        {
+            WindowManager w = _ui.Windows;
+            bool centred = w.AnyOpen && w.Def(w.OpenId).Centered;
+            Ui.Show(_column, !centred);
+            _column.EnableInClassList("beside-detail", w.DetailOpen && !centred);
+        }
+
+        private void TickNeeds()
+        {
+            List<Need> list = _ui.Windows.AnyOpen ? null : NeedsYou.Current(Sim);
+            StringBuilder sb = new StringBuilder();
+            if (list != null) foreach (Need n in list) sb.Append(n.Title).Append(n.Sub).Append((int)n.Level).Append('|');
+            int few = _ui.CardGuestId >= 0 ? 1 : 3;   // one line leaves room for the guest card
+            string key = sb.Length == 0 ? "" : sb.Append(_allNeeds).Append(few).ToString();
+            if (key == _needsShown) return;
+            _needsShown = key;
+            _needsSlot.Clear();
+            _needsSlot.EnableInClassList("expanded", _allNeeds);
+            if (key.Length == 0) return;
+
+            VisualElement card = Ui.El("side-card", "needs-card");
+            VisualElement head = Ui.Row();
+            head.Add(Ui.TitleText("Needs you", "side-title"));
+            head.Add(Ui.Bold(Ui.Text(list.Count.ToString(), "count")));
+            card.Add(head);
+            ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("needs-list");
+            int shown = _allNeeds ? list.Count : Mathf.Min(few, list.Count);
+            for (int i = 0; i < shown; i++)
+            {
+                Need n = list[i];
+                VisualElement row = Ui.Row("need");
+                VisualElement tile = Ui.El("top-tile", n.Level == Severity.Red ? "tile-red" : n.Level == Severity.Amber ? "tile-amber" : "tile-green");
+                tile.Add(Ui.Icon(n.Icon));
+                row.Add(tile);
+                VisualElement col = Ui.Col();
+                col.Add(Ui.Bold(Ui.Text(n.Title, "need-title")));
+                col.Add(Ui.Text(n.Sub, "need-sub"));
+                row.Add(col);
+                Button go = Ui.Btn(n.Button, () => n.Go(_ui));
+                go.AddToClassList("btn-small");
+                row.Add(go);
+                scroll.Add(row);
+            }
+            card.Add(scroll);
+            if (list.Count > few)
+            {
+                Button more = Ui.Btn(_allNeeds ? "Show fewer" : "and " + (list.Count - few) + " more", () => { _allNeeds = !_allNeeds; }, "ghost");
+                more.AddToClassList("btn-small");
+                card.Add(more);
+            }
+            _needsSlot.Add(card);
+        }
+
         // ------------------------------------------------------------------ guest card
+
+        /// <summary>The same model the street shows, as a portrait.</summary>
+        private static VisualElement Face(Guest g)
+        {
+            VisualElement face = Ui.El("face");
+            VisualElement pic = Ui.Pic("person_" + CharacterLook.Of(g).Model.ToLowerInvariant(), "pink", "people");
+            pic.AddToClassList("face-pic");
+            face.Add(pic);
+            return face;
+        }
+
+        /// <summary>Pictures of the dishes named in the order text.</summary>
+        /// <summary>The order names this dish itself, not a longer dish that has the same words in it ("Tea" in "Milk tea").</summary>
+        private static bool NamesDish(string order, string dish)
+        {
+            for (int at = order.IndexOf(dish, StringComparison.Ordinal); at >= 0; at = order.IndexOf(dish, at + 1, StringComparison.Ordinal))
+            {
+                int end = at + dish.Length;
+                if ((at > 0 && char.IsLetter(order[at - 1])) || (end < order.Length && char.IsLetter(order[end]))) continue;
+                bool inside = false;
+                for (int i = 0; i < Catalog.Items.Length && !inside; i++)
+                {
+                    string other = Catalog.Items[i].Name.ToLowerInvariant();
+                    if (other.Length <= dish.Length) continue;
+                    int o = other.IndexOf(dish, StringComparison.Ordinal);
+                    inside = o >= 0 && at - o >= 0 && string.CompareOrdinal(order, at - o, other, 0, other.Length) == 0;
+                }
+                if (!inside) return true;
+            }
+            return false;
+        }
+
+        private static void OrderPics(VisualElement row, string order)
+        {
+            row.Clear();
+            if (order == null) return;
+            string s = order.ToLowerInvariant();
+            int n = 0;
+            for (int i = 0; i < Catalog.Items.Length && n < 3; i++)
+            {
+                if (!NamesDish(s, Catalog.Items[i].Name.ToLowerInvariant())) continue;
+                VisualElement pic = Ui.DishPic(Catalog.Items[i].Id);
+                pic.AddToClassList("pic-small");
+                row.Add(pic);
+                n++;
+            }
+        }
 
         private void TickGuestCard()
         {
@@ -110,34 +233,46 @@ namespace Cafe.Unity
             if (id == _guestShown) return;
             _guestShown = id;
             _cardCtx.Clear();
-            if (_guestCard != null) _guestCard.RemoveFromHierarchy();
-            _guestCard = null;
+            _guestSlot.Clear();
             if (id < 0) return;
+            Guest guest = null;
+            for (int i = 0; i < Sim.Guests.Count; i++) if (Sim.Guests[i].Id == id) guest = Sim.Guests[i];
+            if (guest == null) return;
 
-            VisualElement card = Ui.Card("side-card", "guest-card");
+            VisualElement card = Ui.El("side-card", "guest-card");
             VisualElement head = Ui.Row("card-head");
-            Label title = Ui.Bold(Ui.Text("", "t-big"));
-            head.Add(Ui.Icon("people", "icon-teal"));
-            head.Add(title);
-            head.Add(Ui.Spacer());
+            head.Add(Face(guest));
+            VisualElement names = Ui.Col("guest-names");
+            Label title = Ui.TitleText("", "side-title", "t-wrap");
+            names.Add(title);
+            VisualElement heartsRow = Ui.Row();
+            names.Add(heartsRow);
+            head.Add(names);
             Button close = Ui.IconBtn("close", () => { _ui.CardGuestId = -1; }, "Close (Esc)", "ghost");
             close.AddToClassList("btn-small");
+            close.AddToClassList("guest-close");
             head.Add(close);
             card.Add(head);
-            // step 6.11: everything between the title and the button scrolls when the tutorial card leaves little room
+            // step 6.11: everything between the title and the buttons scrolls when there is little room
             ScrollView body = new ScrollView(ScrollViewMode.Vertical);
             body.AddToClassList("guest-body");
             card.Add(body);
-            Label doing = Ui.Text("", "t-soft", "t-wrap");
-            body.Add(doing);
-            VisualElement patRow = Ui.Row();
-            patRow.Add(Ui.Text("Patience", "t-small", "t-soft"));
-            VisualElement bar = Ui.Bar(1f, "good");
-            bar.style.marginLeft = 8;
-            patRow.Add(bar);
-            body.Add(patRow);
+            VisualElement orderRow = Ui.Row("guest-order");
+            VisualElement orderPics = Ui.Row();
+            orderRow.Add(orderPics);
+            VisualElement orderText = Ui.Col("grow");
+            Label doing = Ui.Text("", "t-small", "t-soft", "t-wrap");
+            orderText.Add(doing);
             Label order = Ui.Text("", "t-small", "t-wrap");
-            body.Add(order);
+            orderText.Add(order);
+            orderRow.Add(orderText);
+            body.Add(orderRow);
+            VisualElement patRow = Ui.Col();
+            VisualElement bar = Ui.Bar(1f, "good");
+            patRow.Add(bar);
+            Label patWords = Ui.Text("", "t-small", "t-soft");
+            patRow.Add(patWords);
+            body.Add(patRow);
             // step 6.11: what they think (before they rate), why those stars (after)
             VisualElement think = new VisualElement();
             Label thinkTitle = Ui.SectionTitle("What they think");
@@ -170,11 +305,23 @@ namespace Cafe.Unity
             body.Add(starsRow);
             Label note = Ui.Text("", "note");
             body.Add(note);
-            Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "people");   // step 6.11
-            follow.AddToClassList("btn-small");
+
+            VisualElement buttons = Ui.Row("guest-buttons");
+            if (guest.Regular != null)
+            {
+                Button hello = Ui.Btn("Say hello", () => Sim.Greet(id), "primary", "wave");
+                hello.AddToClassList("grow");
+                _cardCtx.Enabled(hello, () => Sim.GreetBlockReason(id) == null);
+                Tooltip.Add(hello, () => Sim.GreetBlockReason(id) ?? "A friendly hello: one heart more.");
+                buttons.Add(hello);
+            }
+            Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "eye");   // step 6.11
+            follow.AddToClassList("grow");
             Tooltip.Add(follow, () => _ui.Following ? "Stop following (F). Moving the view also stops it." : "The camera stays with this person until they leave (F). Moving the view stops it.");
-            card.Add(follow);
-            int whyShown = -1;
+            buttons.Add(follow);
+            card.Add(buttons);
+            int whyShown = -1, heartsShown = -2;
+            string orderShown = "";
 
             Func<GuestCard> get = () => Sim.InspectGuest(id);
             int lastStars = -1;
@@ -184,15 +331,28 @@ namespace Cafe.Unity
                 if (c == null) return;
                 if (title.text != c.Title) title.text = c.Title;
                 if (doing.text != c.Doing) doing.text = c.Doing;
+                int hearts = guest.Regular != null && guest.Regular.Met ? guest.Regular.Hearts : -1;
+                if (hearts != heartsShown)
+                {
+                    heartsShown = hearts;
+                    heartsRow.Clear();
+                    if (hearts >= 0)
+                    {
+                        heartsRow.Add(Ui.Hearts(hearts, Balance.Regulars.MaxHearts));
+                        heartsRow.Add(Ui.Text("Regular", "t-small", "t-soft", "guest-regular"));
+                    }
+                }
                 Ui.Show(patRow, c.Patience >= 0);
                 if (c.Patience >= 0)
                 {
                     Ui.SetBar(bar, (float)c.Patience);
                     bar.EnableInClassList("bar-good", c.Patience > 0.35);
                     bar.EnableInClassList("bar-bad", c.Patience <= 0.35);
+                    string words = "Patience: " + (c.Patience > 0.66 ? "happy to wait" : c.Patience > 0.35 ? "getting restless" : "about to leave");
+                    if (patWords.text != words) patWords.text = words;
                 }
                 Ui.Show(order, c.Order != null);
-                if (c.Order != null) order.text = "Order: " + c.Order;
+                if ((c.Order ?? "") != orderShown) { orderShown = c.Order ?? ""; OrderPics(orderPics, c.Order); order.text = c.Order ?? ""; }
                 Ui.Show(need, c.Need != null);
                 if (c.Need != null && need.text != c.Need) need.text = c.Need;
                 Ui.Show(taste, c.Taste != null);
@@ -239,18 +399,8 @@ namespace Cafe.Unity
                     }
                 }
                 Ui.SetBtnText(follow, _ui.Following ? "Stop following" : "Follow");
-                FitGuestCard(card);
             });
-            _cards.Add(card);
-            _guestCard = card;
-        }
-
-        /// <summary>Step 6.11: the guest card ends above the tutorial card (or the dock).</summary>
-        private void FitGuestCard(VisualElement card)
-        {
-            float bottom = _tut != null && _tut.layout.height > 0 ? _tut.layout.yMin - 8f : _cards.layout.height - 96f;
-            float room = bottom - card.layout.yMin;
-            if (room > 0) card.style.maxHeight = room;   // false for the first frame, before there is a layout
+            _guestSlot.Add(card);
         }
 
         // ------------------------------------------------------------------ tutorial
@@ -284,7 +434,7 @@ namespace Cafe.Unity
                 showBtn.AddToClassList("btn-small");
                 r.Add(showBtn);
                 mini.Add(r);
-                _cards.Add(mini);
+                _tutSlot.Add(mini);
                 _tut = mini;
                 return;
             }
@@ -328,7 +478,7 @@ namespace Cafe.Unity
             end.AddToClassList("btn-small");
             btns.Add(end);
             card.Add(btns);
-            _cards.Add(card);
+            _tutSlot.Add(card);
             _tut = card;
         }
 

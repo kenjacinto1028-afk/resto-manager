@@ -103,12 +103,37 @@ namespace Cafe.Unity.UI
             return l;
         }
 
-        public static Label BoldText(string text, params string[] classes) { return Bold(Text(text, classes)); }
+        public static Label BoldText(string text, params string[] classes)
+        {
+            // the big card titles use the title font
+            return System.Array.IndexOf(classes, "t-big") >= 0 ? Title(Text(text, classes)) : Bold(Text(text, classes));
+        }
 
         /// <summary>Wrapped grey help text under a section.</summary>
         public static Label Note(string text) { Label l = Text(text, "note"); return l; }
 
-        public static Label SectionTitle(string text) { return Bold(Text(text, "section-title")); }
+        public static Label SectionTitle(string text) { return TitleText(text, "section-title"); }
+
+        public static Label TitleText(string text, params string[] classes) { return Title(Text(text, classes)); }
+
+        private static Font _title;
+
+        /// <summary>The title font (Fredoka); the bold one if the file is missing.</summary>
+        public static T Title<T>(T e) where T : VisualElement
+        {
+            if (_title == null)
+            {
+                LoadFonts();
+                _title = Resources.Load<Font>("UI/Fonts/Fredoka-SemiBold");
+                if (_title == null)
+                {
+                    Debug.LogWarning("[UI] Fredoka font missing, titles use Nunito Bold.");
+                    _title = _bold;
+                }
+            }
+            if (_title != null) e.style.unityFontDefinition = FontDefinition.FromFont(_title);
+            return e;
+        }
 
         public static VisualElement Icon(string name, params string[] classes)
         {
@@ -319,6 +344,166 @@ namespace Cafe.Unity.UI
         {
             DisplayStyle d = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (e.style.display != d) e.style.display = d;
+        }
+
+        /// <summary>A labelled on/off switch.</summary>
+        public static VisualElement Switch(UiCtx c, string label, Func<bool> isOn, Action toggle)
+        {
+            Button b = new Button();
+            b.AddToClassList("switch");
+            b.text = "";
+            b.clicked += () => { Click(); toggle(); UiRoot.MarkDirty(); };
+            VisualElement track = El("switch-track");
+            track.pickingMode = PickingMode.Ignore;
+            VisualElement knob = El("switch-knob");
+            knob.pickingMode = PickingMode.Ignore;
+            track.Add(knob);
+            b.Add(track);
+            Label l = new Label(label);   // no "t" class: it takes the button's colour
+            l.AddToClassList("switch-label");
+            l.pickingMode = PickingMode.Ignore;
+            b.Add(l);
+            if (c != null) c.Class(b, "on", isOn);
+            else b.EnableInClassList("on", isOn());
+            return b;
+        }
+
+        // ------------------------------------------------------------------ pictures
+
+        private static readonly Dictionary<string, Texture2D> Pics = new Dictionary<string, Texture2D>();
+
+        private static Texture2D PicTexture(string name)
+        {
+            Texture2D t;
+            if (Pics.TryGetValue(name, out t)) return t;
+            // "dish_burger" is the dish picture burger, "button_food" the bottom-bar picture; missing is expected: no warning
+            string path = name.StartsWith("dish_") ? "UI/Dishes/" + name.Substring(5) : name.StartsWith("button_") ? "UI/Buttons/" + name.Substring(7) : "UI/Pics/" + name;
+            t = Resources.Load<Texture2D>(path);
+            Pics[name] = t;
+            return t;
+        }
+
+        /// <summary>The picture Resources/UI/Pics/name, or a coloured tile with a line icon.</summary>
+        public static VisualElement Pic(string name)
+        {
+            string colour = "red", icon = "fork";
+            switch (name)
+            {
+                case "crate": colour = "orange"; icon = "crate"; break;
+                case "cook": colour = "blue"; icon = "users"; break;
+                case "armchair": colour = "mint"; icon = "armchair"; break;
+                case "regular": colour = "pink"; icon = "heart"; break;
+                case "building": colour = "green"; icon = "building"; break;
+                case "till": colour = "gold"; icon = "coins"; break;
+                case "trophy": colour = "purple"; icon = "trophy"; break;
+            }
+            return Pic(name, colour, icon);
+        }
+
+        /// <summary>Like <see cref="Pic(string)"/> with your own tile colour (class pic-colour) and icon.</summary>
+        public static VisualElement Pic(string name, string colour, string icon)
+        {
+            VisualElement e = El("pic");
+            Texture2D t = PicTexture(name);
+            e.AddToClassList("pic-tile");   // the size
+            if (t != null)
+            {
+                e.style.backgroundColor = Color.clear;
+                e.style.backgroundImage = new StyleBackground(t);
+            }
+            else
+            {
+                e.AddToClassList("pic-" + colour);
+                e.Add(Icon(icon));
+            }
+            return e;
+        }
+
+        // one tile colour per cuisine, in the order of Catalog.Cuisines
+        private static readonly string[] CuisineColours = { "red", "gold", "green", "orange", "gold", "red", "pink", "orange", "blue", "purple", "mint", "green", "purple", "orange" };
+
+        /// <summary>The base of a dish the player made, for its picture. Set by GameWindows.Register.</summary>
+        public static Func<string, string> OwnBase;
+
+        /// <summary>A dish's picture, or a tile coloured by its cuisine with an icon for its kind.</summary>
+        public static VisualElement DishPic(string itemId)
+        {
+            string ownBase = OwnBase != null && OwnDishState.IsOwnId(itemId) ? OwnBase(itemId) : null;
+            if (ownBase != null) return OwnDishPic(ownBase);
+            MenuItemDef d = Catalog.Item(itemId);
+            string kind = d == null ? "main" : d.IsDrink ? "drink" : d.Kind;
+            string icon = kind == "drink" ? "cup" : kind == "dessert" ? "cake" : kind == "side" ? "side" : "fork";
+            if (PicTexture("dish_" + itemId) == null && d != null) itemId = d.IsDrink ? "any_drink" : "any_food";   // a covered plate or a cup
+            int i = Catalog.CuisineIndex(Catalog.CuisineOf(itemId));
+            return Pic("dish_" + itemId, i >= 0 && i < CuisineColours.Length ? CuisineColours[i] : "blue", icon);
+        }
+
+        /// <summary>The picture of a dish of your own: the shape of its base.</summary>
+        public static VisualElement OwnDishPic(string baseId)
+        {
+            string b = (baseId ?? "").ToLowerInvariant(), shape = "wrap";
+            if (b.Contains("noodle") || b.Contains("ramen") || b.Contains("spaghetti") || b.Contains("pasta")) shape = "noodles";
+            else if (b.Contains("rice") || b.Contains("basmati")) shape = "rice";
+            else if (b.Contains("pizza") || b == Catalog.Dough) shape = "pizza";
+            else if (b.Contains("bao") || b.Contains("bun")) shape = "bao";
+            else if (b.Contains("baguette")) shape = "baguette";
+            else if (b.Contains("tortilla")) shape = "tortilla";
+            else if (b.Contains("naan")) shape = "naan";
+            return Pic("dish_own_" + shape, "gold", "fork");
+        }
+
+        // ------------------------------------------------------------------ detail card parts
+
+        /// <summary>The big picture at the top of a detail card.</summary>
+        public static VisualElement Hero(VisualElement picture)
+        {
+            VisualElement h = El("hero");
+            h.Add(picture);
+            return h;
+        }
+
+        /// <summary>Three number boxes (label over value), kept up to date when a context is given.</summary>
+        public static VisualElement Big3(UiCtx c, params (string label, Func<string> value)[] boxes)
+        {
+            VisualElement r = Row("big3");
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                VisualElement box = Col("big3-box");
+                box.Add(Text(boxes[i].label, "big3-key"));
+                Label v = TitleText(boxes[i].value(), "big3-val");
+                if (c != null) c.Text(v, boxes[i].value);
+                box.Add(v);
+                r.Add(box);
+            }
+            return r;
+        }
+
+        public static VisualElement Tip(string text)
+        {
+            VisualElement r = Row("tip");
+            r.Add(Icon("bulb"));
+            r.Add(Text(text, "tip-text", "t-wrap"));
+            return r;
+        }
+
+        /// <summary>The plain sentence that opens a card.</summary>
+        public static Label Lead(string text) { return Text(text, "lead", "t-wrap"); }
+
+        /// <summary>Greys the button while reason() gives a text, and shows that text under it.</summary>
+        public static VisualElement Why(UiCtx c, Button button, Func<string> reason)
+        {
+            VisualElement w = Col("why-wrap");
+            w.Add(button);
+            Label l = Text("", "why", "t-wrap");
+            w.Add(l);
+            c.Add(() =>
+            {
+                string s = reason();
+                button.SetEnabled(s == null);
+                Show(l, s != null);
+                if (l.text != (s ?? "")) l.text = s ?? "";
+            });
+            return w;
         }
 
         // ------------------------------------------------------------------ formatting

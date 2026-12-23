@@ -22,15 +22,245 @@ namespace Cafe.Unity
             if (bad) v.AddToClassList("t-bad");
         }
 
+        private static bool _reportAll;   // "Show everything", remembered while the game runs
+
         private static void BuildReport(UiCtx c, VisualElement root)
         {
             DayReport r = c.Sim.LastReport;
             if (r == null) { root.Add(Ui.Note("No report yet.")); return; }
-            Simulation sim = c.Sim;
             BuildRescueCard(c, root);   // step 1.6: Money trouble
 
+            if (r.RedWarning != null)
+            {
+                VisualElement warn = Ui.Card("card-warn");
+                warn.Add(Ui.Text(r.RedWarning, "t-wrap", "t-bad"));
+                root.Add(warn);
+            }
+
+            VisualElement chips = Ui.Row("wrap");
+            for (int i = 0; i < r.ChaptersDone.Count; i++) chips.Add(Ui.Chip("Chapter complete: " + r.ChaptersDone[i] + "!", "goals", "good"));
+            for (int i = 0; i < r.GoalsReached.Count; i++) chips.Add(Ui.Chip("Goal reached: " + r.GoalsReached[i], "check", "warm"));
+            for (int i = 0; i < r.Achievements.Count; i++) chips.Add(Ui.Chip("Achievement: " + ProgressCatalog.Achievement(r.Achievements[i]).Name, "star", "cool"));
+            if (chips.childCount > 0) root.Add(chips);
+            if (r.SkillPoints > 0) root.Add(Ui.Text(r.SkillPoints == 1 ? Simulation.SkillPointNotice : "You earned " + r.SkillPoints + " skill points. See Goals, My skills.", "t-small", "t-wrap"));   // step 5B.1
+
+            VisualElement top = Ui.El("two-col", "eod-cols");
+            top.Add(MoneyBars(c.Sim, r));
+            top.Add(GuestsChart(c, r));
+            root.Add(top);
+            VisualElement low = Ui.El("two-col", "eod-cols");
+            low.Add(BestSellers(r));
+            low.Add(Tips(c, r));
+            root.Add(low);
+
+            VisualElement all = Ui.Col();
+            Button fold = null;
+            fold = Ui.Btn(_reportAll ? "Hide the details" : "Show everything", () =>
+            {
+                _reportAll = !_reportAll;
+                Ui.Show(all, _reportAll);
+                Ui.SetBtnText(fold, _reportAll ? "Hide the details" : "Show everything");
+            });
+            Button trends = Ui.Btn("See trends", () => c.Root.Windows.Open(Trends, "overview"), "", "chart");   // step 6.13
+            Tooltip.Add(trends, "How your days went, which dishes earn and when people come. Closing it brings this report back.");
+            VisualElement buttons = Ui.Row();
+            buttons.style.marginTop = 4;
+            buttons.Add(fold);
+            buttons.Add(trends);
+            root.Add(buttons);
+            BuildReportDetails(c, all, r);
+            Ui.Show(all, _reportAll);
+            root.Add(all);
+        }
+
+        // ------------------------------------------------------------------ the four cards
+
+        private static VisualElement ReportCard(string title)
+        {
+            VisualElement card = Ui.Card();
+            card.Add(Ui.BoldText(title, "t-big"));
+            return card;
+        }
+
+        /// <summary>Only the lines that count in the day's profit, so they add up to the title.</summary>
+        private static VisualElement MoneyBars(Simulation sim, DayReport r)
+        {
+            VisualElement card = ReportCard(r.Sites.Count > 0 ? "Where the money went, all places" : "Where the money went");
+            List<KeyValuePair<string, double>> lines = new List<KeyValuePair<string, double>>();
+            double sum = 0;
+            System.Action<string, double> add = (name, v) => { if (System.Math.Abs(v) >= 0.005) { lines.Add(new KeyValuePair<string, double>(name, v)); sum += v; } };
+            add("Sales", r.Sales);
+            add("Stand sales", r.StandSales);
+            add("Truck sales", r.TruckSales);
+            add("Other places: sales", r.SiteSales);
+            add("Franchise fees", r.FranchiseFees);
+            add("Tips and fees", r.ExtraIncome);
+            add("Wages", -r.Wages);
+            add("Rent", -r.Rent);
+            add("Building upkeep", -r.Upkeep);
+            add("Truck costs", -r.TruckCosts);
+            add("Truck crew", -r.TruckWages);
+            add("Other places: food", -r.SiteFood);
+            add("Other places: wages", -r.SiteWages);
+            add("Other places: rent", -r.SiteRent);
+            add("Rush deliveries", -r.RushDeliveries);
+            add("Ads and equipment", -r.AdsAndEquipment);
+            add("App fee", -r.AppFees);
+            add("Other", -r.OtherSpending);
+            // after the next day has started the game no longer has that number, so the lines are added up instead
+            double profit = r == _profitFor || sim.Phase != DayPhase.Open ? DayProfit() : System.Math.Round(sum, 2);
+            // a loan payment counts only for its interest
+            double rest = System.Math.Round(profit - sum, 2);
+            add(r.LoanPayment > 0 ? "Loan interest" : "Other changes", rest);
+
+            double most = 0.01;
+            for (int i = 0; i < lines.Count; i++) most = System.Math.Max(most, System.Math.Abs(lines[i].Value));
+            for (int i = 0; i < lines.Count; i++)
+            {
+                double v = lines[i].Value;
+                VisualElement row = Ui.Row("eod-money");
+                row.Add(Ui.Text(lines[i].Key, "eod-money-key"));
+                VisualElement bar = Ui.Bar((float)(System.Math.Abs(v) / most), v >= 0 ? "good" : "bad");
+                row.Add(bar);
+                row.Add(Ui.BoldText((v >= 0 ? "+" : "\u2212") + Ui.Money(System.Math.Abs(v)), "eod-money-val", "t-right"));
+                card.Add(row);
+            }
+            if (lines.Count == 0) card.Add(Ui.Text("No money came in or went out.", "t-small", "t-soft"));
+            VisualElement total = Ui.Row("eod-total");
+            total.Add(Ui.BoldText("Profit", "t-big", "grow"));
+            total.Add(Ui.BoldText((profit < 0 ? "\u2212" : "") + Ui.Money(System.Math.Abs(profit)), "t-big", profit < 0 ? "t-bad" : "t-good"));
+            card.Add(total);
+            Label food = Ui.Text("Food used: " + Ui.Money(r.StockUsedAtCost) + ", paid when you ordered it.", "t-small", "t-soft", "t-wrap");
+            Tooltip.Add(food, "Stock is paid for on the night you order it, so it is not taken off again here.");
+            card.Add(food);
+            return card;
+        }
+
+        private static VisualElement GuestsChart(UiCtx c, DayReport r)
+        {
+            VisualElement card = ReportCard(r.Sites.Count > 0 ? "Guests each hour in " + r.PlaceName : "Guests served each hour");
+            card.Add(Ui.Text(r.Served + " of " + r.Passersby + " people who walked by", "t-small", "t-soft", "t-wrap"));
+            TrendDay day = c.Sim.State.Trends.Days.Find(d => d.Day == r.Day);
+            int first = 24, last = -1, most = 0;
+            for (int h = 0; day != null && h < 24; h++)
+            {
+                if (day.ServedByHour[h] == 0 && (h < day.OpenHour || h >= day.CloseHour)) continue;
+                first = System.Math.Min(first, h);
+                last = h;
+                most = System.Math.Max(most, day.ServedByHour[h]);
+            }
+            if (most == 0)
+            {
+                card.Add(Ui.Big3(null,
+                    ("Served", () => r.Served.ToString()),
+                    ("Left the line", () => r.LeftInLine.ToString()),
+                    ("Line too long", () => r.LineTooLong.ToString())));
+                return card;
+            }
+            VisualElement chart = Ui.Row("eod-hours");
+            for (int h = first; h <= last; h++)
+            {
+                int n = day.ServedByHour[h];
+                VisualElement col = Ui.Col("eod-hour");
+                col.Add(Ui.BoldText(n.ToString(), "eod-hour-n"));
+                VisualElement bar = Ui.El("eod-hour-bar", n * 10 >= most * 9 ? "peak" : "");
+                bar.style.height = 4f + 100f * n / most;
+                col.Add(bar);
+                col.Add(Ui.Text(h + ":00", "eod-hour-label"));
+                Tooltip.Add(col, h + ":00: " + n + " served, " + day.LostByHour[h] + " lost to the line");
+                chart.Add(col);
+            }
+            card.Add(chart);
+            return card;
+        }
+
+        private static VisualElement BestSellers(DayReport r)
+        {
+            VisualElement card = ReportCard("Best sellers");
+            List<KeyValuePair<string, int>> sold = new List<KeyValuePair<string, int>>();
+            foreach (KeyValuePair<string, int> kv in r.SoldByItem) if (kv.Value > 0) sold.Add(kv);
+            sold.Sort((a, b) => a.Value != b.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
+            if (sold.Count == 0) { card.Add(Ui.Text("Nothing sold today.", "t-small", "t-soft")); return card; }
+            VisualElement row = Ui.Row("eod-best-row");
+            for (int i = 0; i < 3; i++)
+            {
+                VisualElement box = Ui.Col("eod-best");
+                if (i < sold.Count)
+                {
+                    string id = sold[i].Key;
+                    box.Add(Ui.DishPic(id == Catalog.SpecialDog ? Catalog.HotDog : id == Catalog.SpecialFries ? Catalog.Fries : id));
+                    box.Add(Ui.BoldText(DishName(id), "t-wrap", "t-center"));
+                    box.Add(Ui.Text(sold[i].Value + " sold", "tbl-sub"));
+                }
+                else box.style.visibility = Visibility.Hidden;
+                row.Add(box);
+            }
+            card.Add(row);
+            return card;
+        }
+
+        /// <summary>Up to two things to fix, read only from tonight's numbers.</summary>
+        private static VisualElement Tips(UiCtx c, DayReport r)
+        {
+            VisualElement card = ReportCard("To do better tomorrow");
+            int shown = 0;
+            System.Action<string, string, string, string, string> tip = (icon, title, text, button, step) =>
+            {
+                if (shown >= 2) return;
+                shown++;
+                VisualElement row = Ui.Row("eod-tip");
+                VisualElement tile = Ui.El("eod-tip-tile", icon == "crate" ? "bad" : "");
+                tile.Add(Ui.Icon(icon));
+                row.Add(tile);
+                VisualElement col = Ui.Col("grow");
+                col.Add(Ui.BoldText(title, "t-wrap"));
+                col.Add(Ui.Text(text, "t-small", "t-soft", "t-wrap"));
+                row.Add(col);
+                row.Add(Ui.Btn(button, () => GoToStep(c, step)));
+                card.Add(row);
+            };
+
+            int lost = r.LeftInLine + r.LineTooLong;
+            System.Action line = () =>
+            {
+                if (lost > 0) tip("users", "The line was too long", r.LeftInLine + " left the line and " + r.LineTooLong + " walked past it.", "Shifts", "hours");
+            };
+            if (lost > r.SoldOut) line();
+            if (r.SoldOut > 0)
+            {
+                string out1 = null;
+                int most = 0;
+                foreach (KeyValuePair<string, int> kv in r.SoldByItem)
+                {
+                    int left;
+                    if (kv.Value > most && r.StockLeft.TryGetValue(kv.Key, out left) && left == 0 && Catalog.Item(kv.Key) != null && Catalog.Item(kv.Key).Uses == null) { most = kv.Value; out1 = Catalog.Item(kv.Key).Name; }
+                }
+                tip("crate", out1 != null ? "Order more " + out1.ToLowerInvariant() : "Order more food",
+                    r.SoldOut + (r.SoldOut == 1 ? " guest wanted" : " guests wanted") + " something you had run out of.", "Restock", "restock");
+            }
+            if (lost <= r.SoldOut) line();
+            if (r.SpoiledPortions > 0) tip("crate", "Some food went off", r.SpoiledPortions + " portions thrown out (" + Ui.Money(r.SpoiledCost) + "). Order less of it.", "Restock", "restock");
+            if (r.Tossed > 0) tip("fork", "Prep less", r.Tossed + " thrown out of the warmer (" + Ui.Money(r.TossedCost) + ").", "Kitchen", "kitchen");
+            if (shown == 0) card.Add(Ui.Text("Nothing went badly wrong today.", "t-small", "t-soft", "t-wrap"));
+            return card;
+        }
+
+        /// <summary>The end of the day's own step; from Money, the window that does the same by day.</summary>
+        private static void GoToStep(UiCtx c, string step)
+        {
+            WindowManager wm = c.Root.Windows;
+            if (wm.IsOpen(EndOfDay)) wm.Open(EndOfDay, step);
+            else if (step == "restock") wm.Open(Stock, "onhand");
+            else if (step == "hours") wm.Open(Staff, "hours");
+            else wm.Open(Kitchen, "prep");
+        }
+
+        // ------------------------------------------------------------------ everything else
+
+        private static void BuildReportDetails(UiCtx c, VisualElement root, DayReport r)
+        {
+            Simulation sim = c.Sim;
             VisualElement cols = Ui.El("two-col");
-            cols.style.marginTop = 6;
 
             VisualElement money = Ui.Card();
             money.Add(Ui.BoldText(r.Sites.Count > 0 ? "Money, all your places" : "Money", "t-big"));
@@ -68,7 +298,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.MarketLine))   // step 5B.2
             {
                 Label ml = Small(r.MarketLine);
-                Tooltip.Add(ml, "Supplier prices you use that moved a lot tonight. Tonight's order already has the new prices. See the Market tab.");
+                Tooltip.Add(ml, "Supplier prices you use that moved a lot tonight. Tonight's order already has the new prices. See Market.");
                 money.Add(ml);
             }
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
@@ -98,12 +328,6 @@ namespace Cafe.Unity
             cols.Add(guests);
             root.Add(cols);
 
-            Button trends = Ui.Btn("See trends", () => c.Root.Windows.Open(Trends, "overview"), "", "chart");   // step 6.13
-            trends.style.alignSelf = Align.FlexStart;
-            trends.style.marginTop = 6;
-            Tooltip.Add(trends, "How your days went, which dishes earn and when people come. Closing it brings this report back.");
-            root.Add(trends);
-
             BuildReportPlaces(c, root, r);   // step 5.1
 
             BuildTruckBlock(c, root, r);   // step 4.1
@@ -130,7 +354,7 @@ namespace Cafe.Unity
             DataTable<SoldRow> t = new DataTable<SoldRow>("eod.sold") { Empty = "Nothing sold." };
             t.Col(new Column<SoldRow>("Item") { BoldText = true, SortKey = x => x.Name, Text = x => x.Name });
             t.Col(new Column<SoldRow>("Sold", 80) { Right = true, DescFirst = true, SortKey = x => x.Sold, Text = x => x.Sold.ToString(), Tip = "Portions sold today." });
-            t.Col(new Column<SoldRow>("Left on shelf", 110) { Right = true, DescFirst = true, SortKey = x => x.Left, Text = x => x.Left < 0 ? "-" : x.Left.ToString(), Tip = "Portions still in stock tonight." });
+            t.Col(new Column<SoldRow>("Left", 80) { Right = true, DescFirst = true, SortKey = x => x.Left, Text = x => x.Left < 0 ? "-" : x.Left.ToString(), Tip = "Portions still in stock tonight." });
             root.Add(t.Build(c, () => rows));
 
             // kitchen and cozy
@@ -143,7 +367,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.NeedsLine))   // step 5B.3
             {
                 Label needs = Ui.Text(r.NeedsLine, "t-wrap");
-                Tooltip.Add(needs, "Guests with special food wishes. See Menu, Needs.");
+                Tooltip.Add(needs, "Guests with special food wishes. See Food, Needs.");
                 kit.Add(needs);
             }
             Label k1 = Ui.Text("Kitchen: " + r.FromWarmer + " served from the warmer, " + r.Tossed + " thrown out (" + Ui.Money(r.TossedCost) + "), " + r.SavedForTomorrow + " saved for tomorrow's specials", "t-wrap");
@@ -158,7 +382,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.DeliveryLine))   // step 4.3
             {
                 Label dv = Ui.Text(r.DeliveryLine, "t-wrap");
-                Tooltip.Add(dv, "Orders from the delivery app. See Menu, Delivery.");
+                Tooltip.Add(dv, "Orders from the delivery app. See Food, Delivery.");
                 kit.Add(dv);
             }
             if (!string.IsNullOrEmpty(r.Window2Line)) kit.Add(Ui.Text(r.Window2Line, "t-wrap"));   // step 3.4
@@ -187,13 +411,13 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.TeamLine))   // step 2.1
             {
                 Label tl = Ui.Text(r.TeamLine, "t-wrap");
-                Tooltip.Add(tl, "What happened to your team today. The Staff tab has the details.");
+                Tooltip.Add(tl, "What happened to your team today. Team has the details.");
                 kit.Add(tl);
             }
             if (!string.IsNullOrEmpty(r.DealsLine))   // step 2.2
             {
                 Label dl = Ui.Text(r.DealsLine, "t-wrap");
-                Tooltip.Add(dl, "Combos sold and free meals given on the stamp card today. See Menu, Deals.");
+                Tooltip.Add(dl, "Combos sold and free meals given on the stamp card today. See Food, Deals.");
                 kit.Add(dl);
                 foreach (KeyValuePair<string, int> kv in r.CombosSold) kit.Add(Small("  " + kv.Key + ": " + kv.Value + " sold"));
                 if (!string.IsNullOrEmpty(r.FreeMealsLine)) kit.Add(Small("  " + r.FreeMealsLine));
@@ -201,7 +425,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.SuppliersLine))   // step 2.3
             {
                 Label sl = Ui.Text(r.SuppliersLine, "t-wrap");
-                Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See Stock, Restock.");
+                Tooltip.Add(sl, "Level-ups, free samples and bad batches from your suppliers today. See the Restock step.");
                 kit.Add(sl);
             }
             if (!string.IsNullOrEmpty(r.SpoiledLine))   // step 2.4
@@ -230,27 +454,11 @@ namespace Cafe.Unity
             }
             root.Add(kit);
 
-            if (r.RedWarning != null)
-            {
-                VisualElement warn = Ui.Card("card-warn");
-                warn.style.marginTop = 6;
-                warn.Add(Ui.Text(r.RedWarning, "t-wrap", "t-bad"));
-                root.Add(warn);
-            }
-
             VisualElement bite = Ui.Card("card-tip");
             bite.style.marginTop = 6;
             bite.Add(Ui.BoldText("The Daily Bite: " + r.NextEventHeadline, "t-wrap"));
             bite.Add(Ui.Text("Tomorrow: " + r.NextEventText + (r.ShowerTomorrow ? " " + Newspaper.ShowerHint : ""), "t-small", "t-soft", "t-wrap"));
             root.Add(bite);
-
-            VisualElement chips = Ui.Row("wrap");
-            chips.style.marginTop = 6;
-            for (int i = 0; i < r.ChaptersDone.Count; i++) chips.Add(Ui.Chip("Chapter complete: " + r.ChaptersDone[i] + "!", "goals", "good"));
-            for (int i = 0; i < r.GoalsReached.Count; i++) chips.Add(Ui.Chip("Goal reached: " + r.GoalsReached[i], "check", "warm"));
-            for (int i = 0; i < r.Achievements.Count; i++) chips.Add(Ui.Chip("Achievement: " + ProgressCatalog.Achievement(r.Achievements[i]).Name, "star", "cool"));
-            if (chips.childCount > 0) root.Add(chips);
-            if (r.SkillPoints > 0) root.Add(Ui.Text(r.SkillPoints == 1 ? Simulation.SkillPointNotice : "You earned " + r.SkillPoints + " skill points. See Goals, My skills.", "t-small", "t-wrap"));   // step 5B.1
         }
 
         private static string LeanTeamNote(DayReport r) { return r.LeanTeam ? " Paid after Lean team (" + Ui.Pct(1.0 - Balance.Owner.PayFactor) + " off)." : ""; }   // step 5B.1
@@ -275,36 +483,95 @@ namespace Cafe.Unity
             DayReport r = c.Sim.LastReport;
             root.Add(Ui.SectionTitle("The Daily Bite"));
             if (r == null || r.News.Count == 0) { root.Add(Ui.Note("No news today.")); return; }
+            List<NewsStory> rest = new List<NewsStory>();
+            NewsStory lead = null, tomorrow = null;
             for (int i = 0; i < r.News.Count; i++)
             {
                 NewsStory n = r.News[i];
-                VisualElement card = Ui.Card();
-                card.AddToClassList("news-story");
-                card.Add(Ui.Text(n.Section.ToUpperInvariant(), "news-section"));
-                card.Add(Ui.BoldText(n.Headline, "news-head"));
-                card.Add(Ui.Text(n.Text, "news-text"));
-                root.Add(card);
+                if (tomorrow == null && n.Section == "Tomorrow") tomorrow = n;
+                else if (lead == null) lead = n;
+                else rest.Add(n);
             }
+            if (lead != null) root.Add(NewsCard(lead, "news-lead"));
+            if (tomorrow != null) root.Add(NewsCard(tomorrow, "card-tip"));
+            VisualElement cols = Ui.El("two-col", "eod-cols");
+            VisualElement left = Ui.Col(), right = Ui.Col();
+            for (int i = 0; i < rest.Count; i++) (i % 2 == 0 ? left : right).Add(NewsCard(rest[i], null));
+            cols.Add(left);
+            cols.Add(right);
+            if (rest.Count > 0) root.Add(cols);
+        }
+
+        private static VisualElement NewsCard(NewsStory n, string extra)
+        {
+            VisualElement card = Ui.Card(extra);
+            card.Add(Ui.Text(n.Section.ToUpperInvariant(), "news-section"));
+            card.Add(Ui.BoldText(n.Headline, "news-head", "t-wrap"));
+            card.Add(Ui.Text(n.Text, "news-text"));
+            return card;
+        }
+
+        /// <summary>Big stars and the day's rating at the right of the header.</summary>
+        private static void AddHeaderRating(UiCtx c, VisualElement foot)
+        {
+            c.Add(() =>
+            {
+                VisualElement window = foot.parent;
+                VisualElement head = window == null ? null : window.Q(className: "window-head");
+                DayReport r = c.Sim.LastReport;
+                if (head == null || r == null || r.AverageRating <= 0 || head.Q(className: "eod-rating") != null) return;
+                VisualElement box = Ui.Row("eod-rating");
+                box.Add(Ui.Stars(r.AverageRating));
+                box.Add(Ui.TitleText(r.AverageRating.ToString("0.0"), "eod-rating-n"));
+                Tooltip.Add(box, "The average of the stars guests gave today.");
+                head.Insert(head.childCount - 1, box);
+            });
         }
 
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
-            Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            WindowManager wm = c.Root.Windows;
+            System.Func<bool> last = () => wm.GroupIndex >= wm.GroupCount - 1;
+            System.Func<bool> canStart = () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen;
+            System.Func<string> startTip = () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock step so you can pay for it.");
+
+            AddHeaderRating(c, foot);
+            Button back = Ui.Btn("Back", () => wm.OpenGroup(wm.GroupIndex - 1), "", "back");
+            c.Visible(back, () => wm.GroupIndex > 0);
+            foot.Add(back);
+
+            VisualElement middle = Ui.Col("eod-foot-mid");
+            Label cash = Ui.BoldText("");
+            c.Text(cash, () => "Cash in the till: " + (c.Sim.State.Wallet.Unlimited ? "unlimited" : Ui.Money(c.Sim.Cash)));
+            c.Visible(cash, () => wm.TabId == TabReport);
+            middle.Add(cash);
+            Label hint = Ui.Text("", "t-small", "t-wrap", "t-center");
+            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report step first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock step first." : "");
+            c.Visible(hint, () => hint.text.Length > 0 && (wm.TabId == "news" || !hint.text.StartsWith("Tip:")));   // the reminder only on the last step
             c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
             c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
-            hint.style.flexShrink = 1;
-            foot.Add(hint);
-            foot.Add(Ui.Spacer());
+            middle.Add(hint);
+            foot.Add(middle);
+
             // step 5.4: your own building can be changed now; this window comes back when the Shop closes
             Button build = Ui.Btn("Change the building", () => { if (ShopMode.Instance != null) ShopMode.Instance.EnterBuild(); }, "", "plus");
             c.Visible(build, () => c.Sim.OwnsHere);
             Tooltip.Add(build, "Add or remove floor before you open tomorrow. You come back here when you press Done.");
             foot.Add(build);
+            Button skip = Ui.Btn("Skip to open", () => c.Sim.StartNextDay(), "ghost");
+            c.Enabled(skip, canStart);
+            c.Visible(skip, () => !last() && !c.Sim.ChallengeFinished);
+            Tooltip.Add(skip, startTip);
+            foot.Add(skip);
+            Button next = Ui.Btn("Next", () => wm.OpenGroup(wm.GroupIndex + 1, true), "primary");
+            c.BtnText(next, () => "Next: " + wm.GroupName(wm.GroupIndex + 1).ToLowerInvariant());
+            c.Class(next, "btn-primary", () => !c.Sim.ChallengeFinished);   // "Show the result" is the main button then
+            c.Visible(next, () => !last());
+            foot.Add(next);
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
-            c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
-            Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));
-            c.Visible(go, () => !c.Sim.ChallengeFinished);
+            c.Enabled(go, canStart);
+            Tooltip.Add(go, startTip);
+            c.Visible(go, () => last() && !c.Sim.ChallengeFinished);
             foot.Add(go);
             Button result = Ui.Btn("Show the result", () => FloatingView.ShowResultAgain(), "primary");   // step 7.3
             c.Visible(result, () => c.Sim.ChallengeFinished);

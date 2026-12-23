@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -8,17 +9,14 @@ using Cafe.Unity.UI;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// The always-on parts of the screen: the top bar (day and clock, cash, rating, price label, speed) with a
-    /// row of status chips under it (today's event, weather, what the window is doing, line, seats, served),
-    /// and the dock at the bottom with one button per window plus the roof and wall switches.
+    /// The always-on parts of the screen (step 6.8b): the top bar (time, cash, rating, waiting, and a fifth
+    /// card in a sandbox, challenge or with the truck out; Find anything and speed on the right) and the
+    /// eight bottom buttons. Everything that is not on a card is in that card's tooltip.
     /// </summary>
     public sealed class HudView
     {
         private readonly UiRoot _ui;
         private readonly UiCtx _ctx;
-        private readonly VisualElement _dockWrap;
-        private readonly VisualElement _chips;
-        private readonly List<KeyValuePair<string, VisualElement>> _dockButtons = new List<KeyValuePair<string, VisualElement>>();
         private float _next;
 
         private Simulation Sim { get { return _ui.Sim; } }
@@ -27,14 +25,11 @@ namespace Cafe.Unity
         {
             _ui = ui;
             _ctx = new UiCtx(ui.Runner, ui);
-            VisualElement top = Ui.Col("top-stack");   // play test 1: one column, so a tall bar never covers the chips
+            VisualElement top = Ui.Col("top-stack");
             top.pickingMode = PickingMode.Ignore;
             top.Add(BuildTopBar());
-            _chips = BuildChips();
-            top.Add(_chips);
             layer.Add(top);
-            _dockWrap = BuildDock();
-            layer.Add(_dockWrap);
+            layer.Add(BuildDock());
             _ctx.Refresh();
         }
 
@@ -53,116 +48,68 @@ namespace Cafe.Unity
         {
             VisualElement bar = Ui.Row("topbar");
             bar.pickingMode = PickingMode.Ignore;
-
-            // day + clock + status
-            VisualElement clock = Ui.Row("top-card");
-            VisualElement dayCol = Ui.Col();
-            Label day = Ui.Bold(Ui.Text("", "top-day"));
-            Label status = Ui.Text("", "top-status");
-            dayCol.Add(day);
-            dayCol.Add(status);
-            Label time = Ui.Bold(Ui.Text("", "top-clock"));
-            clock.Add(Ui.Icon("clock", "icon-teal"));
-            clock.Add(time);
-            clock.Add(dayCol);
-            _ctx.Text(day, () => Calendar.Name(Sim.Season).ToUpperInvariant() + " · DAY " + Sim.Day + (Sim.SiteCount >= 2 ? " · " + Sim.HerePlace.Name : ""));
-            _ctx.Text(time, () => Sim.Clock.Text);
-            _ctx.Text(status, StatusText);
-            Tooltip.Add(clock, () => "Opens " + GameClock.Format(Sim.Clock.OpenMinute) + ", closes " + GameClock.Format(Sim.Clock.CloseMinute) + ".\nAfter closing the line is still served, then the clock fast-forwards to midnight.\n\n" + SeasonTip());
-            bar.Add(clock);
-
-            // cash
-            VisualElement cash = Stat("coins", "icon-mustard", "CASH", () => Sim.State.Wallet.Unlimited ? "\u221E" : Ui.Money(Sim.Cash), out Label cashVal);
-            _ctx.Class(cashVal, "t-bad", () => Sim.Cash < 0);
-            Tooltip.Add(cash, () =>
-            {
-                Bank b = Sim.State.Bank;
-                string s = "Cash on hand: " + Ui.Money(Sim.Cash) + ".";
-                if (b.HasLoan) s += "\nStill owed to the bank: " + Ui.Money(b.PrincipalLeft) + ".";
-                if (b.RedNights > 0) s += "\nIn the red: be above $0 at midnight or the stand goes bankrupt.";
-                return s;
-            });
-            bar.Add(cash);
-
-            // rating
-            VisualElement rep = Stat("star", "icon-mustard", "RATING", () => Sim.Reputation.ToString("0.0"), out Label repVal);
-            Tooltip.Add(rep, () => "Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants."
-                + (Sim.ReviewsText.Length > 0 ? "\n" + Sim.ReviewsText : ""));   // step 4.4
-            bar.Add(rep);
-
-            // step 1.3: cleanliness
-            VisualElement cleanCard = Stat("sun", "icon-teal", "CLEAN", () => Sim.CleanlinessShown.ToString(), out Label cleanVal);
-            _ctx.Class(cleanVal, "t-good", () => Simulation.CleanBand(Sim.Cleanliness) == 0);
-            _ctx.Class(cleanVal, "t-warn", () => Simulation.CleanBand(Sim.Cleanliness) == 1);
-            _ctx.Class(cleanVal, "t-orange", () => Simulation.CleanBand(Sim.Cleanliness) == 2);
-            _ctx.Class(cleanVal, "t-bad", () => Simulation.CleanBand(Sim.Cleanliness) == 3);
-            Tooltip.Add(cleanCard, () => "Cleanliness " + Sim.CleanlinessShown + "/100. Idle staff clean +1 every 2 minutes. 80+: no effect.\nNow: " + Sim.CleanEffectText()
-                + (Sim.MessCount > 0 ? "\n" + Sim.MessCount + (Sim.MessCount == 1 ? " table has" : " tables have") + " a spill: idle staff wipe it first." : "")
-                + "\nThe kid with the broom, the closing clean-up and a litter bin all help."
-                + (Sim.HealthGrade.Length > 0 ? "\n" + Sim.HealthGradeText() : ""));
-            bar.Add(cleanCard);
-
-            // price label
-            VisualElement price = Stat("menu", "icon-teal", "PRICES", () => Sim.PriceLabel.ToString(), out Label priceVal);
-            Tooltip.Add(price, () => "How guests see your prices compared with fair prices (ratio " + Sim.State.Prices.LabelRatio(Sim.HasFryer).ToString("0.00") + "). Cheaper brings more guests; pricier earns more per sale. Change prices in Menu.");
-            bar.Add(price);
-
-            VisualElement known = Stat("menu", "icon-teal", "KNOWN AS", () => Sim.KnownAsName, out Label knownVal);   // step 3.7
-            _ctx.Visible(known, () => Sim.KnownAsName.Length > 0);
-            Tooltip.Add(known, () => Sim.CuisineShareText() + ". " + Sim.KnownAsEffectText());
-            bar.Add(known);
-
-            bar.Add(Ui.Spacer());
-
-            // speed
-            VisualElement speedCard = Ui.Row("top-card");
-            VisualElement seg = Ui.Row("seg", "speed");
-            Button pause = new Button();
-            pause.AddToClassList("seg-item");
-            pause.text = "";
-            pause.Add(Ui.Icon("pause"));
-            pause.clicked += () => { Ui.Click(); _ui.Runner.TogglePause(); UiRoot.MarkDirty(); };
-            _ctx.Class(pause, "on", () => _ui.Runner.Paused);
-            Tooltip.Add(pause, "Pause (Space)");
-            seg.Add(pause);
-            string[] names = { "1x", "2x", "4x", "8x", "16x" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                int idx = i + 1;
-                Button b = new Button();
-                b.AddToClassList("seg-item");
-                b.text = names[i];
-                b.clicked += () => { Ui.Click(); _ui.Runner.SetSpeed(idx); UiRoot.MarkDirty(); };
-                _ctx.Class(b, "on", () => !_ui.Runner.Paused && _ui.Runner.SpeedIndex == idx);
-                Tooltip.Add(b, "Speed " + names[i] + " (key " + idx + ")");
-                seg.Add(b);
-            }
-            speedCard.Add(seg);
-            bar.Add(speedCard);
+            bar.Add(ClockCard());
+            bar.Add(CashCard());
+            bar.Add(RatingCard());
+            bar.Add(WaitingCard());
+            bar.Add(TruckCard());
+            bar.Add(ModeCard());
+            VisualElement gap = Ui.Spacer();
+            gap.pickingMode = PickingMode.Ignore;
+            bar.Add(gap);
+            bar.Add(NeedsPill());
+            bar.Add(FindCard());
+            bar.Add(SpeedCard());
             return bar;
         }
 
-        private VisualElement Stat(string icon, string iconClass, string key, Func<string> value, out Label valueLabel)
+        /// <summary>A card: coloured tile, big line, small line.</summary>
+        private static void Fill(VisualElement card, string icon, string tile, out Label main, out Label sub)
         {
-            VisualElement card = Ui.Row("top-card");
-            card.Add(Ui.Icon(icon, iconClass));
-            VisualElement col = Ui.Col("top-stat");
-            col.Add(Ui.Bold(Ui.Text(key, "top-stat-key")));
-            Label v = Ui.Bold(Ui.Text(value(), "top-stat-val"));
-            col.Add(v);
+            VisualElement t = Ui.El("top-tile", tile);
+            t.pickingMode = PickingMode.Ignore;
+            t.Add(Ui.Icon(icon));
+            card.Add(t);
+            VisualElement col = Ui.Col();
+            col.pickingMode = PickingMode.Ignore;
+            main = Ui.TitleText("", "top-main");
+            sub = Ui.Text("", "top-sub");
+            main.pickingMode = PickingMode.Ignore;
+            sub.pickingMode = PickingMode.Ignore;
+            col.Add(main);
+            col.Add(sub);
             card.Add(col);
-            _ctx.Text(v, value);
-            valueLabel = v;
-            return card;
         }
 
-        /// <summary>Step 1.2: "Spring, day 5 of 14, year 1. Next holiday: Spring street fair in 4 days."</summary>
-        private string SeasonTip()
+        /// <summary>A card that can be clicked.</summary>
+        private Button CardButton(Action click, params string[] classes)
         {
-            int until;
-            EventDef h = Calendar.NextHoliday(Sim.Day, out until);
-            string next = h == null ? "" : until == 0 ? " Today: " + h.HolidayName + "!" : " Next holiday: " + h.HolidayName + " in " + until + (until == 1 ? " day." : " days.");
-            return Calendar.Describe(Sim.Day) + ", year " + Sim.Year + "." + next + "\nSee Goals, Calendar.";
+            Button b = new Button();
+            b.text = "";
+            b.AddToClassList("top-card");
+            b.AddToClassList("top-click");
+            for (int i = 0; i < classes.Length; i++) b.AddToClassList(classes[i]);
+            b.clicked += () => { Ui.Click(); click(); UiRoot.MarkDirty(); };
+            return b;
+        }
+
+        private VisualElement ClockCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label time, day;
+            Fill(card, "sun", "tile-sun", out time, out day);
+            _ctx.Text(time, () => Sim.Clock.Text);
+            _ctx.Text(day, () => Calendar.Name(Sim.Season) + ", day " + Sim.Day + (Sim.SiteCount >= 2 ? " \u00B7 " + Sim.HerePlace.Name : ""));
+            VisualElement col = Ui.Col("top-day");
+            VisualElement progress = Ui.Bar(0f);
+            _ctx.BarValue(progress, () => (float)((Sim.Clock.Minute - Sim.Clock.OpenMinute) / Math.Max(1.0, Sim.Clock.CloseMinute - Sim.Clock.OpenMinute)));
+            col.Add(progress);
+            Label status = Ui.Text("", "top-sub");
+            _ctx.Text(status, StatusText);
+            col.Add(status);
+            card.Add(col);
+            Tooltip.Add(card, ClockTip);
+            return card;
         }
 
         private string StatusText()
@@ -170,12 +117,183 @@ namespace Cafe.Unity
             Simulation sim = Sim;
             if (sim.Phase == DayPhase.GameOver) return "Bankrupt";
             if (sim.Phase == DayPhase.Midnight) return "Midnight";
-            if (sim.Clock.FastForward) return "Closed, fast-forward";
-            if (sim.Clock.Closed) return "Closing: last orders";
-            return "Open until " + GameClock.Format(sim.Clock.CloseMinute);
+            if (sim.Clock.FastForward) return "Closed for today";
+            if (sim.Clock.Closed) return "Last orders";
+            return "Closes " + GameClock.Format(sim.Clock.CloseMinute);
         }
 
-        // ------------------------------------------------------------------ status chips
+        private string ClockTip()
+        {
+            Simulation sim = Sim;
+            StringBuilder sb = new StringBuilder();
+            if (sim.Clock.FastForward) sb.Append("Closed, fast-forward to midnight.\n");
+            else if (sim.Clock.Closed) sb.Append("Closing: last orders.\n");
+            sb.Append("Opens ").Append(GameClock.Format(sim.Clock.OpenMinute)).Append(", closes ").Append(GameClock.Format(sim.Clock.CloseMinute))
+              .Append(". After closing the line is still served, then the clock fast-forwards to midnight.\n");
+            sb.Append(SeasonTip());
+            Line(sb, "Today: " + sim.TodayEvent.TodayTitle + ". " + sim.TodayEvent.Text);
+            Line(sb, sim.SpellText);
+            if (sim.Raining) Line(sb, (sim.Weather.Shower ? (sim.Weather.Ducking(sim.Clock.Minute) ? "Shower: people duck in." : "Rain shower.") : "Raining.") + " More guests sit down and linger.");
+            if (sim.Snowing) Line(sb, "Snowing: fewer people out, but guests sit and stay longer, and hot drinks sell twice as well.");
+            if (sim.CandyGiven) Line(sb, "Candy handed out: more passersby stop for the rest of the day.");
+            if (sim.Phase == DayPhase.Open && sim.SeasonLaunch && sim.SeasonalOnSale) Line(sb, "Seasonal menu: limited time! Seasonal items are extra popular.");
+            if (sim.SingAlongOn) Line(sb, "Sing-along! Better ratings and more guests stop.");
+            if (sim.TriviaOn) Line(sb, "Trivia night until 22:00: 30% more people walk by.");
+            if (sim.MusicianPlaying) Line(sb, "A street musician is playing and draws more passersby.");
+            if (sim.PlannedText.Length > 0) Line(sb, sim.PlannedText + " (Town, Your places)");
+            foreach (string todo in sim.SiteToDoLines()) Line(sb, todo);
+            Line(sb, sim.TempSuggestion());
+            if (sim.SpecialNeedsPick) Line(sb, "Pick the chef's special in Food, Prices.");
+            return sb.ToString();
+        }
+
+        private static void Line(StringBuilder sb, string s) { if (!string.IsNullOrEmpty(s)) sb.Append('\n').Append(s); }
+
+        /// <summary>Step 1.2: "Spring, day 5 of 14, year 1. Next holiday: Spring street fair in 4 days."</summary>
+        private string SeasonTip()
+        {
+            int until;
+            EventDef h = Calendar.NextHoliday(Sim.Day, out until);
+            string next = h == null ? "" : until == 0 ? " Today: " + h.HolidayName + "!" : " Next holiday: " + h.HolidayName + " in " + until + (until == 1 ? " day." : " days.");
+            return Calendar.Describe(Sim.Day) + ", year " + Sim.Year + "." + next + " See Town, Calendar.";
+        }
+
+        private VisualElement CashCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label cash, today;
+            Fill(card, "coins", "tile-gold", out cash, out today);
+            _ctx.Text(cash, () => Sim.State.Wallet.Unlimited ? "\u221E" : Ui.Money(Sim.Cash));
+            _ctx.Class(cash, "t-bad", () => Sim.Cash < 0);
+            _ctx.Text(today, () => Ui.Signed(Sim.TotalProfitToday) + " today");
+            _ctx.Class(today, "t-good", () => Sim.TotalProfitToday >= 0);
+            _ctx.Class(today, "t-bad", () => Sim.TotalProfitToday < 0);
+            Tooltip.Add(card, () =>
+            {
+                Bank b = Sim.State.Bank;
+                string s = "Cash on hand: " + (Sim.State.Wallet.Unlimited ? "unlimited" : Ui.Money(Sim.Cash)) + ".\nProfit so far today: " + Ui.Signed(Sim.TotalProfitToday) + ".";
+                if (b.HasLoan) s += "\nStill owed to the bank: " + Ui.Money(b.PrincipalLeft) + ".";
+                if (b.RedNights > 0) s += "\nIn the red: be above $0 at midnight or the stand goes bankrupt.";
+                if (Sim.UseTodayText().Length > 0) s += "\n" + Sim.UseTodayText() + " (thrown out at midnight).";
+                return s;
+            });
+            return card;
+        }
+
+        private VisualElement RatingCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label rating, why;
+            Fill(card, "star", "tile-orange", out rating, out why);
+            _ctx.Text(rating, () => Sim.Reputation.ToString("0.0"));
+            _ctx.Text(why, RatingSub);
+            _ctx.Class(why, "t-warn", () => LostTopic() != null);
+            Tooltip.Add(card, RatingTip);
+            return card;
+        }
+
+        /// <summary>What has cost the most stars today (a whole star or more), or null.</summary>
+        private string LostTopic()
+        {
+            string top = null;
+            double most = 1.0;
+            foreach (KeyValuePair<string, double> kv in Sim.Stats.StarsLost)
+                if (kv.Value >= most) { most = kv.Value; top = kv.Key; }
+            switch (top)
+            {
+                case RatingReason.Wait: return "long waits";
+                case RatingReason.Food: return "the food";
+                case RatingReason.Price: return "prices";
+                case RatingReason.Clean: return "mess";
+                case RatingReason.Place: return "the place";
+                case RatingReason.Staff: return "service";
+                default: return null;
+            }
+        }
+
+        private string RatingSub()
+        {
+            string lost = LostTopic();
+            return lost != null ? "Losing stars: " + lost : "Prices: " + Sim.PriceLabel;
+        }
+
+        private string RatingTip()
+        {
+            Simulation sim = Sim;
+            StringBuilder sb = new StringBuilder("Your reputation: the average guest rating over the last 3 days. Higher ratings bring more passersby and better job applicants.");
+            Line(sb, sim.ReviewsText);   // step 4.4
+            Line(sb, "Prices: " + sim.PriceLabel + " (ratio " + sim.State.Prices.LabelRatio(sim.HasFryer).ToString("0.00") + " to fair). Cheaper brings more guests; pricier earns more per sale. Change them in Food.");
+            if (sim.KnownAsName.Length > 0) Line(sb, "Known as " + sim.KnownAsName + ". " + sim.CuisineShareText() + ". " + sim.KnownAsEffectText());
+            Line(sb, "Cleanliness " + sim.CleanlinessShown + "/100: " + sim.CleanEffectText() + (sim.TablesTidy ? " Tables are tidy." : ""));
+            if (sim.MessCount > 0) Line(sb, sim.MessCount + (sim.MessCount == 1 ? " table has" : " tables have") + " a spill: idle staff wipe it first.");
+            if (sim.HealthGrade.Length > 0) Line(sb, sim.HealthGradeText());
+            return sb.ToString();
+        }
+
+        private VisualElement WaitingCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label line, seats;
+            Fill(card, "users", "tile-blue", out line, out seats);
+            _ctx.Text(line, () => Sim.Queue.Count + " waiting");
+            _ctx.Text(seats, () => SeatsTaken() + " of " + Sim.Seats.Count + " seats taken");
+            Tooltip.Add(card, () =>
+            {
+                Simulation sim = Sim;
+                StringBuilder sb = new StringBuilder("Line " + sim.Queue.Count + "/" + sim.MaxQueue + ". When the line is full, passersby walk on.");
+                Line(sb, "Seats " + SeatsTaken() + "/" + sim.Seats.Count + ". Buy tables and benches in the Shop (B).");
+                Line(sb, "Served today: " + sim.Stats.Served + ".");
+                if (sim.LingeringNow > 0) Line(sb, sim.LingeringNow + " lingering: they make the place look busy and inviting.");
+                if (sim.Phase == DayPhase.Open) Line(sb, WindowText() + ".");
+                if (sim.OpenDeliveries > 0) Line(sb, "Deliveries: " + sim.OpenDeliveries + " open. See Food, Delivery.");
+                return sb.ToString();
+            });
+            return card;
+        }
+
+        /// <summary>Step 4.1: on a trip day, the truck with its live profit; click to watch it, or to come back.</summary>
+        private VisualElement TruckCard()
+        {
+            Button card = CardButton(() => TruckSceneView.ToggleWatch());
+            Label profit, what;
+            Fill(card, "truck", "tile-red", out profit, out what);
+            _ctx.Visible(card, TruckShown);
+            _ctx.Text(profit, () => Sim.TruckOut ? "Truck " + Ui.Money(Math.Round(Sim.TruckToday.Profit)) : "Truck");
+            _ctx.Text(what, () => TruckSceneView.Watching ? "Click to go back" : "Click to watch");
+            Tooltip.Add(card, () =>
+            {
+                string s = Sim.TruckOut ? Sim.TruckToday.Event.Name + " " + Sim.TruckToday.Event.HoursText + ". Profit so far (crew pay included): " + Ui.Money(Math.Round(Sim.TruckToday.Profit)) + "." : "";
+                s += "\n" + (TruckSceneView.Watching ? "Click to go back to the " + (Sim.AtRestaurant ? "restaurant" : "stand") + "." : "Click to watch the truck.");
+                if (!Sim.Mode.IsStory) s += "\n\n" + ModeText() + ". " + ModeSub() + "\n" + ModeTip();
+                return s;
+            });
+            return card;
+        }
+
+        private bool TruckShown() { return Sim.TruckOut || TruckSceneView.Watching; }
+
+        /// <summary>Step 7.2: a game that is not Story says so; the tooltip lists what differs.</summary>
+        private VisualElement ModeCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label name, sub;
+            Fill(card, "trophy", "tile-purple", out name, out sub);
+            _ctx.Visible(card, () => !Sim.Mode.IsStory && !TruckShown());
+            _ctx.Text(name, ModeText);
+            _ctx.Text(sub, ModeSub);
+            Tooltip.Add(card, ModeTip);
+            return card;
+        }
+
+        private string ModeText() { return Sim.Challenge != null ? Sim.Challenge.Name : Modes.Name(Sim.Mode.Id); }
+
+        private string ModeSub()
+        {
+            ChallengeDef d = Sim.Challenge;
+            if (d == null) return "Your own rules";
+            int left = Sim.ChallengeDaysLeft;
+            return (Sim.ChallengeFinished ? "Over" : left + (left == 1 ? " day left" : " days left")) + " \u00B7 " + ChallengeDef.MedalName(d.MedalFor(Sim.ChallengeScoreNow()));
+        }
 
         private string ModeTip()
         {
@@ -184,122 +302,71 @@ namespace Cafe.Unity
             return Sim.Mode.Pending != null ? text + " Your rule changes count from tomorrow." : text;
         }
 
-        /// <summary>"Sandbox", or for a challenge "Survive winter · 5 days left · Silver".</summary>
-        private string ModeText()
+        private VisualElement NeedsPill()
         {
-            ChallengeDef d = Sim.Challenge;
-            if (d == null) return Modes.Name(Sim.Mode.Id);
-            string medal = ChallengeDef.MedalName(d.MedalFor(Sim.ChallengeScoreNow()));
-            int left = Sim.ChallengeDaysLeft;
-            return d.Name + " \u00B7 " + (Sim.ChallengeFinished ? "over" : left + (left == 1 ? " day left" : " days left")) + " \u00B7 " + medal;
-        }
-
-        private VisualElement BuildChips()
-        {
-            VisualElement row = Ui.El("top-chips");
-            row.pickingMode = PickingMode.Ignore;
-
-            // step 7.2: a game that is not Story says so; the tooltip lists what differs
-            VisualElement mode = Ui.Chip("", "game", "cool");
-            _ctx.Visible(mode, () => !Sim.Mode.IsStory);
-            _ctx.Add(() => Ui.SetChipText(mode, ModeText()));
-            Tooltip.Add(mode, ModeTip);
-            row.Add(mode);
-
-            VisualElement ev = Ui.Chip("", "news");
-            _ctx.Add(() => Ui.SetChipText(ev, "Today: " + Sim.TodayEvent.TodayTitle));
-            Tooltip.Add(ev, () => Sim.TodayEvent.Text);
-            row.Add(ev);
-
-            // step 4.5: a multi-day event counts down (its tooltip is the paper's text)
-            VisualElement spell = Ui.Chip("", "news", "warm");
-            _ctx.Visible(spell, () => Sim.SpellText.Length > 0);
-            _ctx.Add(() => Ui.SetChipText(spell, Sim.SpellText));
-            Tooltip.Add(spell, () => Sim.TodayEvent.Text);
-            row.Add(spell);
-
-            AddSiteChips(row);   // step 5.1
-            AddSpecialChip(row);   // step 5.3
-
-            AddChip(row, "rain", "cool", () => Sim.Raining ? (Sim.Weather.Shower ? (Sim.Weather.Ducking(Sim.Clock.Minute) ? "Shower: people duck in" : "Rain shower") : "Raining") : null,
-                "Rain: more guests sit down and linger. During the first minutes of a shower, people duck in.");
-            AddChip(row, "rain", "cool", () => Sim.Snowing ? "Snowing" : null, "Snow day: fewer people out, but guests sit and stay longer, and hot drinks sell twice as well.");
-            AddChip(row, "goals", "warm", () => Sim.CandyGiven ? "Candy handed out" : null, "You gave the trick-or-treaters candy: more passersby stop for the rest of the day.");
-            AddChip(row, "sun", "warm", () => Sim.Phase == DayPhase.Open && Sim.SeasonLaunch && Sim.SeasonalOnSale ? "Seasonal menu: limited time!" : null, "The first 3 days of a season: seasonal items are extra popular.");
-            AddChip(row, "sound", "warm", () => Sim.SingAlongOn ? "Sing-along!" : null, "Evening sing-along: better ratings and more guests stop.");
-            AddChip(row, "people", "warm", () => Sim.TriviaOn ? "Trivia night until 22:00" : null, "Quiz night: 30% more people walk by. See Menu, Deals.");   // step 4.8
-            AddChip(row, "sound", "warm", () => Sim.MusicianPlaying ? "Musician playing" : null, "A street musician draws more passersby for a while.");
-            AddChip(row, "info", "bad", () => Sim.Cleanliness < Balance.Clean.MessyChipBelow ? "Messy tables" : null, "Cleanliness is under 60: ratings suffer (and under 40, fewer passersby stop). Keep someone idle to wipe up, or hire help.");
-            AddChip(row, "check", "good", () => Sim.TablesTidy ? "Tables tidy" : null, "Tidy tables: a small rating bonus for the rest of the day.");
-            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open && Sim.LingeringNow > 0 ? Sim.LingeringNow + " lingering" : null, "Guests staying at the tables a little longer. They make the stand look busy and inviting.");
-            AddChip(row, "info", "warm", () => Sim.Phase == DayPhase.Open && Sim.UseTodayText().Length > 0 ? Sim.UseTodayText() : null, "Food on its last night in the fridge: it is thrown out at midnight. Sell it or use it today.");   // step 2.4
-            AddChip(row, "news", "warm", () => Sim.Phase == DayPhase.Open && Sim.OpenDeliveries > 0 ? "Delivery \u00B7 " + Sim.OpenDeliveries + " open" : null, "App orders being cooked or waiting for their courier. See Menu, Delivery.");   // step 4.3
-            AddChip(row, "kitchen", "", () => Sim.Phase == DayPhase.Open ? WindowText() : null, "What the serving window is doing right now.");
-            AddChip(row, "staff", "", () => Sim.Phase == DayPhase.Open ? "Line " + Sim.Queue.Count + "/" + Sim.MaxQueue : null, "People waiting in line. When the line is full, passersby walk on.");
-            AddChip(row, "people", "", () => Sim.Phase == DayPhase.Open ? "Seats " + SeatsTaken() + "/" + Sim.Seats.Count : null, "Seats taken. Buy more tables and benches in the Shop (B) to let more guests sit and stay.");
-            AddChip(row, "check", "good", () => Sim.Phase == DayPhase.Open ? "Served " + Sim.Stats.Served : null, "Guests served today.");
-            AddTruckChips(row);   // step 4.1
-            return row;
-        }
-
-        /// <summary>Step 5.3: the chef's special waits for a pick: an amber button that opens Menu.</summary>
-        private void AddSpecialChip(VisualElement row)
-        {
-            Button pick = Ui.Btn("Pick the chef's special", () => _ctx.Root.Windows.Open(GameWindows.Menu, "prices"), "warm", "menu");
-            _ctx.Visible(pick, () => Sim.SpecialNeedsPick);
-            Tooltip.Add(pick, "This week's choices are in Menu, Prices. Without a pick the first one is used.");
-            row.Add(pick);
-        }
-
-        /// <summary>Step 5.1: what is planned for tonight, and what your other restaurants need.</summary>
-        private void AddSiteChips(VisualElement row)
-        {
-            AddChip(row, "clock", "cool", () => Sim.PlannedText.Length > 0 ? Sim.PlannedText : null, "Happens at the end of tonight. Press C, Your places, to change your mind.");
-            VisualElement chip = Ui.Chip("", "info", "bad");
-            _ctx.Add(() =>
+            Button pill = CardButton(() => _ui.Windows.Close(), "needs-pill");
+            Label word = Ui.TitleText("Needs you", "side-title");
+            word.pickingMode = PickingMode.Ignore;
+            pill.Add(word);
+            Label count = Ui.Bold(Ui.Text("", "count"));
+            count.pickingMode = PickingMode.Ignore;
+            pill.Add(count);
+            _ctx.Text(count, () => NeedsYou.Current(Sim).Count.ToString());
+            _ctx.Visible(pill, () => _ui.Windows.AnyOpen && _ui.Windows.OpenIsClosable && NeedsYou.Current(Sim).Count > 0);
+            Tooltip.Add(pill, () =>
             {
-                List<string> l = Sim.SiteToDoLines();
-                Ui.Show(chip, l.Count > 0);
-                if (l.Count > 0) Ui.SetChipText(chip, l[0] + (l.Count > 1 ? " (+" + (l.Count - 1) + " more)" : ""));
+                StringBuilder sb = new StringBuilder("Close this window to act on these:");
+                foreach (Need n in NeedsYou.Current(Sim)) Line(sb, n.Title);
+                return sb.ToString();
             });
-            Tooltip.Add(chip, () => string.Join("\n", Sim.SiteToDoLines().ToArray()) + "\nPress C, Your places or Franchises.");
-            row.Add(chip);
-            // step 5.2: nobody can cover: a link to the agency
-            Button temp = Ui.Btn("Book a temp?", () => _ctx.Root.Windows.Open(GameWindows.Staff, "hire"), "warm", "staff");
-            _ctx.Visible(temp, () => Sim.TempSuggestion().Length > 0);
-            Tooltip.Add(temp, () => Sim.TempSuggestion() + "\nClick to open Staff, Hire.");
-            row.Add(temp);
+            return pill;
         }
 
-        /// <summary>Step 4.1: on a trip day, the truck with its live profit (click to watch it), and a way back while watching.</summary>
-        private void AddTruckChips(VisualElement row)
+        private VisualElement FindCard()
         {
-            Button chip = Ui.Btn("Truck", () => TruckSceneView.ToggleWatch(), "warm", "truck");
-            _ctx.Add(() =>
-            {
-                TruckDay t = Sim.TruckOut ? Sim.TruckToday : null;
-                Ui.Show(chip, t != null);
-                if (t != null) Ui.SetBtnText(chip, "Truck \u00B7 " + t.Event.Name + " " + t.Event.HoursText + " \u00B7 " + Ui.Money(Math.Round(t.Profit)));
-            });
-            Tooltip.Add(chip, "Profit of today's trip so far (crew pay included). Click to watch the truck.");
-            row.Add(chip);
-            Button back = Ui.Btn("Back", () => TruckSceneView.ToggleWatch(), "primary");
-            _ctx.Add(() => Ui.Show(back, TruckSceneView.Watching));
-            _ctx.BtnText(back, () => "Back to the " + (Sim.AtRestaurant ? "restaurant" : "stand"));
-            row.Add(back);
+            Button card = CardButton(() => _ui.Find.Open(), "find-card");
+            card.Add(Ui.Icon("search"));
+            Label word = Ui.Text("Find anything", "find-word");
+            word.pickingMode = PickingMode.Ignore;
+            card.Add(word);
+            Label key = Ui.Bold(Ui.Text("F", "key"));
+            key.pickingMode = PickingMode.Ignore;
+            card.Add(key);
+            // the words give way when the bar gets full
+            _ctx.Visible(word, () => Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen);
+            _ctx.Enabled(card, () => _ui.Find.CanOpen);
+            Tooltip.Add(card, "Find anything (F): screens, dishes, people and products.");
+            return card;
         }
 
-        private void AddChip(VisualElement row, string icon, string kind, Func<string> text, string tip)
+        private VisualElement SpeedCard()
         {
-            VisualElement chip = Ui.Chip("", icon, kind);
-            _ctx.Add(() =>
-            {
-                string s = text();
-                Ui.Show(chip, s != null);
-                if (s != null) Ui.SetChipText(chip, s);
-            });
-            Tooltip.Add(chip, tip);
-            row.Add(chip);
+            VisualElement card = Ui.Row("top-card", "speed-card");
+            GameRunner r = _ui.Runner;
+            card.Add(SpeedButton("pause", () => r.TogglePause(), () => r.Paused, "Pause (Space)"));
+            card.Add(SpeedButton("play", () => r.SetSpeed(1), () => !r.Paused && r.SpeedIndex == 1, "Normal speed (key 1)"));
+            card.Add(SpeedButton("fast", () => r.SetSpeed(r.SpeedIndex < 2 || r.SpeedIndex >= Balance.Time.SpeedSteps.Length - 1 ? 2 : r.SpeedIndex + 1),
+                () => !r.Paused && r.SpeedIndex > 1, "Faster: 2x, 4x, 8x, 16x (keys 2 to 5)"));
+            Label word = Ui.TitleText("", "speed-word");
+            _ctx.Text(word, () => Balance.Time.SpeedSteps[r.SpeedIndex].ToString("0") + "x");
+            card.Add(word);
+            Button gear = SpeedButton("gear", () => _ui.Windows.Toggle(GameWindows.Game), () => _ui.Windows.IsOpen(GameWindows.Game), null);
+            _ctx.Enabled(gear, () => Sim.Phase == DayPhase.Open);
+            Tooltip.Add(gear, () => Sim.Phase == DayPhase.Open ? "Menu (Esc): saves, sound and controls." : "The menu opens during the day. Finish the night first.");
+            card.Add(gear);
+            return card;
+        }
+
+        private Button SpeedButton(string icon, Action click, Func<bool> on, string tip)
+        {
+            Button b = new Button();
+            b.text = "";
+            b.AddToClassList("speed-btn");
+            b.Add(Ui.Icon(icon));
+            b.clicked += () => { Ui.Click(); click(); UiRoot.MarkDirty(); };
+            _ctx.Class(b, "on", on);
+            if (tip != null) Tooltip.Add(b, tip);
+            return b;
         }
 
         private string WindowText()
@@ -317,25 +384,7 @@ namespace Cafe.Unity
             return n;
         }
 
-        // ------------------------------------------------------------------ dock
-
-        /// <summary>Step 4.7c: a dock button that switches part of the world on and off, dimmed while off.</summary>
-        private void AddViewSwitch(VisualElement dock, string icon, string name, Func<bool> on, Action toggle, string tip)
-        {
-            Button b = new Button();
-            b.AddToClassList("dock-btn");
-            b.text = "";
-            b.Add(Ui.Icon(icon));
-            Label l = Ui.Bold(new Label(name));
-            l.AddToClassList("dock-label");
-            l.pickingMode = PickingMode.Ignore;
-            b.Add(l);
-            b.clicked += () => { Ui.Click(); toggle(); UiRoot.MarkDirty(); };
-            _ctx.Text(l, () => on() ? name : name + " off");
-            _ctx.Class(b, "off", () => !on());
-            Tooltip.Add(b, tip);
-            dock.Add(b);
-        }
+        // ------------------------------------------------------------------ bottom buttons
 
         private VisualElement BuildDock()
         {
@@ -346,28 +395,29 @@ namespace Cafe.Unity
             {
                 WindowDef def = d;
                 Button b = new Button();
-                b.AddToClassList("dock-btn");
                 b.text = "";
-                b.Add(Ui.Icon(def.Icon));
-                Label l = Ui.Bold(new Label(def.DockLabel ?? def.Title));
-                l.AddToClassList("dock-label");
+                b.AddToClassList("dock-btn");
+                b.AddToClassList("area-" + def.Color);
+                VisualElement pic = Ui.El("dock-pic");
+                pic.pickingMode = PickingMode.Ignore;
+                VisualElement image = Ui.Pic(def.Pic);
+                image.pickingMode = PickingMode.Ignore;
+                pic.Add(image);
+                b.Add(pic);
+                Label l = Ui.TitleText(def.DockLabel ?? def.Title, "dock-label");
                 l.pickingMode = PickingMode.Ignore;
                 b.Add(l);
-                if (def.Badge != null)
+                Label badge = Ui.Bold(Ui.Text("", "dock-badge"));
+                badge.pickingMode = PickingMode.Ignore;
+                b.Add(badge);
+                _ctx.Add(() =>
                 {
-                    Label badge = Ui.Bold(new Label(""));
-                    badge.AddToClassList("dock-badge");
-                    badge.pickingMode = PickingMode.Ignore;
-                    b.Add(badge);
-                    _ctx.Add(() =>
-                    {
-                        int n = 0;
-                        try { n = def.Badge(); } catch (Exception) { }
-                        Ui.Show(badge, n > 0);
-                        string s = n.ToString();
-                        if (badge.text != s) badge.text = s;
-                    });
-                }
+                    int n = 0;
+                    foreach (Need need in NeedsYou.Current(Sim)) if (need.Window == def.Id) n++;
+                    Ui.Show(badge, n > 0);
+                    string s = n.ToString();
+                    if (badge.text != s) badge.text = s;
+                });
                 b.clicked += () => { Ui.Click(); _ui.Windows.Toggle(def.Id); UiRoot.MarkDirty(); };
                 _ctx.Class(b, "on", () => _ui.Windows.IsOpen(def.Id));
                 if (def.Locked != null)
@@ -377,40 +427,9 @@ namespace Cafe.Unity
                 }
                 else if (def.Help != null) Tooltip.Add(b, def.Help);
                 dock.Add(b);
-                _dockButtons.Add(new KeyValuePair<string, VisualElement>(def.Id, b));
             }
-            dock.Add(Ui.El("dock-sep"));
-            // step 4.7c: the view switches
-            AddViewSwitch(dock, "roof", "Roof", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof, "Show or hide roofs and awnings so you can see inside (R).");
-            AddViewSwitch(dock, "wall", "Walls", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls, "Show or hide walls so you can see inside (V).");
-            // step 3.1: the Shop
-            Button shop = new Button();
-            shop.AddToClassList("dock-btn");
-            shop.text = "";
-            shop.Add(Ui.Icon("plus"));
-            Label bl = Ui.Bold(new Label("Shop"));
-            bl.AddToClassList("dock-label");
-            bl.pickingMode = PickingMode.Ignore;
-            shop.Add(bl);
-            shop.clicked += () => { Ui.Click(); if (ShopMode.Instance != null) ShopMode.Instance.Toggle(); UiRoot.MarkDirty(); };
-            _ctx.Enabled(shop, () => ShopMode.Instance != null && ShopMode.Instance.CanEnter);
-            Tooltip.Add(shop, () => Sim.ShopBlockReason() ?? "The Shop (B): the game pauses and you buy equipment, tables, seats and decor, and place, move, turn, recolour and sell furniture on the patio.");
-            dock.Add(shop);
-            // step 1.4: photo mode (hidden until it unlocks)
-            Button cam = new Button();
-            cam.AddToClassList("dock-btn");
-            cam.text = "";
-            cam.Add(Ui.Icon("camera"));
-            Label cl = Ui.Bold(new Label("Photo"));
-            cl.AddToClassList("dock-label");
-            cl.pickingMode = PickingMode.Ignore;
-            cam.Add(cl);
-            cam.clicked += () => { Ui.Click(); if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); UiRoot.MarkDirty(); };
-            _ctx.Visible(cam, () => Sim.PhotoModeUnlocked);
-            Tooltip.Add(cam, "Photo mode (P): the game pauses, the screen clears and you can move the camera freely and take pictures. They go in the Scrapbook.");
-            dock.Add(cam);
             wrap.Add(dock);
-            // the dock is for the working day; at midnight and after a bankruptcy the big windows take over
+            // the buttons are for the working day; at midnight and after a bankruptcy the big windows take over
             _ctx.Visible(wrap, () => Sim.Phase == DayPhase.Open);
             return wrap;
         }

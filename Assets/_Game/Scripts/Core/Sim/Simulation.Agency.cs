@@ -102,7 +102,7 @@ namespace Cafe.Core
             // nothing was left to cover: the free hours instead
             foreach (Employee e in temps) if (st.Today.HoursOf(e.Id) == 0 && st.Schedule.HoursOf(e.Id) == 0) GiveTempHours(e);
             foreach (Employee e in temps)
-                Events.RaiseNotice(st.Today.HoursOf(e.Id) == 0 ? e.Name + " has no hours yet. See Staff, Hours." : e.Name + " is in for the day.");
+                Events.RaiseNotice(st.Today.HoursOf(e.Id) == 0 ? e.Name + " has no hours yet. See Team, Hours." : e.Name + " is in for the day.");
         }
 
         private bool KindRests(Employee temp)

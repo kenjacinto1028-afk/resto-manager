@@ -163,7 +163,7 @@ namespace Cafe.Core
             if (string.IsNullOrEmpty(id)) return null;
             StyleItem i = StyleCatalog.Get(id);
             if (i == null || i.Kind != StyleKinds.Room || color < 0 || color >= i.ColorNames.Length) return "Unknown item.";
-            return State.Style.Owns(id) ? null : "Buy it in the Style window first.";
+            return State.Style.Owns(id) ? null : "Buy it in Build, Style first.";
         }
 
         public bool SetRoomStyle(int index, string id, int color = 0)

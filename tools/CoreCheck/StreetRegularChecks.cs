@@ -185,7 +185,7 @@ namespace CoreCheck
             mei.Hearts = 0;
             for (int h = 1; h <= 5; h++) s.GainHeart(mei);
             Check("4.5b: each line is announced once, and there is no keepsake",
-                notes.Count(n => n == "Mei Chen told you something new. See Regulars.") == 3 && s.Stats.NewStories.Count == 3
+                notes.Count(n => n == "Mei Chen told you something new. See Guests, Scrapbook.") == 3 && s.Stats.NewStories.Count == 3
                 && !s.HasKeepsake("mei") && s.StoriesFinished == 0, notes.Count + " notes");
         }
 

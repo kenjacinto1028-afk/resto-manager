@@ -139,7 +139,7 @@ namespace Cafe.Core
             e.Renew = true;
             e.TrainSkill = "";
             e.Wage += Contracts.WageExtra(contract);
-            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Staff, Hours.");
+            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Team, Hours.");
             return true;
         }
 
@@ -317,10 +317,11 @@ namespace Cafe.Core
         {
             bool chapter = State.UnlockChapters >= Balance.City.ChaptersNeeded;
             bool money = CashNotCountingLoans >= Balance.City.SignCost;
-            if (City.HasLease) return "You rent a restaurant. See City.";
-            if (chapter && money) return "Ready: open City and rent a restaurant.";
-            return "Needs: " + (chapter ? "[done]" : "[ ]") + " Chapter " + Balance.City.ChaptersNeeded + " done, "
-                + (money ? "[done]" : "[ ]") + " " + Dollars(Balance.City.SignCost) + " cash not counting loans.";
+            if (City.HasLease) return "You rent a restaurant. See Town.";
+            if (chapter && money) return "Ready: open Town and rent a restaurant.";
+            string need = chapter ? "" : "Chapter " + Balance.City.ChaptersNeeded + " finished";
+            if (!money) need += (need.Length > 0 ? " and " : "") + Dollars(Balance.City.SignCost) + " cash, not counting loans";
+            return "Needs " + need + ".";
         }
 
         // ---------- rush delivery (RULES §4) ----------
@@ -552,7 +553,7 @@ namespace Cafe.Core
             GainHeart(r);
             State.Regulars.Greetings++;
             Stats.Greetings++;
-            if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See the Regulars window.");
+            if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See Guests, Regulars.");
             Say(g, first ? "Oh, hello! I'm " + r.Name + ". Nice to meet you!" : Rng.Pick(new[] { "You remembered me!", "Hello to you too!", "Always a warm welcome here." }), 2.8);
             return true;
         }

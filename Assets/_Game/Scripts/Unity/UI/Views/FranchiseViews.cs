@@ -42,24 +42,16 @@ namespace Cafe.Unity
         {
             Simulation sim = c.Sim;
             Label title = Ui.SectionTitle("Edge of the map");
-            title.style.marginTop = 10;
+            Tooltip.Add(title, "Spots where somebody else may run a place under your name.");
             root.Add(title);
-            VisualElement row = Ui.Row();
-            row.style.alignItems = Align.Stretch;
+            VisualElement row = Ui.Row("city-street");
             for (int i = 0; i < FranchiseState.Spots.Length; i++)
             {
                 FranchiseSpot s = FranchiseState.Spots[i];
                 Franchise f = sim.State.Franchise.At(s.Id);
-                VisualElement pin = Ui.Card(f == null ? "card-sunken" : "");
-                pin.style.flexGrow = 1;
-                pin.style.flexBasis = 0;
-                pin.style.marginLeft = 4; pin.style.marginRight = 4;
-                pin.Add(Ui.BoldText(s.Name));
-                if (f == null)
-                {
-                    pin.style.opacity = 0.6f;
-                    pin.Add(Ui.Text("Free", "t-small", "t-soft"));
-                }
+                VisualElement pin = Ui.Card("city-pick", "city-spot");
+                pin.Add(Ui.BoldText(s.Name, "t-wrap"));
+                if (f == null) pin.Add(Ui.Text("Free spot", "t-small", "t-soft"));
                 else if (!f.OpenOn(sim.Day)) pin.Add(Ui.Text("Opens day " + f.OpensDay, "t-small", "t-soft"));
                 else
                 {
@@ -67,63 +59,59 @@ namespace Cafe.Unity
                     pin.Add(Ui.Text(Stars1(f.Quality) + " quality", "t-small", f.Quality < Balance.Franchise.PatchQuality ? "t-bad" : "t-soft"));
                 }
                 string id = s.Id;
-                c.Class(pin, "card-tip", () => _frPick == id);
-                pin.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _frPick = _frPick == id ? "" : id; UiRoot.MarkDirty(); });
+                c.Class(pin, "on", () => _frPick == id);
+                pin.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _frPick = id; ShowSpot(c, id); UiRoot.MarkDirty(); });
                 Tooltip.Add(pin, f == null ? "A spot where somebody else may run a place under your name. Click to see it." : "Your franchise. Click to see it.");
                 row.Add(pin);
             }
             root.Add(row);
-            if (FranchiseState.SpotById(_frPick) != null) root.Add(FranchiseCard(c, FranchiseState.SpotById(_frPick)));
         }
 
-        private static VisualElement FranchiseCard(UiCtx c, FranchiseSpot spot)
+        private static void ShowSpot(UiCtx c, string id)
+        {
+            c.Root.Windows.ShowDetail("city/spot/" + id, (dc, root) => FranchiseCard(dc, root, FranchiseState.SpotById(id)));
+        }
+
+        private static void FranchiseCard(UiCtx c, VisualElement card, FranchiseSpot spot)
         {
             Simulation sim = c.Sim;
-            VisualElement card = Ui.Card();
-            card.style.marginTop = 8;
-            card.Add(Ui.SectionTitle(spot.Name));
             Franchise f = sim.State.Franchise.At(spot.Id);
+            VisualElement hero = Ui.Hero(Ui.Pic("franchise", "mint", "shop"));
+            hero.AddToClassList("city-hero");
+            card.Add(hero);
+            card.Add(Ui.TitleText(spot.Name, "detail-title"));
             Ui.KeyValue(card, "Sales here", "x" + spot.Factor.ToString("0.0#", CultureInfo.InvariantCulture), "How well this spot sells compared with an average one.");
             if (f == null)
             {
-                card.Add(Ui.Text("Sell someone the right to use your name: you get " + Simulation.Dollars(Balance.Franchise.SignPrice) + " once, then " + Ui.Pct(Balance.Franchise.FeeShare) + " of their sales every night.", "t-wrap"));
+                card.Add(Ui.Lead("Sell someone the right to use your name: you get " + Simulation.Dollars(Balance.Franchise.SignPrice) + " once, then " + Ui.Pct(Balance.Franchise.FeeShare) + " of their sales every night."));
                 string id = spot.Id;
-                Button sign = ReasonBtn(c, "Sell for " + Simulation.Dollars(Balance.Franchise.SignPrice), () => c.Sim.SignFranchise(id), () => c.Sim.SignFranchiseReason(id), "primary",
-                    "Opens " + Balance.Franchise.OpenAfterDays + " days from now.");
-                sign.style.alignSelf = Align.FlexStart;
-                sign.style.marginTop = 8;
-                card.Add(sign);
-                ReasonLine(c, card, () => c.Sim.SignFranchiseReason(id));
-                if (!sim.FranchisingLocked)
-                {
-                    Button all = Ui.Btn("What you need", () => c.Root.Windows.Open(City, "franchises"), "ghost");
-                    all.style.alignSelf = Align.FlexStart;
-                    card.Add(all);
-                }
-                return card;
+                Button sign = Ui.Btn("Sell for " + Simulation.Dollars(Balance.Franchise.SignPrice), () => c.Sim.SignFranchise(id), "primary");
+                Tooltip.Add(sign, "Opens " + Balance.Franchise.OpenAfterDays + " days from now.");
+                card.Add(Ui.Why(c, sign, () => c.Sim.SignFranchiseReason(id)));
+                if (!sim.FranchisingLocked) card.Add(Ui.Btn("What you need", () => c.Root.Windows.Open(City, "franchises")));
+                return;
             }
             if (!f.OpenOn(sim.Day))
             {
-                card.Add(Ui.Text("Signed. It opens on day " + f.OpensDay + "; the first fee comes that night.", "t-wrap"));
-                return card;
+                card.Add(Ui.Lead("Signed. It opens on day " + f.OpensDay + "; the first fee comes that night."));
+                return;
             }
-            VisualElement quality = Ui.Row();
+            VisualElement quality = Ui.Row("wrap");
             quality.Add(Ui.Stars(f.Quality));
             Label q = Ui.BoldText(Stars1(f.Quality) + " quality", "t-small");
             q.style.marginLeft = 6;
             quality.Add(q);
-            quality.Add(Ui.Spacer());
-            quality.Add(QualityChart(f, 36f, 8f));
-            Tooltip.Add(quality, "How well they do the job, and the last 14 nights. Under " + Stars1(Balance.Franchise.PatchQuality) + " your own rating suffers.");
             card.Add(quality);
+            VisualElement chart = QualityChart(f, 36f, 16f);
+            card.Add(chart);
+            Tooltip.Add(chart, "How well they do the job over the last 14 nights. Under " + Stars1(Balance.Franchise.PatchQuality) + " your own rating suffers.");
             Ui.KeyValue(card, "Sales yesterday", f.LastSales > 0 ? Ui.Money(f.LastSales) : "No numbers yet", "What their guests paid on the last night.");
             Ui.KeyValue(card, "Your fee yesterday", Ui.Money(f.LastFee), Ui.Pct(Balance.Franchise.FeeShare) + " of the sales.");
             Ui.KeyValue(card, "Earned in total", Ui.Money(f.Total), "All your fees from this franchise.");
             Button visit = VisitButton(c, f.Spot);
-            visit.style.alignSelf = Align.FlexStart;
-            visit.style.marginTop = 8;
-            card.Add(visit);
-            ReasonLine(c, card, () => c.Sim.VisitReason(spot.Id));
+            visit.RemoveFromClassList("btn-warm");
+            visit.AddToClassList("btn-primary");
+            card.Add(Ui.Why(c, visit, () => c.Sim.VisitReason(spot.Id)));
             if (f.LastVisit == sim.Day && f.VisitLines.Count > 0)
             {
                 VisualElement found = Ui.Card("card-tip");
@@ -131,7 +119,6 @@ namespace Cafe.Unity
                 for (int i = 0; i < f.VisitLines.Count; i++) found.Add(Ui.Text(f.VisitLines[i], "t-wrap"));
                 card.Add(found);
             }
-            return card;
         }
 
         private static Button VisitButton(UiCtx c, string spot)
@@ -164,11 +151,11 @@ namespace Cafe.Unity
         private static void BuildFranchises(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Franchises"));
             if (sim.FranchisingLocked)
             {
                 VisualElement locked = Ui.Card();
-                locked.Add(Ui.BoldText(Simulation.FranchiseLockedText, "t-big"));
+                locked.Add(Ui.Icon("lock", "icon-big"));
+                locked.Add(Ui.BoldText(Simulation.FranchiseLockedText, "t-big", "t-wrap"));
                 locked.Add(Ui.Text("Then you can sell others the right to use your name, and earn a share of what they sell.", "t-wrap"));
                 root.Add(locked);
                 return;
@@ -179,28 +166,19 @@ namespace Cafe.Unity
             {
                 VisualElement list = Ui.Card();
                 list.Add(Ui.BoldText("For a new franchise", "t-big"));
+                VisualElement two = Ui.Row("wrap");
                 for (int i = 0; i < needs.Count; i++)
                 {
-                    VisualElement line = Ui.Row();
-                    line.Add(Ui.Icon(needs[i].Ok ? "check" : "lock", needs[i].Ok ? "icon-teal" : "icon-soft"));
-                    Label l = Ui.Text(needs[i].Text, "t-wrap");
-                    l.style.marginLeft = 6;
-                    l.style.flexShrink = 1;
-                    line.Add(l);
-                    list.Add(line);
+                    VisualElement line = Ui.Row("city-need");
+                    line.Add(needs[i].Ok ? Ui.Icon("check", "icon-teal") : Ui.El("tick-ring"));
+                    line.Add(Ui.Text(needs[i].Text, "t-wrap", "city-need-text"));
+                    two.Add(line);
                 }
+                list.Add(two);
                 root.Add(list);
             }
-            VisualElement cols = Ui.El("two-col");
-            cols.style.marginTop = 8;
-            cols.style.alignItems = Align.FlexStart;
-            VisualElement brand = BrandCard(c);
-            brand.style.flexGrow = 2; brand.style.flexBasis = 0; brand.style.marginRight = 8;
-            cols.Add(brand);
-            VisualElement running = FranchiseTable(c);
-            running.style.flexGrow = 3; running.style.flexBasis = 0;
-            cols.Add(running);
-            root.Add(cols);
+            root.Add(FranchiseTable(c));
+            root.Add(BrandCard(c));
         }
 
         private static VisualElement BrandCard(UiCtx c)
@@ -216,68 +194,68 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             card.Add(Ui.BoldText("Your brand: " + sim.BrandName, "t-big"));
             Label count = Ui.Text("", "t-small", "t-soft");
-            c.Text(count, () => _frMenu.Count + " dishes ticked (" + Balance.Franchise.MinItems + " to " + Balance.Franchise.MaxItems + ").");
+            c.Text(count, () => _frMenu.Count + " dishes on the menu (" + Balance.Franchise.MinItems + " to " + Balance.Franchise.MaxItems + ").");
             card.Add(count);
 
+            VisualElement cols = Ui.Row("city-brand");
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("city.brand") { Empty = "No dishes yet." };
-            t.Col(new Column<MenuItemDef>("Dish") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Grow = 1.6f });
-            t.Col(new Column<MenuItemDef>("Profit", 70) { Right = true, DescFirst = true, SortKey = d => c.Sim.State.Prices.Get(d.Id) - PortionCost(c.Sim, d), Text = d => Ui.Money(c.Sim.State.Prices.Get(d.Id) - PortionCost(c.Sim, d)), Tip = "Your price minus the cost of one portion, at your own places." });
-            t.Col(new Column<MenuItemDef>("Brand", 70)
+            t.Col(new Column<MenuItemDef>("Dish") { SortKey = d => d.Name, Cell = (cx, d) => TownNameCell(TownSmallPic(Ui.DishPic(d.Id)), d.Name, null) });
+            t.Col(new Column<MenuItemDef>("You keep", 84) { Right = true, DescFirst = true, SortKey = d => c.Sim.State.Prices.Get(d.Id) - PortionCost(c.Sim, d), Text = d => Ui.Money(c.Sim.State.Prices.Get(d.Id) - PortionCost(c.Sim, d)), Tip = "Your price minus the cost of one portion, at your own places." });
+            t.Col(new Column<MenuItemDef>("On menu", 80)
             {
                 SortKey = d => _frMenu.Contains(d.Id) ? 0 : 1,
-                Tip = "Ticked dishes are on the brand's menu.",
-                Cell = (cx, d) =>
+                Tip = "The dishes that are on the brand's menu.",
+                Cell = (cx, d) => Ui.Switch(cx, "", () => _frMenu.Contains(d.Id), () =>
                 {
-                    bool on = _frMenu.Contains(d.Id);
-                    Button b = Ui.Btn("", () =>
-                    {
-                        if (!_frMenu.Remove(d.Id)) _frMenu.Add(d.Id);
-                        _frDirty = true;
-                    }, on ? "primary" : "", on ? "check" : "plus");
-                    Tooltip.Add(b, on ? "Take it off the brand's menu." : "Put it on the brand's menu.");
-                    return b;
-                }
+                    if (!_frMenu.Remove(d.Id)) _frMenu.Add(d.Id);
+                    _frDirty = true;
+                })
             });
-            card.Add(t.Build(c, () =>
+            VisualElement dishes = t.Build(c, () =>
             {
                 List<MenuItemDef> l = new List<MenuItemDef>();
                 foreach (string id in c.Sim.BrandDishes()) l.Add(Catalog.Item(id));
                 return l;
-            }));
+            });
+            dishes.AddToClassList("city-brand-dishes");
+            cols.Add(dishes);
 
-            card.Add(Ui.BoldText("Price level"));
-            card.Add(Ui.Segmented(c, new[] { "Low", "Normal", "High" }, i => i - 1 == _frPrice, i => { _frPrice = i - 1; _frDirty = true; }, true));
-            card.Add(Ui.Text("Low sells 5% less but keeps quality up a little; High the other way round.", "t-small", "t-soft", "t-wrap"));
-            card.Add(Ui.BoldText("Standard"));
-            card.Add(Ui.Segmented(c, new[] { "Relaxed", "Good", "Strict" }, i => i == _frStandard, i => { _frStandard = i; _frDirty = true; }, true));
-            card.Add(Ui.Text("Relaxed sells the most and slips often. Strict sells the least and stays good.", "t-small", "t-soft", "t-wrap"));
-
-            Button save = ReasonBtn(c, "Save the brand", () =>
+            VisualElement side = Ui.Col("city-brand-side");
+            side.Add(Ui.BoldText("Price level"));
+            side.Add(Ui.Segmented(c, new[] { "Low", "Normal", "High" }, i => i - 1 == _frPrice, i => { _frPrice = i - 1; _frDirty = true; }, true));
+            side.Add(Ui.Text("Low sells 5% less but keeps quality up a little; High the other way round.", "t-small", "t-soft", "t-wrap"));
+            side.Add(Ui.BoldText("Standard"));
+            side.Add(Ui.Segmented(c, new[] { "Relaxed", "Good", "Strict" }, i => i == _frStandard, i => { _frStandard = i; _frDirty = true; }, true));
+            side.Add(Ui.Text("Relaxed sells the most and slips often. Strict sells the least and stays good.", "t-small", "t-soft", "t-wrap"));
+            Button save = Ui.Btn("Save the brand", () =>
             {
                 if (c.Sim.SetBrand(_frMenu, _frPrice, _frStandard)) _frDirty = false;
-            }, () => c.Sim.SetBrandReason(_frMenu), "primary", "Counts from tonight.");
-            save.style.alignSelf = Align.FlexStart;
-            save.style.marginTop = 8;
-            card.Add(save);
-            ReasonLine(c, card, () => c.Sim.SetBrandReason(_frMenu));
+            }, "primary");
+            Tooltip.Add(save, "Counts from tonight.");
+            side.Add(Ui.Why(c, save, () => c.Sim.SetBrandReason(_frMenu)));
             Label warn = Ui.Text("", "t-small", "t-bad", "t-wrap");
             c.Text(warn, () => "Changing the menu costs every franchise " + Balance.Franchise.MenuChangeCost.ToString("0.0", CultureInfo.InvariantCulture) + " quality: they have to learn it.");
             c.Visible(warn, () => c.Sim.State.Franchise.List.Count > 0 && c.Sim.BrandMenuChanges(_frMenu));
-            card.Add(warn);
+            side.Add(warn);
+            cols.Add(side);
+            card.Add(cols);
             return card;
         }
+
+        private static VisualElement TownSmallPic(VisualElement pic) { pic.AddToClassList("pic-small"); return pic; }
 
         private static VisualElement FranchiseTable(UiCtx c)
         {
             VisualElement card = Ui.Card();
             card.Add(Ui.BoldText("Your franchises", "t-big"));
             DataTable<Franchise> t = new DataTable<Franchise>("city.franchises") { Empty = "None yet. Pick a free spot at the edge of the map." };
-            t.Col(new Column<Franchise>("Spot") { BoldText = true, SortKey = x => x.Name, Text = x => x.Name, Sub = x => x.OpenOn(c.Sim.Day) ? "" : "opens day " + x.OpensDay, Grow = 1.4f });
-            t.Col(new Column<Franchise>("Quality", 64) { Right = true, DescFirst = true, SortKey = x => x.Quality, Text = x => Stars1(x.Quality), Tip = "Stars, 1 to 5." });
-            t.Col(new Column<Franchise>("14 nights", 90) { Cell = (cx, x) => QualityChart(x, 24f, 6f) });
-            t.Col(new Column<Franchise>("Fee", 70) { Right = true, DescFirst = true, SortKey = x => x.LastFee, Text = x => Ui.Money(x.LastFee), Tip = "Your fee on the last night." });
-            t.Col(new Column<Franchise>("Total", 90) { Right = true, DescFirst = true, SortKey = x => x.Total, Text = x => Ui.Money(x.Total) });
-            t.Col(new Column<Franchise>("", 110) { Cell = (cx, x) => VisitButton(cx, x.Spot) });
+            t.Detail(x => x.Spot, (cx, x, root) => FranchiseCard(cx, root, FranchiseState.SpotById(x.Spot)));
+            t.Col(new Column<Franchise>("Spot") { BoldText = true, SortKey = x => x.Name, Text = x => x.Name, Sub = x => x.OpenOn(c.Sim.Day) ? "" : "opens day " + x.OpensDay });
+            t.Col(new Column<Franchise>("Quality", 74) { Right = true, DescFirst = true, SortKey = x => x.Quality, Text = x => Stars1(x.Quality), Tip = "Stars, 1 to 5." });
+            t.Col(new Column<Franchise>("14 nights", 110) { Cell = (cx, x) => QualityChart(x, 24f, 6f) });
+            t.Col(new Column<Franchise>("Fee", 84) { Right = true, DescFirst = true, SortKey = x => x.LastFee, Text = x => Ui.Money(x.LastFee), Tip = "Your fee on the last night." });
+            t.Col(new Column<Franchise>("Total", 100) { Right = true, DescFirst = true, SortKey = x => x.Total, Text = x => Ui.Money(x.Total) });
+            t.Col(new Column<Franchise>("", 140) { Cell = (cx, x) => VisitButton(cx, x.Spot) });
             card.Add(t.Build(c, () => c.Sim.State.Franchise.List));
             Button map = Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), "");
             map.style.alignSelf = Align.FlexStart;

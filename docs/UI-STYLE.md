@@ -2,6 +2,8 @@
 
 Written by Opus, 2026-12-07. Builders (Sonnet) follow it; reviewers (Haiku) check screens against it.
 
+> **The look is replaced by UI 2.0 "Toy Box"** (`docs/specs/6.8-ui-toy-box.md`, build notes `docs/specs/6.8b-toy-box-build.md`). Where they differ, those win.
+
 ## 1. The feel
 
 Cozy "toy box", to sit next to the KayKit art: warm cream cards with soft rounded corners, pastel accents,

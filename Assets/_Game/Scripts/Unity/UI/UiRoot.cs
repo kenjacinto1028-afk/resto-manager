@@ -50,6 +50,7 @@ namespace Cafe.Unity
         public ShopPanel ShopUi { get; private set; }
         public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
+        public FindView Find { get; private set; }
         public GameRunner Runner { get { return _runner; } }
         public StandView Stand { get { return _stand; } }
         public Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
@@ -183,6 +184,7 @@ namespace Cafe.Unity
             Windows.Changed += () => { if (_hud != null) _hud.Refresh(); };
 
             _overlay = new WorldOverlay(this, OverlayLayer);
+            Find = new FindView(this, ModalLayer);
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
             Photo = new PhotoBar(this, PhotoLayer);
@@ -242,6 +244,7 @@ namespace Cafe.Unity
             {
                 // a different game was loaded or started
                 _lastGeneration = _runner.Generation;
+                _menuPaused = false;
                 CardGuestId = -1;
                 StopFollow();   // step 6.11
                 Windows.ForceClose();
@@ -275,11 +278,15 @@ namespace Cafe.Unity
                 Windows.Open(GameWindows.Goals, "chapters");
             }
 
+            TickMenuPause();
+
             TickFollow();   // step 6.11: before the card, so a goodbye is said before the card closes
 
             bool now = _dirty;
             _dirty = false;
             Windows.Tick(now);
+            if (now) NeedsYou.Invalidate();
+            Find.Tick();
             _hud.Tick(now);
             _floating.Tick(now);
             if (PhotoMode.Active) Photo.Tick();
@@ -289,6 +296,10 @@ namespace Cafe.Unity
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight && !ShopMode.Active);   // step 5.4: not dimmed while you build
             ToastLayer.EnableInClassList("toasts-night", sim.Phase == DayPhase.Midnight);   // play test 1
+            // messages go beside a docked window (and its detail card), never over them
+            bool docked = sim.Phase != DayPhase.Midnight && Windows.AnyOpen && !Windows.Def(Windows.OpenId).Centered;
+            ToastLayer.EnableInClassList("toasts-window", docked && !Windows.DetailOpen);
+            ToastLayer.EnableInClassList("toasts-detail", docked && Windows.DetailOpen);
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }
@@ -335,12 +346,42 @@ namespace Cafe.Unity
             if (TextFocused) _root.panel.focusController.focusedElement.Blur();
         }
 
-        /// <summary>Esc: close the guest card first, then the open window.</summary>
+        /// <summary>Esc: close Find anything, then the guest card, then the open window, else open the pause menu.</summary>
         public void Escape()
         {
             Tooltip.Hide();
+            if (Find.IsOpen) { Find.Close(); return; }
+            if (Find.JustClosed) return;   // the same key press, already used by the search box
             if (CardGuestId >= 0) { CardGuestId = -1; return; }
-            if (Windows.AnyOpen && Windows.OpenIsClosable) Windows.Close();
+            if (Windows.AnyOpen) { if (Windows.OpenIsClosable) Windows.Close(); return; }
+            if (Sim.Phase == DayPhase.Open && Sim.PendingMoment == null) { Windows.Open(GameWindows.Game); MarkDirty(); }
+        }
+
+        // ------------------------------------------------------------------ the pause menu
+
+        private bool _menuPaused, _pausedBefore;
+        private int _speedBefore;
+
+        /// <summary>The pause menu (and the new game screens opened from it) stops the game until it closes.</summary>
+        private void TickMenuPause()
+        {
+            if (Sim.Phase != DayPhase.Open) { _menuPaused = false; return; }
+            string open = Windows.OpenId;
+            if (!_menuPaused)
+            {
+                if (open != GameWindows.Game) return;
+                _menuPaused = true;
+                _pausedBefore = _runner.Paused;
+                _speedBefore = _runner.SpeedIndex;
+                _runner.Paused = true;
+            }
+            else if (open != GameWindows.Game && open != GameWindows.NewGame && open != GameWindows.SandboxSetup && open != GameWindows.ChallengesWin
+                     && !ShopMode.Active && !PhotoMode.Active)   // they pause too; wait until they give it back
+            {
+                _menuPaused = false;
+                // leave it alone if the player changed the speed meanwhile
+                if (_runner.Paused && _runner.SpeedIndex == _speedBefore) _runner.Paused = _pausedBefore;
+            }
         }
 
         // ------------------------------------------------------------------ follow a guest (step 6.11)

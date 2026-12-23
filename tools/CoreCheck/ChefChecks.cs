@@ -345,7 +345,7 @@ namespace CoreCheck
             ChCall(s, "SpecialMidnight");
             ChefState c = s.State.MenuMix.Chef;
             Check("Sunday midnight brings next week's offers, the first set, open until the end of Monday, with a notice",
-                c.Week == 1 && c.Until == 8 && s.SpecialPick == s.SpecialOffers[0] && s.SpecialNeedsPick && notes.Contains("Pick the chef's special for this week in Menu."), c.Week + " " + c.Until);
+                c.Week == 1 && c.Until == 8 && s.SpecialPick == s.SpecialOffers[0] && s.SpecialNeedsPick && notes.Contains("Pick the chef's special for this week in Food, Prices."), c.Week + " " + c.Until);
             s.State.Day = 8;
             bool monday = s.CanChooseSpecial;
             s.State.Day = 9;
