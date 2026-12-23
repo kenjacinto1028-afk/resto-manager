@@ -38,11 +38,11 @@ namespace Cafe.Unity
             }
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             ServiceLine line = sim.ServiceLine;
-            Show(_helper, helper, "Stand helper", StyleCrews.Counter, window, 0f, line.Phase == ServicePhase.Drink);
-            Show(_fry, fry, "Stand fryer", StyleCrews.Cook, FrySpot, 180f, line.Phase == ServicePhase.Cook && line.CurrentNeedsFryer);
+            Show(_helper, helper, "Stand helper", StyleCrews.Counter, window, 0f, line.Phase == ServicePhase.Drink ? "Cook_Pour" : line.Phase == ServicePhase.Order ? "Till_Take" : line.Phase == ServicePhase.HandOff ? "Till_Hand" : "Cook_Rest", line.Phase == ServicePhase.Drink ? "Jug" : null);
+            Show(_fry, fry, "Stand fryer", StyleCrews.Cook, FrySpot, 180f, line.Phase == ServicePhase.Cook && line.CurrentNeedsFryer ? "Cook_Fry" : "Cook_Rest", line.Phase == ServicePhase.Cook && line.CurrentNeedsFryer ? "Basket" : null);
         }
 
-        private void Show(Person p, Employee e, string name, string crew, Vector3 spot, float yaw, bool working)
+        private void Show(Person p, Employee e, string name, string crew, Vector3 spot, float yaw, string move, string tool)
         {
             if (e == null)
             {
@@ -56,7 +56,10 @@ namespace Cafe.Unity
             if (!p.Rig.gameObject.activeSelf) p.Rig.gameObject.SetActive(true);
             p.Rig.transform.position = spot;
             p.Rig.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            p.Rig.Play(working ? "Working_A" : "Idle_A");
+            p.Rig.Freeze(_runner.Paused);
+            if (_runner.Paused && p.Rig.Current != "") return;   // step 9.1: the pose and what is in the hand stay
+            p.Rig.Tool(tool);
+            p.Rig.Play(move, move != "Till_Hand", 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
         }
     }
 }

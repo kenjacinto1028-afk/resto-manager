@@ -120,7 +120,7 @@ namespace Cafe.Unity
         public static ShopMode Instance { get; } = new ShopMode();
         public static bool Active { get; set; }
         public bool CanEnter { get { return true; } }
-        public string Hint = "Pick a card, then click the floor. R turns, right click or Esc lets go.";
+        public string Hint = "Pick a card, then click the floor. T turns, right click or Esc lets go.";
         public bool HintBad, BuildOpen, Several, CursorOnGround;
         public FloorTool? Tool;
         public WallTool? WallToolInHand;

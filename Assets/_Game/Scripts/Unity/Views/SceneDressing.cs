@@ -237,10 +237,10 @@ namespace Cafe.Unity
 
         private void LateUpdate()
         {
-            // step 4.7c: the row behind your place only goes while the camera is behind it (looking toward +z)
+            // step 4.7c, 6.15: the row behind your place goes while the camera is behind or in it, looking toward +z
             if (_cam == null) _cam = Camera.main;
             bool roof = ViewToggles.RoofOn, walls = ViewToggles.WallsOn;
-            bool city = walls || _cam == null || _cam.transform.forward.z <= 0.1f;
+            bool city = _cam == null || _cam.transform.position.z >= -7f || _cam.transform.forward.z <= 0.1f;
             if (roof != _roofShown || walls != _wallsShown || city != _cityShown)
             {
                 _roofShown = roof;

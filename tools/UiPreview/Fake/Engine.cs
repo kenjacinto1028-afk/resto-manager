@@ -108,6 +108,7 @@ namespace UnityEngine
         public static float Ceil(float v) { return (float)Math.Ceiling(v); }
         public static float Round(float v) { return (float)Math.Round(v); }
         public static float Lerp(float a, float b, float t) { return a + (b - a) * Clamp01(t); }
+        public static float InverseLerp(float a, float b, float v) { return a == b ? 0f : Clamp01((v - a) / (b - a)); }
         public static float Sin(float v) { return (float)Math.Sin(v); }
     }
 
@@ -194,6 +195,7 @@ namespace UnityEngine
     public class Camera : Behaviour
     {
         public static Camera main { get { return null; } }   // no 3D world: name tags and bubbles stay hidden
+        public float fieldOfView;
         public Vector3 WorldToViewportPoint(Vector3 v) { return v; }
         public Vector3 WorldToScreenPoint(Vector3 v) { return v; }
     }

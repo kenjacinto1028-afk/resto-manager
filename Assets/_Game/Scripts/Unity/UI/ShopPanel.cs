@@ -176,7 +176,7 @@ namespace Cafe.Unity
             foreach (Button b in new[] { _selMove, _selCopy, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
             Tooltip.Add(_selMove, () => Several ? Sim.GroupMoveReason(BM.Selected, 0, 0) ?? "Pick them all up and put them somewhere else." : ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
             Tooltip.Add(_selCopy, () => Sim == null || BM == null ? "" : "Buy the same again for " + Wallet.Money(Sim.GroupPrice(BM.Selected)) + ": a copy follows the mouse, every click buys one more.");
-            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (R)."));
+            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (T)."));
             Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) + "."));
             Tooltip.Add(_selSell, () => Several ? Sim.GroupSellReason(BM.Selected) ?? "Sell them all back for part of their price." : ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);

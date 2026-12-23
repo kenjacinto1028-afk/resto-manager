@@ -400,7 +400,7 @@ namespace Cafe.Unity
 
         public bool Following { get { return _followed != null && Rig != null && Rig.Following; } }
 
-        /// <summary>The F key and the card button: follow the person on the card, or stop.</summary>
+        /// <summary>The G key and the card button: follow the person on the card, or stop.</summary>
         public void ToggleFollow()
         {
             if (CardGuestId < 0) return;

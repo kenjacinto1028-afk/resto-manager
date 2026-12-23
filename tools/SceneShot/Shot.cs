@@ -12,7 +12,7 @@ namespace Cafe.Unity
 {
     public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
-    /// <summary>dotnet run -- scene hour out.json [yaw]   scene = stand, resto, night, own, truck, rain...</summary>
+    /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ]   scene = stand, resto, night, own, truck, rain...</summary>
     internal static class Program
     {
         public static Vector3 Look = new Vector3(3.5f, 0f, 0f); public static float Zoom = 7.5f;
@@ -75,10 +75,13 @@ namespace Cafe.Unity
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
             DishArt.OwnRecipe = id => { OwnDish d = sim.FindOwnDish(id); return d == null ? null : d.Recipe; };   // as in Bootstrap
-            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>(); cam.transform.rotation = Quaternion.Euler(a.Length > 4 ? float.Parse(a[4]) : 30f, a.Length > 3 ? float.Parse(a[3]) : 225f, 0f);
+            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>();
+            float yaw = Arg(a, 3, 225f), pitch = Arg(a, 5, 30f);   // then: zoom pitch x z of the middle
+            Zoom = Arg(a, 4, Zoom); Look = new Vector3(Arg(a, 6, Look.x), 0f, Arg(a, 7, Look.z));
+            Aim(cam, yaw, pitch);
             Light sun = new GameObject("Sun").AddComponent<Light>();
-            if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
-            if (scene == "furniture") { AllFurniture(world.transform); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.7f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "furniture") { AllFurniture(world.transform); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.7f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
             Add<StreetView>(world).Build(dressing);
             StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build(); Add<StandCrewView>(world).Bind(runner);
@@ -92,10 +95,20 @@ namespace Cafe.Unity
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
             while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
-            if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); }
+            if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); Aim(cam, yaw, pitch); }
             for (int i = 0; i < 40; i++) Frame(root);
             Console.WriteLine("truck today: " + (sim.TruckToday == null ? "none" : sim.TruckToday.Event.Id + " finished " + sim.TruckToday.Finished) + ", day " + sim.Day); Console.WriteLine($"{scene} at {sim.Clock.Hour:0.00}, guests {sim.Guests.Count}, frames {frames}");
             Write(a[2], cam);
+        }
+
+        private static float Arg(string[] a, int i, float otherwise) => a.Length > i ? float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : otherwise;
+
+        /// <summary>Put the camera where the game's rig would (step 6.15), so the views that look at it see the same.</summary>
+        private static void Aim(GameObject cam, float yaw, float pitch)
+        {
+            Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+            cam.transform.rotation = rot;
+            cam.transform.position = Look + Vector3.up * (float)CameraLens.LookHeight(Zoom) - rot * Vector3.forward * (float)CameraLens.Distance(Zoom);
         }
 
         /// <summary>The four dishes a player can make, in a row, each with the model and picture the game would pick.</summary>
@@ -159,7 +172,7 @@ namespace Cafe.Unity
                 Light l = g.GetComponent<Light>(); if (l != null && l.enabled) lights.Add(new JObject { ["type"] = l.type.ToString(), ["c"] = C(l.color), ["power"] = l.intensity, ["range"] = l.range, ["m"] = m, ["dir"] = V(t.forward), ["shadow"] = l.shadows != LightShadows.None ? l.shadowStrength : 0 });
                 TextMesh w = g.GetComponent<TextMesh>(); if (w != null) texts.Add(new JObject { ["text"] = w.text, ["c"] = C(w.color), ["size"] = w.characterSize * (w.fontSize == 0 ? 13 : w.fontSize) * 0.1f, ["m"] = m });
             }
-            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["names"] = Names.Count > 0 ? Names : null, ["night"] = PictureLook.Night, ["golden"] = PictureLook.Golden, ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
+            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["names"] = Names.Count > 0 ? Names : null, ["night"] = PictureLook.Night, ["golden"] = PictureLook.Golden, ["fov"] = CameraLens.Fov(Zoom), ["dist"] = CameraLens.Distance(Zoom), ["lookY"] = CameraLens.LookHeight(Zoom), ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
             File.WriteAllText(file, all.ToString(Newtonsoft.Json.Formatting.None)); Console.WriteLine(items.Count + " objects");
         }
     }

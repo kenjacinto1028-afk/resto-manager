@@ -85,6 +85,16 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>Step 6.15: how high the drawn item reaches (at most 1.2 m), for clicking it from a low angle.</summary>
+        public float HeightOf(int uid)
+        {
+            Visual v;
+            if (!_items.TryGetValue(uid, out v) || v.Root == null) return 0f;
+            float top = 0f;
+            foreach (Renderer r in v.Root.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            return Mathf.Min(top, 1.2f);
+        }
+
         // ------------------------------------------------------------------ models
 
         /// <summary>The colour tint (as "#rrggbb") for a colour choice, or null for the item's natural look.</summary>

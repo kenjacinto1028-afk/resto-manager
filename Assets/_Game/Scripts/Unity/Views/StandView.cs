@@ -5,7 +5,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Builds and updates the hot dog stand: counter, grill, roof and walls (can be hidden with R and V, see <see cref="ViewToggles"/>), the cook,
+    /// Builds and updates the hot dog stand: counter, grill, roof and walls (can be hidden with X and V, see <see cref="ViewToggles"/>), the cook,
     /// and the extras you buy (street sign, fryer, lemonade pitcher). Tables and chairs are drawn by <see cref="FurnitureView"/> (step 3.1).
     /// With a loaded <see cref="SceneDressing"/> the stand itself comes from scene_dressing.json and this
     /// script only switches its flags and animates the cook, Marco and the warmer dots. Without it, the old
@@ -171,8 +171,9 @@ namespace Cafe.Unity
             {
                 yaw = 0f;     // facing the street (+z)
                 ServicePhase step = sim.ServiceLine.Phase;
-                _cookRig.Tool(null);
-                _cookRig.Play(step == ServicePhase.Order ? "Till_Take" : step == ServicePhase.HandOff ? "Till_Hand" : "Cook_Rest", step != ServicePhase.HandOff, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
+                if (_helperThere) step = ServicePhase.Idle;   // the helper has the window
+                _cookRig.Tool(step == ServicePhase.Drink ? "Jug" : null);
+                _cookRig.Play(step == ServicePhase.Drink ? "Cook_Pour" : step == ServicePhase.Order ? "Till_Take" : step == ServicePhase.HandOff ? "Till_Hand" : "Cook_Rest", step != ServicePhase.HandOff, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             _cookYaw = Mathf.LerpAngle(_cookYaw, yaw, Mathf.Clamp01(Time.deltaTime * 10f));
             _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);
@@ -219,7 +220,7 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Grill", root, new Vector3(-1.1f, 0.55f, 1.0f), new Vector3(1.2f, 0.9f, 0.8f), new Color(0.25f, 0.26f, 0.28f));
             PlaceholderFactory.Box("Grill top", root, new Vector3(-1.1f, 1.02f, 1.0f), new Vector3(1.0f, 0.05f, 0.6f), new Color(0.5f, 0.2f, 0.12f));
 
-            // roof (hide with R)
+            // roof (hide with X)
             Transform roof = PlaceholderFactory.Group("Roof", root, Vector3.zero);
             _roofParts.Add(roof.gameObject);
             _roofTop = PlaceholderFactory.Box("Roof top", roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red).GetComponent<Renderer>();
