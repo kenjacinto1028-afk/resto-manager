@@ -1,0 +1,41 @@
+/* What UI Toolkit (Yoga layout) and Unity's default runtime theme do before the game's stylesheet.
+   All of it is in a layer, so any rule from the game wins, as with a Unity theme.
+   The control margins and paddings are from memory of Unity's DefaultCommon.uss, not read from it. */
+@property --tint { syntax: '*'; inherits: false; }
+@property --bgsize { syntax: '*'; inherits: false; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: linear-gradient(#bcd9e8 0, #bcd9e8 22%, #a9bf8a 22%, #a9bf8a 62%, #9a9a97 62%); font-family: Nunito, sans-serif; font-size: 12px; color: #222; }
+
+@layer unity {
+    [data-ve], ve-text { display: flex; flex-direction: column; box-sizing: border-box; position: relative; flex-shrink: 1;
+        min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0 solid transparent; align-content: flex-start; }
+    body > ve { width: 100%; height: 100%; }
+    ve-run { display: block; min-width: 0; overflow-wrap: break-word; white-space: inherit; overflow: inherit; text-overflow: inherit; }
+    ve-text { flex: 1 1 auto; justify-content: var(--ta-v, flex-start); text-align: var(--ta-h, left); white-space: inherit; overflow: inherit; text-overflow: inherit; }
+    [data-ve] { white-space: inherit; }
+    body > ve { white-space: pre-wrap; }
+
+    .unity-label { margin: 2px 4px; padding: 1px 2px; }
+    .unity-button { margin: 1px 3px; padding: 1px 6px; border-width: 1px; border-color: #ababab; border-radius: 3px; background-color: #e4e4e4; color: #161616; --ta-v: center; --ta-h: center; }
+    .unity-base-field { flex-direction: row; margin: 1px 3px; }
+    .unity-base-field__label { min-width: 120px; margin: 0 2px 0 0; }
+    .unity-base-field__input { flex-grow: 1; }
+    .unity-base-text-field__input { padding: 1px 2px; min-height: 18px; background: #fff; border-width: 1px; border-color: #b7b7b7; border-radius: 3px; overflow: hidden; }
+    .unity-base-text-field__input > ve-textelement { white-space: pre; }
+    .unity-base-slider { min-height: 18px; }
+    .unity-base-slider__drag-container { flex-grow: 1; justify-content: center; }
+    .unity-base-slider__tracker { height: 3px; background: #c4c4c4; border-radius: 2px; }
+    .unity-base-slider__dragger { position: absolute; width: 10px; height: 10px; margin-left: -5px; top: 4px; border-radius: 5px; background: #6e6e6e; }
+    .unity-toggle__checkmark { width: 14px; height: 14px; border-width: 1px; border-color: #999; background: #fff; }
+    .unity-toggle__checkmark.checked { background: #555; }
+    .unity-scroll-view__content-and-vertical-scroll-container { flex-direction: row; flex: 1 1 auto; }
+    .unity-scroll-view__content-viewport { flex: 1 1 auto; overflow: hidden; }
+    .unity-scroll-view__content-container { flex-shrink: 0; }
+    .unity-scroll-view__content-container--horizontal { flex-direction: row; align-self: flex-start; }
+    .unity-scroller { display: none; flex-shrink: 0; background: #e8e8e8; }
+    .unity-scroller--vertical { width: 13px; }
+    .unity-scroller--horizontal { height: 13px; }
+    .unity-scroller__thumb { position: absolute; background: #b4b4b4; border-radius: 3px; }
+    .unity-scroller--vertical > .unity-scroller__thumb { left: 2px; right: 2px; }
+    .unity-scroller--horizontal > .unity-scroller__thumb { top: 2px; bottom: 2px; }
+}
