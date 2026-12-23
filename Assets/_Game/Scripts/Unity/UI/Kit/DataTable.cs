@@ -33,7 +33,7 @@ namespace Cafe.Unity.UI
     /// <summary>The sort, filter and search of every table (by id), kept while the game runs.</summary>
     public static class DataTableState
     {
-        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public int Sub; public string Search = ""; public string Pick; }
+        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public int Sub; public bool SubOpen; public string Search = ""; public string Pick; }
         private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
 
         /// <summary>The next time this table is built, open the card of the row with this key.</summary>
@@ -234,6 +234,7 @@ namespace Cafe.Unity.UI
             // filters with counts; each row counts what the other row's choice leaves
             Chips(_filterBar, Filters, _state.Filter, i => _state.Filter = i, all, SubFilters.Count > 0 ? SubFilters[_state.Sub].Value : null);
             Chips(_subBar, SubFilters, _state.Sub, i => _state.Sub = i, all, Filters.Count > 0 ? Filters[_state.Filter].Value : null);
+            FoldSubBar();
 
             List<T> list = new List<T>();
             string q = (_state.Search ?? "").Trim().ToLowerInvariant();
@@ -395,6 +396,26 @@ namespace Cafe.Unity.UI
                 b.clicked += () => { Ui.Click(); pick(idx); Render(); };
                 bar.Add(b);
             }
+        }
+
+        private const int SubFold = 5;   // chips shown before "More"
+
+        /// <summary>A long second row (15 suppliers) folds to one line, so the table stays near the top. The picked chip always shows.</summary>
+        private void FoldSubBar()
+        {
+            if (_subBar == null || _subBar.childCount <= SubFold + 1) return;
+            int hidden = 0;
+            for (int i = SubFold; i < _subBar.childCount; i++)
+            {
+                bool show = _state.SubOpen || _subBar[i].ClassListContains("on");
+                Ui.Show(_subBar[i], show);
+                if (!show) hidden++;
+            }
+            Button more = new Button();
+            more.AddToClassList("chip-btn");
+            more.text = _state.SubOpen ? "Show fewer" : hidden + " more";
+            more.clicked += () => { Ui.Click(); _state.SubOpen = !_state.SubOpen; Render(); };
+            _subBar.Add(more);
         }
 
         private static int Compare(IComparable a, IComparable b)

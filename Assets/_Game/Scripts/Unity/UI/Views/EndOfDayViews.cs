@@ -539,7 +539,7 @@ namespace Cafe.Unity
             float until = 0f;
             Button b = Ui.Btn(label(), () =>
             {
-                if ((needs == null || needs()) && Time.unscaledTime > until) { until = Time.unscaledTime + 3f; return; }
+                if ((needs == null || needs()) && Time.unscaledTime > until) { until = Time.unscaledTime + 5f; return; }
                 until = 0f;
                 action();
             }, kind);

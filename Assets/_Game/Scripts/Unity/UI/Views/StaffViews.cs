@@ -492,7 +492,7 @@ namespace Cafe.Unity
                 Text = e => Plural(e.DaysLeft, "day", "days"),
                 Tip = "Days before this applicant finds another job and leaves."
             });
-            t.Col(new Column<Employee>("", 98)
+            t.Col(new Column<Employee>("", 112)
             {
                 Right = true,
                 Cell = (cx, e) =>

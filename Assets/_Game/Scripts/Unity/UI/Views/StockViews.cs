@@ -132,12 +132,24 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ food types and what was sold
 
-        private static readonly string[] FoodTypes = { "Mains", "Sides", "Drinks", "Desserts", "Ingredients", "Extras" };
+        private static readonly string[] FoodTypes = { "Mains", "Sides", "Drinks", "Desserts", "Meat", "Fish", "Fruit and veg", "Dairy", "Bread and rice", "Sauces and more", "Extras" };
 
         private static int FoodType(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            if (d == null) return Catalog.IsExtra(itemId) ? 5 : 4;
+            if (d == null)
+            {
+                if (Catalog.IsExtra(itemId)) return 10;
+                switch (MarketCatalog.GroupOf(itemId))   // ingredients go by their market group
+                {
+                    case MarketCatalog.Meat: case MarketCatalog.Poultry: return 4;
+                    case MarketCatalog.Fish: return 5;
+                    case MarketCatalog.Veg: return 6;
+                    case MarketCatalog.Dairy: return 7;
+                    case MarketCatalog.Grain: return 8;
+                    default: return 9;
+                }
+            }
             return d.Kind == "side" ? 1 : d.Kind == "drink" ? 2 : d.Kind == "dessert" ? 3 : 0;
         }
 
