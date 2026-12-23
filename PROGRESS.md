@@ -80,13 +80,15 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
 
-## 2026-12-23 · Step 6.8 New look for every screen, "Toy Box", part 1 (branch `claude/project-thread-gz21r8`, on top of 6.11 to 6.13)
+## 2026-12-23 · Step 6.8 New look for every screen, "Toy Box" (branch `claude/project-thread-gz21r8`, on top of 6.11 to 6.13)
 - **Eight windows** replace the long row of buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals. Each has the same top: back and forward, where you are, title, tabs, then smaller tabs.
 - **Detail card:** click a row in a table and its details open beside it, with the main button there. Buttons that can't be pressed say why.
 - **Top bar:** time, cash, stars, guests waiting and your goal. **Needs you** lists what wants attention, each with a button that takes you there. **Find anything** (F) finds screens, dishes, people and products.
 - **End of day** is four steps: Report, Restock, Shifts, News. The report shows where the money went and what to do better tomorrow.
 - **Redone:** Stock, Team, Build, Style, the Shop panel, Guests, Scrapbook, Town, Truck, Franchises, Money, Trends, Goals, pause, new game, sandbox and challenges. Hints in the game now use the new names.
-- **Still to do:** the inside of the Food window (it waits for "Add create your own dish") and real 3D pictures for dishes and buttons (they come from "Build the new world look"; simple pictures stand in).
+- **Food window:** Prices with pictures, what you keep, what is left and a card with the price bar; My dishes with a "plate" card where Test cook and Add to menu are always in view; Recipes; Kitchen; Known as, Deals, Delivery and Needs as cards with switches.
+- **Pictures:** all dishes and the eight buttons use the new model pictures from "Build the new world look". Your own dishes get the picture of their base.
+- **Includes "Create your own dish"** (branch `claude/project-thread-mndlsi`, as of its first push).
 - **Changed on purpose:** street listings no longer sort by time of day (it is in the card), and truck events sort by date only.
 - **New tool:** `tools/UiPreview` makes pictures of every screen without Unity.
 
