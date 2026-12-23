@@ -85,6 +85,13 @@ namespace Cafe.Core
             return 1.0;
         }
 
+        /// <summary>The cook step at your own window: step 5B.1 "Sharp knives" makes it shorter, never under the minimum.</summary>
+        private double CookSeconds(Order o, Crew crew, WalkExtras walk)
+        {
+            double t = PhaseSeconds(ServicePhase.Cook, o, crew, walk);
+            return _sim.OwnerHas(OwnerCatalog.Chef1) ? Math.Max(Balance.Service.MinCookSeconds, t * Balance.Owner.CookTimeFactor) : t;
+        }
+
         /// <summary>Time of one step for an order and a crew.</summary>
         public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew, WalkExtras walk = null)
         {
@@ -258,7 +265,7 @@ namespace Cafe.Core
             {
                 case ServicePhase.Order:
                     Phase = ServicePhase.Cook;
-                    TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, walk);
+                    TimeLeft = CookSeconds(g.Order, crew, walk);
                     _sim.KitchenCookTrips(g.Order, Lane);
                     break;
                 case ServicePhase.Cook:
@@ -298,7 +305,7 @@ namespace Cafe.Core
             _sim.RemoveTicket(g);
             Current = g;
             Phase = ServicePhase.Cook;
-            TimeLeft = PhaseSeconds(ServicePhase.Cook, g.Order, crew, _sim.KitchenWalk(Lane));
+            TimeLeft = CookSeconds(g.Order, crew, _sim.KitchenWalk(Lane));
             _sim.KitchenCookTrips(g.Order, Lane);
         }
 
@@ -710,6 +717,7 @@ namespace Cafe.Core
             if (sub != null) { f.SubFrom = sub; _sim.Stats.Substitutions++; }
             double headBonus = _sim.HeadCookBonus();   // step 2.1: a head cook on the grill or fryer
             if (headBonus > 0) quality = Math.Min(Balance.Suppliers.QualityCap, quality + headBonus);
+            quality = _sim.OwnerQuality(od, quality);   // step 5B.1
             // menu pack 6: one die for an order with a Hot dish (the drink is already known); Thai iced tea saves them
             f.HotFood = _sim.HasHotDish(od);
             f.TooHot = f.HotFood && rng.Chance(Balance.Spice.TooHotChance) && od.Drink != Catalog.ThaiIcedTea;
@@ -756,7 +764,7 @@ namespace Cafe.Core
             for (int i = 0; i < table.Count; i++) if (f.GroupSize >= table[i].MinGroup) mains.Add(table[i]);   // menu pack 4: Korean BBQ, only for company at a table
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -785,7 +793,7 @@ namespace Cafe.Core
             if (l.Count == 1) return l[0];
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id); w.Add(x); total += x; }   // menu pack 6: Mild
+            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id); w.Add(x); total += x; }   // menu pack 6: Mild; step 5B.1
             return l[WeightedIndex(w, total)];
         }
 

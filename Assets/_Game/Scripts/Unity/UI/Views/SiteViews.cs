@@ -172,7 +172,7 @@ namespace Cafe.Unity
             }
             else
             {
-                Ui.KeyValue(card, "Rent", Simulation.Dollars(p.RentPerNight) + " a night" + (nights + 1 < Balance.City.RentFromNight ? " (free first week)" : ""), "Taken at midnight from the 8th night.");
+                Ui.KeyValue(card, "Rent", Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " a night" + (nights + 1 < Balance.City.RentFromNight ? " (free first week)" : ""), "Taken at midnight from the 8th night.");
                 Ui.KeyValue(card, "Deposit", Simulation.Dollars(deposit) + " (comes back)", "Paid back when you end the lease.");
                 Ui.KeyValue(card, "Nights rented", nights.ToString(), "Nights since you signed this lease.");
             }
@@ -339,7 +339,7 @@ namespace Cafe.Unity
                 card.Add(Ui.Text("You pay " + price + " today and move there " + (now ? "right now" : "tonight") + ". No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. Your stand stays as it is.", "t-wrap"));
             else if (newLease)
                 card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move there " + (now ? "right now" : "tonight") + ", not tomorrow morning. The first 7 nights have no rent. Then "
-                    + Simulation.Dollars(p.RentPerNight) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave. Your stand stays as it is.", "t-wrap"));
+                    + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave. Your stand stays as it is.", "t-wrap"));
             else card.Add(Ui.Text(now ? "You move there right now." : "You move there tonight, after closing.", "t-wrap"));
 
             card.Add(Ui.BoldText("Who comes with you?"));

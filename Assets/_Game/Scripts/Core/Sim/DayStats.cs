@@ -29,6 +29,7 @@ namespace Cafe.Core
         public int DeliveryMissed;       // sold out, dropped
         public int DeliveryCancelled;    // not picked up by midnight
         public readonly List<DeliveryOrder> DeliveryList = new List<DeliveryOrder>();   // every order taken today
+        public int Smoothed;             // step 5B.1: bad ratings lifted by "Smooth it over"
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -164,6 +165,9 @@ namespace Cafe.Core
         public double OpenCash;
         public double Sales;
         public double Wages;
+        /// <summary>Step 5B.1: wages were paid with "Lean team", and how many skill points were new at midnight.</summary>
+        public bool LeanTeam;
+        public int SkillPoints;
         public double RushDeliveries;
         public double AdsAndEquipment;
         public double Borrowed;

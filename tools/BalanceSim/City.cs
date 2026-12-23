@@ -144,6 +144,17 @@ namespace BalanceSim
 
         private static readonly bool Delivery = Environment.GetEnvironmentVariable("DELIVERY") == "1";   // step 4.3: the app is on from the first restaurant morning
 
+        private static readonly string OwnerPath = Environment.GetEnvironmentVariable("SKILLS") ?? "";   // step 5B.1: chef | host | tycoon = the whole path from day 25 (ty2 only shows with DELIVERY=1)
+
+        /// <summary>Step 5B.1: the signature dish is the food main on the menu that sold best today.</summary>
+        private static void PickSignature(Simulation sim, DayReport r)
+        {
+            if (!sim.OwnerHas(OwnerCatalog.Chef5)) return;
+            string best = sim.SignatureChoices().Where(id => Catalog.Item(id).Kind == "main")
+                .OrderByDescending(id => { int n; r.SoldByItem.TryGetValue(id, out n); return n; }).FirstOrDefault();
+            if (best != null) sim.State.Owner.Signature = best;
+        }
+
         private static void PrintDelivery(Dictionary<string, Cell[]> cells, string[] places)
         {
             Console.WriteLine("Delivery " + (Delivery ? "on" : "off") + " (rented streets). Profit = sales - 25% fee - food at cost (the day's food cost share of sales).");
@@ -173,6 +184,7 @@ namespace BalanceSim
                 foreach (string p in places)
                     for (int w = 0; w < Windows.Length; w++) PlayArm(morning, p, Windows[w][0], Windows[w][1], cells[p][w]);
             }
+            if (OwnerPath.Length > 0) Console.WriteLine("Owner skills: the whole " + OwnerPath + " path (step 5B.1)");
             Console.WriteLine("Kitchen layout: " + (Tidy ? "tidy (machines next to the pass)" : "default (as the shell comes)"));
             Console.WriteLine("Same player, " + PreDays + " days at the stand, then day 25 and " + PlayDays + " more days (" + seeds + " seeds). Profit/day = (cash at the end + deposit - cash before signing) / " + PlayDays + ", no furniture bought.");
             Console.WriteLine("window".PadRight(8) + string.Join("", places.Select(p => p.PadLeft(12))));
@@ -274,6 +286,7 @@ namespace BalanceSim
         private static void PlayArm(SaveState morning, string place, int open, int close, Cell cell)
         {
             Simulation sim = Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(morning)));
+            if (OwnerPath.Length > 0) sim.State.Owner.Skills.AddRange(OwnerCatalog.Skills.Where(k => k.Path == OwnerPath).Select(k => k.Id));   // step 5B.1: no points needed
             cell.N++;
             double cashBefore = 0;
             bool rented = place != "corner";
@@ -287,6 +300,7 @@ namespace BalanceSim
                 if (Delivery && sim.AtRestaurant && !sim.DeliveryOn) sim.SetDeliveryOn(true);
                 RunDay(sim);
                 DayReport r = sim.LastReport;
+                PickSignature(sim, r);   // step 5B.1
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
                     Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0") + RivalTrace(sim, place));
                 if (Environment.GetEnvironmentVariable("SCHEDTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24) && d == PreDays + 4) Console.WriteLine(string.Join("\n", Stations.Every.Select(st => st.PadRight(10) + string.Join("", Enumerable.Range(0, Schedule.Hours).Select(h => sim.State.Staff.Schedule.At(st, h) == "" ? "." : "#")))) + " wages " + r.Wages + " team " + sim.TeamCount);

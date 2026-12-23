@@ -98,6 +98,7 @@ namespace Cafe.Unity
             WindowDef goals = new WindowDef { Id = Goals, Title = "Goals", Icon = "goals", Wide = true, Help = "Goals: chapters with rewards, achievements, how you are doing against the rivals, the critics' reviews, and the calendar of seasons and holidays." };
             goals.Subtitle = () => "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
             goals.Tab("chapters", "Chapters", BuildChapters, SigChapters);
+            goals.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
             goals.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
             goals.Tab("rival", "Rivals", BuildRivals, SigRival);
             goals.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4

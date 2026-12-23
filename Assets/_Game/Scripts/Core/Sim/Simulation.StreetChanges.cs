@@ -86,7 +86,7 @@ namespace Cafe.Core
             all.RemoveAll(c => c.Until < State.Day);
             for (int i = 0; i < all.Count; i++)
                 if (all[i].From == State.Day && City.Rented == all[i].Street)
-                    Events.RaiseNotice(all[i].Def.Name + " on your street from today. " + all[i].Def.Effect + "." + (OwnsPlace(all[i].Street) ? "" : " Rent is now " + Dollars(PlaceNow(all[i].Street).RentPerNight) + " a night."));
+                    Events.RaiseNotice(all[i].Def.Name + " on your street from today. " + all[i].Def.Effect + "." + (OwnsPlace(all[i].Street) ? "" : " Rent is now " + Dollars(RentNow(PlaceNow(all[i].Street).RentPerNight)) + " a night."));
         }
 
         /// <summary>"New office \u00b7 12 days left", "Soon: Bar closes (in 8 days)", both, or "".</summary>

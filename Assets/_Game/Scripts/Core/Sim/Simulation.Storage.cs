@@ -18,7 +18,11 @@ namespace Cafe.Core
         private int StandCoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
 
         /// <summary>Step 3.6: nights that food arriving now keeps (the walk-in makes it longer).</summary>
-        public int FreshNights(string itemId) { SpoilGroup g = Catalog.GroupOf(itemId); return HasWalkIn ? g.WalkInNights : g.Nights; }
+        public int FreshNights(string itemId)
+        {
+            SpoilGroup g = Catalog.GroupOf(itemId);
+            return (HasWalkIn ? g.WalkInNights : g.Nights) + (g.Cooler && OwnerHas(OwnerCatalog.Chef3) ? Balance.Owner.ExtraNights : 0);   // step 5B.1
+        }
 
         /// <summary>Why the walk-in cannot go (the fresh food would not fit without it), or null.</summary>
         private string WalkInSellReason()

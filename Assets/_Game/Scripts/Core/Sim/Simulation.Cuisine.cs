@@ -44,7 +44,7 @@ namespace Cafe.Core
         }
 
         /// <summary>The restaurant menu's size (the stand has no limit in this step).</summary>
-        public int MenuSlots { get { return OwnsHere ? Balance.Lot.MenuSlots : Balance.Cuisine.RestaurantSlots; } }   // step 5.4: no limit in your own building
+        public int MenuSlots { get { return OwnsHere ? Balance.Lot.MenuSlots : Balance.Cuisine.RestaurantSlots + (OwnerHas(OwnerCatalog.Chef4) ? Balance.Owner.ExtraSlots : 0); } }   // step 5.4: no limit in your own building; step 5B.1
 
         /// <summary>Why this item cannot be switched on or off (null = it can).</summary>
         public string OnMenuBlockReason(string itemId, bool on)

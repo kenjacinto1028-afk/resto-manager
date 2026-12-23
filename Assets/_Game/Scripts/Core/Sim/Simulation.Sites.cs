@@ -173,7 +173,8 @@ namespace Cafe.Core
             }
             PlaceDef p = PlaceNow(id);
             r.Owned = OwnsPlace(id);   // step 5.4
-            r.Rent = r.Owned ? Balance.Lot.Upkeep : p == null ? 0 : p.RentPerNight;
+            r.Rent = r.Owned ? Balance.Lot.Upkeep : p == null ? 0 : RentNow(p.RentPerNight);   // step 5B.1
+            r.Wages = PayNow(r.Wages);   // step 5B.1
             if (!r.Known || crew.Count == 0) r.Wages = 0;
             else
             {
@@ -451,7 +452,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Bands.Length; i++) fresh.Known[Catalog.Bands[i].Id] = Balance.Known.Start;
             State.LoadRoom(fresh);
             State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned, lotPaid > 0 ? FloorPlan.Starter() : null);
-            if (leftOwn && lotPaid <= 0) FitNewItems(new HashSet<string>());   // step 5.4: the menu copied from your own building must fit
+            if ((leftOwn && lotPaid <= 0) || State.Owner.LastResetDay > 0) FitNewItems(new HashSet<string>());   // step 5B.1: a menu from before "Start again" must fit too   // step 5.4: the menu copied from your own building must fit
             _undo.Clear(); _redo.Clear();
             State.Staff.Schedule.ClearAll();
             FurnitureChanged();
@@ -726,7 +727,7 @@ namespace Cafe.Core
                     // a day's work like the stand crew's: pay, XP (half Cook, half Service) and stress (through the minutes)
                     Employee e = working[i];
                     double hours = Math.Min(Balance.Sites.Hours, Contracts.MaxHours(e));
-                    double pay = e.Wage * hours;
+                    double pay = PayNow(e.Wage * hours);   // step 5B.1
                     State.Wallet.Spend(pay);
                     row.Wages += pay;
                     l.SiteWages += pay;
@@ -747,7 +748,7 @@ namespace Cafe.Core
             }
             else if (s.NightsRented >= Balance.City.RentFromNight)
             {
-                row.Rent = PlaceNow(s.Place).RentPerNight;
+                row.Rent = RentNow(PlaceNow(s.Place).RentPerNight);   // step 5B.1
                 State.Wallet.Spend(row.Rent);
                 l.SiteRent += row.Rent;
             }
