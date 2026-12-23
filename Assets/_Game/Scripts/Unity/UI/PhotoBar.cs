@@ -58,7 +58,7 @@ namespace Cafe.Unity
                 i => { if (PhotoMode.Instance != null) PhotoMode.Instance.SetFilter(i); }, true));
             VisualElement hint = Ui.Col("grow");
             hint.style.marginLeft = 14;
-            hint.Add(Ui.Text("WASD / arrows move, wheel zooms, Q / E turn, R / F tilt, right-drag turns", "t-small", "t-soft", "t-wrap"));
+            hint.Add(Ui.Text("WASD / arrows move, wheel zooms, Q / E turn, R / F tilt, right-drag turns, Home resets", "t-small", "t-soft", "t-wrap"));
             hint.Add(Ui.Text("Keys 1-5 pick the filter. Space takes the photo. Esc leaves.", "t-small", "t-soft", "t-wrap"));
             _bar.Add(hint);
             Button take = Ui.Btn("Take photo", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.TakePhoto(); }, "primary", "camera");

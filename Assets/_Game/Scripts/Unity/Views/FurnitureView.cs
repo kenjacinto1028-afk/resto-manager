@@ -80,9 +80,19 @@ namespace Cafe.Unity
                 v.X = p.X; v.Z = p.Z;
                 bool show = !Hidden.Contains(p.Uid);
                 if (v.Root.gameObject.activeSelf != show) v.Root.gameObject.SetActive(show);
-                float lift = Lifted.Contains(p.Uid) ? LiftHeight : 0f;
+                float lift = (Lifted.Contains(p.Uid) ? LiftHeight : 0f) + RestaurantView.FloorAt(_runner.Sim, p.X, p.Z);
                 v.Root.position = new Vector3((float)p.X, lift, (float)p.Z);
             }
+        }
+
+        /// <summary>Step 6.15: how high the drawn item reaches (at most 1.2 m), for clicking it from a low angle.</summary>
+        public float HeightOf(int uid)
+        {
+            Visual v;
+            if (!_items.TryGetValue(uid, out v) || v.Root == null) return 0f;
+            float top = 0f;
+            foreach (Renderer r in v.Root.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            return Mathf.Min(top, 1.2f);
         }
 
         // ------------------------------------------------------------------ models
@@ -162,7 +172,8 @@ namespace Cafe.Unity
                     Model("Restaurant/table_round_A_small_decorated", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
                     Chairs(d, body, "Restaurant/chair_A", tint, flat);
                     break;
-                case Catalog.FurnTableBistro:
+                case Catalog.FurnTableBistro:   // marble and iron, so it is never mistaken for the wooden classic table
+                    if (Own("Furniture/bistro_table", body, flat, ghost, tint)) { Chairs(d, body, "Own/Furniture/bistro_chair", tint, flat, ghost); break; }
                     Model("Restaurant/table_round_A_small", body, Vector3.zero, 0f, Vector3.one, tint, t => RoundTable(t, flat));
                     Chairs(d, body, "Restaurant/chair_B", tint, flat);
                     break;
@@ -542,14 +553,14 @@ namespace Cafe.Unity
         }
 
         /// <summary>One chair per seat spot, turned to face the middle of the table.</summary>
-        private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat)
+        private static void Chairs(FurnitureDef d, Transform parent, string model, string tint, Color flat, bool ghost = false)
         {
             for (int i = 0; i < d.SeatSpots.Length; i++)
             {
                 SeatSpot s = d.SeatSpots[i];
                 float yaw = Mathf.Atan2(-(float)s.Dx, -(float)s.Dz) * Mathf.Rad2Deg;
                 Vector3 pos = new Vector3((float)s.Dx, 0f, (float)s.Dz);
-                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint);
+                GameObject c = ArtLibrary.Spawn(model, parent, pos, yaw, Vector3.one, tint, ghost);
                 if (c == null) PlaceholderFactory.Box("Chair", parent, pos + new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.5f, 0.45f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
             }
         }

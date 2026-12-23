@@ -56,7 +56,7 @@ resto-manager/                     ← the Unity project folder (open this in Un
       GameRunner.cs                ← owns Simulation, real time → sim time, speed keys
       Views/PlaceholderFactory.cs  ← boxes/capsules/colours; one place to swap in real models later
       Views/StandView.cs, GuestView.cs, StreetView.cs
-      Views/ViewToggles.cs         ← the roof (R) and wall (V) switches, kept in PlayerPrefs; the views poll it (step 4.7c)
+      Views/ViewToggles.cs         ← the roof (X) and wall (V) switches, kept in PlayerPrefs; the views poll it (step 4.7c)
       Camera/IsoCameraRig.cs       ← fixed isometric angle, zoom, pan, rotate 90°; free camera in photo mode (step 1.4)
       Photo/PhotoMode.cs           ← photo mode: pause, free camera, filters, screen capture, PNG files (step 1.4)
       Photo/PhotoFilters.cs        ← filter pixel code, PhotoStore (Photos folder, thumbnails, delete)

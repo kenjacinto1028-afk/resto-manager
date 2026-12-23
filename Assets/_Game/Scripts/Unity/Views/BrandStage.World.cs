@@ -111,6 +111,8 @@ namespace Cafe.Unity
             var mode = RenderSettings.ambientMode;
             Color sky = RenderSettings.ambientSkyColor, side = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
             bool fog = RenderSettings.fog;
+            float reflection = RenderSettings.reflectionIntensity;
+            Vector2 lit = ArtLibrary.Night;   // our lamps and screens, and the windows of the houses
             float night = BrandArt.Night;
             try
             {
@@ -119,7 +121,8 @@ namespace Cafe.Unity
                 RenderSettings.ambientEquatorColor = new Color(0.56f, 0.55f, 0.58f);
                 RenderSettings.ambientGroundColor = new Color(0.46f, 0.42f, 0.38f);
                 RenderSettings.fog = false;
-                BrandArt.SetNight(0f);
+                RenderSettings.reflectionIntensity = 0f;
+                ArtLibrary.SetNight(0f, 0f);
                 _sun.intensity = QualitySettings.activeColorSpace == ColorSpace.Gamma ? 0.5f : 0.9f;
                 _sun.enabled = true;
                 _camera.Render();
@@ -132,12 +135,14 @@ namespace Cafe.Unity
             finally
             {
                 _sun.enabled = false;
+                ArtLibrary.SetNight(lit.x, lit.y);
                 BrandArt.SetNight(night);
                 RenderSettings.ambientMode = mode;
                 RenderSettings.ambientSkyColor = sky;
                 RenderSettings.ambientEquatorColor = side;
                 RenderSettings.ambientGroundColor = ground;
                 RenderSettings.fog = fog;
+                RenderSettings.reflectionIntensity = reflection;
                 for (int i = 0; i < others.Count; i++) others[i].enabled = true;
             }
         }

@@ -329,7 +329,7 @@ namespace Cafe.Unity
             }
             Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "eye");   // step 6.11
             follow.AddToClassList("grow");
-            Tooltip.Add(follow, () => _ui.Following ? "Stop following (F). Moving the view also stops it." : "The camera stays with this person until they leave (F). Moving the view stops it.");
+            Tooltip.Add(follow, () => _ui.Following ? "Stop following (G). Moving the view also stops it." : "The camera stays with this person until they leave (G). Moving the view stops it.");
             buttons.Add(follow);
             card.Add(buttons);
             int whyShown = -1, heartsShown = -2;

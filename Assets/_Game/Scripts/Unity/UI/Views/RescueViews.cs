@@ -39,7 +39,7 @@ namespace Cafe.Unity
                 cap.style.marginLeft = 10;
                 cap.AddToClassList("grow");
                 row.Add(cap);
-                Button sell = Ui.Btn("Sell", () => { sim.SellBack(u.Id); UiRoot.MarkDirty(); });
+                Button sell = ConfirmBtn(c, "Sell", "Sure? +" + Ui.Money(sim.SellBackPrice(u.Id)), "", () => { sim.SellBack(u.Id); UiRoot.MarkDirty(); });
                 sell.AddToClassList("btn-small");
                 Tooltip.Add(sell, "You get half of what it cost. It is gone: anything that needs it comes off the menu.");
                 row.Add(sell);
@@ -48,10 +48,10 @@ namespace Cafe.Unity
 
             // loans
             card.Add(Ui.SectionTitle("Borrow"));
-            Button emergency = Ui.Btn("Emergency loan: $300 from the bank", () => { sim.TakeEmergencyLoan(); UiRoot.MarkDirty(); });
+            Button emergency = ConfirmBtn(c, "Emergency loan: $300 from the bank", "Borrow $300?", "", () => { sim.TakeEmergencyLoan(); UiRoot.MarkDirty(); });
             Tooltip.Add(emergency, "The bank's small loan: $300 now, paid back over 10 nights with 15% interest.");
             card.Add(Ui.Why(c, emergency, () => sim.EmergencyLoanBlockReason()));
-            Button family = Ui.Btn("Family loan: $200, no interest", () => { sim.TakeFamilyLoan(); UiRoot.MarkDirty(); });
+            Button family = ConfirmBtn(c, "Family loan: $200, no interest", "Borrow $200?", "", () => { sim.TakeFamilyLoan(); UiRoot.MarkDirty(); });
             family.style.marginTop = 4;
             Tooltip.Add(family, "Your relative lends $200. You pay back $20 a night from 3 nights later, only on nights you end above $20.");
             card.Add(Ui.Why(c, family, () => sim.FamilyLoanBlockReason()));
