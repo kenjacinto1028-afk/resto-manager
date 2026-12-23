@@ -1102,7 +1102,7 @@ namespace CoreCheck
             WaBackRoom(s);
             Check("5.4b: a new room has the default name", s.Rooms.Count == 2 && s.Rooms[0].Name == "Garden room" && s.Rooms[1].Name == "Room 2", "");
             string locked = s.RoomStyleReason(1, "r_moody");
-            Check("5.4b: a room takes a dining room style you own, free and with no undo step", locked == "Buy it in the Style window first." && !s.SetRoomStyle(1, "r_moody") && !s.SetRoomStyle(1, "a_fresh")
+            Check("5.4b: a room takes a dining room style you own, free and with no undo step", locked == "Buy it in Build, Style first." && !s.SetRoomStyle(1, "r_moody") && !s.SetRoomStyle(1, "a_fresh")
                 && s.SetRoomStyle(1, "r_wood", 1) && s.Rooms[1].StyleId == "r_wood" && s.Rooms[1].StyleColor == 1 && s.Rooms[0].StyleId == "" && s.UndoText == "building walls", locked);
             s.RenameRoom(1, "Snug");
             Check("5.4b: looks cost nothing but the walls", Near(cash - s.Cash, 210, 1e-9), F(cash - s.Cash));

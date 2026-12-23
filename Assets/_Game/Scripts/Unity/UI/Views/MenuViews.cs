@@ -377,13 +377,15 @@ namespace Cafe.Unity
             return box;
         }
 
+        private const string TipSoldOut = "Nothing left to sell. Order more tonight, or rush some in.", TipLoss = "You lose money on every sale. Raise the price.";
+
         private static string DishTip(Simulation sim, MenuItemDef d)
         {
             double? dear = sim.DearIngredientCost(d.Id);
             if (dear != null) return "The market is up: buying the ingredients tonight costs at least " + Ui.Money(dear.Value) + " a portion, more than "
                 + Ui.Pct(Balance.Market.DearShare) + " of your price. You could raise the price or look at Stock, Market.";
-            if (Portions(sim, d) == 0) return "Nothing left to sell. Order more tonight, or rush some in.";
-            if (Keep(sim, d) < 0) return "You lose money on every sale. Raise the price.";
+            if (Portions(sim, d) == 0) return TipSoldOut;
+            if (Keep(sim, d) < 0) return TipLoss;
             return null;
         }
 
@@ -404,14 +406,21 @@ namespace Cafe.Unity
             foreach (VisualElement child in big.Children()) keepBox = child;
             c.Class(keepBox, "good", () => Keep(c.Sim, d) >= 0);
             root.Add(big);
-            string tip = DishTip(c.Sim, d);
-            if (tip != null) root.Add(Ui.Tip(tip));
-            if (c.Sim.PriceUpBlockReason(c.Sim.State.Prices.Get(id)) != null) root.Add(Ui.Text(c.Sim.PriceUpBlockReason(c.Sim.State.Prices.Get(id)), "why", "t-wrap"));
+            foreach (string text in new[] { TipSoldOut, TipLoss })
+            {
+                VisualElement tip = Ui.Tip(text);
+                c.Visible(tip, () => DishTip(c.Sim, d) == text);
+                root.Add(tip);
+            }
+            Label limit = Ui.Text("", "why", "t-wrap");
+            c.Text(limit, () => c.Sim.PriceUpBlockReason(c.Sim.State.Prices.Get(id)) ?? "");
+            c.Visible(limit, () => c.Sim.PriceUpBlockReason(c.Sim.State.Prices.Get(id)) != null);
+            root.Add(limit);
 
-            // the most useful next step
+            // the most useful next step; it changes while the card is open
             RushDef rush = Catalog.RushFor(id);
-            bool low = Portions(c.Sim, d) == 0 || LeftLow(c.Sim, d);
-            if (rush != null && low)
+            System.Func<bool> low = () => Portions(c.Sim, d) == 0 || LeftLow(c.Sim, d);
+            if (rush != null)
             {
                 Button buy = Ui.Btn("Rush", () => c.Sim.RushBuy(id), "primary", "truck");
                 c.BtnText(buy, () =>
@@ -419,11 +428,20 @@ namespace Cafe.Unity
                     double left = c.Sim.RushSecondsLeft(id);
                     return left >= 0 ? "Arriving in " + System.Math.Ceiling(left) + "s" : "Rush " + rush.Portions + " for " + Ui.Money(rush.Price);
                 });
-                root.Add(Ui.Why(c, buy, () => c.Sim.RushBlockReason(id)));
+                VisualElement why = Ui.Why(c, buy, () => c.Sim.RushBlockReason(id));
+                c.Visible(why, low);
+                root.Add(why);
             }
-            else if (low) root.Add(Ui.Btn("See the ingredients", () => c.Root.Windows.Open(Stock, "onhand"), "primary", "crate"));
-            else if (id == Catalog.HotDog || id == Catalog.Fries) root.Add(Ui.Btn("Specials board", () => c.Root.Windows.Open(Kitchen, "specials"), "primary"));
-            else root.Add(Ui.Btn("See stock", () => c.Root.Windows.Open(Stock, "onhand"), "", "crate"));
+            else
+            {
+                Button see = Ui.Btn("See the ingredients", () => c.Root.Windows.Open(Stock, "onhand"), "primary", "crate");
+                c.Visible(see, low);
+                root.Add(see);
+            }
+            bool leftovers = id == Catalog.HotDog || id == Catalog.Fries;
+            Button next = leftovers ? Ui.Btn("Specials board", () => c.Root.Windows.Open(Kitchen, "specials"), "primary") : Ui.Btn("See stock", () => c.Root.Windows.Open(Stock, "onhand"), "", "crate");
+            c.Visible(next, () => !low());
+            root.Add(next);
 
             if (Simulation.CanSwitchOff(id))
             {

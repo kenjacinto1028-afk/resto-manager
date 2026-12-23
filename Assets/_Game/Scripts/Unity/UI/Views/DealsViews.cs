@@ -90,7 +90,7 @@ namespace Cafe.Unity
             }
 
             // ---- combos
-            root.Add(Ui.SectionTitle("Combos"));
+            if (open) root.Add(Ui.SectionTitle("Combos"));
             if (!open) root.Add(LockedCard("Combos", sim.DealsLockedText));
             else
             {
@@ -200,7 +200,7 @@ namespace Cafe.Unity
             c.Text(off, () =>
             {
                 Combo x = cb();
-                return x != null && x.On && !sim.ComboActive(x) ? "Off the menu: needs " + (x.Fries && !sim.HasFryer ? "the fryer." : "the burger recipe.") : "";
+                return x != null && x.On && !sim.ComboActive(x) ? "Off the menu: needs " + (x.Fries && !sim.HasFryer ? (x.Main == Catalog.Burger && !sim.HasBurger ? "the fryer and the burger recipe." : "the fryer.") : "the burger recipe.") : "";
             });
             c.Visible(off, () => cb() != null && cb().On && !sim.ComboActive(cb()));
             card.Add(off);
