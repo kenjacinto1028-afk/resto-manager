@@ -380,6 +380,7 @@ namespace CoreCheck
             }
             Check("A game that never uses the pack plays the same: same seed, 10 days, same money and dice", a.Cash == b.Cash && a.State.Rng.State == b.State.Rng.State, F(a.Cash) + " " + F(b.Cash));
             Check("Classic sales still add no American line to the day report", !line, "");
+            Check("The step 5.2 imports (wagyu burger, craft soda) do not count as diner food", !Simulation.IsDinerItem(Catalog.Item(Catalog.WagyuBurger)) && !Simulation.IsDinerItem(Catalog.Item(Catalog.CraftSoda)) && Simulation.IsDinerItem(Catalog.Item("corn_dog")), "");
         }
     }
 }

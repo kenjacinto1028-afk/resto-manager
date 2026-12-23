@@ -177,7 +177,7 @@ namespace BalanceSim
             Dictionary<string, int> use = new Dictionary<string, int>();
             foreach (MenuItemDef m in Catalog.Items)
             {
-                bool diner = Diner && m.Cuisine == Catalog.American && m.RestaurantOnly && m.Id != Catalog.WagyuBurger;   // menu pack 10
+                bool diner = Diner && m.Cuisine == Catalog.American && m.RestaurantOnly && m.Id != Catalog.WagyuBurger && m.Id != Catalog.CraftSoda;   // menu pack 10
                 if (!sim.OwnsItem(m.Id) || (Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0 && !diner)) continue;
                 if (!CafeMenu && m.Cuisine == Catalog.Cafe && !m.RestaurantOnly) continue;   // menu pack 9: coffee and cocoa are restocked for the Café menu only
                 if (m.Id == OwnDrop) continue;   // step 6.14: the replaced main is off, nothing is bought for it
