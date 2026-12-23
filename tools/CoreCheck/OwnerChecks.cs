@@ -415,6 +415,7 @@ namespace CoreCheck
             CNextDay(s);
             Restock(s);
             SiRun(s);
+            s.State.Stories.Load(null, s.State.Day);   // step 8.1: and before story cards; none is answered here, they are only noted in the save
             log.Append(F(s.Cash)).Append('/').Append(s.LastReport.Served).Append('/').Append(s.State.Rng.State).Append(' ').Append(OwFnv(SiNow(s))).Append('\n');
         }
 
