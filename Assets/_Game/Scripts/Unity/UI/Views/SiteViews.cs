@@ -196,7 +196,7 @@ namespace Cafe.Unity
                 Ui.KeyValue(card, "Nights rented", nights.ToString(), "Nights since you signed this lease.");
             }
             double crew = sim.CrewCount(place);
-            string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " people, needs " + sim.CrewNeed(place) + " people" : crew.ToString("0.#");
+            string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " people, needs " + sim.CrewNeed(place) : crew.ToString("0.#") + " people";
             Ui.KeyValue(card, "Team", team + (sim.ManagerOf(place) != null ? " and a manager" : ""), "People who work there against how many it needs, not counting the manager. Part-timers count half.");
         }
 
