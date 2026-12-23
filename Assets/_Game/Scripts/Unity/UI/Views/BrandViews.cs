@@ -23,6 +23,8 @@ namespace Cafe.Unity
         private static readonly System.Random _bDice = new System.Random();   // Surprise me: never the game's dice
 
         private static string _stageKey;
+        private static string _waitKey;
+        private static float _waitFrom;
         private static Texture _stageTex;
 
         private static readonly string[] BrandChips = { "1. Name and logo", "2. Colours", "3. Where it shows" };
@@ -71,7 +73,7 @@ namespace Cafe.Unity
         {
             BrandState d = new BrandState
             {
-                Name = BrandCatalog.CleanName(_bName), Shape = _bShape, Picture = _bContent == 1 ? "" : _bPicture,
+                Name = BrandCatalog.CleanName(_bName), Shape = _bShape, Picture = _bContent == 1 && BrandLetters().Length > 0 ? "" : _bPicture,   // "!!" has no letters to show
                 Letters = _bContent == 0 ? "" : BrandLetters(), Main = _bMain, Second = _bSecond, Board = _bBoard
             };
             d.Off.UnionWith(_bOff);
@@ -485,7 +487,9 @@ namespace Cafe.Unity
                 BrandState d = BrandDraft();
                 string key = _bView + "|" + d.Name + "|" + d.Shape + "|" + d.Picture + "|" + d.Letters + "|" + d.Main + "|" + d.Second + "|" + d.Board + "|"
                     + string.Join(",", Array.FindAll(BrandCatalog.Places, d.Off.Contains));
-                if (key != _stageKey)
+                if (key != _waitKey) { _waitKey = key; _waitFrom = Time.realtimeSinceStartup; }
+                // while typing, the picture is made again after a short stop, not for every letter
+                if (key != _stageKey && (_stageTex == null || !c.Root.TextFocused || Time.realtimeSinceStartup - _waitFrom > 0.35f))
                 {
                     _stageKey = key;
                     _stageTex = BrandStage.Show(d, _bView);
