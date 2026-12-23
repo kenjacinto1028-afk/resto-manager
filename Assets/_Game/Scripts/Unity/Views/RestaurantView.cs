@@ -11,6 +11,8 @@ namespace Cafe.Unity
     /// Plain boxes only: the look of each street comes in Phase 4.
     /// Step 5.4: your own building is drawn from its floor plan (floor rectangles and wall runs); the rented shell is as before.
     /// Step 5.4b: an own building also has inside walls, doors, windows, a look per room and outside paint (<see cref="FloorPlan.WallPieces"/>).
+    /// Step 6.2: the approved new look. The outside walls that stand behind the room are tall (panels, tiles, windows), the ones in front of it are low
+    /// brick, whichever way the camera is turned; the counter, door, sign and awning are our own models (Art/Own/Building).
     /// Step 4.7c: with walls off (<see cref="ViewToggles"/>) a low strip stands where each wall was; the sign and the awning go with roofs or walls off.
     /// </summary>
     public sealed class RestaurantView : MonoBehaviour
@@ -43,7 +45,6 @@ namespace Cafe.Unity
         private SceneDressing _dressing;
         private GameObject _shell;
         private GameObject _walls, _strips, _front;   // step 4.7c: the walls, their low strips, and the sign and awning
-        private Renderer _signBoard;
         private TextMesh _signText;
         private string _builtFor = "";
         private FloorPlan _builtPlan;   // step 5.4: null = the rented shell; a changed floor is a new object
@@ -54,6 +55,12 @@ namespace Cafe.Unity
         private readonly System.Collections.Generic.List<Renderer> _awningB = new System.Collections.Generic.List<Renderer>();
         private GameObject _window2;   // step 3.4: the second window's frame and sign, shown while the second till is placed
         private int _generation = -1;
+        // step 6.2: per wall side (WallSide order: Back, Front, West, East) what shows when it is behind and when it is in front of the room
+        private readonly GameObject[] _tall = new GameObject[4], _low = new GameObject[4];
+        private readonly System.Collections.Generic.List<Light> _lamps = new System.Collections.Generic.List<Light>();
+        private bool _builtWalkIn;
+        private float _walkInX, _walkInZ;   // the middle of the walk-in, which replaces a piece of the back wall
+        private Color _panel;
 
         public void Bind(GameRunner runner, SceneDressing dressing) { _runner = runner; _dressing = dressing; }
 
@@ -84,7 +91,7 @@ namespace Cafe.Unity
             }
             bool at = sim.AtRestaurant;
             FloorPlan plan = sim.OwnsHere ? sim.Floor : null;
-            if (at && (_shell == null || _builtFor != sim.City.Here || _builtPlan != plan || !_builtRoom.Equals(StyleView.Room) || _builtPaint != StyleView.TryingPaint)) BuildShell(sim.HerePlace, plan);
+            if (at && (_shell == null || _builtFor != sim.City.Here || _builtPlan != plan || !_builtRoom.Equals(StyleView.Room) || _builtPaint != StyleView.TryingPaint || _builtWalkIn != sim.HasWalkIn)) BuildShell(sim.HerePlace, plan, sim.HasWalkIn);
             if (at && !_builtAwning.Equals(StyleView.Awning)) PaintAwning();
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
             if (_walls != null)   // step 4.7c
@@ -92,12 +99,13 @@ namespace Cafe.Unity
                 _walls.SetActive(ViewToggles.WallsOn);
                 _strips.SetActive(!ViewToggles.WallsOn);
                 _front.SetActive(ViewToggles.RoofOn && ViewToggles.WallsOn);
+                if (at) TurnWalls();
             }
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
             if (_dressing != null) _dressing.SetHideRects(!at ? null : plan != null ? HideRectsLot : sim.HasWalkIn ? HideRectsWalkIn : HideRects);
         }
 
-        private void BuildShell(PlaceDef place, FloorPlan plan)
+        private void BuildShell(PlaceDef place, FloorPlan plan, bool walkIn)
         {
             if (_shell != null) Destroy(_shell);
             _builtFor = place.Id;
@@ -109,9 +117,19 @@ namespace Cafe.Unity
             _strips = PlaceholderFactory.Group("Wall strips", t, Vector3.zero).gameObject;
             _front = PlaceholderFactory.Group("Front", t, Vector3.zero).gameObject;
             Transform walls = _walls.transform;
+            for (int i = 0; i < 4; i++)
+            {
+                _tall[i] = PlaceholderFactory.Group("Tall side " + i, walls, Vector3.zero).gameObject;
+                _low[i] = PlaceholderFactory.Group("Low side " + i, walls, Vector3.zero).gameObject;
+            }
+            _lamps.Clear();
+            _builtWalkIn = walkIn;
+            Vec2 cold = plan != null ? plan.WalkInSpot : new Vec2(Balance.Storage.WalkInX, Balance.Storage.WalkInZ);
+            _walkInX = (float)cold.X; _walkInZ = (float)cold.Z;
             Color tone = Tone(place.Id);
-            Color floor = Color.Lerp(tone, new Color(0.9f, 0.86f, 0.78f), 0.7f);
-            Color wall = Color.Lerp(tone, Color.white, 0.35f);
+            Color floor = Color.Lerp(CharacterLook.Hex(0xE3AC76), tone, 0.10f);   // step 6.2: warm boards and cream walls with a hint of the street's colour
+            Color wall = Color.Lerp(CharacterLook.Hex(0xFBF0DA), tone, 0.10f);
+            _panel = Color.Lerp(CharacterLook.Hex(0x3F8F7F), tone, 0.35f);
             Color dark = new Color(0.25f, 0.25f, 0.27f);
             _builtRoom = StyleView.Room;   // step 4.7b: your own walls and floor, unless it is the street's colours
             _builtPaint = StyleView.TryingPaint;
@@ -122,7 +140,7 @@ namespace Cafe.Unity
                 wall = StyleLooks.Part(_builtRoom, 0);
                 floor = StyleLooks.Part(_builtRoom, 1);
             }
-            Color tiles = Color.Lerp(tone, new Color(0.82f, 0.86f, 0.88f), 0.78f);
+            Color tiles = Color.Lerp(Color.white, tone, 0.08f);
             if (plan != null)
             {
                 BuildOwnShell(t, plan, streetFloor, streetWall, tiles, dark);
@@ -130,31 +148,29 @@ namespace Cafe.Unity
                 return;
             }
 
-            float w = WallX1 - WallX0, d = WallZFront - WallZBack, cx = (WallX0 + WallX1) * 0.5f, cz = (WallZBack + WallZFront) * 0.5f;
-            Box("Floor", t, new Vector3(cx, 0.04f, cz), new Vector3(w, 0.08f, d), floor);
-            if (ownRoom) BuildFloorPattern(t, StyleLooks.RoomPattern(_builtRoom.Id), StyleLooks.Part(_builtRoom, 2), 3.31f, WallZBack + 0.1f, WallX1 - 0.1f, WallZFront - 0.1f);
-            // low walls (1.1 m): back and the two sides
-            Wall("Back wall", new Vector3(cx, 0.55f, WallZBack), new Vector3(w, 1.1f, 0.2f), wall);
-            Wall("Left wall", new Vector3(WallX0, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
-            Wall("Right wall", new Vector3(WallX1, 0.55f, cz), new Vector3(0.2f, 1.1f, d), wall);
-            // front wall along the street: a sill, window posts, and a gap for the door
-            float doorX0 = 3.0f, doorX1 = 4.6f;
-            Wall("Front sill A", new Vector3((WallX0 + doorX0) * 0.5f, 0.4f, WallZFront), new Vector3(doorX0 - WallX0, 0.8f, 0.2f), wall);
-            Wall("Front sill B", new Vector3((doorX1 + WallX1) * 0.5f, 0.4f, WallZFront), new Vector3(WallX1 - doorX1, 0.8f, 0.2f), wall);
-            for (float x = WallX0 + 1.4f; x < WallX1; x += 2.4f)
-            {
-                if (x > doorX0 - 0.3f && x < doorX1 + 0.3f) continue;
-                Box("Window post", walls, new Vector3(x, 1.05f, WallZFront), new Vector3(0.14f, 2.1f, 0.14f), dark);
-            }
+            StyleLooks.Pattern pattern = ownRoom ? StyleLooks.RoomPattern(_builtRoom.Id) : StyleLooks.Pattern.Planks;
+            FloorBox(t, pattern, floor, WallX0, WallZBack, WallX1, WallZFront);
+            if (pattern == StyleLooks.Pattern.Checker) BuildFloorChecks(t, StyleLooks.Part(_builtRoom, 2), 3.31f, WallZBack + 0.1f, WallX1 - 0.1f, WallZFront - 0.1f);
+            // the kitchen's part of the back wall has white tiles, the dining part panels and windows
+            const float split = 3.25f, back = WallZBack + 0.1f, west = WallX0 + 0.1f, east = WallX1 - 0.1f, front = WallZFront - 0.1f;
+            OuterWall(WallSide.Back, west, split, back, 0.2f, 0.1f, 0f, 0f, null, wall, true, false, dark);
+            OuterWall(WallSide.Back, split, east, back, 0f, 0f, 0.2f, 0.1f, null, wall, false, false, dark);
+            OuterWall(WallSide.West, back, front, west, 0f, 0f, 0f, 0f, null, wall, true, false, dark);
+            OuterWall(WallSide.East, back, front, east, 0f, 0f, 0f, 0f, null, wall, false, false, dark);
+            HangWindows(WallSide.Back, split, east, back);
+            HangWindows(WallSide.East, back, front, east);
+            float doorX0 = (float)Balance.Lot.DoorGapX0, doorX1 = (float)Balance.Lot.DoorGapX1;
+            FrontWall(WallX0 - 0.1f, doorX0, null, wall);
+            FrontWall(doorX1, WallX1 + 0.1f, null, wall);
+            CornerPosts(WallX0, WallX1);
+            RoomLamp(t, -0.8f, -2.2f); RoomLamp(t, 5.6f, -1.6f); RoomLamp(t, 9.8f, -1.6f);
             BuildFrontage(t, place, tone, dark);
             // step 3.3: the kitchen has its own tiled floor and no back wall of its own (it runs to the back wall of the building);
             // a low partition (1.0 m) at x about 3.25 separates it from the dining room, with the pass side open at the counter
-            float kx0 = (float)Balance.Kitchen.X0, kx1 = (float)Balance.Kitchen.X1, kz0 = (float)Balance.Kitchen.Z0, kz1 = (float)Balance.Kitchen.AisleZ1;
-            Box("Kitchen floor", t, new Vector3((kx0 + kx1) * 0.5f, 0.085f, (kz0 + kz1) * 0.5f), new Vector3(kx1 - kx0, 0.02f, kz1 - kz0), tiles);
-            Color grout = Color.Lerp(tiles, Color.black, 0.12f);
-            for (float x = kx0 + 1f; x < kx1; x += 1f) Box("Kitchen tile line x", t, new Vector3(x, 0.097f, (kz0 + kz1) * 0.5f), new Vector3(0.02f, 0.01f, kz1 - kz0), grout);
-            for (float z = kz0 + 1f; z < kz1; z += 1f) Box("Kitchen tile line z", t, new Vector3((kx0 + kx1) * 0.5f, 0.097f, z), new Vector3(kx1 - kx0, 0.01f, 0.02f), grout);
+            float kz0 = (float)Balance.Kitchen.Z0;
+            KitchenFloor(t, tiles, WallX0 + 0.1f, WallZBack + 0.1f, 3.19f, 2.0f);   // wall to wall
             Wall("Kitchen partition", new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
+            Trim(false, (kz0 + 1.9f) * 0.5f, 1.9f - kz0, 3.25f, 0.18f, 1.02f, 0.05f, CapColour);
         }
 
         /// <summary>The door, the sign, the awning, the counter and window 2: the front never moves (step 5.4), so every building shares it.</summary>
@@ -162,15 +178,20 @@ namespace Cafe.Unity
         {
             Transform walls = _walls.transform, front = _front.transform;
             float doorX0 = (float)Balance.Lot.DoorGapX0, doorX1 = (float)Balance.Lot.DoorGapX1;
-            Box("Door post L", walls, new Vector3(doorX0, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
-            Box("Door post R", walls, new Vector3(doorX1, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
-            Box("Door lintel", walls, new Vector3((doorX0 + doorX1) * 0.5f, 2.3f, WallZFront), new Vector3(doorX1 - doorX0 + 0.16f, 0.14f, 0.16f), dark);
+            float doorX = (doorX0 + doorX1) * 0.5f;
+            if (ArtLibrary.Spawn("Own/Building/door_frame", walls, new Vector3(doorX, 0f, WallZFront), 0f, Vector3.one) == null)
+            {
+                Box("Door post L", walls, new Vector3(doorX0, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
+                Box("Door post R", walls, new Vector3(doorX1, 1.15f, WallZFront), new Vector3(0.16f, 2.3f, 0.16f), dark);
+                Box("Door lintel", walls, new Vector3(doorX, 2.3f, WallZFront), new Vector3(doorX1 - doorX0 + 0.16f, 0.14f, 0.16f), dark);
+            }
             // the sign over the door
-            GameObject board = Box("Sign board", front, new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.05f), new Vector3(3.2f, 0.7f, 0.08f), tone * 0.8f);
-            _signBoard = board.GetComponent<Renderer>();
+            Color signColour = Color.Lerp(tone, CharacterLook.Hex(0x35544A), 0.45f);
+            if (ArtLibrary.Spawn("Own/Building/sign_board", front, new Vector3(doorX, 2.5f, WallZFront), 0f, Vector3.one, "#" + ColorUtility.ToHtmlStringRGB(signColour)) == null)
+                Box("Sign board", front, new Vector3(doorX, 2.87f, WallZFront), new Vector3(3.2f, 0.7f, 0.08f), signColour);
             GameObject txt = new GameObject("Sign text");
             txt.transform.SetParent(front, false);
-            txt.transform.position = new Vector3((doorX0 + doorX1) * 0.5f, 2.85f, WallZFront + 0.12f);
+            txt.transform.position = new Vector3(doorX, 2.87f, WallZFront + 0.12f);
             txt.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side, where the camera is (it was mirrored)
             _signText = txt.AddComponent<TextMesh>();
             _signText.text = place.Name;
@@ -183,62 +204,61 @@ namespace Cafe.Unity
             // step 4.7b: a striped awning over the door
             _awningA.Clear();
             _awningB.Clear();
-            for (int i = 0; i < 8; i++)
+            for (int half = 0; half < 2; half++)
             {
-                GameObject stripe = Box("Awning stripe", front, new Vector3(doorX0 - 0.2f + 0.125f + i * 0.25f, 2.3f, WallZFront + 0.34f), new Vector3(0.25f, 0.06f, 0.62f), Color.white);
-                stripe.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);   // sloping down to the street
-                (i % 2 == 0 ? _awningA : _awningB).Add(stripe.GetComponent<Renderer>());
+                GameObject stripes = ArtLibrary.Spawn("Own/Building/door_awning_" + (half == 0 ? "a" : "b"), front, new Vector3(doorX, 0f, WallZFront + 0.1f), 0f, Vector3.one);
+                if (stripes != null) (half == 0 ? _awningA : _awningB).AddRange(stripes.GetComponentsInChildren<Renderer>());
             }
             PaintAwning();
             // the counter where the stand's window was (the pass is the cell at x 0.0 to 0.5 in front of it)
-            Box("Counter", t, new Vector3(-0.6f, 0.45f, 2.3f), new Vector3(7.4f, 0.9f, 0.6f), new Color(0.78f, 0.7f, 0.6f));
-            Box("Counter top", t, new Vector3(-0.6f, 0.92f, 2.3f), new Vector3(7.5f, 0.06f, 0.7f), dark);
+            if (ArtLibrary.Spawn("Own/Building/counter", t, new Vector3(-0.6f, 0f, 2.3f), 0f, Vector3.one) == null)
+            {
+                Box("Counter", t, new Vector3(-0.6f, 0.45f, 2.3f), new Vector3(7.4f, 0.9f, 0.6f), new Color(0.78f, 0.7f, 0.6f));
+                Box("Counter top", t, new Vector3(-0.6f, 0.92f, 2.3f), new Vector3(7.5f, 0.06f, 0.7f), dark);
+            }
+            ArtLibrary.Spawn("Own/Machines/till", t, new Vector3(0.85f, 0.95f, 2.3f), 0f, Vector3.one);   // window 1's till (window 2's is bought)
+            ArtLibrary.Spawn("Own/Building/pastry_case", t, new Vector3(-3.4f, 0.95f, 2.35f), 0f, Vector3.one);
             // step 3.4: window 2, a frame and a sign over the counter where the second till stands (x -1.75); hidden until the till is bought
             _window2 = new GameObject("Window 2");
             _window2.transform.SetParent(t, false);
-            Box("Window 2 post L", _window2.transform, new Vector3(-2.15f, 1.4f, 2.3f), new Vector3(0.08f, 1.0f, 0.08f), dark);
-            Box("Window 2 post R", _window2.transform, new Vector3(-1.35f, 1.4f, 2.3f), new Vector3(0.08f, 1.0f, 0.08f), dark);
-            Box("Window 2 lintel", _window2.transform, new Vector3(-1.75f, 1.95f, 2.3f), new Vector3(0.9f, 0.1f, 0.1f), dark);
-            Box("Window 2 sign", _window2.transform, new Vector3(-1.75f, 2.15f, 2.3f), new Vector3(0.5f, 0.2f, 0.06f), tone * 0.8f);
+            ArtLibrary.Spawn("Own/Building/window2", _window2.transform, new Vector3(-1.75f, 0f, 2.3f), 0f, Vector3.one);
             _window2.SetActive(false);
         }
 
         // ------------------------------------------------------------------ your own building (steps 5.4 and 5.4b)
 
-        private const float WallHigh = 1.1f, HalfHigh = 0.55f, SillHigh = 0.45f, DoorHigh = 1.9f, SillStreet = 0.8f;
+        private const float WallHigh = 1.1f, HalfHigh = 0.55f, DoorHigh = 1.9f, SillStreet = 0.5f;
         private static readonly Color PaneColour = new Color(0.66f, 0.84f, 0.95f);
 
         /// <summary>Step 5.4: your own building: the floor as merged rectangles, the walls and the partition.</summary>
         private void BuildOwnShell(Transform t, FloorPlan plan, Color streetFloor, Color streetWall, Color tiles, Color dark)
         {
-            Color grout = Color.Lerp(tiles, Color.black, 0.12f);
+            int lamps = 0;
             foreach (FloorRect f in plan.FloorRects())
             {
                 float x0 = (float)f.X0, x1 = (float)f.X1, z0 = (float)f.Z0, z1 = (float)f.Z1;
                 StylePick look = RoomPick(plan, f.Room);   // step 5.4b: floor and pattern per room
                 bool own = look.Id != StyleCatalog.RoomStreet;
-                Box("Floor", t, new Vector3((x0 + x1) * 0.5f, 0.04f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.08f, z1 - z0), own ? StyleLooks.Part(look, 1) : streetFloor);
-                if (f.Part == FloorPart.Kitchen)
-                {
-                    Box("Kitchen floor", t, new Vector3((x0 + x1) * 0.5f, 0.085f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.02f, z1 - z0), tiles);
-                    // tile lines every metre, counted from the starter's corner so the pieces join up
-                    float ax = (float)Balance.Kitchen.X0, az = (float)Balance.Kitchen.Z0;
-                    for (float x = ax + Mathf.Ceil(x0 - ax); x < x1 - 0.01f; x += 1f) Box("Kitchen tile line x", t, new Vector3(x, 0.097f, (z0 + z1) * 0.5f), new Vector3(0.02f, 0.01f, z1 - z0), grout);
-                    for (float z = az + Mathf.Ceil(z0 - az); z < z1 - 0.01f; z += 1f) Box("Kitchen tile line z", t, new Vector3((x0 + x1) * 0.5f, 0.097f, z), new Vector3(x1 - x0, 0.01f, 0.02f), grout);
-                }
-                else if (own && (f.Part == FloorPart.Dining || f.Part == FloorPart.Door))
-                    BuildFloorPattern(t, StyleLooks.RoomPattern(look.Id), StyleLooks.Part(look, 2), x0, z0, x1, z1);
+                StyleLooks.Pattern pattern = own ? StyleLooks.RoomPattern(look.Id) : StyleLooks.Pattern.Planks;
+                FloorBox(t, pattern, own ? StyleLooks.Part(look, 1) : streetFloor, x0, z0, x1, z1);
+                if ((f.Part == FloorPart.Kitchen || f.Part == FloorPart.Dining) && x1 - x0 > 2.9f && z1 - z0 > 2.9f && lamps++ < 6) RoomLamp(t, (x0 + x1) * 0.5f, (z0 + z1) * 0.5f);
+                if (f.Part == FloorPart.Kitchen) KitchenFloor(t, tiles, x0, z0, x1, z1);
+                else if (pattern == StyleLooks.Pattern.Checker && (f.Part == FloorPart.Dining || f.Part == FloorPart.Door))
+                    BuildFloorChecks(t, StyleLooks.Part(look, 2), x0, z0, x1, z1);
             }
             Color wall = RoomWall(plan, -1, streetWall);   // kitchen side and partition
             string paint = _builtPaint ?? plan.PaintId;
-            Color outside = paint.Length > 0 ? StyleLooks.Part(new StylePick(paint, 0), 0) : wall;
+            Color? outside = paint.Length > 0 ? StyleLooks.Part(new StylePick(paint, 0), 0) : (Color?)null;   // no paint: brick
             System.Collections.Generic.List<WallPiece> pieces = plan.WallPieces();
+            float min = float.MaxValue, max = float.MinValue;
             foreach (WallPiece p in pieces)
             {
+                if (p.Street) { min = Mathf.Min(min, (float)p.X0); max = Mathf.Max(max, (float)p.X1); }
                 if (p.Inside) InsideWall(plan, p, pieces, streetWall, dark);
-                else if (p.Street) StreetWall(p, pieces, outside, RoomWall(plan, p.RoomA, streetWall), dark);
+                else if (p.Street) StreetWall(p, pieces, outside, RoomWall(plan, p.RoomA, streetWall));
                 else OutsideWall(p, pieces, outside, RoomWall(plan, p.RoomA, streetWall), dark);
             }
+            if (min < max) CornerPosts(min, max);
             foreach (FloorRect p in plan.PartitionRuns())
                 Wall("Kitchen partition", new Vector3((float)(p.X0 + p.X1) * 0.5f, 0.5f, (float)(p.Z0 + p.Z1) * 0.5f), new Vector3(0.12f, 1.0f, (float)(p.Z1 - p.Z0)), wall);
         }
@@ -310,51 +330,190 @@ namespace Cafe.Unity
                 alongX ? new Vector3(length, high, thick) : new Vector3(thick, high, length), c);
         }
 
-        /// <summary>0.2 m just outside the floor: the outer half in the paint, the inner half in the room's colour.</summary>
-        private void OutsideWall(WallPiece p, System.Collections.Generic.List<WallPiece> all, Color outside, Color room, Color dark)
+        /// <summary>0.2 m just outside the floor: the outer half in the paint (or brick), the inner half in the room's colour.</summary>
+        private void OutsideWall(WallPiece p, System.Collections.Generic.List<WallPiece> all, Color? outside, Color room, Color dark)
         {
-            bool alongX = AlongX(p), window = p.Kind == EdgeKind.Window;
-            float a = From(p), b = To(p), line = Line(p), dir = p.Side == WallSide.Back || p.Side == WallSide.West ? -1f : 1f;
             float outer0, inner0, outer1, inner1;
             CornerReach(p, all, false, out outer0, out inner0);
             CornerReach(p, all, true, out outer1, out inner1);
-            for (int half = 0; half < 2; half++)
-            {
-                float e0 = half == 0 ? outer0 : inner0, e1 = half == 0 ? outer1 : inner1;
-                float across = line + dir * (half == 0 ? 0.15f : 0.05f);
-                Color c = half == 0 ? outside : room;
-                if (!window) { WallBox(alongX, a - e0, b + e1, across, 0.1f, WallHigh, c); continue; }
-                // a window: a low sill, but the corner beside it stays full height
-                WallBox(alongX, Mathf.Max(a, a - e0), Mathf.Min(b, b + e1), across, 0.1f, SillHigh, c);
-                WallBox(alongX, a - e0, a, across, 0.1f, WallHigh, c);
-                WallBox(alongX, b, b + e1, across, 0.1f, WallHigh, c);
-            }
-            if (!window) return;
-            float mid = line + dir * 0.1f, y = (SillHigh + WallHigh) * 0.5f;
-            Trim(alongX, a + 0.04f, 0.08f, mid, 0.2f, y, WallHigh - SillHigh, dark);
-            Trim(alongX, b - 0.04f, 0.08f, mid, 0.2f, y, WallHigh - SillHigh, dark);
-            Trim(alongX, (a + b) * 0.5f, b - a - 0.16f, mid, 0.04f, y, WallHigh - SillHigh, PaneColour);
+            OuterWall(p.Side, From(p), To(p), Line(p), outer0, inner0, outer1, inner1, outside, room, p.RoomA < 0, p.Kind == EdgeKind.Window, dark);
         }
 
-        /// <summary>The front: a sill with window posts and the gap for the door, like the rented front.</summary>
-        private void StreetWall(WallPiece p, System.Collections.Generic.List<WallPiece> all, Color outside, Color room, Color dark)
+        /// <summary>The front: a low sill and the gap for the door, like the rented front.</summary>
+        private void StreetWall(WallPiece p, System.Collections.Generic.List<WallPiece> all, Color? outside, Color room)
         {
             float doorX0 = (float)Balance.Lot.DoorGapX0, doorX1 = (float)Balance.Lot.DoorGapX1;
-            float x0 = (float)p.X0, x1 = (float)p.X1;
-            bool end0 = !GoesOn(p, all, false), end1 = !GoesOn(p, all, true);
-            for (int half = 0; half < 2; half++)
+            float a = (float)p.X0 - (GoesOn(p, all, false) ? 0f : 0.1f), b = (float)p.X1 + (GoesOn(p, all, true) ? 0f : 0.1f);
+            FrontWall(a, Mathf.Min(b, doorX0), outside, room);
+            FrontWall(Mathf.Max(a, doorX1), b, outside, room);
+        }
+
+        // ------------------------------------------------------------------ the new look (step 6.2)
+
+        private const float TallHigh = 2.4f, LowHigh = 0.5f, BrickHigh = 0.36f, CapHigh = 0.08f;
+        private static readonly Color CapColour = CharacterLook.Hex(0xFFF6E4), RoofCap = CharacterLook.Hex(0xB4553F), Brick = CharacterLook.Hex(0xC9705A);
+
+        /// <summary>A box from a to b along a wall line, on one side's tall or low group.</summary>
+        private static void Piece(Transform parent, bool alongX, float a, float b, float across, float thick, float y0, float y1, Color c, string texture = null, float metres = 1f)
+        {
+            if (b - a < 0.005f) return;
+            if (!alongX) y1 += 0.002f;   // so that two walls do not flicker where they cross
+            float m = (a + b) * 0.5f, y = (y0 + y1) * 0.5f;
+            Vector3 pos = alongX ? new Vector3(m, y, across) : new Vector3(across, y, m), size = alongX ? new Vector3(b - a, y1 - y0, thick) : new Vector3(thick, y1 - y0, b - a);
+            if (texture == null) Box("Wall", parent, pos, size, c); else PlaceholderFactory.TexBox("Wall", parent, pos, size, texture, c, metres);
+        }
+
+        /// <summary>
+        /// One straight piece of outside wall just outside the floor line, built twice: tall (for when it is behind the room) and low (for when it is in front).
+        /// The numbers after the line say how far the outer and inner half reach past each end. "outside" null means brick.
+        /// </summary>
+        private void OuterWall(WallSide side, float a, float b, float line, float outer0, float inner0, float outer1, float inner1, Color? outside, Color room, bool kitchen, bool window, Color dark)
+        {
+            bool x = side == WallSide.Back || side == WallSide.Front;
+            float dir = side == WallSide.Back || side == WallSide.West ? -1f : 1f, outer = line + dir * 0.15f, inner = line + dir * 0.05f, face = line - dir * 0.015f;
+            Transform low = _low[(int)side].transform, tall = _tall[(int)side].transform;
+            float capA = a - Mathf.Max(0f, outer0) - (outer0 > 0f ? 0.03f : 0f), capB = b + Mathf.Max(0f, outer1) + (outer1 > 0f ? 0.03f : 0f);
+            // the edge that shows with the walls off
+            Piece(_strips.transform, x, a - outer0, b + outer1, outer, 0.1f, 0f, 0.12f, outside ?? Brick, outside == null ? "brick" : null);
+            Piece(_strips.transform, x, a - inner0, b + inner1, inner, 0.1f, 0f, 0.12f, room);
+            // low
+            Piece(low, x, a - outer0, b + outer1, outer, 0.1f, 0f, LowHigh, outside ?? Brick, outside == null ? "brick" : null);
+            Piece(low, x, a - inner0, b + inner1, inner, 0.1f, 0f, LowHigh, room);
+            Piece(low, x, capA, capB, line + dir * 0.1f, 0.28f, LowHigh, LowHigh + CapHigh, CapColour);
+            if (window)   // a window you bought still shows as an open frame
             {
-                float a = x0 - (half == 0 && end0 ? 0.1f : 0f), b = x1 + (half == 0 && end1 ? 0.1f : 0f);
-                float z = WallZFront + (half == 0 ? 0.05f : -0.05f);
-                Color c = half == 0 ? outside : room;
-                WallBox(true, a, Mathf.Min(b, doorX0), z, 0.1f, SillStreet, c);
-                WallBox(true, Mathf.Max(a, doorX1), b, z, 0.1f, SillStreet, c);
+                Piece(low, x, a, a + 0.08f, line + dir * 0.1f, 0.1f, LowHigh, 1.5f, dark);
+                Piece(low, x, b - 0.08f, b, line + dir * 0.1f, 0.1f, LowHigh, 1.5f, dark);
+                Piece(low, x, a, b, line + dir * 0.1f, 0.1f, 1.5f, 1.58f, dark);
             }
-            for (float x = WallX0 + 1.4f - 4.8f; x < x1 - 0.001f; x += 2.4f)
+            // tall: the walk-in takes the place of the piece of back wall it stands in
+            if (_builtWalkIn && side == WallSide.Back && _walkInZ < line && _walkInZ > line - 1.2f && _walkInX + 1.02f > a && _walkInX - 1.02f < b)
             {
-                if (x < x0 - 0.001f || (x > doorX0 - 0.3f && x < doorX1 + 0.3f)) continue;
-                Box("Window post", _walls.transform, new Vector3(x, 1.05f, WallZFront), new Vector3(0.14f, 2.1f, 0.14f), dark);
+                float g0 = _walkInX - 1.02f, g1 = _walkInX + 1.02f;
+                if (g0 > a) TallWall(tall, x, a, g0, dir, outer, inner, face, outer0, inner0, 0f, 0f, outside, room, kitchen, false, dark);
+                if (g1 < b) TallWall(tall, x, g1, b, dir, outer, inner, face, 0f, 0f, outer1, inner1, outside, room, kitchen, false, dark);
             }
+            else TallWall(tall, x, a, b, dir, outer, inner, face, outer0, inner0, outer1, inner1, outside, room, kitchen, window, dark);
+        }
+
+        private void TallWall(Transform tall, bool x, float a, float b, float dir, float outer, float inner, float face, float outer0, float inner0, float outer1, float inner1,
+            Color? outside, Color room, bool kitchen, bool window, Color dark)
+        {
+            const float sill = 1.0f, top = 2.05f;
+            float mid = (outer + inner) * 0.5f;
+            Piece(tall, x, a - outer0, b + outer1, outer + dir * 0.01f, 0.12f, 0f, BrickHigh, Brick, "brick");
+            if (!window)
+            {
+                Piece(tall, x, a - outer0, b + outer1, outer, 0.1f, BrickHigh, TallHigh, outside ?? Color.Lerp(room, Color.white, 0.2f));
+                Piece(tall, x, a - inner0, b + inner1, inner, 0.1f, 0f, TallHigh, room);
+            }
+            else
+            {
+                for (int half = 0; half < 2; half++)
+                {
+                    float at = half == 0 ? outer : inner, e0 = half == 0 ? outer0 : inner0, e1 = half == 0 ? outer1 : inner1;
+                    Color c = half == 0 ? outside ?? Color.Lerp(room, Color.white, 0.2f) : room;
+                    Piece(tall, x, a - e0, b + e1, at, 0.1f, 0f, sill, c);
+                    Piece(tall, x, a - e0, b + e1, at, 0.1f, top, TallHigh, c);
+                    Piece(tall, x, a - Mathf.Max(0f, e0), a, at, 0.1f, sill, top, c);
+                    Piece(tall, x, b, b + Mathf.Max(0f, e1), at, 0.1f, sill, top, c);
+                }
+                Piece(tall, x, a, a + 0.08f, mid, 0.24f, sill, top, CapColour);
+                Piece(tall, x, b - 0.08f, b, mid, 0.24f, sill, top, CapColour);
+                Piece(tall, x, a, b, mid, 0.26f, sill, sill + 0.06f, CapColour);
+                Piece(tall, x, a, b, mid, 0.24f, top - 0.06f, top, CapColour);
+                Piece(tall, x, a + 0.08f, b - 0.08f, mid, 0.04f, sill + 0.06f, top - 0.06f, PaneColour);
+            }
+            if (kitchen) Piece(tall, x, a, b, face, 0.03f, 0.08f, 1.7f, Color.white, "wall_tiles");
+            else
+            {
+                Piece(tall, x, a, b, face, 0.03f, 0.08f, 0.9f, Color.Lerp(_panel, room, 0.12f), "panels");
+                Piece(tall, x, a, b, face - dir * 0.01f, 0.06f, 0.9f, 0.95f, CapColour);
+            }
+            float capA = a - Mathf.Max(0f, outer0) - (outer0 > 0f ? 0.03f : 0f), capB = b + Mathf.Max(0f, outer1) + (outer1 > 0f ? 0.03f : 0f);
+            Piece(tall, x, capA, capB, mid, 0.3f, TallHigh, TallHigh + CapHigh, RoofCap);
+        }
+
+        /// <summary>The low front along the street: brick (or your paint) outside, the room's colour inside, a pale cap.</summary>
+        private void FrontWall(float a, float b, Color? outside, Color room)
+        {
+            Transform low = _low[(int)WallSide.Front].transform;
+            Piece(_strips.transform, true, a, b, WallZFront, 0.2f, 0f, 0.12f, outside ?? Brick, outside == null ? "brick" : null);
+            Piece(low, true, a, b, WallZFront + 0.05f, 0.1f, 0f, SillStreet, outside ?? Brick, outside == null ? "brick" : null);
+            Piece(low, true, a, b, WallZFront - 0.05f, 0.1f, 0f, SillStreet, room);
+            Piece(low, true, a, b, WallZFront, 0.28f, SillStreet, SillStreet + CapHigh, CapColour);
+        }
+
+        /// <summary>Framed windows on the inside of a tall wall, spread evenly.</summary>
+        private void HangWindows(WallSide side, float a, float b, float line)
+        {
+            bool x = side == WallSide.Back;
+            int n = Mathf.Max(1, Mathf.FloorToInt((b - a) / 2.9f));
+            for (int i = 0; i < n; i++)
+            {
+                float at = a + (b - a) * (i + 0.5f) / n;
+                ArtLibrary.Spawn("Own/Building/window_big", _tall[(int)side].transform, x ? new Vector3(at, 1.66f, line) : new Vector3(line, 1.66f, at), x ? 0f : side == WallSide.West ? 90f : -90f, Vector3.one);
+                if (i == 0) continue;   // a picture between every two windows
+                float gap = a + (b - a) * i / n;
+                ArtLibrary.Spawn("Own/Furniture/frame_" + "abcd"[(i + (int)side) % 4], _tall[(int)side].transform, x ? new Vector3(gap, 1.62f, line) : new Vector3(line, 1.62f, gap), x ? 0f : side == WallSide.West ? 90f : -90f, Vector3.one * 1.1f);
+            }
+        }
+
+        private void CornerPosts(float x0, float x1)
+        {
+            ArtLibrary.Spawn("Own/Building/corner_post", _walls.transform, new Vector3(x0, 0f, WallZFront), 0f, Vector3.one);
+            ArtLibrary.Spawn("Own/Building/corner_post", _walls.transform, new Vector3(x1, 0f, WallZFront), 0f, Vector3.one);
+        }
+
+        /// <summary>A wall is tall while the camera looks towards its outside, so it never stands between you and the room.</summary>
+        private void TurnWalls()
+        {
+            Camera cam = Camera.main;
+            Vector3 f = cam != null ? cam.transform.forward : new Vector3(-0.6f, -0.5f, -0.6f);
+            Show(WallSide.Back, f.z < -0.15f);
+            Show(WallSide.Front, false);
+            Show(WallSide.West, f.x < -0.15f);
+            Show(WallSide.East, f.x > 0.15f);
+            float night = DayNightLight.NightAmount;
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                _lamps[i].enabled = night > 0.01f;
+                _lamps[i].intensity = 1.15f * night;
+            }
+        }
+
+        private void Show(WallSide side, bool tall)
+        {
+            GameObject t = _tall[(int)side], l = _low[(int)side];
+            if (t.activeSelf != tall) t.SetActive(tall);
+            if (l.activeSelf == tall) l.SetActive(!tall);
+        }
+
+        /// <summary>A warm light under the ceiling, on after dark.</summary>
+        private void RoomLamp(Transform t, float x, float z)
+        {
+            GameObject go = new GameObject("Room light");
+            go.transform.SetParent(t, false);
+            go.transform.localPosition = new Vector3(x, 2.6f, z);
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.80f, 0.56f);
+            l.range = 7.5f;
+            l.shadows = LightShadows.None;
+            l.enabled = false;
+            _lamps.Add(l);
+        }
+
+        private static void FloorBox(Transform t, StyleLooks.Pattern pattern, Color c, float x0, float z0, float x1, float z1)
+        {
+            Vector3 pos = new Vector3((x0 + x1) * 0.5f, 0.04f, (z0 + z1) * 0.5f), size = new Vector3(x1 - x0, 0.08f, z1 - z0);
+            if (pattern == StyleLooks.Pattern.Planks) PlaceholderFactory.TexBox("Floor", t, pos, size, "planks", c, 2f);
+            else Box("Floor", t, pos, size, c);
+        }
+
+        private static void KitchenFloor(Transform t, Color c, float x0, float z0, float x1, float z1)
+        {
+            PlaceholderFactory.TexBox("Kitchen floor", t, new Vector3((x0 + x1) * 0.5f, 0.085f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.02f, z1 - z0), "kitchen_floor", c, 1f);
         }
 
         /// <summary>Step 5.4b: how far an inside wall reaches past this end: a little where it turns a corner with one other wall.</summary>
@@ -385,6 +544,7 @@ namespace Cafe.Unity
             float high = p.Kind == EdgeKind.Half ? HalfHigh : WallHigh;
             WallBox(alongX, from, to, line - 0.03f, 0.06f, high, RoomWall(plan, p.RoomA, streetWall));
             WallBox(alongX, from, to, line + 0.03f, 0.06f, high, RoomWall(plan, p.RoomB, streetWall));
+            Trim(alongX, (from + to) * 0.5f, to - from, line, 0.18f, high + 0.025f, 0.05f, CapColour);
         }
 
         /// <summary>Step 4.7c: a wall, and the 0.12 m strip (same spot and colour) that shows the room's edge while walls are off.</summary>
@@ -415,26 +575,20 @@ namespace Cafe.Unity
         }
 
         /// <summary>
-        /// Step 4.7b: 1 m checks or thin plank lines over a piece of the dining part (the kitchen keeps its tiles). Counted from the rented
+        /// Step 4.7b: 1 m checks over a piece of the dining part (the kitchen keeps its tiles; boards are a texture since step 6.2). Counted from the rented
         /// room's corner, so the pieces of an own building (step 5.4) join up.
         /// </summary>
-        private static void BuildFloorPattern(Transform t, StyleLooks.Pattern pattern, Color colour, float x0, float z0, float x1, float z1)
+        private static void BuildFloorChecks(Transform t, Color colour, float x0, float z0, float x1, float z1)
         {
             const float ax = 3.31f, az = WallZBack + 0.1f;   // right of the kitchen partition
             x0 = Mathf.Max(x0, ax);
-            if (pattern == StyleLooks.Pattern.Checker)
-            {
-                for (int i = Mathf.FloorToInt(x0 - ax); ax + i < x1 - 0.01f; i++)
-                    for (int j = Mathf.FloorToInt(z0 - az); az + j < z1 - 0.01f; j++)
-                    {
-                        if (((i + j) & 1) == 0) continue;
-                        float a = Mathf.Max(x0, ax + i), b = Mathf.Min(x1, ax + i + 1f), c = Mathf.Max(z0, az + j), d = Mathf.Min(z1, az + j + 1f);
-                        if (b - a > 0.01f && d - c > 0.01f) Flat("Floor check", t, new Vector3((a + b) * 0.5f, 0.082f, (c + d) * 0.5f), new Vector3(b - a, 0.006f, d - c), colour);
-                    }
-            }
-            else if (pattern == StyleLooks.Pattern.Planks)
-                for (int k = Mathf.FloorToInt((z0 - az) / 0.4f) + 1; az + k * 0.4f < z1; k++)
-                    Flat("Plank line", t, new Vector3((x0 + x1) * 0.5f, 0.082f, az + k * 0.4f), new Vector3(x1 - x0, 0.006f, 0.025f), colour);
+            for (int i = Mathf.FloorToInt(x0 - ax); ax + i < x1 - 0.01f; i++)
+                for (int j = Mathf.FloorToInt(z0 - az); az + j < z1 - 0.01f; j++)
+                {
+                    if (((i + j) & 1) == 0) continue;
+                    float a = Mathf.Max(x0, ax + i), b = Mathf.Min(x1, ax + i + 1f), c = Mathf.Max(z0, az + j), d = Mathf.Min(z1, az + j + 1f);
+                    if (b - a > 0.01f && d - c > 0.01f) Flat("Floor check", t, new Vector3((a + b) * 0.5f, 0.082f, (c + d) * 0.5f), new Vector3(b - a, 0.006f, d - c), colour);
+                }
         }
 
         private static void Flat(string name, Transform parent, Vector3 pos, Vector3 size, Color c)

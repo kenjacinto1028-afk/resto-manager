@@ -332,6 +332,12 @@ namespace Cafe.Unity
                 for (int i = 0; i < xs.Length; i++)
                 {
                     if (atRestaurant && xs[i] > right - 0.45f) continue;   // step 5.4: no wall there
+                    if (ArtLibrary.Spawn("Own/Building/window_box", under, new Vector3(xs[i], y - 0.14f, z + 0.07f), 0f, Vector3.one) != null)   // step 6.2: our own model
+                    {
+                        for (int k = 0; k < 7; k++, n++)
+                            ArtLibrary.Spawn("Own/Building/blossom", under, new Vector3(xs[i] - 0.36f + k * 0.12f, y + 0.11f + (k % 2) * 0.03f, z + 0.07f + (k % 2 == 0 ? 0.04f : -0.03f)), k * 40f, Vector3.one * 1.25f, "#" + ColorUtility.ToHtmlStringRGB(StyleLooks.Part(pick, n)));
+                        continue;
+                    }
                     Box("Flower box", under, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
                     Box("Leaves", under, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
                     for (int k = 0; k < 6; k++, n++)
@@ -344,7 +350,7 @@ namespace Cafe.Unity
                 Vector3 at = atRestaurant ? new Vector3(Mathf.Min(5.8f, right - 0.6f), 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
                 Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _onWall.transform : top, at);
                 sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
-                Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
+                if (ArtLibrary.Spawn("Own/Building/neon_board", sign, Vector3.zero, 180f, Vector3.one) == null) Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
                 _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);
                 _neonText.text = "OPEN";
                 _neonText.fontStyle = FontStyle.Bold;

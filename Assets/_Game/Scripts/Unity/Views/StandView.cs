@@ -66,8 +66,11 @@ namespace Cafe.Unity
             if (_dressing != null) BuildDressed();
             else BuildPlaceholder();
             Transform fr = PlaceholderFactory.Group("Second fridge", transform, new Vector3(-2.9f, 0f, 2.3f));
+            if (ArtLibrary.Spawn("Own/Machines/fridge2", fr, Vector3.zero, 180f, Vector3.one) == null)
+            {
             PlaceholderFactory.Box("Fridge body", fr, new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.9f, 0.55f), new Color(0.88f, 0.9f, 0.93f));
             PlaceholderFactory.Box("Fridge door line", fr, new Vector3(0f, 0.5f, -0.28f), new Vector3(0.5f, 0.02f, 0.02f), new Color(0.5f, 0.52f, 0.56f));
+            }
             _fridge2 = fr.gameObject;
             _fridge2.SetActive(false);
         }
@@ -82,6 +85,7 @@ namespace Cafe.Unity
             _matFresh = PlaceholderFactory.MakeMaterial(DotFresh);
             _matOld = PlaceholderFactory.MakeMaterial(DotOld);
             float[] trayX = { -2.25f, -1.4f, 0.0f };
+            string[] warmerItems = { Catalog.HotDog, Catalog.Burger, Catalog.Fries };
             for (int t = 0; t < 3; t++)
             {
                 for (int k = 0; k < Balance.Warmer.TargetMax; k++)
@@ -89,6 +93,13 @@ namespace Cafe.Unity
                     Transform bun = PlaceholderFactory.Group("Warmer item " + t + "." + k, root, new Vector3(trayX[t] + k * 0.1f, 0.82f, 2.15f));
                     GameObject body = PlaceholderFactory.Box("Body", bun, new Vector3(0f, 0.03f, 0f), new Vector3(0.09f, 0.06f, 0.07f), DotFresh);
                     GameObject top = PlaceholderFactory.Box("Top", bun, new Vector3(0f, 0.075f, 0f), new Vector3(0.07f, 0.03f, 0.05f), DotFresh);
+                    // step 6.2: a tiny real dish on a coloured mat (green fresh, orange old)
+                    if (DishArt.Spawn(warmerItems[t], bun, new Vector3(0f, 0.015f, 0f), t == 0 ? 90f : 0f, t == 0 ? 0.27f : 0.3f) != null)
+                    {
+                        body.transform.localPosition = new Vector3(0f, 0.008f, 0f);
+                        body.transform.localScale = new Vector3(0.09f, 0.014f, 0.14f);
+                        top.SetActive(false);
+                    }
                     _dressDots[t].Add(new[] { body.GetComponent<Renderer>(), top.GetComponent<Renderer>() });
                     body.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     top.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -275,7 +286,18 @@ namespace Cafe.Unity
                 RivalDef d = Catalog.StreetRivals[i];
                 Transform g = PlaceholderFactory.Group("Rival " + d.Id, transform, new Vector3((float)Balance.Layout.RivalX, 0f, (float)Balance.Layout.RivalStandZ));
                 Color dark = new Color(0.16f, 0.16f, 0.18f);
-                if (d.Id == Catalog.RivalTina)
+                string shop = d.Id == Catalog.RivalBigBun ? "shop_bigbun" : d.Id == Catalog.RivalQuickTrack ? "shop_quicktrack"
+                    : d.Id == Catalog.RivalVelvet ? "shop_velvet" : "shop_generic";
+                // step 6.2: our own models; they serve toward the road, so they are turned around
+                if (d.Id == Catalog.RivalTina && ArtLibrary.Spawn("Own/Street/tina_truck", g, Vector3.zero, 180f, Vector3.one) != null) { }
+                else if (d.Id != Catalog.RivalTina && ArtLibrary.Spawn("Own/Street/" + shop, g, Vector3.zero, 180f, Vector3.one) != null)
+                {
+                    GameObject walls = ArtLibrary.Spawn("Own/Street/" + shop + "_walls", g, Vector3.zero, 180f, Vector3.one);
+                    GameObject roof = ArtLibrary.Spawn("Own/Street/" + shop + "_roof", g, Vector3.zero, 180f, Vector3.one);
+                    if (walls != null) _wallParts.Add(walls);
+                    if (roof != null) _roofParts.Add(roof);
+                }
+                else if (d.Id == Catalog.RivalTina)
                 {
                     Color orange = new Color(0.91f, 0.47f, 0.12f);
                     PlaceholderFactory.Box("Truck body", g, new Vector3(0f, 1.4f, 0f), new Vector3(3.4f, 2.0f, 1.8f), orange);
@@ -295,7 +317,7 @@ namespace Cafe.Unity
                     PlaceholderFactory.Box("Shop counter", g, new Vector3(0f, 0.55f, -1.0f), new Vector3(3.6f, 1.1f, 0.6f), main);
                     _roofParts.Add(PlaceholderFactory.Box("Shop roof", g, new Vector3(0f, 2.5f, 0.1f), new Vector3(4.2f, 0.12f, 3.0f), main));
                 }
-                Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 3.1f, -1.0f));
+                Transform label = PlaceholderFactory.Group("Rival name", g, new Vector3(0f, 4.7f, 0f));
                 TruckSceneView.Text("Rival name text", label, Vector3.zero, 0.11f, Color.white).text = d.Shop;
                 _streetLabels.Add(label);
                 g.gameObject.SetActive(false);
@@ -321,8 +343,11 @@ namespace Cafe.Unity
         private void BuildClosedSign(Transform root)
         {
             Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0.3f, 0f, 2.35f));
+            if (ArtLibrary.Spawn("Own/Street/closed_sign", sign, Vector3.zero, 0f, Vector3.one) == null)
+            {
             PlaceholderFactory.Box("Closed sign board", sign, new Vector3(0f, 1.6f, 0f), new Vector3(1.6f, 0.4f, 0.05f), new Color(0.75f, 0.27f, 0.24f));
             PlaceholderFactory.Box("Closed sign stripe", sign, new Vector3(0f, 1.6f, 0.04f), new Vector3(1.4f, 0.06f, 0.02f), new Color(0.98f, 0.96f, 0.92f));
+            }
             _closedSign = sign.gameObject;
             _closedSign.SetActive(false);
         }
@@ -331,12 +356,15 @@ namespace Cafe.Unity
         private void BuildComboBoard(Transform root)
         {
             Transform board = PlaceholderFactory.Group("Combo board", root, new Vector3(4.5f, 0f, 3.4f));
+            if (ArtLibrary.Spawn("Own/Street/combo_board", board, Vector3.zero, 0f, Vector3.one) == null)
+            {
             PlaceholderFactory.Box("Combo board frame", board, new Vector3(0f, 0.55f, -0.03f), new Vector3(1.0f, 1.2f, 0.04f), new Color(0.43f, 0.32f, 0.21f));
             PlaceholderFactory.Box("Combo board front", board, new Vector3(0f, 0.55f, 0f), new Vector3(0.9f, 1.1f, 0.06f), new Color(0.16f, 0.2f, 0.18f));
             PlaceholderFactory.Box("Combo board title", board, new Vector3(0f, 0.9f, 0.04f), new Vector3(0.6f, 0.12f, 0.02f), new Color(0.98f, 0.82f, 0.25f));   // "COMBO"
             PlaceholderFactory.Box("Combo board line 1", board, new Vector3(0f, 0.6f, 0.04f), new Vector3(0.5f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
             PlaceholderFactory.Box("Combo board line 2", board, new Vector3(0f, 0.45f, 0.04f), new Vector3(0.4f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
             PlaceholderFactory.Box("Combo board line 3", board, new Vector3(0f, 0.3f, 0.04f), new Vector3(0.3f, 0.05f, 0.02f), new Color(0.92f, 0.92f, 0.88f));
+            }
             _comboBoard = board.gameObject;
             _comboBoard.SetActive(false);
         }

@@ -16,6 +16,7 @@ namespace Cafe.Unity
             public CharacterRig Rig;
             public CharacterLook Person;   // step 4.7b: their own look, under the uniform
             public GameObject Tray;
+            public PlateSet Plates;
             public float Yaw;
         }
 
@@ -25,6 +26,7 @@ namespace Cafe.Unity
         private readonly Dictionary<int, Entry> _entries = new Dictionary<int, Entry>();   // by waiter place (1 to 3, up to 5 in your own building)
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
+        private readonly List<string> _ids = new List<string>();
         private const float FloorY = 0.08f;
 
         public void Bind(GameRunner runner) { _runner = runner; }
@@ -39,8 +41,10 @@ namespace Cafe.Unity
             e.Tray = new GameObject("Tray");
             e.Tray.transform.SetParent(e.Rig.transform, false);
             e.Tray.transform.localPosition = new Vector3(0f, 1.0f, 0.4f);
-            PlaceholderFactory.Box("Tray plate", e.Tray.transform, Vector3.zero, new Vector3(0.4f, 0.03f, 0.3f), new Color(0.75f, 0.75f, 0.78f));
-            PlaceholderFactory.Box("Tray food", e.Tray.transform, new Vector3(0f, 0.07f, 0f), new Vector3(0.2f, 0.1f, 0.16f), new Color(0.85f, 0.6f, 0.3f));
+            if (ArtLibrary.Spawn("Own/Props/tray", e.Tray.transform, Vector3.zero, 0f, Vector3.one) == null)
+                PlaceholderFactory.Box("Tray plate", e.Tray.transform, Vector3.zero, new Vector3(0.4f, 0.03f, 0.3f), new Color(0.75f, 0.75f, 0.78f));
+            e.Plates = new PlateSet(e.Tray.transform);   // step 6.2: the real dishes of the table
+            e.Plates.Root.localPosition = new Vector3(0f, 0.03f, 0f);
             e.Tray.SetActive(false);
             return e;
         }
@@ -79,6 +83,12 @@ namespace Cafe.Unity
                     e.Yaw = Mathf.LerpAngle(e.Yaw, target, Mathf.Clamp01(Time.deltaTime * 12f));
                     t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
                     e.Tray.SetActive(w.Carrying);
+                    if (w.Serves != null)
+                    {
+                        _ids.Clear();
+                        for (int m = 0; m < w.Serves.Members.Count; m++) w.Serves.Members[m].DishIds(_ids);
+                        e.Plates.Show(_ids, 3, 0.16f, 0.55f);
+                    }
                     if (w.Moving) e.Rig.Play("Walking_A", true, 0.2f, 1f);
                     else if (w.Stage == WaiterStage.Taking || w.Stage == WaiterStage.Serving) e.Rig.Play("Working_A");
                     else e.Rig.Play("Idle_A");

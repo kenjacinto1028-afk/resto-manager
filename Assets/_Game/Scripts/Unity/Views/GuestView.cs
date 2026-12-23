@@ -29,6 +29,8 @@ namespace Cafe.Unity
             /// <summary>Little props for seated moments (phone, bird, cards, fries, umbrella), made when first needed.</summary>
             public Transform Props;
             public GameObject Phone, Flash, Bird, Cards, Fries, SeatUmbrella;
+            /// <summary>Step 6.2: the dishes in front of a guest who eats.</summary>
+            public PlateSet Plates;
             public float FlashUntil;      // real time when the photo flash ends
             public bool FlashDone;        // the flash of this photo was shown
         }
@@ -119,8 +121,11 @@ namespace Cafe.Unity
             {
                 Color c = UmbrellaColours[Mathf.Abs(g.Id) % UmbrellaColours.Length];
                 Transform grp = PlaceholderFactory.Group("Umbrella", transform, Vector3.zero);
+                if (ArtLibrary.Spawn("Own/Props/umbrella", grp, Vector3.zero, 0f, Vector3.one, "#" + ColorUtility.ToHtmlStringRGB(c)) == null)
+                {
                 PlaceholderFactory.Cylinder("Canopy", grp, new Vector3(0f, 2.0f, 0f), 0.55f, 0.06f, c);
                 PlaceholderFactory.Cylinder("Pole", grp, new Vector3(0f, 1.5f, 0f), 0.02f, 1.0f, new Color(0.2f, 0.2f, 0.22f));
+                }
                 e.Umbrella = grp.gameObject;
             }
             if (!e.Umbrella.activeSelf) e.Umbrella.SetActive(true);
@@ -138,9 +143,12 @@ namespace Cafe.Unity
             if (e.Clipboard == null)
             {
                 Transform grp = PlaceholderFactory.Group("Clipboard", transform, Vector3.zero);
+                if (ArtLibrary.Spawn("Own/Props/clipboard", grp, Vector3.zero, 0f, Vector3.one) == null)
+                {
                 PlaceholderFactory.Box("Board", grp, new Vector3(0f, 1.05f, 0.32f), new Vector3(0.28f, 0.36f, 0.03f), new Color(0.50f, 0.34f, 0.20f));
                 PlaceholderFactory.Box("Paper", grp, new Vector3(0f, 1.05f, 0.335f), new Vector3(0.23f, 0.30f, 0.01f), new Color(0.97f, 0.96f, 0.92f));
                 PlaceholderFactory.Box("Clip", grp, new Vector3(0f, 1.24f, 0.34f), new Vector3(0.10f, 0.04f, 0.02f), new Color(0.65f, 0.67f, 0.70f));
+                }
                 e.Clipboard = grp.gameObject;
             }
             if (!e.Clipboard.activeSelf) e.Clipboard.SetActive(true);
@@ -184,6 +192,7 @@ namespace Cafe.Unity
             if (e.Clipboard != null) e.Clipboard.SetActive(false);
             e.HasPos = false;
             HideSeatProps(e);
+            if (e.Plates != null) e.Plates.SetActive(false);
             Stack<Entry> pool;
             if (!_pools.TryGetValue(e.Rig.Model, out pool))
             {
@@ -302,7 +311,7 @@ namespace Cafe.Unity
 
             if (a == SeatActivity.Photo)
             {
-                GameObject ph = Prop(e, ref e.Phone, "Phone", p => PlaceholderFactory.Box("Phone", p, Vector3.zero, new Vector3(0.1f, 0.18f, 0.02f), new Color(0.15f, 0.16f, 0.2f)));
+                GameObject ph = Prop(e, ref e.Phone, "Phone", p => { if (ArtLibrary.Spawn("Own/Props/phone", p, Vector3.zero, 0f, Vector3.one) == null) PlaceholderFactory.Box("Phone", p, Vector3.zero, new Vector3(0.1f, 0.18f, 0.02f), new Color(0.15f, 0.16f, 0.2f)); });
                 ph.SetActive(true);
                 ph.transform.position = pos + fwd * 0.45f + new Vector3(0f, 1.25f, 0f);
                 ph.transform.rotation = Quaternion.LookRotation(fwd);
@@ -319,6 +328,7 @@ namespace Cafe.Unity
             {
                 GameObject b = Prop(e, ref e.Bird, "Pigeon", p =>
                 {
+                    if (ArtLibrary.Spawn("Own/Props/pigeon", p, Vector3.zero, 0f, Vector3.one) != null) return;
                     PlaceholderFactory.Cylinder("Body", p, new Vector3(0f, 0.1f, 0f), 0.09f, 0.14f, new Color(0.55f, 0.57f, 0.6f));
                     PlaceholderFactory.Cylinder("Head", p, new Vector3(0f, 0.2f, 0.07f), 0.05f, 0.06f, new Color(0.42f, 0.44f, 0.5f));
                 });
@@ -333,6 +343,7 @@ namespace Cafe.Unity
             {
                 GameObject c = Prop(e, ref e.Cards, "Cards", p =>
                 {
+                    if (ArtLibrary.Spawn("Own/Props/cards", p, Vector3.zero, 0f, Vector3.one) != null) return;
                     PlaceholderFactory.Box("Card1", p, new Vector3(-0.06f, 0f, 0f), new Vector3(0.1f, 0.01f, 0.14f), Color.white);
                     PlaceholderFactory.Box("Card2", p, new Vector3(0.06f, 0f, 0.02f), new Vector3(0.1f, 0.01f, 0.14f), new Color(0.9f, 0.35f, 0.35f));
                 });
@@ -345,6 +356,7 @@ namespace Cafe.Unity
             {
                 GameObject f = Prop(e, ref e.Fries, "Fries", p =>
                 {
+                    if (ArtLibrary.Spawn("Own/Props/fries_hand", p, Vector3.zero, 0f, Vector3.one) != null) return;
                     PlaceholderFactory.Box("Box", p, new Vector3(0f, 0.05f, 0f), new Vector3(0.14f, 0.1f, 0.1f), new Color(0.85f, 0.2f, 0.2f));
                     PlaceholderFactory.Box("Fries", p, new Vector3(0f, 0.13f, 0f), new Vector3(0.11f, 0.08f, 0.07f), new Color(0.98f, 0.82f, 0.3f));
                 });
@@ -357,6 +369,7 @@ namespace Cafe.Unity
             {
                 GameObject u = Prop(e, ref e.SeatUmbrella, "Seated umbrella", p =>
                 {
+                    if (ArtLibrary.Spawn("Own/Props/umbrella_small", p, Vector3.zero, 0f, Vector3.one, "#2e70b5") != null) return;
                     PlaceholderFactory.Cylinder("Canopy", p, new Vector3(0f, 0.35f, 0f), 0.35f, 0.04f, new Color(0.18f, 0.44f, 0.71f));
                     PlaceholderFactory.Cylinder("Pole", p, new Vector3(0f, 0f, 0f), 0.015f, 0.7f, new Color(0.2f, 0.2f, 0.22f));
                 });
@@ -365,6 +378,40 @@ namespace Cafe.Unity
                 u.transform.rotation = Quaternion.Euler(Mathf.Sin(now * 14f) * 25f, 0f, Mathf.Cos(now * 14f) * 25f);
             }
             else Show(e.SeatUmbrella, false);
+        }
+
+        private const float TableTop = 0.8f;   // all our tables are this high
+        private readonly List<string> _dishIds = new List<string>();
+
+        /// <summary>
+        /// Step 6.2: what the guest ordered stands on the table in front of them (on a bench: on their lap; standing: in their hands)
+        /// while they eat. Somebody who lingers keeps only the drink.
+        /// </summary>
+        private void UpdatePlates(Entry e, Guest g, Vector3 pos, Vec2 table)
+        {
+            bool sitting = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering;
+            bool standing = g.State == GuestState.EatingStanding;
+            if (!sitting && !standing) { if (e.Plates != null) e.Plates.SetActive(false); return; }
+            if (e.Plates == null) e.Plates = new PlateSet(transform);
+            _dishIds.Clear();
+            g.DishIds(_dishIds);
+            if (g.State == GuestState.Lingering && _dishIds.Count > 1) _dishIds.RemoveRange(0, _dishIds.Count - 1);
+            if (standing && _dishIds.Count > 1) _dishIds.RemoveRange(1, _dishIds.Count - 1);
+            e.Plates.Show(_dishIds, 3, 0.24f, standing ? 0.7f : 0.8f);
+            e.Plates.SetActive(true);
+            Transform t = e.Plates.Root;
+            if (standing)
+            {
+                t.rotation = Quaternion.Euler(0f, e.Yaw + 180f, 0f);
+                t.position = pos + Quaternion.Euler(0f, e.Yaw, 0f) * new Vector3(0f, 0.95f, 0.36f);
+                return;
+            }
+            Vector3 to = new Vector3((float)table.X - pos.x, 0f, (float)table.Z - pos.z);
+            float far = to.magnitude;
+            Vector3 dir = far > 0.01f ? to / far : new Vector3(0f, 0f, 1f);
+            bool bench = _runner.Sim.SeatOnBench(g.Seat);
+            t.rotation = Quaternion.Euler(0f, YawTo(dir.x, dir.z) + 180f, 0f);   // the dish's front looks at the guest
+            t.position = pos + dir * (bench ? 0.3f : far < 0.5f ? 0.27f : Mathf.Max(0.34f, far - 0.3f)) + new Vector3(0f, bench ? 0.62f : TableTop, 0f);
         }
 
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>
@@ -401,6 +448,13 @@ namespace Cafe.Unity
             {
                 // sit on the chair, facing the middle of their table (or straight ahead on a bench); the seat comes from the furniture (step 3.1)
                 c = g.Seat >= 0 ? _runner.Sim.SeatTableCentre(g.Seat) : new Vec2(g.Pos.X, g.Pos.Z + 1.0);
+                if (_runner.Sim.SeatInBooth(g.Seat))   // step 6.2: two on one bench look straight across, and sit forward of its back
+                {
+                    double ax = c.X - g.Pos.X, az = c.Z - g.Pos.Z;
+                    c = System.Math.Abs(ax) > System.Math.Abs(az) ? new Vec2(c.X, g.Pos.Z) : new Vec2(g.Pos.X, c.Z);
+                    pos += new Vector3((float)(c.X - g.Pos.X), 0f, (float)(c.Z - g.Pos.Z)).normalized * 0.14f;
+                    t.position = pos;
+                }
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.Rig.Play("Sit_Chair_Idle");
                 SeatedMoment(e, g, pos, c);
@@ -424,6 +478,7 @@ namespace Cafe.Unity
             e.Yaw = Mathf.LerpAngle(e.Yaw, targetYaw, Mathf.Clamp01(dt * 12f));
             t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
             if (seated) SeatedPose(e, g, t);
+            UpdatePlates(e, g, pos, c);
             UpdateUmbrella(e, g, pos);
             UpdateClipboard(e, g, pos);
         }

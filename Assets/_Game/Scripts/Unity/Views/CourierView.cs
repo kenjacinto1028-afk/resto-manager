@@ -35,8 +35,10 @@ namespace Cafe.Unity
             look.Skin = id % 2 == 0 ? CharacterLook.Hex(0xA86F4C) : CharacterLook.Hex(0xF2C9A0);
             look.Hair = CharacterLook.Hex(0x2E2522);
             Entry e = new Entry { Rig = CharacterRig.Create("Courier " + id, transform, look) };
-            PlaceholderFactory.Box("Backpack", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), new Vector3(0.45f, 0.45f, 0.25f), CharacterLook.Hex(0x1E8A34));
-            e.Bag = PlaceholderFactory.Box("Bag", e.Rig.transform, new Vector3(0f, 0.9f, 0.35f), new Vector3(0.22f, 0.24f, 0.16f), new Color(0.72f, 0.55f, 0.35f));
+            if (ArtLibrary.Spawn("Own/Props/courier_bag", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), 0f, Vector3.one) == null)
+                PlaceholderFactory.Box("Backpack", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), new Vector3(0.45f, 0.45f, 0.25f), CharacterLook.Hex(0x1E8A34));
+            e.Bag = ArtLibrary.Spawn("Own/Props/paper_bag", e.Rig.transform, new Vector3(0f, 0.78f, 0.35f), 0f, Vector3.one);
+            if (e.Bag == null) e.Bag = PlaceholderFactory.Box("Bag", e.Rig.transform, new Vector3(0f, 0.9f, 0.35f), new Vector3(0.22f, 0.24f, 0.16f), new Color(0.72f, 0.55f, 0.35f));
             return e;
         }
 
@@ -50,6 +52,7 @@ namespace Cafe.Unity
                 foreach (KeyValuePair<int, Entry> kv in _entries) if (kv.Value.Rig != null) Destroy(kv.Value.Rig.gameObject);
                 _entries.Clear();
             }
+            if (_tablet == null) _tablet = ArtLibrary.Spawn("Own/Props/tablet", transform, new Vector3(1.6f, 0.95f, 2.3f), 180f, Vector3.one);
             if (_tablet == null) _tablet = PlaceholderFactory.Box("Delivery tablet", transform, new Vector3(1.6f, 0.99f, 2.3f), new Vector3(0.3f, 0.05f, 0.22f), new Color(0.12f, 0.13f, 0.16f));
             bool tablet = sim.AtRestaurant && sim.DeliveryOn;
             if (_tablet.activeSelf != tablet) _tablet.SetActive(tablet);
