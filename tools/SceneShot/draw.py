@@ -111,4 +111,34 @@ if os.environ.get('EYE'):   # EYE=x,y,z AT=x,y,z (Unity metres): stand somewhere
     e, a = [sw([float(v) for v in os.environ[k].split(',')]) for k in ('EYE', 'AT')]; cam.data.type = 'PERSP'; cam.data.angle = math.radians(float(os.environ.get('FOV', 50))); cam.data.clip_start = .05
     cam.matrix_world = Matrix.Translation(e) @ (a - e).to_track_quat('-Z', 'Y').to_matrix().to_4x4()
 sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = int(os.environ.get("SAMPLES", 24)); c.use_denoising = True; c.max_bounces = 0; c.transparent_max_bounces = 8; sc.render.resolution_x, sc.render.resolution_y = W, HT; sc.view_settings.view_transform = 'Standard'
-sc.render.filepath = os.path.abspath(sys.argv[2]); bpy.ops.render.render(write_still=True)
+sc.render.filepath = os.path.abspath(sys.argv[2])
+if not os.environ.get("ITEMS"): bpy.ops.render.render(write_still=True)
+
+
+# ITEMS=folder with the scene "furniture": one see-through picture per thing the Shop sells, for its card (Resources/UI/Pics/item_<id>.png)
+if os.environ.get('ITEMS') and 'names' in D:
+    sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = 256, 192; c.samples = 32; sc.render.use_persistent_data = True; cam.data.type = 'ORTHO'
+    bpy.context.view_layer.update(); obs = [o for o in col.objects if o.type == 'MESH']; inv = cam.matrix_world.to_3x3().inverted(); cells = {}
+    for o in obs: cells.setdefault((round(o.matrix_world.translation.x / 2.5), round(o.matrix_world.translation.y / 2.5)), []).append(o); o.hide_render = True
+    only = os.environ.get('ONLY', '').split(','); D.pop('night', None)
+    for i, name in enumerate(D['names']):
+        if only != [''] and name not in only: continue
+        mine = cells[(i % 8, i // 8)]; q = [inv @ (o.matrix_world @ v.co) for o in mine for v in o.data.vertices]
+        a, b = [min(p[k] for p in q) for k in range(3)], [max(p[k] for p in q) for k in range(3)]
+        cam.data.ortho_scale = max(b[0] - a[0], (b[1] - a[1]) * 256 / 192) * 1.05; cam.location = cam.matrix_world.to_3x3() @ Vector(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2] + 20))
+        for o in mine: o.hide_render = False
+        sc.render.filepath = os.path.abspath(os.path.join(os.environ['ITEMS'], 'item_' + name + '.png')); bpy.ops.render.render(write_still=True)
+        for o in mine: o.hide_render = True
+
+# the finishing touch, the same sums as Resources/Shaders/CafeLook.shader with the numbers of Views/PictureLook.cs. PLAIN=1 leaves it out
+if 'night' in D and not os.environ.get('PLAIN'):
+    import numpy as np
+    from PIL import Image, ImageFilter
+    f = sc.render.filepath; im = Image.open(f).convert('RGB'); c = np.asarray(im) / 255.; n, gold = D['night'], D['golden']; mixf = lambda a, b, t: a + (b - a) * t
+    back = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4); there = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) ** (1 / 2.4) - .055)
+    l = back(c); hi = l.max(2, keepdims=True); fr = mixf(.93, .62, n); b = l * np.clip((hi - fr) / max(1 - fr, .01), 0, 1)
+    b = np.asarray(Image.fromarray((there(b) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(HT / 1080 * 22))) / 255.
+    l = 1 - (1 - l) * (1 - np.clip(back(b) * mixf(.10, .60, n), 0, 1)); c = there(l); g = (c @ np.array([.299, .587, .114]))[..., None]
+    c = np.clip(g + (c - g) * 1.10, 0, 1); c = c + (c * c * (3 - 2 * c) - c) * .22; c *= 1 + (np.array([1 + .03 * gold, 1 - .015 * gold, 1 - .06 * gold]) - 1) * g
+    y, x = np.mgrid[0:HT, 0:W]; d = ((x / W - .5) ** 2 + (y / HT - .5) ** 2) * 1.25; t = np.clip((d - .18) / .44, 0, 1); c *= (1 - mixf(.10, .24, n) * t * t * (3 - 2 * t))[..., None]
+    Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype('uint8')).save(f)

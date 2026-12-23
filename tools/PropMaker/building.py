@@ -30,6 +30,8 @@ def stand_frame():
         p.tube([(s * (X - .02), F, 1.78), (s * (X - .36), F, under(F) - .06)], .032, G, m=8, tint=True)
     m = (B + F) / 2
     p.box(0, m, under(m) - .075, .07, B - F, .08, G, bev=.015, rot=(a, 0, 0), tint=True)
+    for y in (-1.75, -.65):                              # two hanging lamps, lit after dark
+        z = under(y) - .28; p.cyl(0, y, z, .008, .24, DARK, n=6, bev=0); p.lathe(0, y, z - .1, [(.15, 0), (.13, .05), (.04, .12), (0, .125)], TEAL, n=20); p.ball(0, y, z - .09, .062, 0xFFE3A8, n=12, glow=True)
     for y in (F, B): p.box(0, y, under(y) - .11, 2 * X, .1, .11, G, bev=.02, tint=True)
     return p
 

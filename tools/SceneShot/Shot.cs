@@ -3,6 +3,7 @@ namespace Cafe.Unity
 {
     public sealed class GameRunner : MonoBehaviour { public Simulation Sim; public int Generation = 1; public bool Paused; public double SpeedMultiplier => 1; public int SpeedIndex = 1; public void AddToast(string s) { } }
     public sealed class ShopMode : MonoBehaviour { public static bool Active; }
+    public sealed class PictureLook : MonoBehaviour { public static float Night, Golden; public void Set(float n, float g) { Night = n; Golden = g; } }   // draw.py paints the finishing touch
     public static class GameWindows { public const string StyleWin = "style"; }
     public sealed class UiRoot { public static UiRoot Instance; public Win Windows = new Win(); public static void MarkDirty() { } public static bool PointerOverUi => false; public sealed class Win { public bool IsOpen(string s) => false; public string TabId = ""; } }
 }
@@ -75,7 +76,7 @@ namespace Cafe.Unity
             GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>(); cam.transform.rotation = Quaternion.Euler(a.Length > 4 ? float.Parse(a[4]) : 30f, a.Length > 3 ? float.Parse(a[3]) : 225f, 0f);
             Light sun = new GameObject("Sun").AddComponent<Light>();
             if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
-            if (scene == "furniture") { AllFurniture(world.transform); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "furniture") { AllFurniture(world.transform); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.7f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
             Add<StreetView>(world).Build(dressing);
             StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build();
@@ -112,13 +113,15 @@ namespace Cafe.Unity
             }
         }
 
+        private static readonly JArray Names = new JArray();
+
         /// <summary>Everything the Build screen sells, in rows of eight, 2.5 m apart.</summary>
         private static void AllFurniture(Transform world)
         {
             int n = 0;
-            foreach (FurnitureDef d in Catalog.Furniture.Concat(Catalog.Machines).Concat(Catalog.BigMachines).Distinct())
+            foreach (FurnitureDef d in Catalog.Furniture.Concat(Catalog.Machines).Concat(Catalog.BigMachines).Concat(new[] { Catalog.MachineFor(FurnitureDef.MachineTill), Catalog.MachineFor(FurnitureDef.MachineWalkIn) }).Distinct())
             {
-                Transform t = FurnitureView.Build(d, 0, 0, null, world); t.position = new Vector3(n % 8 * 2.5f, 0f, n / 8 * 2.5f); Console.WriteLine(n % 8 + "," + n / 8 + " " + d.Id + " " + d.Name); n++;
+                Transform t = FurnitureView.Build(d, 0, 0, null, world); t.position = new Vector3(n % 8 * 2.5f, 0f, n / 8 * 2.5f); Console.WriteLine(n % 8 + "," + n / 8 + " " + d.Id + " " + d.Name); Names.Add(d.Id); n++;
             }
         }
 
@@ -154,7 +157,7 @@ namespace Cafe.Unity
                 Light l = g.GetComponent<Light>(); if (l != null && l.enabled) lights.Add(new JObject { ["type"] = l.type.ToString(), ["c"] = C(l.color), ["power"] = l.intensity, ["range"] = l.range, ["m"] = m, ["dir"] = V(t.forward), ["shadow"] = l.shadows != LightShadows.None ? l.shadowStrength : 0 });
                 TextMesh w = g.GetComponent<TextMesh>(); if (w != null) texts.Add(new JObject { ["text"] = w.text, ["c"] = C(w.color), ["size"] = w.characterSize * (w.fontSize == 0 ? 13 : w.fontSize) * 0.1f, ["m"] = m });
             }
-            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
+            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["names"] = Names.Count > 0 ? Names : null, ["night"] = PictureLook.Night, ["golden"] = PictureLook.Golden, ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
             File.WriteAllText(file, all.ToString(Newtonsoft.Json.Formatting.None)); Console.WriteLine(items.Count + " objects");
         }
     }

@@ -1051,9 +1051,9 @@
 },
 "Own/Furniture/bistro_chair": {
 "size": [
-0.53,
+0.55,
 0.963,
-0.584
+0.595
 ]
 },
 "Own/Furniture/bistro_table": {
@@ -1586,6 +1586,13 @@
 1.64,
 0.66,
 0.43
+]
+},
+"Own/Street/lamp_glass": {
+"size": [
+0.442,
+0.156,
+0.221
 ]
 },
 "Own/Street/lamp_pole": {

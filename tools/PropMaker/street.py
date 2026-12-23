@@ -660,6 +660,11 @@ def specials_board():
     return p
 
 
+def lamp_glass():
+    """The glass under the head of a street lamp; origin = its top."""
+    p = P(); p.ball(0, 0, 0, .13, 0xFFE0A0, sc=(1.7, .85, .6), n=16, glow=True); return p
+
+
 def closed_sign():
     p = P()
     for x in (-.62, .62):
@@ -676,7 +681,7 @@ def closed_sign():
 
 MODELS = {f.__name__: f for f in (
     tree_a, tree_b, tree_c, tree_autumn, pine, bush_a, bush_b, bush_c, hedge_box,
-    litter_bin, trash_a, trash_b, lamp_pole, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board,
+    litter_bin, trash_a, trash_b, lamp_pole, lamp_glass, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board,
     market_stall, festival_stage, my_truck, my_truck_counter, my_truck_roof, tina_truck,
     shop_bigbun, shop_bigbun_walls, shop_bigbun_roof, shop_quicktrack, shop_quicktrack_walls, shop_quicktrack_roof,
     shop_velvet, shop_velvet_walls, shop_velvet_roof, shop_generic, shop_generic_walls, shop_generic_roof)}
