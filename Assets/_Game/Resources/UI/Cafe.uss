@@ -957,9 +957,8 @@
 .own-chip > .own-chip-sub { font-size: 12px; color: var(--soft); margin: 0 0 0 7px; padding: 0; }
 .own-chip.sel { background-color: var(--warn-box); border-color: var(--amber-dark); }
 .own-chip.sel:hover { background-color: var(--sel); }
-.detail .hero.own-hero { height: 70px; }
-.detail .own-hero > .pic { width: 62px; height: 62px; }
-.detail .own-hero > .pic-tile > .icon { width: 40px; height: 40px; }
+.detail .hero.own-hero { height: 108px; }
+.detail .own-hero > .pic { width: 104px; height: 104px; }
 .own-foot { flex-shrink: 0; margin-top: 6px; }
 .own-pair { align-items: stretch; }
 .own-pair > .btn { flex-grow: 1; flex-basis: 0; }

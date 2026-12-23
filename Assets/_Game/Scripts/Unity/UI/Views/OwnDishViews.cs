@@ -73,6 +73,9 @@ namespace Cafe.Unity
             c.Root.Windows.ShowDetail(OwnDishKey(id), (dc, root) => BuildOwnDish(dc, root, id), () => Sim.FindOwnDish(id) != null);
         }
 
+        // the pizza base's id is "dough", which Ui.OwnDishPic does not know as a pizza
+        private static VisualElement OwnPic(string baseId) { return Ui.OwnDishPic(baseId == Catalog.Dough ? "pizza" : baseId); }
+
         // ------------------------------------------------------------------ your dishes
 
         private static void BuildOwnCards(UiCtx c, VisualElement root)
@@ -88,7 +91,7 @@ namespace Cafe.Unity
                     if (c.Sim.OwnBenchBlockReason() != null) return;
                     if (_ownEdit != null) OwnFreshBench();
                     OwnShowPlate(c);
-                }, Ui.Pic("dish_new", "gold", "plus"), "Free place", "Cook a new dish");
+                }, Ui.Pic("dish_any_food", "gold", "plus"), "Free place", "Cook a new dish");
                 row.Add(free);
             }
             for (int i = c.Sim.OwnDishSlots; i < c.Sim.OwnDishPlaces; i++)
@@ -105,7 +108,6 @@ namespace Cafe.Unity
         {
             Button b = Ui.Btn(null, click);
             b.AddToClassList("own-place");
-            pic.AddToClassList("pic-small");
             b.Add(pic);
             VisualElement col = Ui.Col("own-place-text");
             col.Add(Ui.BoldText(name, "own-place-name"));
@@ -121,7 +123,7 @@ namespace Cafe.Unity
             {
                 _ownRename = _ownRemove = null;
                 OwnShowDish(c, id);
-            }, Ui.DishPic(id), first.Name, null);
+            }, OwnPic(first.Recipe.Base), first.Name, null);
             VisualElement col = b.Q(className: "own-place-text");
             Label taste = Ui.Text("", "tbl-sub", "t-wrap");
             c.Text(taste, () => { OwnDish d = c.Sim.FindOwnDish(id); return d == null ? "" : OwnDishCatalog.Word(d.Score) + ", taste " + d.Score; });
@@ -166,7 +168,7 @@ namespace Cafe.Unity
             if (dish() == null) return;
             double cost = c.Sim.PreviewOwnDish(dish().Recipe).Cost;
 
-            root.Add(OwnHero(Ui.DishPic(id)));
+            root.Add(OwnHero(OwnPic(dish().Recipe.Base)));
             Label name = Ui.TitleText(dish().Name, "detail-title");
             c.Text(name, () => dish() == null ? "" : dish().Name);
             root.Add(name);
@@ -493,7 +495,16 @@ namespace Cafe.Unity
             c.Add(() => p = c.Sim.PreviewOwnDish(_ownDraft));
             string edit = _ownEdit;
 
-            root.Add(OwnHero(edit == null ? Ui.Pic("dish_new", "gold", "fork") : Ui.DishPic(edit)));
+            VisualElement hero = OwnHero(OwnPic(_ownDraft.Base));
+            string shownBase = _ownDraft.Base;
+            c.Add(() =>
+            {
+                if (_ownDraft.Base == shownBase) return;
+                shownBase = _ownDraft.Base;
+                hero.Clear();
+                hero.Add(OwnPic(shownBase));
+            });
+            root.Add(hero);
 
             TextField name = null;
             if (edit == null)
