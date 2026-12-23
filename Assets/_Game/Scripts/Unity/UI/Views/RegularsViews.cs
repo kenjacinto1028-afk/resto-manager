@@ -139,6 +139,10 @@ namespace Cafe.Unity
             Fact(root, "Favourite seat", sim.FavSeatText(d));
             c.Text(Fact(root, "Today", RegularToday(r, endOfDay)), () => RegularToday(r, endOfDay));
 
+            StoryArc arc = sim.StoryOf(d.Id);   // step 8.1
+            if (!endOfDay && arc != null)
+                root.Add(Ui.Btn("Their story", () => { _storyPick = arc.Id; _storyFilter = 0; c.Root.Windows.Open(Scrapbook, "stories"); }));
+
             StoryDef story = d.Story == null ? StoryCatalog.ForRegular(d.Id) : null;
             string[] lines = d.Story ?? (story != null ? story.Parts : null);
             if (lines != null)
@@ -147,9 +151,6 @@ namespace Cafe.Unity
                 if (have == 0) root.Add(Ui.Text("Nothing yet.", "t-faint"));
                 for (int i = 0; i < have && i < lines.Length; i++) root.Add(Ui.Text("\u201C" + lines[i] + "\u201D", "sb-quote", "story-line"));
             }
-            StoryArc arc = sim.StoryOf(d.Id);   // step 8.1
-            if (!endOfDay && arc != null)
-                root.Add(Ui.Btn("Their story", () => { _storyPick = arc.Id; _storyFilter = 0; c.Root.Windows.Open(Scrapbook, "stories"); }, "primary"));
             if (!endOfDay)
                 root.Add(Ui.Btn("Open their Scrapbook page", () => { _sbRegular = d.Id; c.Root.Windows.Open(Scrapbook, "regulars"); }, "primary"));
         }
