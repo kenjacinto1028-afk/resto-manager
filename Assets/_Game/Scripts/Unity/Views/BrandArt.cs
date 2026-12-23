@@ -15,7 +15,7 @@ namespace Cafe.Unity
     public static partial class BrandArt
     {
         public const int LogoSize = 512, BoardWidth = 512, BoardHeight = 768;
-        private const string Folder = "UI/Brand/";
+        private const string Dir = "UI/Brand/";
 
         public static Color Rgb(int rgb) { return CharacterLook.Hex(rgb); }
         public static Color Main(BrandState b) { return Rgb(BrandCatalog.Main(b.Main).Rgb); }
@@ -42,7 +42,7 @@ namespace Cafe.Unity
                 unchecked
                 {
                     int h = (int)Kind * 31 + W * 7 + H + Ink * 17 + Paper;
-                    foreach (int s in new[] { Hash(A), Hash(B), Hash(C) }) h = h * 31 + s;
+                    h = ((h * 31 + Hash(A)) * 31 + Hash(B)) * 31 + Hash(C);
                     return ((h * 31 + Hash(D)) * 31 + Hash(E)) * 31 + Hash(F);
                 }
             }
@@ -128,8 +128,8 @@ namespace Cafe.Unity
         {
             Mask m;
             if (Masks.TryGetValue(name, out m)) return m;
-            TextAsset file = Resources.Load<TextAsset>(Folder + name);
-            if (file == null) Debug.LogWarning("BrandArt: missing Resources/" + Folder + name);
+            TextAsset file = Resources.Load<TextAsset>(Dir + name);
+            if (file == null) Debug.LogWarning("BrandArt: missing Resources/" + Dir + name);
             else
             {
                 Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -199,7 +199,7 @@ namespace Cafe.Unity
             if (_glyphs != null) return _atlas != null;
             _glyphs = new Dictionary<char, Glyph>();
             _kern = new Dictionary<int, float>();
-            TextAsset table = Resources.Load<TextAsset>(Folder + "glyph_table");
+            TextAsset table = Resources.Load<TextAsset>(Dir + "glyph_table");
             _atlas = Load("glyphs");
             if (table == null || _atlas == null) { Debug.LogWarning("BrandArt: the letter atlas is missing."); _atlas = null; return false; }
             JObject o = JObject.Parse(table.text);
@@ -358,9 +358,11 @@ namespace Cafe.Unity
             {
                 bool both = picture != null;
                 float em = (both ? 40f : new[] { 0f, 110f, 84f, 62f }[Mathf.Min(3, letters.Length)] * (k < 0.8f ? 0.85f : 1f)) * U;
-                float wide = TextWidth(letters, em), most = 148f * k * U;   // "WWW" is shrunk to stay inside the ring
+                // two places where logo.js lets letters cross the ring: wide ones such as "WWW" are shrunk, and under a picture they sit
+                // a little higher on the plate and the shield, which get narrow at the bottom
+                float wide = TextWidth(letters, em), most = (both && k < 1f ? 100f : 148f * k) * U;
                 if (wide > most) { em *= most / wide; wide = most; }
-                float baseline = (both ? 158f : b.Shape == "shield" ? 116f : 122f) * U;
+                float baseline = (both ? b.Shape == "plate" ? 147f : b.Shape == "shield" ? 150f : 158f : b.Shape == "shield" ? 116f : 122f) * U;
                 Cover(content, S, S, letters, (S - wide) * 0.5f, baseline, em);
             }
             Color32 main = Main(b), second = Second(b), cream = Cream;

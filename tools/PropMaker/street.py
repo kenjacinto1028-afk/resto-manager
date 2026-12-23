@@ -670,7 +670,7 @@ def menu_board():
     h, out = .03, .0225 + .002
     y, z = -.1 + h * s_ - out * c_, .497 + h * c_ + out * s_
     p.box(0, y, z - .38, .515, .008, .76, SLATE, bev=.002, rot=(-lean, 0, 0))
-    p.cyl(0, 0, .985, .018, .56, WOOD2, rot=(0, PI / 2, 0), n=10)     # the hinge
+    p.cyl(0, 0, .985 - .28, .018, .56, WOOD2, rot=(0, PI / 2, 0), n=10)     # the hinge (cyl takes the bottom of the upright rod)
     for x in (-.27, .27):
         p.tube([(x, -.135, .28), (x, .135, .28)], .008, STEEL2, m=6)
     return p

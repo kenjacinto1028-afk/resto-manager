@@ -89,7 +89,7 @@ namespace Cafe.Unity
             if (Meshes.TryGetValue(key, out mesh) && mesh != null) return mesh;
             if (_outlines == null)
             {
-                TextAsset file = Resources.Load<TextAsset>(Folder + "outlines");
+                TextAsset file = Resources.Load<TextAsset>(Dir + "outlines");
                 _outlines = file != null ? JObject.Parse(file.text) : new JObject();
             }
             List<Vector2> rim = new List<Vector2>();   // in the logo's 200 x 200 space, y downwards

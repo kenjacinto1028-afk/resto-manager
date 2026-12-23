@@ -85,8 +85,26 @@ namespace UnityEngine
         public Color color = Color.white; public Texture mainTexture; public Color Shine = Color.black; public Texture ShineMap; public bool Glows; public int renderQueue; public Vector2 mainTextureScale, mainTextureOffset; public Shader shader; public bool enableInstancing;
         public Material(Shader s) { shader = s; } public Material(Material m) { color = m.color; mainTexture = m.mainTexture; } public bool HasProperty(string n) => n != "_BaseColor" && n != "_Smoothness"; public void SetFloat(string n, float v) { } public void SetInt(string n, int v) { } public void SetTexture(string n, Texture t) { if (n == "_EmissionMap") ShineMap = t; } public Texture GetTexture(string n) => n == "_EmissionMap" ? ShineMap : mainTexture; public void SetColor(string n, Color c) { if (n == "_EmissionColor") Shine = c; else color = c; } public void EnableKeyword(string n) { if (n == "_EMISSION") Glows = true; } public void DisableKeyword(string n) { if (n == "_EMISSION") Glows = false; } public void SetOverrideTag(string a, string b) { }
     }
-    public class Texture : Object { public TextureWrapMode wrapMode; public int anisoLevel; public FilterMode filterMode; public int width = 1, height = 1; } public class Texture2D : Texture { public Texture2D() { } public Texture2D(int a, int b) { } public Texture2D(int a, int b, TextureFormat f, bool m) { } public void SetPixels(Color[] c) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels32(Color32[] c) { } public void Apply() { } public void Apply(bool a, bool b) { } public static Texture2D whiteTexture = new Texture2D(); }
-    public class TextAsset : Object { public string text; } public class Font : Object { public Material material = new Material((Shader)null); }
+    public class Texture : Object { public TextureWrapMode wrapMode; public int anisoLevel; public FilterMode filterMode; public int width = 1, height = 1; } public class Texture2D : Texture
+    {
+        public Color32[] Pixels;   // pictures made or read in code; bottom row first, as in Unity
+        public Texture2D() { } public Texture2D(int a, int b) { width = a; height = b; } public Texture2D(int a, int b, TextureFormat f, bool m) : this(a, b) { }
+        public void SetPixels(Color[] c) { } public void SetPixel(int x, int y, Color c) { } public void SetPixels32(Color32[] c) { Pixels = (Color32[])c.Clone(); } public Color32[] GetPixels32() => (Color32[])Pixels.Clone(); public void Apply() { } public void Apply(bool a, bool b) { }
+        public bool LoadImage(byte[] file)
+        {
+            byte[] px = Png.Read(file, out int w, out int h); if (px == null) return false; width = w; height = h; Pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y * w + x) * 4; Pixels[(h - 1 - y) * w + x] = new Color32(px[i], px[i + 1], px[i + 2], px[i + 3]); }
+            return true;
+        }
+        public byte[] ToPng()
+        {
+            byte[] px = new byte[width * height * 4];
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) { Color32 c = Pixels[(height - 1 - y) * width + x]; int i = (y * width + x) * 4; px[i] = c.r; px[i + 1] = c.g; px[i + 2] = c.b; px[i + 3] = c.a; }
+            return Png.Write(px, width, height);
+        }
+        public static Texture2D whiteTexture = new Texture2D();
+    }
+    public class TextAsset : Object { public string text; public byte[] bytes; } public class Font : Object { public Material material = new Material((Shader)null); }
     public class TextMesh : Component { public string text; public TextAnchor anchor; public TextAlignment alignment; public float characterSize = 1, offsetZ, lineSpacing; public int fontSize; public Color color = Color.white; public Font font; public FontStyle fontStyle; }
     public class Light : Behaviour { public LightType type; public Color color = Color.white; public float intensity = 1, range = 10, spotAngle = 30, shadowStrength = 1, shadowBias, shadowNormalBias, bounceIntensity; public LightShadows shadows; public LightRenderMode renderMode; }
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize, nearClipPlane, farClipPlane, fieldOfView, aspect = 16f / 9; public CameraClearFlags clearFlags; public Color backgroundColor; public Ray ScreenPointToRay(Vector3 p) => default; public Vector3 WorldToScreenPoint(Vector3 p) => default; public Vector3 WorldToViewportPoint(Vector3 p) => default; }
@@ -107,7 +125,7 @@ namespace UnityEngine
         {
             string key = typeof(T).Name + p; if (Seen.TryGetValue(key, out var o)) return (T)o; string f = Path.Combine(Root, p); Object r = null;
             if (typeof(T) == typeof(GameObject) && File.Exists(f + ".fbx")) { var g = new GameObject(Path.GetFileName(p)) { Model = p }; GameObject.All.Remove(g); var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = (p.StartsWith("Art/Own/") ? new[] { "Own", "Tint", "Glow" } : p.StartsWith("Art/People/") ? new[] { "Skin", "Hair", "Top", "Bottom", "Shoes", "Hat", "Apron", "Accent", "Eyes", "Cheek" } : new[] { "x" }).Select(n => new Material((Shader)null) { name = n }).ToArray(); r = g; }
-            else if (typeof(T) == typeof(Texture2D) && File.Exists(f + ".png")) r = new Texture2D { name = p }; else if (typeof(T) == typeof(TextAsset)) foreach (var e in new[] { ".json", ".txt" }) if (File.Exists(f + e)) r = new TextAsset { text = File.ReadAllText(f + e) };
+            else if (typeof(T) == typeof(Texture2D) && File.Exists(f + ".png")) r = new Texture2D { name = p }; else if (typeof(T) == typeof(TextAsset)) foreach (var e in new[] { ".json", ".txt", ".bytes" }) if (File.Exists(f + e)) r = new TextAsset { text = e == ".bytes" ? "" : File.ReadAllText(f + e), bytes = File.ReadAllBytes(f + e) };
             Seen[key] = r; return (T)r;
         }
         public static T[] LoadAll<T>(string p) where T : Object => typeof(T) != typeof(AnimationClip) ? new T[0] : File.ReadAllLines(Path.Combine(Root, "../../../tools/SceneShot/clips.txt")).Where(l => l.StartsWith(Path.GetFileName(p) + " ")).Select(l => (T)(object)new AnimationClip { name = l.Split(' ', 2)[1] }).ToArray(); public static T GetBuiltinResource<T>(string p) where T : Object, new() => new T();

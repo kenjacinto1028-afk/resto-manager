@@ -11,8 +11,8 @@ namespace Cafe.Unity
 {
     public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
-    /// <summary>dotnet run -- scene hour out.json [yaw]   scene = stand, resto, night, own, truck, rain...</summary>
-    internal static class Program
+    /// <summary>dotnet run -- scene hour out.json [yaw]   scene = stand, resto, night, own, truck, rain, brand, brand-props...</summary>
+    internal static partial class Program
     {
         public static Vector3 Look = new Vector3(3.5f, 0f, 0f); public static float Zoom = 7.5f;
 
@@ -66,6 +66,7 @@ namespace Cafe.Unity
         private static void Main(string[] a)
         {
             string scene = a[0]; double hour = double.Parse(a[1]); Resources.Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Resources"));
+            if (scene.StartsWith("brand")) { BrandScene(scene, hour, a[2]); return; }
             Simulation sim = Game(scene);
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
@@ -125,6 +126,14 @@ namespace Cafe.Unity
         private static void Write(string file, GameObject cam)
         {
             JArray items = new JArray(), lights = new JArray(), texts = new JArray();
+            // pictures made in code are saved next to the json; draw.py takes their full path like a Resources name
+            var made = new Dictionary<Texture, string>(); string folder = Path.GetFullPath(file) + "_tex";
+            string Tex(Texture t)
+            {
+                if (!(t is Texture2D d) || d.Pixels == null) return t?.name;
+                if (!made.TryGetValue(t, out string p)) { Directory.CreateDirectory(folder); made[t] = p = Path.Combine(folder, made.Count.ToString()); File.WriteAllBytes(p + ".png", d.ToPng()); }
+                return p;
+            }
             foreach (GameObject g in GameObject.All.ToArray())
             {
                 if (!g.activeInHierarchy) continue;
@@ -134,7 +143,7 @@ namespace Cafe.Unity
                 {
                     JObject o = new JObject { ["name"] = g.name, ["m"] = m, ["shadow"] = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off };
                     if (f != null && f.sharedMesh != null) { Mesh q = f.sharedMesh; o["verts"] = new JArray(q.vertices.Select(V)); o["tris"] = new JArray(q.triangles); if (q.uv != null) o["uv"] = new JArray(q.uv.Select(u => new JArray(u.x, u.y))); } else o["model"] = g.Model;
-                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["c"] = C(x.color), ["tex"] = x.mainTexture?.name, ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = x.ShineMap?.name }));
+                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
                     CharacterRig who = g.transform.parent?.GetComponent<CharacterRig>(); if (who != null) o["clip"] = who.Current;
                     items.Add(o);
                 }

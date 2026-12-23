@@ -17,7 +17,9 @@ def mat(m):
     M = bpy.data.materials.new('m'); M.use_nodes = True; n = M.node_tree; n.nodes.clear(); N, L = n.nodes.new, n.links.new
     base = N('ShaderNodeRGB'); base.outputs[0].default_value = lin(m['c']); out = base.outputs[0]
     def tex(p):
-        q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(os.path.join(RES, p + '.png'), check_existing=True); q.interpolation = 'Closest' if 'palette' in p else 'Linear'; return q.outputs[0]
+        q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(os.path.join(RES, p + '.png'), check_existing=True); q.interpolation = 'Closest' if 'palette' in p else 'Linear'
+        if '.json_tex' in p: q.image.alpha_mode = 'CHANNEL_PACKED'   # pictures made in code: opaque materials take the colour as it is
+        return q.outputs[0]
     def mul(a, b): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; q.blend_type = 'MULTIPLY'; q.inputs[0].default_value = 1; L(a, q.inputs[6]); L(b, q.inputs[7]); return q.outputs[2]
     def rgb(c): q = N('ShaderNodeRGB'); q.outputs[0].default_value = c; return q.outputs[0]
     if m['tex'] and os.path.exists(os.path.join(RES, m['tex'] + '.png')): out = mul(out, tex(m['tex']))
