@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Cafe.Unity
@@ -33,9 +34,26 @@ namespace Cafe.Unity
 
         public bool PhotoMode { get { return _photo; } }
 
+        // ---- step 6.11: follow a guest: the view glides after them until the player pans (or something else takes the camera) ----
+        private const float FollowRate = 6f;   // per second, unscaled time
+        private Func<Vector3?> _follow;
+
+        public bool Following { get { return _follow != null; } }
+
+        public void Follow(Func<Vector3?> where)
+        {
+            if (_photo) return;
+            LookHome();   // not from the truck scene
+            _follow = where;
+        }
+
+        /// <summary>The camera stays where it is.</summary>
+        public void StopFollow() { _follow = null; }
+
         public void BeginPhotoMode()
         {
             if (_photo) return;
+            StopFollow();
             _photo = true;
             _savedTarget = _target; _savedZoom = _zoom; _savedYaw = Yaw; _savedTargetYaw = _targetYaw; _savedPitch = Pitch;
             _targetYaw = Yaw;
@@ -60,6 +78,7 @@ namespace Cafe.Unity
         public void LookAway(Vector3 area, Vector3 target, float zoom)
         {
             if (_photo) return;
+            StopFollow();
             if (!_away) { _homeTarget = _target; _homeZoom = _zoom; _homeYaw = _targetYaw; }
             _away = true;
             _area = new Vector3(area.x, 0f, 0f);
@@ -116,6 +135,7 @@ namespace Cafe.Unity
             if (move.sqrMagnitude > 0.0001f) _target += move.normalized * (PanSpeed * (_zoom / 9f) * dt);
 
             Vector2 drag = InputRouter.DragDelta;
+            if (move.sqrMagnitude > 0.0001f || drag.sqrMagnitude > 0f) StopFollow();   // step 6.11: panning takes over
             if (_photo)
             {
                 // photo mode: right-drag turns and tilts, Q/E turn smoothly, R/F tilt
@@ -150,6 +170,12 @@ namespace Cafe.Unity
                 else if (InputRouter.IsHeld(KeyCode.E)) { _targetYaw += 90f; _turnCooldown = 0.35f; }
             }
             Yaw = Mathf.LerpAngle(Yaw, _targetYaw, Mathf.Clamp01(dt * 8f));
+
+            if (_follow != null)   // step 6.11
+            {
+                Vector3? at = _follow();
+                if (at.HasValue) _target = Vector3.Lerp(_target, new Vector3(at.Value.x, 0f, at.Value.z), 1f - Mathf.Exp(-FollowRate * dt));
+            }
 
             _target.x = Mathf.Clamp(_target.x, _area.x - 30f, _area.x + 30f);
             _target.z = Mathf.Clamp(_target.z, -20f, 30f);

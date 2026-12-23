@@ -290,6 +290,7 @@ namespace CoreCheck
             Console.WriteLine("=== Game mode checks ===");
             CheckModes();
             CheckChallenges();
+            CheckFollow();
 
             Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");

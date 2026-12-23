@@ -54,6 +54,7 @@ namespace Cafe.Unity
             if (ShopMode.Active && (e.keyCode == KeyCode.R || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
             switch (e.keyCode)
             {
+                case KeyCode.F: if (newUi && !ShopMode.Active) ui.ToggleFollow(); e.Use(); break;   // step 6.11: follow the person on the card
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
                 case KeyCode.T:   // step 4.1: the Truck window
