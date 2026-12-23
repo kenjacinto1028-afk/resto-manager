@@ -79,19 +79,30 @@ namespace Cafe.Unity
 
         private static void BuildVenue(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Rent a restaurant"));
             VisualElement card = Ui.Card();
-            Ui.KeyValue(card, "Sign for", Simulation.Dollars(Balance.City.SignCost), "What signing a lease costs. Most of it comes back when the lease ends.");
-            Label cash = Ui.KeyValue(card, "Your cash", Ui.Money(c.Sim.Cash), "Your cash right now.");
-            c.Text(cash, () => Ui.Money(c.Sim.Cash));
+            VisualElement top = Ui.Row();
+            VisualElement hero = Ui.Hero(Ui.Pic("building"));
+            hero.AddToClassList("city-venue-pic");
+            top.Add(hero);
+            VisualElement col = Ui.Col("grow");
+            col.Add(Ui.BoldText("A restaurant of your own", "t-big", "t-wrap"));
+            col.Add(Ui.Lead("A big dining room, a longer line and room for more staff."));
+            VisualElement boxes = Ui.Big3(c, ("Sign for", () => Simulation.Dollars(Balance.City.SignCost)), ("Your cash", () => Ui.Money(c.Sim.Cash)));
+            Tooltip.Add(boxes, "What signing a lease costs, and your cash right now. Most of the signing money comes back when the lease ends.");
+            col.Add(boxes);
+            top.Add(col);
+            card.Add(top);
             Label status = Ui.Text("", "t-wrap");
             status.style.marginTop = 6;
             c.Text(status, () => c.Sim.City.HasLease ? "You have " + Plural(c.Sim.SiteCount, "restaurant", "restaurants") + ". See Town, City, Your places." : c.Sim.VenueStatusText());
             card.Add(status);
             Tooltip.Add(status, "What is still missing before you can rent.");
-            card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "map"));
+            Button map = Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "map");
+            map.style.alignSelf = Align.FlexStart;
+            map.style.marginTop = 8;
+            card.Add(map);
             root.Add(card);
-            root.Add(Ui.Note("A restaurant has a big dining room, a longer line and room for more staff. Press C any time to open the City map."));
+            root.Add(Ui.Note("Press C any time to open the City map."));
         }
     }
 }

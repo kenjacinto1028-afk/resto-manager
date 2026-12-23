@@ -132,7 +132,7 @@ namespace Cafe.Unity
 
             if (kind == StyleKinds.Paint) BuildPaintTop(c, root);
 
-            DataTable<StyleItem> table = new DataTable<StyleItem>("style." + tab) { Empty = "Nothing here yet." };
+            DataTable<StyleItem> table = new DataTable<StyleItem>("style." + tab) { Empty = "Nothing here yet.", DetailFirst = true };
             table.Filter("All", i => true);
             table.Filter("Owned", i => c.Sim.Style.Owns(i.Id));
             table.Filter("Can buy now", i => c.Sim.StyleBlockReason(i.Id) == null);
@@ -144,35 +144,50 @@ namespace Cafe.Unity
                 table.Filter("Seasonal", i => i.Theme == StyleCatalog.ThemeSeasonal);
                 table.Search = i => i.Name + " " + i.Theme + " " + i.Description;
             }
-            table.Col(new Column<StyleItem>("Picture", 66) { Cell = (cx, i) => uniforms ? StylePicture(i) : StyleSample(cx, i) });
+            table.Detail(i => i.Id, (cx, i, card) => BuildStyleCard(cx, card, i, tab));
             table.Col(new Column<StyleItem>("Name")
             {
-                Grow = 1.6f,
                 SortKey = i => i.Name,
                 Cell = (cx, i) =>
                 {
+                    VisualElement cell = Ui.Row("tbl-name");
+                    cell.Add(uniforms ? StylePicture(i) : StyleSample(cx, i));
                     VisualElement col = Ui.Col();
                     col.Add(Ui.BoldText(i.Name));
-                    col.Add(Ui.Text(i.Description, "t-small", "t-soft", "t-wrap"));
-                    Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
+                    col.Add(Ui.Text(i.Description, "tbl-sub"));
+                    Label why = Ui.Text("", "tbl-sub", "t-bad");
                     cx.Text(why, () => cx.Sim.Style.Owns(i.Id) ? "" : (cx.Sim.StyleBlockReason(i.Id) ?? ""));
                     cx.Visible(why, () => !cx.Sim.Style.Owns(i.Id) && cx.Sim.StyleBlockReason(i.Id) != null);
                     col.Add(why);
-                    return col;
+                    cell.Add(col);
+                    return cell;
                 }
             });
             if (uniforms)
-                table.Col(new Column<StyleItem>("Theme", 70) { SortKey = i => i.Theme, Text = i => char.ToUpperInvariant(i.Theme[0]) + i.Theme.Substring(1) });
-            table.Col(new Column<StyleItem>("Price", 74)
+                table.Col(new Column<StyleItem>("Theme", 90) { SortKey = i => i.Theme, Text = i => StyleTheme(i) });
+            table.Col(new Column<StyleItem>("Price", 90)
             {
                 Right = true,
                 DescFirst = true,
                 SortKey = i => i.Price,
-                Text = i => i.IsMedal ? "Medals" : i.Free ? "Free" : Ui.Money(c.Sim.BuildCost(i.Price)),
+                Text = i => StylePriceText(c.Sim, i),
                 Tip = "What it costs once. Every colour is included."
             });
-            table.Col(new Column<StyleItem>("Colour", 96) { Cell = (cx, i) => StyleSwatches(cx, i, tab), Tip = "Click a colour to choose it." });
-            table.Col(new Column<StyleItem>("", 180) { Cell = (cx, i) => StyleAction(cx, i, tab) });
+            table.Col(new Column<StyleItem>("Yours", 130)
+            {
+                Right = true,
+                Cell = (cx, i) =>
+                {
+                    VisualElement box = Ui.Col();
+                    VisualElement used = Ui.Chip(StyleUsedWord(i.Kind), "check", "good");
+                    cx.Visible(used, () => cx.Sim.Style.Owns(i.Id) && StyleInUse(cx.Sim, i));
+                    VisualElement owned = Ui.Chip("Owned");
+                    cx.Visible(owned, () => cx.Sim.Style.Owns(i.Id) && !StyleInUse(cx.Sim, i));
+                    box.Add(used);
+                    box.Add(owned);
+                    return box;
+                }
+            });
             root.Add(table.Build(c, () => StyleRows(kind)));
             root.Add(Ui.Note(extras ? "Extras go on the stand and on the restaurant front. Put up as many as you like."
                 : kind == StyleKinds.Paint ? "Bought once and kept. You can switch between your paints for free."
@@ -180,6 +195,12 @@ namespace Cafe.Unity
         }
 
         private const string NotHomeText = "Go to your own building to paint it.";
+
+        private static string StyleTheme(StyleItem i) { return string.IsNullOrEmpty(i.Theme) ? "" : char.ToUpperInvariant(i.Theme[0]) + i.Theme.Substring(1); }
+
+        private static string StylePriceText(Simulation sim, StyleItem i) { return i.IsMedal ? "Medals" : i.Free ? "Free" : Simulation.Dollars(sim.BuildCost(i.Price)); }
+
+        private static string StyleUsedWord(string kind) { return kind == StyleKinds.Extra ? "Up" : kind == StyleKinds.Paint ? "Painted" : "Wearing"; }
 
         /// <summary>Step 5.4b: above the paint list: how it works, and the way back to the street's own colour.</summary>
         private static void BuildPaintTop(UiCtx c, VisualElement root)
@@ -232,12 +253,13 @@ namespace Cafe.Unity
 
         private static VisualElement StyleSwatches(UiCtx c, StyleItem item, string tab)
         {
-            VisualElement row = Ui.Row();
+            VisualElement row = Ui.Row("wrap");
             for (int k = 0; k < item.ColorNames.Length; k++)
             {
                 int colour = k;
                 Button b = new Button();
                 b.AddToClassList("swatch");
+                b.AddToClassList("city-dot");
                 b.style.backgroundColor = StyleLooks.Swatch(item, colour);
                 b.clicked += () => { Ui.Click(); PickStyleColour(c.Sim, item, colour, tab); UiRoot.MarkDirty(); };
                 Tooltip.Add(b, item.ColorNames[colour]);
@@ -247,18 +269,44 @@ namespace Cafe.Unity
             return row;
         }
 
-        private static VisualElement StyleAction(UiCtx c, StyleItem i, string tab)
+        private static void BuildStyleCard(UiCtx c, VisualElement root, StyleItem i, string tab)
         {
-            VisualElement box = Ui.Row();
+            VisualElement hero = Ui.Hero(i.Kind == StyleKinds.Uniform ? StylePicture(i) : StyleSample(c, i));
+            hero.AddToClassList("city-style-hero");
+            root.Add(hero);
+            root.Add(Ui.TitleText(i.Name, "detail-title"));
+            root.Add(Ui.Lead(i.Description));
+            if (i.Kind == StyleKinds.Uniform) Ui.KeyValue(root, "Theme", StyleTheme(i));
+            Label price = Ui.KeyValue(root, "Price", StylePriceText(c.Sim, i), "What it costs once. Every colour is included.");
+            c.Text(price, () => StylePriceText(c.Sim, i));
+            Label colour = Ui.Text("", "t-small", "t-soft");
+            c.Text(colour, () => "Colour: " + i.ColorNames[StyleColour(c.Sim, i)]);
+            colour.style.marginTop = 6;
+            root.Add(colour);
+            root.Add(StyleSwatches(c, i, tab));
+            StyleAction(c, root, i, tab);
+        }
+
+        private static void StyleAction(UiCtx c, VisualElement box, StyleItem i, string tab)
+        {
+            Button buy = Ui.Btn("", () => c.Sim.BuyStyle(i.Id), "primary");
+            c.BtnText(buy, () => "Buy " + Simulation.Dollars(c.Sim.BuildCost(i.Price)));
+            Tooltip.Add(buy, "Pay once and keep it.");
+            VisualElement buyWrap = Ui.Why(c, buy, () => c.Sim.Style.Owns(i.Id) ? null : c.Sim.StyleBlockReason(i.Id));
+            c.Visible(buyWrap, () => !i.IsMedal && !c.Sim.Style.Owns(i.Id));
+            box.Add(buyWrap);
+            if (i.IsMedal)
+            {
+                Label medals = Ui.Text("", "why", "t-wrap");
+                c.Text(medals, () => c.Sim.StyleBlockReason(i.Id) ?? "");
+                c.Visible(medals, () => !c.Sim.Style.Owns(i.Id));
+                box.Add(medals);
+            }
             Button tryOn = Ui.Btn("Try on", () => StyleView.Try(i.Id, StyleColour(c.Sim, i), StyleCrew, tab));
-            tryOn.AddToClassList("btn-small");
             Tooltip.Add(tryOn, "See it for free until you leave this tab.");
             c.Visible(tryOn, () => !c.Sim.Style.Owns(i.Id) && (i.Kind != StyleKinds.Paint || c.Sim.OwnsHere));   // step 5.4b: nothing to see elsewhere
-            Button buy = ReasonBtn(c, "Buy " + Ui.Money(c.Sim.BuildCost(i.Price)), () => c.Sim.BuyStyle(i.Id), () => c.Sim.StyleBlockReason(i.Id), "warm", "Pay once and keep it.");
-            buy.AddToClassList("btn-small");
-            c.Visible(buy, () => !i.IsMedal && !c.Sim.Style.Owns(i.Id));
+            tryOn.style.marginTop = 6;
             box.Add(tryOn);
-            box.Add(buy);
 
             if (i.Kind == StyleKinds.Extra)
             {
@@ -267,24 +315,23 @@ namespace Cafe.Unity
                     StyleView.StopTry();
                     c.Sim.SetExtra(i.Id, !c.Sim.Style.Extra(i.Id).On, StyleColour(c.Sim, i));
                 }, "primary");
-                put.AddToClassList("btn-small");
                 c.BtnText(put, () => c.Sim.Style.Extra(i.Id).On ? "Take down" : "Put up");
                 c.Visible(put, () => c.Sim.Style.Owns(i.Id));
                 box.Add(put);
-                return box;
+                return;
             }
 
             if (i.Kind == StyleKinds.Paint)   // step 5.4b
             {
-                Button use = ReasonBtn(c, "Paint it", () => { StyleView.StopTry(); c.Sim.SetPaint(i.Id); },
-                    () => c.Sim.OwnsHere ? null : NotHomeText, "primary", "Paint the building you are in. Free.");
-                use.AddToClassList("btn-small");
-                c.Visible(use, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
+                Button use = Ui.Btn("Paint it", () => { StyleView.StopTry(); c.Sim.SetPaint(i.Id); }, "primary");
+                Tooltip.Add(use, "Paint the building you are in. Free.");
+                VisualElement useWrap = Ui.Why(c, use, () => c.Sim.OwnsHere ? null : NotHomeText);
+                c.Visible(useWrap, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
                 VisualElement painted = Ui.Chip("Painted", "check", "good");
                 c.Visible(painted, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i));
-                box.Add(use);
+                box.Add(useWrap);
                 box.Add(painted);
-                return box;
+                return;
             }
 
             Button wear = Ui.Btn("Wear", () =>
@@ -293,13 +340,11 @@ namespace Cafe.Unity
                 if (i.Kind == StyleKinds.Uniform) c.Sim.WearUniform(StyleCrew, i.Id, StyleColour(c.Sim, i));
                 else c.Sim.SetStyle(i.Id, StyleColour(c.Sim, i));
             }, "primary");
-            wear.AddToClassList("btn-small");
             c.Visible(wear, () => c.Sim.Style.Owns(i.Id) && !StyleInUse(c.Sim, i));
             VisualElement wearing = Ui.Chip("Wearing", "check", "good");
             c.Visible(wearing, () => c.Sim.Style.Owns(i.Id) && StyleInUse(c.Sim, i));
             box.Add(wear);
             box.Add(wearing);
-            return box;
         }
     }
 }

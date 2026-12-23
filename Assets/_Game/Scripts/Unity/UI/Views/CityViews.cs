@@ -57,165 +57,245 @@ namespace Cafe.Unity
 
         private static void BuildCityMap(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Map"));
-            root.Add(Ui.Note("Your stand is on the corner street. Pick a neighbourhood to see what its streets are like."));
             // step 4.6: drawn from the grid cells in the catalogue, so new streets only need data
             int cols = 0, rows = 0;
             foreach (PlaceDef p in Catalog.Neighbourhoods) { cols = Mathf.Max(cols, p.MapX + 1); rows = Mathf.Max(rows, p.MapY + 1); }
             for (int y = 0; y < rows; y++)
             {
-                VisualElement line = Ui.Row();
-                line.style.marginTop = 6;
+                VisualElement line = Ui.Row("city-street");
                 for (int x = 0; x < cols; x++)
                 {
                     VisualElement cell = null;
                     foreach (PlaceDef p in Catalog.Neighbourhoods)
                         if (p.MapX == x && p.MapY == y) cell = p.IsCorner ? CornerCard(c) : MapCard(c, p.Id);
-                    if (cell == null) cell = Ui.El();
-                    cell.style.flexGrow = 1;
-                    cell.style.flexBasis = 0;
+                    if (cell == null) cell = Ui.El("city-gap");
                     line.Add(cell);
                 }
                 root.Add(line);
             }
             BuildEdgeOfMap(c, root);   // step 5.5
-            root.Add(CityDetail(c, c.Sim.PlaceNow(_cityPick) ?? c.Sim.PlaceNow("office")));
+
+            // the card beside the map: it opens with the tab and survives a rebuild
+            WindowManager wm = c.Root.Windows;
+            string open = wm.PendingDetailKey;
+            if (open != null ? open.StartsWith("city/") : wm.FreshBuild && !wm.DetailOpen)
+            {
+                if (FranchiseState.SpotById(_frPick) != null) ShowSpot(c, _frPick);
+                else ShowPlace(c, c.Sim.PlaceNow(_cityPick) != null ? _cityPick : "office");
+            }
+        }
+
+        /// <summary>A street's picture, or a tile in the street's colour.</summary>
+        private static VisualElement PlacePic(string id)
+        {
+            string colour = id == "office" ? "blue" : id == "nightlife" ? "purple" : id == "station" ? "gold" : id == "park" ? "green" : id == "theatre" ? "pink" : id == Balance.City.CornerId ? "red" : "orange";
+            return Ui.Pic("place_" + id, colour, id == Balance.City.CornerId ? "shop" : "building");
+        }
+
+        private static VisualElement TownBlock(string id, string name, VisualElement col)
+        {
+            VisualElement card = Ui.Card("city-block");
+            card.Add(PlacePic(id));
+            col.AddToClassList("city-block-text");
+            col.Insert(0, Ui.BoldText(name, "t-wrap"));
+            card.Add(col);
+            return card;
         }
 
         private static VisualElement CornerCard(UiCtx c)
         {
-            VisualElement card = Ui.Card();
-            card.style.flexGrow = 1;
-            card.style.marginLeft = 4; card.style.marginRight = 4;
-            card.Add(Ui.BoldText("Corner street"));
-            card.Add(Ui.Text("Your stand", "t-small", "t-soft"));
-            if (!c.Sim.AtRestaurant) card.Add(Ui.Chip("You are here", "check", "good"));
+            VisualElement col = Ui.Col();
+            col.Add(Ui.Text("Your stand. " + Catalog.CornerStreet.Crowd, "t-small", "t-soft", "t-wrap"));
+            if (!c.Sim.AtRestaurant) col.Add(TownChips(Ui.Chip("You are here", "check", "good")));
+            VisualElement card = TownBlock(Balance.City.CornerId, "Corner street", col);
             Tooltip.Add(card, "Where you started. The stand is yours to keep.");
             return card;
+        }
+
+        private static VisualElement TownChips(params VisualElement[] chips)
+        {
+            VisualElement row = Ui.Row("wrap");
+            for (int i = 0; i < chips.Length; i++) row.Add(chips[i]);
+            return row;
         }
 
         private static string FansText(PlaceDef p)
         {
             string[] names = new string[p.Fans.Length];
             for (int i = 0; i < names.Length; i++) names[i] = Catalog.CuisineName(p.Fans[i]);
-            return "Fans: " + string.Join(", ", names);
+            return "Fans of: " + string.Join(", ", names);
+        }
+
+        private static List<VisualElement> PlaceChips(Simulation sim, PlaceDef p)
+        {
+            string id = p.Id;
+            bool owned = sim.OwnsPlace(id);   // step 5.4
+            List<VisualElement> l = new List<VisualElement>();
+            if (owned) l.Add(Ui.Chip("Your building", "check", "good"));
+            if (sim.City.Here == id) l.Add(Ui.Chip("You are here", "check", "good"));
+            else if (!owned && sim.City.Rented == id) l.Add(Ui.Chip("Rented", "check", "warm"));
+            else if (!owned && sim.ParkedSite(id) != null) l.Add(Ui.Chip("Yours", "check", "warm"));   // step 5.1
+            if (sim.State.Sites.NewLease == id || sim.State.Sites.SwitchTo == id) l.Add(Ui.Chip("You move here tonight", "clock", "cool"));
+            if (sim.State.UnlockChapters < p.UnlockChapters) l.Add(Ui.Chip("Opens after Chapter " + p.UnlockChapters, "lock"));
+            return l;
         }
 
         private static VisualElement MapCard(UiCtx c, string id)
         {
             PlaceDef p = c.Sim.PlaceNow(id);
-            VisualElement card = Ui.Card();
-            card.style.flexGrow = 1;
-            card.style.marginLeft = 4; card.style.marginRight = 4;
-            card.Add(Ui.BoldText(p.Name, "t-wrap"));
-            card.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
-            if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
-            bool owned = c.Sim.OwnsPlace(id);   // step 5.4
-            card.Add(Ui.Text(owned ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + " a night", "t-small"));   // step 5B.1
-            if (!owned && c.Sim.State.UnlockChapters >= Balance.Lot.UnlockChapters) card.Add(Ui.Text("Lot " + Simulation.Dollars(Simulation.LotPrice(id)), "t-small", "t-soft"));
-            VisualElement chips = Ui.Row();
-            if (owned) chips.Add(Ui.Chip("Your building", "check", "good"));
-            if (c.Sim.City.Here == id) chips.Add(Ui.Chip("You are here", "check", "good"));
-            else if (!owned && c.Sim.City.Rented == id) chips.Add(Ui.Chip("Rented", "check", "warm"));
-            else if (!owned && c.Sim.ParkedSite(id) != null) chips.Add(Ui.Chip("Yours", "check", "warm"));   // step 5.1
-            if (c.Sim.State.Sites.NewLease == id || c.Sim.State.Sites.SwitchTo == id) chips.Add(Ui.Chip("You move here tonight", "clock", "cool"));
-            if (c.Sim.State.UnlockChapters < p.UnlockChapters) chips.Add(Ui.Chip("Opens after Chapter " + p.UnlockChapters, "clock", ""));
-            card.Add(chips);
+            VisualElement col = Ui.Col();
+            col.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
+            col.Add(Ui.BoldText(c.Sim.OwnsPlace(id) ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + " a night", "t-small"));   // step 5B.1
+            col.Add(TownChips(PlaceChips(c.Sim, p).ToArray()));
             string change = c.Sim.StreetChangeText(id);
-            if (change.Length > 0) card.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
-            c.Class(card, "card-tip", () => _cityPick == id);
-            card.RegisterCallback<ClickEvent>(ev => { Ui.Click(); _cityPick = id; _cityConfirm = false; _cityBuy = false; if (_leaveNew) OpenLeaveCard("", false); UiRoot.MarkDirty(); });
+            if (change.Length > 0) col.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
+            VisualElement card = TownBlock(id, p.Name, col);
+            card.AddToClassList("city-pick");
+            c.Class(card, "on", () => _frPick.Length == 0 && _cityPick == id);
+            card.RegisterCallback<ClickEvent>(ev => { Ui.Click(); PickPlace(id); ShowPlace(c, id); UiRoot.MarkDirty(); });
             Tooltip.Add(card, "Click to see the details.");
             return card;
         }
 
-        // ------------------------------------------------------------------ the side card: traffic, rent, sign
+        private static void PickPlace(string id)
+        {
+            _frPick = "";
+            _cityPick = id;
+            _cityConfirm = false;
+            _cityBuy = false;
+            if (_leaveNew) OpenLeaveCard("", false);
+        }
 
-        private static VisualElement CityDetail(UiCtx c, PlaceDef p)
+        private static void ShowPlace(UiCtx c, string id)
+        {
+            c.Root.Windows.ShowDetail("city/" + id, (dc, root) => BuildPlaceCard(dc, root, id));
+        }
+
+        // ------------------------------------------------------------------ the detail card: the street, traffic, rent, sign
+
+        private static void BuildPlaceCard(UiCtx c, VisualElement root, string id)
         {
             Simulation sim = c.Sim;
-            VisualElement card = Ui.Card();
-            card.style.marginTop = 8;
-            card.Add(Ui.SectionTitle(p.Name));
-            card.Add(Ui.Text(p.Crowd + ". Good for: " + p.GoodFor + ".", "t-wrap"));
-            if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-wrap"));   // step 3.7
+            PlaceDef p = sim.PlaceNow(id);
+            if (p == null) return;
+            if (p.IsCorner)
+            {
+                TownCardTop(root, PlacePic(p.Id), p.Name, "Your stand is here. " + p.Crowd + ".");
+                if (!sim.AtRestaurant) root.Add(TownChips(Ui.Chip("You are here", "check", "good")));
+                root.Add(Ui.Big3(c, ("Rent a night", () => "$0"), ("Walkers", () => TownTimes(p.Traffic)), ("Weekend", () => TownTimes(p.Weekend))));
+                TrafficBlock(c, root, p);
+                root.Add(Ui.Btn("See it in Your places", () => c.Root.Windows.Open(City, "mine")));
+                return;
+            }
             bool owned = sim.OwnsPlace(p.Id);   // step 5.4
+            bool rentedHere = sim.City.Rented == p.Id || sim.ParkedSite(p.Id) != null;
+            bool picked = _cityPick == p.Id;
+
+            // a card that is asking to confirm shows only that
+            if (picked && _cityConfirm && !owned && (_cityBuy ? rentedHere : !rentedHere && !sim.City.HasLease))
+            {
+                root.Add(Ui.TitleText(p.Name, "detail-title"));
+                root.Add(_cityBuy && rentedHere ? BuyHereCard(c, p) : RentCard(c, p));
+                return;
+            }
+            if (!rentedHere && sim.City.HasLease && _leaveNew && _leaveFor == p.Id)
+            {
+                root.Add(Ui.TitleText(p.Name, "detail-title"));
+                root.Add(BuildLeaveCard(c, p.Id, true));   // step 5.1
+                return;
+            }
+
+            TownCardTop(root, PlacePic(p.Id), p.Name, p.Crowd + ". Good for: " + p.GoodFor + ".");
+            root.Add(TownChips(PlaceChips(sim, p).ToArray()));
             foreach (StreetChange ch in sim.StreetChanges.All)
                 if (ch.Street == p.Id)
-                    card.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + "." + (owned ? "" : " Rent " + Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def))) + " a night while it lasts."), ch.Def.Good ? "t-good" : "t-bad", "t-wrap"));
+                    root.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + "." + (owned ? "" : " Rent " + Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def))) + " a night while it lasts."), ch.Def.Good ? "t-good" : "t-bad", "t-small", "t-wrap"));
+
             if (owned)
             {
-                Ui.KeyValue(card, "Building", "Yours", "You bought this lot. No rent and no deposit.");
-                Ui.KeyValue(card, "Upkeep", Simulation.Dollars(Balance.Lot.Upkeep) + " a night", "Taken every midnight instead of rent.");
-                Label sells = Ui.KeyValue(card, "Sells for", "", "80% of the lot price, half of the floor you added and half of the furniture there. Sell it in Your places at midnight.");
-                c.Text(sells, () => Simulation.Dollars(c.Sim.SellLotMoney(p.Id)));
+                VisualElement boxes = Ui.Big3(c, ("Upkeep a night", () => Simulation.Dollars(Balance.Lot.Upkeep)), ("Sells for", () => Simulation.Dollars(c.Sim.SellLotMoney(p.Id))), ("Walkers", () => TownTimes(p.Traffic)));
+                Tooltip.Add(boxes, "You bought this lot: no rent and no deposit. Upkeep is taken every midnight. Selling gives 80% of the lot price, half of the floor you added and half of the furniture there; sell it in Your places at midnight.");
+                root.Add(boxes);
             }
             else
             {
-                Ui.KeyValue(card, "Rent", Simulation.RentSplitText(p), "Rent is not taken for your first 7 nights. From the 8th night it is taken at midnight.");
-                Ui.KeyValue(card, "Deposit", Simulation.Dollars(p.DepositAmount) + " of the " + Simulation.Dollars(Balance.City.SignCost) + " comes back", "You pay " + Simulation.Dollars(Balance.City.SignCost) + " to sign. The deposit comes back when you end the lease.");
-                Ui.KeyValue(card, "Lot price", Simulation.Dollars(Simulation.LotPrice(p.Id)), "Buy the lot and the building on it instead: no rent, " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night, and you can change its floor. Opens after Chapter " + Balance.Lot.UnlockChapters + ".");
+                VisualElement boxes = Ui.Big3(c, ("Rent a night", () => Simulation.Dollars(c.Sim.RentNow(p.RentPerNight))), ("To sign", () => Simulation.Dollars(Balance.City.SignCost)), ("Comes back", () => Simulation.Dollars(p.DepositAmount)));
+                Tooltip.Add(boxes, "Signing is " + Simulation.RentSplitText(p) + ". The deposit comes back when you end the lease. Rent is not taken for your first 7 nights; from the 8th night it is taken at midnight.");
+                root.Add(boxes);
+                Ui.KeyValue(root, "Lot price", Simulation.Dollars(Simulation.LotPrice(p.Id)), "Buy the lot and the building on it instead: no rent, " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night, and you can change its floor. Opens after Chapter " + Balance.Lot.UnlockChapters + ".");
             }
-            Ui.KeyValue(card, "Walkers", p.Traffic.ToString("0.0#") + " x the corner street", "How many people walk by compared with your corner street.");
-            Ui.KeyValue(card, "Price sense", p.PriceSense > 1.05 ? "Watch every dollar" : p.PriceSense < 0.95 ? "Relaxed about prices" : "Normal", "How much guests mind a high price here.");
+            Ui.KeyValue(root, "Walkers", TownTimes(p.Traffic) + " the corner", "How many people walk by compared with your corner street.");
+            Ui.KeyValue(root, "Morning, lunch", TownTimes(p.Commute) + ", " + TownTimes(p.Lunch), "The breakfast commute crowd and the lunchtime crowd, compared with the corner street.");
+            Ui.KeyValue(root, "Evening, late", TownTimes(p.Evening) + ", " + TownTimes(p.Late), "The evening and late-night crowds, compared with the corner street.");
+            Ui.KeyValue(root, "Weekend", TownTimes(p.Weekend), "Walkers on days 6 and 7 of each week.");
+            Ui.KeyValue(root, "Prices", PriceSenseText(p), "How much guests mind a high price here.");
+            StreetRival rival = sim.State.StreetRivals.OnStreet(p.Id);
+            if (rival != null && rival.Active) Ui.KeyValue(root, "Rival", rival.Def.Shop, "Who else sells food on this street. See Town, Rivals.");
+            if (p.Fans.Length > 0) root.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
 
-            VisualElement tr = Ui.Row();
-            tr.style.marginTop = 6;
-            tr.Add(Ui.BoldText("People walking by"));
-            tr.Add(Ui.Spacer());
-            tr.Add(Ui.Segmented(c, new[] { "Weekday", "Weekend" }, i => (i == 1) == _cityWeekend, i => _cityWeekend = i == 1, true));
-            card.Add(tr);
-            card.Add(TrafficChart(p));
+            // the one main button, then the others
+            if (rentedHere)
+            {
+                root.Add(Ui.Btn("See it in Your places", () => c.Root.Windows.Open(City, "mine"), "primary"));
+                if (!owned) BuyButton(c, root, p);   // step 5.4
+            }
+            else
+            {
+                string label = !sim.City.HasLease ? "Rent this restaurant" : sim.SiteCount < 2 ? "Rent a second restaurant here" : "Rent another restaurant here";
+                Button rent = Ui.Btn(label, () =>
+                {
+                    PickPlace(p.Id);
+                    if (c.Sim.City.HasLease) OpenLeaveCard(p.Id, true);
+                    else { _cityConfirm = true; _cityKeep = false; _cityRentStaff.Clear(); }
+                }, "primary");
+                Tooltip.Add(rent, "Opens the rent card. Nothing is paid yet.");
+                root.Add(Ui.Why(c, rent, () => c.Sim.CityRentReason(p.Id)));
+                BuyButton(c, root, p);   // step 5.4
+            }
+            TrafficBlock(c, root, p);
+        }
+
+        private static void TownCardTop(VisualElement root, VisualElement picture, string title, string lead)
+        {
+            VisualElement hero = Ui.Hero(picture);
+            hero.AddToClassList("city-hero");
+            root.Add(hero);
+            root.Add(Ui.TitleText(title, "detail-title"));
+            root.Add(Ui.Lead(lead));
+        }
+
+        private static string TownTimes(double v) { return v.ToString("0.0#") + "x"; }
+
+        private static string PriceSenseText(PlaceDef p) { return p.PriceSense > 1.05 ? "Watch every dollar" : p.PriceSense < 0.95 ? "Relaxed" : "Normal"; }
+
+        private static void TrafficBlock(UiCtx c, VisualElement root, PlaceDef p)
+        {
+            root.Add(Ui.SectionTitle("People walking by"));
+            root.Add(Ui.Segmented(c, new[] { "Weekday", "Weekend" }, i => (i == 1) == _cityWeekend, i => _cityWeekend = i == 1, true));
+            root.Add(TrafficChart(p));
             VisualElement axis = Ui.Row();
             axis.Add(Ui.Text("0:00", "t-small", "t-soft"));
             axis.Add(Ui.Spacer());
             axis.Add(Ui.Text("12:00", "t-small", "t-soft"));
             axis.Add(Ui.Spacer());
             axis.Add(Ui.Text("24:00", "t-small", "t-soft"));
-            card.Add(axis);
-
-            if (sim.City.Rented == p.Id || sim.ParkedSite(p.Id) != null)
-            {
-                card.Add(Ui.Text(owned ? "Your building is here." : "You rent a restaurant here.", "t-wrap"));
-                Button mine = Ui.Btn("See it in Your places", () => c.Root.Windows.Open(City, "mine"), "primary");
-                mine.style.marginTop = 8;
-                card.Add(mine);
-                if (!owned && _cityConfirm && _cityBuy) card.Add(BuyHereCard(c, p));
-                else if (!owned) BuyButton(c, card, p);   // step 5.4
-            }
-            else if (sim.City.HasLease && _leaveNew && _leaveFor == p.Id) card.Add(BuildLeaveCard(c, p.Id, true));   // step 5.1
-            else if (!_cityConfirm || sim.City.HasLease)
-            {
-                string label = !sim.City.HasLease ? "Rent this restaurant" : sim.SiteCount < 2 ? "Rent a second restaurant here" : "Rent another restaurant here";
-                Button rent = ReasonBtn(c, label, () =>
-                {
-                    if (c.Sim.City.HasLease) OpenLeaveCard(p.Id, true);
-                    else { _cityConfirm = true; _cityBuy = false; _cityKeep = false; _cityRentStaff.Clear(); }
-                }, () => c.Sim.CityRentReason(p.Id), "primary", "Opens the rent card. Nothing is paid yet.");
-                rent.style.marginTop = 8;
-                card.Add(rent);
-                Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
-                c.Text(why, () => c.Sim.CityRentReason(p.Id) ?? "");
-                card.Add(why);
-                BuyButton(c, card, p);   // step 5.4
-            }
-            else card.Add(RentCard(c, p));
-            return card;
+            root.Add(axis);
         }
 
         /// <summary>Step 5.4: "Buy a lot" with why not under it. Opens the matching confirm card; nothing is paid yet.</summary>
         private static void BuyButton(UiCtx c, VisualElement card, PlaceDef p)
         {
-            Button buy = ReasonBtn(c, "Buy a lot for " + Simulation.Dollars(Simulation.LotPrice(p.Id)), () =>
+            Button buy = Ui.Btn("Buy a lot for " + Simulation.Dollars(Simulation.LotPrice(p.Id)), () =>
             {
                 Simulation sim = c.Sim;
                 bool rentHere = sim.City.Rented == p.Id || sim.ParkedSite(p.Id) != null;
+                PickPlace(p.Id);
                 if (sim.City.HasLease && !rentHere) { OpenLeaveCard(p.Id, true); _leaveLot = true; }
                 else { _cityConfirm = true; _cityBuy = true; _cityKeep = false; _cityRentStaff.Clear(); }
-            }, () => c.Sim.BuyLotReason(p.Id), "warm", "Opens the buy card. Nothing is paid yet.");
-            buy.style.marginTop = 8;
-            card.Add(buy);
-            ReasonLine(c, card, () => c.Sim.BuyLotReason(p.Id));
+            }, "warm");
+            Tooltip.Add(buy, "Opens the buy card. Nothing is paid yet.");
+            buy.style.marginTop = 6;
+            card.Add(Ui.Why(c, buy, () => c.Sim.BuyLotReason(p.Id)));
         }
 
         /// <summary>Step 5.4: you rent here already: the building becomes yours at once.</summary>
@@ -226,11 +306,11 @@ namespace Cafe.Unity
             double deposit = parked != null ? parked.Deposit : sim.City.Deposit;
             VisualElement card = Ui.Card("card-tip");
             card.style.marginTop = 8;
-            card.Add(Ui.BoldText("Buy the building in " + p.TheName));
+            card.Add(Ui.BoldText("Buy the building in " + p.TheName, "t-wrap"));
             card.Add(Ui.Text("You pay " + Simulation.Dollars(Simulation.LotPrice(p.Id)) + " and get your " + Simulation.Dollars(deposit) + " deposit back. Everything stays where it is. No rent from tonight: you pay " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight.", "t-wrap"));
             VisualElement row = Ui.Row("wrap");
             row.style.marginTop = 6;
-            row.Add(ReasonBtn(c, "Buy for " + Simulation.Dollars(Simulation.LotPrice(p.Id)), () => { if (sim.BuyLot(p.Id)) { _cityConfirm = false; _cityBuy = false; } }, () => sim.BuyLotReason(p.Id), "warm", "Pays now. The building is yours at once."));
+            row.Add(ReasonBtn(c, "Buy for " + Simulation.Dollars(Simulation.LotPrice(p.Id)), () => { if (sim.BuyLot(p.Id)) { _cityConfirm = false; _cityBuy = false; } }, () => sim.BuyLotReason(p.Id), "primary", "Pays now. The building is yours at once."));
             row.Add(Ui.Btn("Cancel", () => { _cityConfirm = false; _cityBuy = false; }, "", "close"));
             card.Add(row);
             ReasonLine(c, card, () => sim.BuyLotReason(p.Id));
@@ -240,7 +320,8 @@ namespace Cafe.Unity
         private static VisualElement TrafficChart(PlaceDef p)
         {
             VisualElement chart = Ui.Row();
-            chart.style.height = 70;
+            chart.style.height = 56;
+            chart.style.flexShrink = 0;
             chart.style.alignItems = Align.FlexEnd;
             chart.style.marginTop = 4;
             double max = 0.0001;
@@ -254,7 +335,7 @@ namespace Cafe.Unity
                 VisualElement bar = Ui.El("city-bar");
                 bar.style.flexGrow = 1;
                 bar.style.marginLeft = 1; bar.style.marginRight = 1;
-                bar.style.height = Mathf.Max(2f, (float)(v[h] / max * 66.0));
+                bar.style.height = Mathf.Max(2f, (float)(v[h] / max * 52.0));
                 bar.style.backgroundColor = new Color(0.36f, 0.72f, 0.65f);
                 Tooltip.Add(bar, h + ":00 to " + (h + 1) + ":00: about " + v[h].ToString("0.0") + " walkers (the corner street's busiest hour is " + corner.ToString("0.0") + ")");
                 chart.Add(bar);
@@ -270,10 +351,10 @@ namespace Cafe.Unity
             bool buy = _cityBuy;   // step 5.4: the same card buys the lot
             string price = Simulation.Dollars(buy ? Simulation.LotPrice(p.Id) : Balance.City.SignCost);
             System.Func<string> reason = () => buy ? sim.BuyLotReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null) : sim.CityRentReason(p.Id, _cityKeep, _cityKeep ? _cityRentStaff : null);
-            card.Add(Ui.BoldText((buy ? "Buy the building in " : "Sign the lease for ") + p.TheName));
+            card.Add(Ui.BoldText((buy ? "Buy the building in " : "Sign the lease for ") + p.TheName, "t-wrap"));
             if (buy) card.Add(Ui.Text("You pay " + price + " today and move in tomorrow morning. No rent and no deposit: just " + Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep every midnight. It starts the size of a rented restaurant; grow it in the Shop, Build tab.", "t-wrap"));
             else card.Add(Ui.Text("You pay " + Simulation.Dollars(Balance.City.SignCost) + " today and move in tomorrow morning. The first 7 nights have no rent. Then " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " each night. " + Simulation.Dollars(p.DepositAmount) + " comes back when you leave, and you can leave after night 7 at midnight.", "t-wrap"));
-            card.Add(Ui.BoldText("What about your stand?"));
+            card.Add(Ui.BoldText("What about your stand?", "t-wrap"));
             card.Add(Ui.Segmented(c, new[] { "Close it", "Let staff run it" }, i => (i == 1) == _cityKeep, i => { _cityKeep = i == 1; if (!_cityKeep) _cityRentStaff.Clear(); }));
             if (_cityKeep)
             {
@@ -281,14 +362,14 @@ namespace Cafe.Unity
                 card.Add(StaffPicker(c, _cityRentStaff));
             }
             else card.Add(Ui.Text("A closed stand earns nothing, and your hot dog stand stays as it is.", "t-small", "t-soft", "t-wrap"));
-            VisualElement row = Ui.Row();
+            VisualElement row = Ui.Row("wrap");
             row.style.marginTop = 6;
             Button sign = ReasonBtn(c, (buy ? "Buy for " : "Sign for ") + price, () =>
             {
                 List<string> staff = _cityRentStaff.Count > 0 ? new List<string>(_cityRentStaff) : null;
                 bool ok = buy ? sim.BuyLot(p.Id, _cityKeep, staff) : sim.RentRestaurant(p.Id, _cityKeep, staff);
                 if (ok) { _cityConfirm = false; _cityBuy = false; _cityRentStaff.Clear(); }
-            }, reason, "warm", "Pays now. You move in tomorrow.");
+            }, reason, "primary", "Pays now. You move in tomorrow.");
             row.Add(sign);
             row.Add(Ui.Btn("Cancel", () => { _cityConfirm = false; _cityBuy = false; _cityRentStaff.Clear(); }, "", "close"));
             card.Add(row);
@@ -316,10 +397,7 @@ namespace Cafe.Unity
                     col.Add(away);
                     continue;
                 }
-                bool on = picked.Contains(id);
-                Button b = Ui.Btn((on ? "Runs the stand: " : "") + e.Name + " (" + e.Role + ")", () => { if (picked.Contains(id)) picked.Remove(id); else picked.Add(id); }, on ? "primary" : "", on ? "check" : null);
-                b.style.marginTop = 2;
-                col.Add(b);
+                col.Add(Ui.Switch(c, e.Name + " (" + e.Role + ")", () => picked.Contains(id), () => { if (!picked.Remove(id)) picked.Add(id); }));
             }
             if (!any) col.Add(Ui.Text("You have nobody on the team yet. Hire someone first, or close the stand.", "t-small", "t-bad", "t-wrap"));
             return col;
@@ -329,40 +407,61 @@ namespace Cafe.Unity
 
         private static void BuildCityListings(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Listings"));
-            root.Add(Ui.Note("All the streets side by side, with any change that is running. Rent is taken from the 8th night."));
-            DataTable<PlaceDef> t = new DataTable<PlaceDef>("city.listings") { Empty = "No listings." };
+            DataTable<PlaceDef> t = new DataTable<PlaceDef>("city.listings") { Empty = "No listings.", DetailFirst = true };
             t.Filter("All", p => true);
             t.Filter("Day crowd", p => p.Lunch >= 1.0 && p.Late < 1.0);
             t.Filter("Night crowd", p => p.Late >= 1.2 || p.AfterBars >= 1.0);
             t.Filter("Cheap rent", p => p.RentPerNight <= 70);
             t.Filter("Families", p => p.Weekend >= 1.3);
             t.Filter("Commuters", p => p.Commute >= 1.0);
-            t.Col(new Column<PlaceDef>("Neighbourhood") { Grow = 1.4f, SortKey = p => p.Name, Text = p => p.Name, Tip = "Click a row to see it on the map." });
-            t.Col(new Column<PlaceDef>("Rent", 92) { Right = true, DescFirst = true,SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : c.Sim.RentNow(p.RentPerNight), Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + "/night", Tip = "Taken at midnight from the 8th night. None where you own the building." });
-            t.Col(new Column<PlaceDef>("Walkers", 70) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => p.Traffic.ToString("0.0#") + "x", Tip = "People walking by, compared with the corner street." });
-            t.Col(new Column<PlaceDef>("Morning", 66) { Right = true, DescFirst = true, SortKey = p => p.Commute, Text = p => p.Commute.ToString("0.0#") + "x", Tip = "The breakfast commute crowd." });
-            t.Col(new Column<PlaceDef>("Lunch", 56) { Right = true, DescFirst = true, SortKey = p => p.Lunch, Text = p => p.Lunch.ToString("0.0#") + "x", Tip = "The lunchtime crowd, compared with the corner street." });
-            t.Col(new Column<PlaceDef>("Evening", 62) { Right = true, DescFirst = true, SortKey = p => p.Evening, Text = p => p.Evening.ToString("0.0#") + "x", Tip = "The evening crowd, compared with the corner street." });
-            t.Col(new Column<PlaceDef>("Late", 52) { Right = true, DescFirst = true, SortKey = p => p.Late, Text = p => p.Late.ToString("0.0#") + "x", Tip = "The late-night crowd, compared with the corner street." });
-            t.Col(new Column<PlaceDef>("Weekend", 66) { Right = true, DescFirst = true, SortKey = p => p.Weekend, Text = p => p.Weekend.ToString("0.0#") + "x", Tip = "Walkers on days 6 and 7 of each week." });
-            t.Col(new Column<PlaceDef>("Price", 80) { Right = true, DescFirst = true, SortKey = p => p.PriceSense, Text = p => p.PriceSense > 1.05 ? "Sensitive" : p.PriceSense < 0.95 ? "Relaxed" : "Normal", Tip = "How much guests mind a high price here." });
-            t.Col(new Column<PlaceDef>("Crowd") { Grow = 1.6f, Text = p => p.Crowd, Tip = "Who walks by, and when." });
-            t.Col(new Column<PlaceDef>("", 90)
+            t.Detail(p => p.Id, (cx, p, card) => BuildPlaceCard(cx, card, p.Id));
+            t.RowClick = p => PickPlace(p.Id);
+            t.Col(new Column<PlaceDef>("Neighbourhood")
             {
-                Cell = (cx, p) =>
-                {
-                    Button b = Ui.Btn(cx.Sim.City.Here == p.Id ? "Here" : cx.Sim.City.Rented == p.Id || cx.Sim.ParkedSite(p.Id) != null ? "Yours" : "See", () => { _cityPick = p.Id; _cityConfirm = false; _cityBuy = false; cx.Root.Windows.Open(City, "map"); }, "", null);
-                    b.AddToClassList("btn-small");
-                    return b;
-                }
+                SortKey = p => p.Name,
+                Cell = (cx, p) => TownNameCell(PlacePic(p.Id), p.Name, (cx.Sim.City.Here == p.Id ? "You are here. " : cx.Sim.City.Rented == p.Id || cx.Sim.ParkedSite(p.Id) != null ? "Yours. " : "") + p.Crowd)
             });
+            t.Col(new Column<PlaceDef>("Rent a night", 104) { Right = true, DescFirst = true, SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : c.Sim.RentNow(p.RentPerNight), Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)), Tip = "Taken at midnight from the 8th night. None where you own the building." });
+            t.Col(new Column<PlaceDef>("Walkers", 74) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => TownTimes(p.Traffic), Tip = "People walking by, compared with the corner street." });
+            t.Col(new Column<PlaceDef>("Through the day", 130) { Cell = (cx, p) => DayStrip(p), Tip = "Morning, lunch, evening and late crowds, compared with the corner street." });
+            t.Col(new Column<PlaceDef>("Weekend", 76) { Right = true, DescFirst = true, SortKey = p => p.Weekend, Text = p => TownTimes(p.Weekend), Tip = "Walkers on days 6 and 7 of each week." });
+            t.Col(new Column<PlaceDef>("Price sense", 90) { Right = true, DescFirst = true, SortKey = p => p.PriceSense, Text = p => p.PriceSense > 1.05 ? "Careful" : p.PriceSense < 0.95 ? "Relaxed" : "Normal", Tip = "How much guests mind a high price here." });
             root.Add(t.Build(c, () =>
             {
                 PlaceDef[] now = new PlaceDef[Catalog.Neighbourhoods.Length];
                 for (int i = 0; i < now.Length; i++) now[i] = c.Sim.PlaceNow(Catalog.Neighbourhoods[i].Id);
                 return now;
             }));
+        }
+
+        /// <summary>A table's name cell: picture, bold name, grey second line.</summary>
+        private static VisualElement TownNameCell(VisualElement picture, string name, string sub)
+        {
+            VisualElement cell = Ui.Row("tbl-name");
+            cell.Add(picture);
+            VisualElement col = Ui.Col();
+            col.Add(Ui.BoldText(name));
+            if (!string.IsNullOrEmpty(sub)) col.Add(Ui.Text(sub, "tbl-sub"));
+            cell.Add(col);
+            return cell;
+        }
+
+        private static VisualElement DayStrip(PlaceDef p)
+        {
+            double[] v = { p.Commute, p.Lunch, p.Evening, p.Late };
+            string[] names = { "am", "noon", "eve", "late" };
+            VisualElement strip = Ui.Row("city-strip");
+            for (int i = 0; i < v.Length; i++)
+            {
+                VisualElement col = Ui.Col("city-strip-col");
+                VisualElement bar = Ui.El("city-strip-bar");
+                bar.style.height = Mathf.Max(2f, (float)(v[i] / 2.4 * 24.0));
+                col.Add(bar);
+                col.Add(Ui.Text(names[i], "city-strip-name"));
+                strip.Add(col);
+            }
+            Tooltip.Add(strip, "Morning " + TownTimes(p.Commute) + ", lunch " + TownTimes(p.Lunch) + ", evening " + TownTimes(p.Evening) + ", late " + TownTimes(p.Late));
+            return strip;
         }
 
         // ------------------------------------------------------------------ Changes (step 4.6)
@@ -376,18 +475,18 @@ namespace Cafe.Unity
         private static void BuildCityChanges(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            root.Add(Ui.SectionTitle("Changes"));
-            root.Add(Ui.Note("From Chapter 5, one or two streets change each season. The paper says so a week ahead."));
-            DataTable<StreetChange> t = new DataTable<StreetChange>("city.changes") { Empty = "Nothing is changing right now." };
+            DataTable<StreetChange> t = new DataTable<StreetChange>("city.changes") { Empty = "Nothing is changing right now. From Chapter 5, one or two streets change each season, and the paper says so a week ahead.", EmptyButton = "Open the map", EmptyClick = () => c.Root.Windows.Open(City, "map") };
             t.Filter("All", ch => true);
             t.Filter("Now", ch => ch.Running(sim.Day));
             t.Filter("Coming", ch => ch.From > sim.Day);
             t.Filter("Your streets", ch => sim.City.Rented == ch.Street || sim.ParkedSite(ch.Street) != null);
-            t.Col(new Column<StreetChange>("Street") { Grow = 1.2f, SortKey = ch => Catalog.Place(ch.Street).Name, Text = ch => Catalog.Place(ch.Street).Name });
-            t.Col(new Column<StreetChange>("What") { Grow = 1.4f, SortKey = ch => ch.Def.Name, Text = ch => ch.Def.Name, Sub = ch => ch.Def.Good ? "Good news" : "Bad news" });
+            t.Detail(ch => ch.Street + ch.From, (cx, ch, card) => BuildPlaceCard(cx, card, ch.Street));
+            t.RowClick = ch => PickPlace(ch.Street);
+            t.Col(new Column<StreetChange>("Street") { Grow = 1.3f, SortKey = ch => Catalog.Place(ch.Street).Name, Cell = (cx, ch) => TownNameCell(PlacePic(ch.Street), Catalog.Place(ch.Street).Name, null) });
+            t.Col(new Column<StreetChange>("What") { Grow = 1f, SortKey = ch => ch.Def.Name, Text = ch => ch.Def.Name, Sub = ch => ch.Def.Good ? "Good news" : "Bad news" });
             t.Col(new Column<StreetChange>("Effect") { Grow = 1.4f, Text = ch => ch.Def.Effect });
-            t.Col(new Column<StreetChange>("Rent", 90) { Right = true, DescFirst = true, SortKey = ch => sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def)), Text = ch => Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def))) + "/night", Sub = ch => sim.OwnsPlace(ch.Street) ? "you own: no rent" : "usually " + Simulation.Dollars(sim.RentNow(Catalog.Place(ch.Street).RentPerNight)) });
-            t.Col(new Column<StreetChange>("When", 110) { SortKey = ch => ch.From, Text = ch => ch.Running(sim.Day) ? "Now" : "Day " + ch.From, Sub = ch => "until day " + ch.Until });
+            t.Col(new Column<StreetChange>("Rent a night", 124) { Right = true, DescFirst = true, SortKey = ch => sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def)), Text = ch => Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(ch.Street), ch.Def))), Sub = ch => sim.OwnsPlace(ch.Street) ? "you own: no rent" : "usually " + Simulation.Dollars(sim.RentNow(Catalog.Place(ch.Street).RentPerNight)) });
+            t.Col(new Column<StreetChange>("When", 100) { SortKey = ch => ch.From, Text = ch => ch.Running(sim.Day) ? "Now" : "Day " + ch.From, Sub = ch => "until day " + ch.Until });
             root.Add(t.Build(c, () => sim.StreetChanges.All.ToArray()));
         }
 

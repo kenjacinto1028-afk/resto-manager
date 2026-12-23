@@ -37,7 +37,7 @@ namespace Cafe.Unity
         private readonly Label _cursorLabel;
         private int _tab = 1, _style, _sort, _eqSort;
         private readonly VisualElement _chips, _sortFurn, _sortEquip, _tabBar;
-        private readonly Button _heat;
+        private readonly VisualElement _heat;
         private readonly Label _sortLabel;
         private readonly ScrollView _scroll;
         private ScrollView _kitchenTable;   // the right part of the Kitchen tab; null on other tabs
@@ -73,29 +73,30 @@ namespace Cafe.Unity
             // header: seats, cozy, cash, undo / redo / done
             VisualElement head = Ui.Row("build-head");
             Label title = Ui.BoldText("Shop", "t-big");
-            title.style.marginRight = 12;
+            title.style.marginRight = 8;
             head.Add(title);
-            Label summary = Ui.BoldText("", "t");
-            _ctx.Text(summary, HeaderText);
-            head.Add(summary);
+            VisualElement place = HeadChip(head, "building", () => Sim.AtRestaurant ? Sim.HerePlace.Name + " restaurant" : "");
+            _ctx.Visible(place, () => Sim != null && Sim.AtRestaurant);
+            HeadChip(head, "armchair", () => "Seats " + Sim.Seats.Count);
+            Tooltip.Add(HeadChip(head, "heart", () => "Cozy " + Simulation.PointsText(Sim.CozyPoints)), () => Sim == null ? "" : Sim.CozyText());
+            HeadChip(head, "coins", () => Wallet.Money(Sim.Cash));
             head.Add(Ui.Spacer());
-            Button undo = Ui.Btn("Undo", () => { if (BM != null) BM.DoUndo(); }, "", "back");
-            Button redo = Ui.Btn("Redo", () => { if (BM != null) BM.DoRedo(); }, "", "forward");
-            undo.style.marginRight = 6; redo.style.marginRight = 10;
+            Button undo = Ui.IconBtn("back", () => { if (BM != null) BM.DoUndo(); }, null);
+            Button redo = Ui.IconBtn("forward", () => { if (BM != null) BM.DoRedo(); }, null);
+            redo.style.marginRight = 10;
             _ctx.Enabled(undo, () => Sim != null && Sim.CanUndo);
             _ctx.Enabled(redo, () => Sim != null && Sim.CanRedo);
-            Tooltip.Add(undo, () => Sim == null ? "" : (Sim.CanUndo ? "Take back the last change, with its cost (Ctrl+Z)." : "Nothing to undo."));
-            Tooltip.Add(redo, () => Sim == null ? "" : (Sim.CanRedo ? "Do the change again (Ctrl+Y)." : "Nothing to redo."));
+            Tooltip.Add(undo, () => Sim == null ? "" : (Sim.CanUndo ? "Undo: take back the last change, with its cost (Ctrl+Z)." : "Nothing to undo."));
+            Tooltip.Add(redo, () => Sim == null ? "" : (Sim.CanRedo ? "Redo: do the change again (Ctrl+Y)." : "Nothing to redo."));
             head.Add(undo); head.Add(redo);
             // step 3.3: the heat map of where staff walk (restaurant only; the H key does the same)
-            _heat = Ui.Btn("Heat map", () => HeatMapView.Toggle(), "", null);
+            _heat = Ui.Switch(_ctx, "Heat map", () => HeatMapView.On, HeatMapView.Toggle);
             _heat.style.marginRight = 10;
             Tooltip.Add(_heat, "Show where staff walked today in the kitchen: blue a little, yellow more, red the busiest (H).");
             head.Add(_heat);
             // step 6.12: the same as holding Shift
-            Button several = Ui.Btn("Select several", () => { if (BM != null) BM.Several = !BM.Several; });
+            VisualElement several = Ui.Switch(_ctx, "Select several", () => BM != null && BM.Several, () => { if (BM != null) BM.Several = !BM.Several; });
             several.style.marginRight = 10;
-            _ctx.Class(several, "btn-on", () => BM != null && BM.Several);
             Tooltip.Add(several, "Each click adds or takes away an item, and dragging a box on the ground selects what it touches. Holding Shift does the same.");
             head.Add(several);
             Button done = Ui.Btn("Done", () => { if (BM != null) BM.Exit(); }, "primary", "check");
@@ -113,6 +114,8 @@ namespace Cafe.Unity
             // tabs, style chips, sort
             VisualElement bar = Ui.Row("build-bar");
             _tabBar = Ui.Segmented(_ctx, Tabs, i => _tab == i, i => { _tab = i; });
+            _tabBar.AddToClassList("seg-main");
+            _tabBar.AddToClassList("city-shop-tabs");
             bar.Add(_tabBar);
             _chips = Ui.Segmented(_ctx, Styles, i => _style == i, i => { _style = i; }, true);
             _chips.style.marginLeft = 14;
@@ -191,11 +194,48 @@ namespace Cafe.Unity
             return r ?? ok;
         }
 
-        private string HeaderText()
+        private VisualElement HeadChip(VisualElement head, string icon, Func<string> text)
         {
-            Simulation s = Sim;
-            if (s == null) return "";
-            return (s.AtRestaurant ? s.HerePlace.Name + " restaurant  -  " : "") + "Seats " + s.Seats.Count + "  -  " + s.CozyText() + "  -  " + Wallet.Money(s.Cash);
+            VisualElement chip = Ui.Chip("", icon);
+            _ctx.Add(() => { if (Sim != null) Ui.SetChipText(chip, text()); });
+            head.Add(chip);
+            return chip;
+        }
+
+        // ------------------------------------------------------------------ the parts every card is made of
+
+        private static Button ShopCard(VisualElement picture)
+        {
+            Button card = new Button();
+            card.AddToClassList("build-card");
+            card.text = "";
+            CardAdd(card, picture);
+            return card;
+        }
+
+        private static T CardAdd<T>(VisualElement card, T e) where T : VisualElement
+        {
+            e.pickingMode = PickingMode.Ignore;
+            card.Add(e);
+            return e;
+        }
+
+        private static VisualElement Swatch(Color colour, string icon = null)
+        {
+            VisualElement sw = Ui.El("build-swatch");
+            sw.style.backgroundColor = colour;
+            if (icon != null) { VisualElement i = Ui.Icon(icon, "icon-big"); sw.Add(i); }
+            return sw;
+        }
+
+        /// <summary>The bottom line of a card: what you can do with it, or why not.</summary>
+        private static Label State(VisualElement card) { return CardAdd(card, Ui.BoldText("", "t-small", "t-wrap", "build-state")); }
+
+        private static void SetState(Label l, string text, bool warn, bool good = false)
+        {
+            if (l.text != text) l.text = text;
+            l.EnableInClassList("t-warn", warn);
+            l.EnableInClassList("t-good", good);
         }
 
         // ------------------------------------------------------------------ cards
@@ -249,83 +289,59 @@ namespace Cafe.Unity
 
         private VisualElement MakeEquipmentCard(UpgradeDef def)
         {
-            Button card = new Button();
-            card.AddToClassList("build-card");
-            card.AddToClassList("build-card-wide");
-            card.text = "";
-            Label name = Ui.BoldText(def.Name, "t");
-            name.pickingMode = PickingMode.Ignore;
-            card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(Sim != null ? Sim.UpgradeCost(def) : def.Price), "t");
-            price.pickingMode = PickingMode.Ignore;
-            card.Add(price);
+            VisualElement pic = Ui.Pic("equip_" + def.Id, "mint", "package");
+            pic.AddToClassList("build-pic");
+            Button card = ShopCard(pic);
+            CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
+            Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Sim != null ? Sim.UpgradeCost(def) : def.Price), "t"));
             _ctx.Text(price, () => Wallet.Money(Sim != null ? Sim.UpgradeCost(def) : def.Price));   // step 7.2: free building
-            Label desc = Ui.Text(def.Description, "t-small", "t-soft", "t-wrap");
-            desc.pickingMode = PickingMode.Ignore;
-            card.Add(desc);
-            Label status = Ui.BoldText("", "t-small");
-            status.pickingMode = PickingMode.Ignore;
-            card.Add(status);
+            CardAdd(card, Ui.Text(def.Description, "t-small", "t-soft", "t-wrap"));
+            Label status = State(card);
             UpgradeDef d = def;
-            _ctx.Text(status, () => Sim == null ? "" : Sim.Owns(d.Id) ? "Owned" : (Sim.BuyBlockReason(d.Id) ?? "Click to buy"));
+            _ctx.Add(() =>
+            {
+                if (Sim == null) return;
+                if (Sim.Owns(d.Id)) SetState(status, "Owned", false, true);
+                else { string r = Sim.BuyBlockReason(d.Id); SetState(status, r ?? "Click to buy", r != null); }
+            });
             card.clicked += () =>
             {
                 Ui.Click();
                 if (Sim != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else Sim.BuyUpgrade(d.Id); }
                 UiRoot.MarkDirty();
             };
-            _ctx.Class(card, "poor", () => Sim != null && (Sim.Owns(d.Id) || Sim.BuyBlockReason(d.Id) != null));
+            _ctx.Class(card, "poor", () => Sim != null && !Sim.Owns(d.Id) && Sim.BuyBlockReason(d.Id) != null);
+            _ctx.Class(card, "owned", () => Sim != null && Sim.Owns(d.Id));
             Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(Sim != null ? Sim.UpgradeCost(d) : d.Price) + ". " + d.Description + (Sim != null && Sim.Owns(d.Id) ? " You own this." : ""));
             return card;
         }
 
         private VisualElement MakeCard(FurnitureDef def)
         {
-            Button card = new Button();
-            card.AddToClassList("build-card");
-            card.text = "";
-            VisualElement sw = Ui.El("build-swatch");
-            sw.style.backgroundColor = FurnitureView.Swatch(def, 0);
-            sw.pickingMode = PickingMode.Ignore;
-            card.Add(sw);
-            Label name = Ui.BoldText(def.Name, "t");
-            name.pickingMode = PickingMode.Ignore;
-            card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(Cost(def.Price)), "t");
-            price.pickingMode = PickingMode.Ignore;
-            card.Add(price);
+            Button card = ShopCard(Swatch(FurnitureView.Swatch(def, 0)));
+            CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
+            Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(def.Price)), "t"));
             _ctx.Text(price, () => Wallet.Money(Cost(def.Price)));
-            string facts = (def.HasSeats ? def.Seats + " seats  " : "") + "Cozy " + Simulation.PointsText(def.Cozy);
-            Label f = Ui.Text(facts, "t-small", "t-soft");
-            f.pickingMode = PickingMode.Ignore;
-            card.Add(f);
-            Label st = Ui.Text(Cap(def.Style), "t-small", "t-soft");
-            st.pickingMode = PickingMode.Ignore;
-            card.Add(st);
-            if (def.Effect.Length > 0)   // step 4.5: what an upgrade does, and when the Shop starts selling it
-            {
-                card.AddToClassList("build-card-wide");
-                Label what = Ui.Text(def.Effect, "t-small", "t-soft", "t-wrap");
-                what.pickingMode = PickingMode.Ignore;
-                card.Add(what);
-                Label lockedText = Ui.BoldText("", "t-small");
-                lockedText.pickingMode = PickingMode.Ignore;
-                card.Add(lockedText);
-                _ctx.Text(lockedText, () => Sim == null ? "" : Sim.FurnitureLockedReason(def) ?? "");
-            }
+            CardAdd(card, Ui.Text((def.HasSeats ? def.Seats + " seats, " : "") + "cozy " + Simulation.PointsText(def.Cozy) + ", " + Cap(def.Style), "t-small", "t-soft", "t-wrap"));
+            // step 4.5: what an upgrade does, and when the Shop starts selling it
+            if (def.Effect.Length > 0) CardAdd(card, Ui.Text(def.Effect, "t-small", "t-wrap"));
             if (def.Colors > 1)
             {
-                VisualElement dots = Ui.Row("build-dots");
-                dots.pickingMode = PickingMode.Ignore;
+                VisualElement dots = CardAdd(card, Ui.Row("build-dots"));
                 for (int i = 0; i < def.Colors; i++)
                 {
                     VisualElement dot = Ui.El("build-dot");
                     dot.style.backgroundColor = FurnitureView.Swatch(def, i);
-                    dot.pickingMode = PickingMode.Ignore;
-                    dots.Add(dot);
+                    CardAdd(dots, dot);
                 }
-                card.Add(dots);
             }
+            Label state = State(card);
+            _ctx.Add(() =>
+            {
+                string locked = Sim != null ? Sim.FurnitureLockedReason(def) : null;
+                bool poor = Sim != null && Sim.Cash < Cost(def.Price) && Cost(def.Price) > 0;
+                SetState(state, locked ?? (poor ? "Not enough cash" : "Click, then place it"), locked != null || poor);
+            });
             FurnitureDef d = def;
             card.clicked += () =>
             {
@@ -423,6 +439,7 @@ namespace Cafe.Unity
                 return c != 0 ? c : b.CompareTo(a);   // the later one first
             });
             foreach (int i in order) _cards.Add(MakeLayoutCard(i));
+            if (order.Count == 0) _cards.Add(Ui.Text("No saved layouts yet. Name this room and save it.", "t-soft"));
         }
 
         private VisualElement MakeLayoutCard(int index)
@@ -459,7 +476,7 @@ namespace Cafe.Unity
             card.Add(result);
 
             VisualElement buttons = Ui.Row("build-styles");
-            Button use = Ui.Btn("Use", () => { if (BM != null) BM.ShowPlan(index); }, "primary");
+            Button use = Ui.Btn("Use", () => { if (BM != null) BM.ShowPlan(index); }, "warm");
             _kctx.Class(use, "poor", () => Sim != null && index < Sim.Layouts.Count && PreviewOf(index).Reason != null);
             Tooltip.Add(use, () => Sim == null || index >= Sim.Layouts.Count ? "" : PreviewOf(index).Reason ?? "Show it on the ground first, then confirm.");
             buttons.Add(use);
@@ -543,19 +560,12 @@ namespace Cafe.Unity
 
         private VisualElement MakeBuildCard(string title, string price, string what, Color colour, string how, Func<bool> inHand, Action toggle)
         {
-            Button card = new Button();
-            card.AddToClassList("build-card");
-            card.AddToClassList("build-card-wide");
-            card.text = "";
-            VisualElement sw = Ui.El("build-swatch");
-            sw.style.backgroundColor = colour;
-            sw.pickingMode = PickingMode.Ignore;
-            card.Add(sw);
-            foreach (Label l in new[] { Ui.BoldText(title, "t"), Ui.BoldText(price, "t"), Ui.Text(what, "t-small", "t-soft", "t-wrap") })
-            {
-                l.pickingMode = PickingMode.Ignore;
-                card.Add(l);
-            }
+            Button card = ShopCard(Swatch(colour, "wall"));
+            CardAdd(card, Ui.BoldText(title, "t", "t-wrap"));
+            CardAdd(card, Ui.BoldText(price, "t", "t-wrap"));
+            CardAdd(card, Ui.Text(what, "t-small", "t-soft", "t-wrap"));
+            Label state = State(card);
+            _kctx.Add(() => SetState(state, inHand() ? "In your hand" : "Click to pick it up", false, inHand()));
             card.clicked += () =>
             {
                 Ui.Click();
@@ -724,22 +734,10 @@ namespace Cafe.Unity
         private VisualElement MakeMachineCard(string role)
         {
             FurnitureDef def = Catalog.MachineFor(role);
-            Button card = new Button();
-            card.AddToClassList("build-card");
-            card.text = "";
-            VisualElement sw = Ui.El("build-swatch");
-            sw.style.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
-            sw.pickingMode = PickingMode.Ignore;
-            card.Add(sw);
-            Label name = Ui.BoldText(def.Name, "t");
-            name.pickingMode = PickingMode.Ignore;
-            card.Add(name);
-            Label price = Ui.BoldText("Comes with the kitchen", "t-small");
-            price.pickingMode = PickingMode.Ignore;
-            card.Add(price);
-            Label status = Ui.Text("", "t-small", "t-soft", "t-wrap");
-            status.pickingMode = PickingMode.Ignore;
-            card.Add(status);
+            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
+            CardAdd(card, Ui.Text("Comes with the kitchen", "t-small", "t-soft", "t-wrap"));
+            Label status = State(card);
             string r = role;
             _kctx.Text(status, () => Sim == null ? "" : Sim.KitchenHas(r) ? "Placed: " + TilesText(Sim.KitchenTiles(r)) + " from the counter" : r == FurnitureDef.MachineFryer ? "Buy the Fryer in Recipes" : "Not placed");
             card.clicked += () =>
@@ -758,26 +756,21 @@ namespace Cafe.Unity
         /// <summary>Step 3.4: the Second till / grill / fryer cards. Clicking buys it and puts it at the best free spot; the reason it cannot be bought is shown greyed.</summary>
         private VisualElement MakeCopyCard(string role, string title)
         {
-            Button card = new Button();
-            card.AddToClassList("build-card");
-            card.text = "";
-            if (Catalog.MachineFor(role).Big || role == FurnitureDef.MachineWalkIn) card.AddToClassList("build-card-wide");   // long text
-            VisualElement sw = Ui.El("build-swatch");
-            sw.style.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
-            sw.pickingMode = PickingMode.Ignore;
-            card.Add(sw);
-            Label name = Ui.BoldText(title, "t");
-            name.pickingMode = PickingMode.Ignore;
-            card.Add(name);
-            Label price = Ui.BoldText(Wallet.Money(Cost(Catalog.CopyPrice(role))), "t-small");
-            price.pickingMode = PickingMode.Ignore;
-            card.Add(price);
+            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            CardAdd(card, Ui.BoldText(title, "t", "t-wrap"));
+            Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(Catalog.CopyPrice(role))), "t"));
             _kctx.Text(price, () => Wallet.Money(Cost(Catalog.CopyPrice(role))));
-            Label status = Ui.Text("", "t-small", "t-soft", "t-wrap");
-            status.pickingMode = PickingMode.Ignore;
-            card.Add(status);
+            Label status = State(card);
             string r = role;
-            _kctx.Text(status, () => Sim == null ? "" : (Sim.CopyBlockReason(r) ?? (r == FurnitureDef.MachineTill ? "Opens window 2" : r == FurnitureDef.MachineWalkIn ? WalkInPitch : Catalog.MachineFor(r).Big ? BigPitch(r) : "Click to buy")));
+            // the long list of dishes of a big machine is in the tooltip
+            string about = r == FurnitureDef.MachineTill ? "Opens window 2" : r == FurnitureDef.MachineWalkIn ? WalkInPitch : Catalog.MachineFor(r).Big ? "New dishes for your menu" : "A second cooking spot";
+            status.parent.Insert(status.parent.IndexOf(status), Ui.Text(about, "t-small", "t-soft", "t-wrap"));
+            _kctx.Add(() =>
+            {
+                if (Sim == null) return;
+                string why = Sim.CopyBlockReason(r);
+                SetState(status, why ?? "Click to buy", why != null);
+            });
             card.clicked += () =>
             {
                 Ui.Click();
@@ -828,7 +821,7 @@ namespace Cafe.Unity
             }
             if (max > 0f)
             {
-                float want = Mathf.Clamp(max + 24f, 150f, 330f);   // card margin and the sideways scroll bar
+                float want = Mathf.Clamp(max + 24f, 230f, 340f);   // card margin and the sideways scroll bar
                 if (Mathf.Abs(want - _fitHeight) > 0.5f) { _fitHeight = want; _scroll.style.height = want; }
             }
             if (_kitchenTable != null && _fitHeight > 0f) _kitchenTable.style.height = _fitHeight - 24f;
@@ -849,7 +842,6 @@ namespace Cafe.Unity
             if (!resto && _tab == BuildTab) _tab = 1;
             if (_tab != BuildTab && BM.HasTool) BM.PickTool(null);
             Ui.Show(_heat, resto);
-            Ui.SetBtnText(_heat, HeatMapView.On ? "Heat map: on" : "Heat map: off");
             bool kitchen = _tab == KitchenTab;
             bool equip = _tab == 0;
             bool floor = _tab == BuildTab;
