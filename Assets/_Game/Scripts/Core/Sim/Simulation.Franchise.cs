@@ -30,8 +30,6 @@ namespace Cafe.Core
             get { int n = 0; for (int i = 0; i < State.Franchise.List.Count; i++) if (State.Franchise.List[i].OpenOn(State.Day)) n++; return n; }
         }
 
-        /// <summary>The brand's name: the game has no name setting yet (D13).</summary>
-
         /// <summary>When franchises may be signed, visited and the brand changed (D9): null = now.</summary>
         private string FranchisePhaseReason()
         {
