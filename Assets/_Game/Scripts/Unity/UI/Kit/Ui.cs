@@ -376,7 +376,9 @@ namespace Cafe.Unity.UI
         {
             Texture2D t;
             if (Pics.TryGetValue(name, out t)) return t;
-            t = Resources.Load<Texture2D>("UI/Pics/" + name);   // missing is expected: no warning
+            // "dish_burger" is the dish picture burger, "button_food" the bottom-bar picture; missing is expected: no warning
+            string path = name.StartsWith("dish_") ? "UI/Dishes/" + name.Substring(5) : name.StartsWith("button_") ? "UI/Buttons/" + name.Substring(7) : "UI/Pics/" + name;
+            t = Resources.Load<Texture2D>(path);
             Pics[name] = t;
             return t;
         }
@@ -426,8 +428,23 @@ namespace Cafe.Unity.UI
             MenuItemDef d = Catalog.Item(itemId);
             string kind = d == null ? "main" : d.IsDrink ? "drink" : d.Kind;
             string icon = kind == "drink" ? "cup" : kind == "dessert" ? "cake" : kind == "side" ? "side" : "fork";
+            if (PicTexture("dish_" + itemId) == null && d != null) itemId = d.IsDrink ? "any_drink" : "any_food";   // a covered plate or a cup
             int i = Catalog.CuisineIndex(Catalog.CuisineOf(itemId));
             return Pic("dish_" + itemId, i >= 0 && i < CuisineColours.Length ? CuisineColours[i] : "blue", icon);
+        }
+
+        /// <summary>The picture of a dish of your own: the shape of its base.</summary>
+        public static VisualElement OwnDishPic(string baseId)
+        {
+            string b = (baseId ?? "").ToLowerInvariant(), shape = "wrap";
+            if (b.Contains("noodle") || b.Contains("ramen") || b.Contains("spaghetti") || b.Contains("pasta")) shape = "noodles";
+            else if (b.Contains("rice") || b.Contains("basmati")) shape = "rice";
+            else if (b.Contains("pizza")) shape = "pizza";
+            else if (b.Contains("bao") || b.Contains("bun")) shape = "bao";
+            else if (b.Contains("baguette")) shape = "baguette";
+            else if (b.Contains("tortilla")) shape = "tortilla";
+            else if (b.Contains("naan")) shape = "naan";
+            return Pic("dish_own_" + shape, "gold", "fork");
         }
 
         // ------------------------------------------------------------------ detail card parts
