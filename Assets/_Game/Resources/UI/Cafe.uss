@@ -1017,3 +1017,13 @@
 .food-card .big3-box { background-color: var(--card); padding: 6px 7px; }
 .food-bar { flex-grow: 0; margin: 2px 0 5px 0; }
 .build-name > .unity-base-text-field__input, .build-name > .unity-text-field__input { min-height: 30px; padding: 3px 10px; }
+
+/* step 6.18: food type chips with a second, smaller row */
+.chips-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.chips-col > .chips-sub > .chip-btn { min-height: 22px; padding: 0 8px; margin: 2px 4px 0 0; font-size: 11px; }
+
+/* step 6.18: confirm purchases, restock confirmed */
+.build-buy { padding: 4px 6px 4px 10px; border-radius: 12px; border-width: 2px; border-color: var(--edge); background-color: var(--inset); }
+.build-buy.warn { border-color: var(--tomato-dark); background-color: var(--sel); }
+.stk-confirm { justify-content: flex-end; align-items: center; margin-top: 6px; }
+.stk-confirm > .t { flex-shrink: 1; margin-right: 10px; }

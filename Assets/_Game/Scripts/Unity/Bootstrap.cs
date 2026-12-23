@@ -44,6 +44,7 @@ namespace Cafe.Unity
             stand.Bind(runner);
             stand.UseDressing(dressing);
             stand.Build();
+            if (dressing != null) standGo.AddComponent<StandCrewView>().Bind(runner);   // step 6.18: the hired people (not on the placeholder boxes)
 
             StyleView style = world.AddComponent<StyleView>();   // step 4.7b: cosmetics
             style.Bind(runner, stand, dressing);

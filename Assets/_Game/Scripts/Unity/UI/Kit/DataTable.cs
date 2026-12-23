@@ -33,7 +33,7 @@ namespace Cafe.Unity.UI
     /// <summary>The sort, filter and search of every table (by id), kept while the game runs.</summary>
     public static class DataTableState
     {
-        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public string Search = ""; public string Pick; }
+        internal sealed class State { public int Sort = -2; public bool Desc; public int Filter; public int Sub; public bool SubOpen; public string Search = ""; public string Pick; }
         private static readonly Dictionary<string, State> States = new Dictionary<string, State>();
 
         /// <summary>The next time this table is built, open the card of the row with this key.</summary>
@@ -52,6 +52,7 @@ namespace Cafe.Unity.UI
             State s = Get(tableId);
             s.Search = text ?? "";
             s.Filter = 0;
+            s.Sub = 0;
         }
     }
 
@@ -65,6 +66,8 @@ namespace Cafe.Unity.UI
         public string Id;
         public readonly List<Column<T>> Columns = new List<Column<T>>();
         public readonly List<KeyValuePair<string, Func<T, bool>>> Filters = new List<KeyValuePair<string, Func<T, bool>>>();
+        /// <summary>Optional second row of smaller chips (first one = all). Both rows work together.</summary>
+        public readonly List<KeyValuePair<string, Func<T, bool>>> SubFilters = new List<KeyValuePair<string, Func<T, bool>>>();
         /// <summary>When set, a search box filters rows whose text contains what was typed.</summary>
         public Func<T, string> Search;
         public string Empty = "Nothing to show here yet.";
@@ -90,7 +93,7 @@ namespace Cafe.Unity.UI
 
         private UiCtx _ctx;
         private Func<IEnumerable<T>> _source;
-        private VisualElement _body, _head, _filterBar;
+        private VisualElement _body, _head, _filterBar, _subBar;
         private DataTableState.State _state;
 
         public DataTable(string id) { Id = id; }
@@ -98,6 +101,8 @@ namespace Cafe.Unity.UI
         public DataTable<T> Col(Column<T> c) { Columns.Add(c); return this; }
 
         public DataTable<T> Filter(string label, Func<T, bool> test) { Filters.Add(new KeyValuePair<string, Func<T, bool>>(label, test)); return this; }
+
+        public DataTable<T> SubFilter(string label, Func<T, bool> test) { SubFilters.Add(new KeyValuePair<string, Func<T, bool>>(label, test)); return this; }
 
         /// <summary>A row click opens the row's detail card. key names the row (it survives rebuilds).</summary>
         public DataTable<T> Detail(Func<T, string> key, Action<UiCtx, T, VisualElement> build)
@@ -128,6 +133,7 @@ namespace Cafe.Unity.UI
             _state = DataTableState.Get(Id);
             if (_state.Sort == -2) { _state.Sort = DefaultSort; _state.Desc = DefaultDesc; }
             if (_state.Filter >= Filters.Count) _state.Filter = 0;
+            if (_state.Sub >= SubFilters.Count) _state.Sub = 0;
             _ctx = parent.Child();
             _source = rows;
             _windows = parent.Root != null ? parent.Root.Windows : null;
@@ -137,8 +143,19 @@ namespace Cafe.Unity.UI
             {
                 VisualElement tools = Ui.El("tbl-tools");
                 _filterBar = Ui.Row("chips-row");
-                if (Filters.Count > 0) tools.Add(_filterBar);
-                tools.Add(Ui.Spacer());
+                if (SubFilters.Count > 0)
+                {
+                    VisualElement both = Ui.Col("chips-col");
+                    both.Add(_filterBar);
+                    _subBar = Ui.Row("chips-row", "chips-sub");
+                    both.Add(_subBar);
+                    tools.Add(both);
+                }
+                else
+                {
+                    if (Filters.Count > 0) tools.Add(_filterBar);
+                    tools.Add(Ui.Spacer());
+                }
                 if (Search != null) tools.Add(SearchBox());
                 root.Add(tools);
             }
@@ -200,6 +217,7 @@ namespace Cafe.Unity.UI
             {
                 sb.Append(r == null ? 0 : r.GetHashCode()).Append(':');
                 for (int i = 0; i < Filters.Count; i++) sb.Append(Filters[i].Value(r) ? '1' : '0');
+                for (int i = 0; i < SubFilters.Count; i++) sb.Append(SubFilters[i].Value(r) ? '1' : '0');
                 if (key != null) { IComparable k = key(r); sb.Append(':').Append(k == null ? "" : k.ToString()); }
                 sb.Append('|');
             }
@@ -213,24 +231,10 @@ namespace Cafe.Unity.UI
             List<T> all = new List<T>();
             foreach (T r in _source()) all.Add(r);
 
-            // filters with counts
-            if (_filterBar != null && Filters.Count > 0)
-            {
-                _filterBar.Clear();
-                for (int i = 0; i < Filters.Count; i++)
-                {
-                    int idx = i;
-                    int n = 0;
-                    for (int k = 0; k < all.Count; k++) if (Filters[i].Value(all[k])) n++;
-                    if (n == 0 && i > 0 && _state.Filter != i) continue;   // a filter that would show nothing
-                    Button b = new Button();
-                    b.AddToClassList("chip-btn");
-                    b.text = Filters[i].Key + "  " + n;
-                    b.EnableInClassList("on", _state.Filter == i);
-                    b.clicked += () => { Ui.Click(); _state.Filter = idx; Render(); };
-                    _filterBar.Add(b);
-                }
-            }
+            // filters with counts; each row counts what the other row's choice leaves
+            Chips(_filterBar, Filters, _state.Filter, i => _state.Filter = i, all, SubFilters.Count > 0 ? SubFilters[_state.Sub].Value : null);
+            Chips(_subBar, SubFilters, _state.Sub, i => _state.Sub = i, all, Filters.Count > 0 ? Filters[_state.Filter].Value : null);
+            FoldSubBar();
 
             List<T> list = new List<T>();
             string q = (_state.Search ?? "").Trim().ToLowerInvariant();
@@ -238,6 +242,7 @@ namespace Cafe.Unity.UI
             {
                 T r = all[i];
                 if (Filters.Count > 0 && !Filters[_state.Filter].Value(r)) continue;
+                if (SubFilters.Count > 0 && !SubFilters[_state.Sub].Value(r)) continue;
                 if (q.Length > 0 && Search != null)
                 {
                     string s = Search(r);
@@ -372,6 +377,45 @@ namespace Cafe.Unity.UI
             }
             if (list.Count > shown) _body.Add(Ui.Text("and " + (list.Count - shown) + " more (use the filters or search)", "tbl-empty"));
             _ctx.Refresh();
+        }
+
+        private void Chips(VisualElement bar, List<KeyValuePair<string, Func<T, bool>>> group, int on, Action<int> pick, List<T> all, Func<T, bool> other)
+        {
+            if (bar == null || group.Count == 0) return;
+            bar.Clear();
+            for (int i = 0; i < group.Count; i++)
+            {
+                int idx = i;
+                int n = 0;
+                for (int k = 0; k < all.Count; k++) if (group[i].Value(all[k]) && (other == null || other(all[k]))) n++;
+                if (n == 0 && i > 0 && on != i) continue;   // a filter that would show nothing
+                Button b = new Button();
+                b.AddToClassList("chip-btn");
+                b.text = group[i].Key + "  " + n;
+                b.EnableInClassList("on", on == i);
+                b.clicked += () => { Ui.Click(); pick(idx); Render(); };
+                bar.Add(b);
+            }
+        }
+
+        private const int SubFold = 5;   // chips shown before "More"
+
+        /// <summary>A long second row (15 suppliers) folds to one line, so the table stays near the top. The picked chip always shows.</summary>
+        private void FoldSubBar()
+        {
+            if (_subBar == null || _subBar.childCount <= SubFold + 1) return;
+            int hidden = 0;
+            for (int i = SubFold; i < _subBar.childCount; i++)
+            {
+                bool show = _state.SubOpen || _subBar[i].ClassListContains("on");
+                Ui.Show(_subBar[i], show);
+                if (!show) hidden++;
+            }
+            Button more = new Button();
+            more.AddToClassList("chip-btn");
+            more.text = _state.SubOpen ? "Show fewer" : hidden + " more";
+            more.clicked += () => { Ui.Click(); _state.SubOpen = !_state.SubOpen; Render(); };
+            _subBar.Add(more);
         }
 
         private static int Compare(IComparable a, IComparable b)

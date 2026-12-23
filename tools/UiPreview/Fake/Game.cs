@@ -132,13 +132,29 @@ namespace Cafe.Unity
         public bool Moving;
         public int SelectedUid { get { return Selected.Count == 1 ? Selected[0] : 0; } }
         public IList<int> Selected { get; } = new List<int>();
+        public string PickedUpgrade;
+        public bool PendingWarn;
         public int PlanIndex = -1;
         public LayoutPlan Plan;
         public void Enter() { Active = true; }
         public void EnterBuild() { Active = true; }
         public void Exit() { Active = false; }
         public void Toggle() { Active = !Active; }
-        public void BeginPlace(FurnitureDef d, int colour) { HoldDef = d; }
+        public void TryExit()
+        {
+            if (UiRoot.Instance.Sim.ShopPending > 0) PendingWarn = true; else Exit();
+        }
+        public void CancelHold() { HoldDef = null; }
+        // the preview has no mouse: picking a card buys one at the first free spot, so the bar can be seen
+        public void BeginPlace(FurnitureDef d, int colour)
+        {
+            HoldDef = d;
+            Simulation sim = UiRoot.Instance.Sim;
+            if (!sim.InShop && !sim.EnterShop()) return;
+            for (double x = -8; x <= 12; x += 0.5)
+                for (double z = -8; z <= 8; z += 0.5)
+                    if (sim.Place(d.Id, x, z, 0) != 0) { HoldDef = null; return; }
+        }
         public void BeginMove(int uid) { Moving = true; }
         public void BeginGroupMove() { }
         public void BeginCopy() { }
