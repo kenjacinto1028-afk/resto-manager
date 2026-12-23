@@ -66,7 +66,7 @@ Turns the stand's own food into a full diner menu.
 | (own stock) root beer and ice cream | G | `corner_root_beer` | Corner store | 20 | $18 |
 
 **Rules**
-- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.6, 0.2 x number of these mains) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all.
+- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.45, 0.2 x number of these mains; it was 0.6 before the balance run below) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all.
 - `AvailableMains(american)` must leave out the wagyu burger (it has its own path since 5.2). `CuisineWeight(american)` is no longer 0 when only pack 10 mains are left; `NewMainLeft` counts them.
 - Regulars and critics keep their classic orders.
 - **Corn dog** uses the hot dog's own stock (id `hotdog`) plus batter: check that `Avail`, the storage view, `FlagsOf` (needs meat and gluten in `Adds`) and "Used for" accept a menu item as an ingredient.
@@ -214,6 +214,24 @@ BalanceSim `city`, `CITYMENU=cafe`, 3 seeds, 14 days, full restaurant with walk-
 - Goal $560-700: met. Best on Park side, then Office block: met.
 - "Sells most before 15:00": only just. About half of the day's sales come before 15:00 (plain American: 46-52%). The time of day mostly follows how many people walk by, so the craving numbers cannot move it much.
 - A player who drops the hot dogs, burgers and fries and sells Café food only earns about $820, above the goal. The same switch raises other cuisines too (Middle Eastern $700 to $865, Italian $546 to $604). Left as it is.
+- "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
+
+## Pack 10 balance result
+BalanceSim `city`, `CITYMENU=diner` against `CITYMENU=american`, 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. The diner bot buys the fryer and all seven recipes and keeps hot dogs, burgers and fries on.
+
+| Street | Plain American | First run (cap 0.6) | **Final (cap 0.45)** |
+|---|---|---|---|
+| Park side | $408 | $748 | **$678** |
+| Office block | $434 | $731 | **$648** |
+| Theatre row | $425 | $750 | **$678** |
+| Station square | $443 | $702 | **$628** |
+| Lower-rent block | $453 | $707 | **$661** |
+| Nightlife street | $438 | $744 | **$700** |
+| **Average** | **$433** | **$730** | **$665** |
+
+- Goal $560-680 on average: missed on the first run, met after one change: the diner chance cap went from **0.6 to 0.45** (still 0.2 per main, so it is reached at three mains). No price or cooking time was changed.
+- Nightlife street alone is above the range, Park side and Theatre row are at its top.
+- The diner mains sell about evenly (16-20% of the pack's items each), corn dog and mac and cheese about 10%, root beer float 7%.
 - "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
 
 ## Guesses to list in PROGRESS
