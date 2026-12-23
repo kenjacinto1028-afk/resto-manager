@@ -179,6 +179,12 @@ namespace Cafe.Core
         public bool IsKid { get; internal set; }
         internal bool Mistake;   // step 5B.3: the allergy was not respected
 
+        // step 6.11: why they gave their stars (null until they rate), the unrounded score, and "went to the rival"
+        internal List<RatingReason> Why;
+        internal double RawScore;
+        internal bool WentAcross;
+        public IReadOnlyList<RatingReason> Reasons { get { return Why; } }
+
         /// <summary>What a seated guest is doing right now (view state, not saved). Eat when not seated.</summary>
         public SeatActivity Activity
         {

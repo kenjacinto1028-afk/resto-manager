@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -123,25 +124,57 @@ namespace Cafe.Unity
             close.AddToClassList("btn-small");
             head.Add(close);
             card.Add(head);
+            // step 6.11: everything between the title and the button scrolls when the tutorial card leaves little room
+            ScrollView body = new ScrollView(ScrollViewMode.Vertical);
+            body.AddToClassList("guest-body");
+            card.Add(body);
             Label doing = Ui.Text("", "t-soft", "t-wrap");
-            card.Add(doing);
+            body.Add(doing);
             VisualElement patRow = Ui.Row();
             patRow.Add(Ui.Text("Patience", "t-small", "t-soft"));
             VisualElement bar = Ui.Bar(1f, "good");
             bar.style.marginLeft = 8;
             patRow.Add(bar);
-            card.Add(patRow);
+            body.Add(patRow);
             Label order = Ui.Text("", "t-small", "t-wrap");
-            card.Add(order);
+            body.Add(order);
+            // step 6.11: what they think (before they rate), why those stars (after)
+            VisualElement think = new VisualElement();
+            Label thinkTitle = Ui.SectionTitle("What they think");
+            think.Add(thinkTitle);
+            Label[] thoughtText = new Label[4];
+            VisualElement[] thoughtChip = new VisualElement[4];
+            Label[] thoughtLabel = new Label[4];
+            VisualElement thoughts = new VisualElement();
+            for (int i = 0; i < 4; i++)
+            {
+                VisualElement r = Ui.Row("think-row");
+                thoughtLabel[i] = Ui.Text("", "t-small", "t-soft", "think-label");
+                thoughtText[i] = Ui.Text("", "t-small", "t-wrap", "grow");
+                thoughtChip[i] = Ui.Chip("");
+                r.Add(thoughtLabel[i]);
+                r.Add(thoughtText[i]);
+                r.Add(thoughtChip[i]);
+                thoughts.Add(r);
+            }
+            think.Add(thoughts);
+            VisualElement whyRows = new VisualElement();
+            think.Add(whyRows);
+            body.Add(think);
             Label taste = Ui.Text("", "t-small", "t-soft", "t-wrap");   // step 3.1
             Tooltip.Add(taste, "Decor of this style counts 1.5 times for this guest's rating. See the Shop.");
-            card.Add(taste);
+            body.Add(taste);
             Label need = Ui.BoldText("", "t-small");   // step 5B.3
-            card.Add(need);
+            body.Add(need);
             VisualElement starsRow = Ui.Row();
-            card.Add(starsRow);
+            body.Add(starsRow);
             Label note = Ui.Text("", "note");
-            card.Add(note);
+            body.Add(note);
+            Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "people");   // step 6.11
+            follow.AddToClassList("btn-small");
+            Tooltip.Add(follow, () => _ui.Following ? "Stop following (F). Moving the view also stops it." : "The camera stays with this person until they leave (F). Moving the view stops it.");
+            card.Add(follow);
+            int whyShown = -1;
 
             Func<GuestCard> get = () => Sim.InspectGuest(id);
             int lastStars = -1;
@@ -172,9 +205,52 @@ namespace Cafe.Unity
                 }
                 Ui.Show(note, c.Note != null);
                 if (c.Note != null && note.text != c.Note) note.text = c.Note;
+
+                // step 6.11
+                bool rated = c.Why != null;
+                Ui.Show(think, rated || c.Thoughts.Count > 0);
+                Ui.Show(thoughts, !rated);
+                Ui.Show(whyRows, rated);
+                string heading = rated ? "Why " + c.Stars + (c.Stars == 1 ? " star" : " stars") : "What they think";
+                if (thinkTitle.text != heading) thinkTitle.text = heading;
+                if (!rated)
+                {
+                    for (int i = 0; i < c.Thoughts.Count && i < 4; i++)
+                    {
+                        GuestThought t = c.Thoughts[i];
+                        if (thoughtLabel[i].text != t.Label) thoughtLabel[i].text = t.Label;
+                        if (thoughtText[i].text != t.Text) thoughtText[i].text = t.Text;
+                        Ui.SetChipText(thoughtChip[i], t.Mood > 0 ? "Good" : t.Mood < 0 ? "Bad" : "Okay");
+                        thoughtChip[i].EnableInClassList("chip-good", t.Mood > 0);
+                        thoughtChip[i].EnableInClassList("chip-bad", t.Mood < 0);
+                    }
+                }
+                else if (c.Why.Count != whyShown)
+                {
+                    whyShown = c.Why.Count;
+                    whyRows.Clear();
+                    for (int i = 0; i < c.Why.Count; i++)
+                    {
+                        RatingReason why = c.Why[i];
+                        VisualElement r = Ui.Row("think-row");
+                        r.Add(Ui.Text(why.Text, "t-small", "t-wrap", "grow"));
+                        r.Add(Ui.Text(why.Delta.ToString("+0.0;-0.0", CultureInfo.InvariantCulture), "t-small", why.Delta > 0 ? "t-good" : "t-bad"));
+                        whyRows.Add(r);
+                    }
+                }
+                Ui.SetBtnText(follow, _ui.Following ? "Stop following" : "Follow");
+                FitGuestCard(card);
             });
             _cards.Add(card);
             _guestCard = card;
+        }
+
+        /// <summary>Step 6.11: the guest card ends above the tutorial card (or the dock).</summary>
+        private void FitGuestCard(VisualElement card)
+        {
+            float bottom = _tut != null && _tut.layout.height > 0 ? _tut.layout.yMin - 8f : _cards.layout.height - 96f;
+            float room = bottom - card.layout.yMin;
+            if (room > 0) card.style.maxHeight = room;   // false for the first frame, before there is a layout
         }
 
         // ------------------------------------------------------------------ tutorial

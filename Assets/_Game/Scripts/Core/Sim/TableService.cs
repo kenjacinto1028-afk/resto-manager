@@ -351,6 +351,7 @@ namespace Cafe.Core
             grp.State = GroupState.Gone;
             Stats.GroupsNoTable++;
             Stats.GuestsNoTable += grp.Size;
+            CountLostHour(grp.Size);   // step 6.13
             for (int i = 0; i < grp.Members.Count; i++)
             {
                 Guest m = grp.Members[i];
@@ -372,6 +373,9 @@ namespace Cafe.Core
                 m.Rated = true;
                 if (m.IsKid) { Say(m, "We gave up.", 2.8); Ai.Leave(m); continue; }   // step 5B.3: the kid does not rate
                 m.RatingGiven = 1;
+                m.Why = new List<RatingReason>();   // step 6.11
+                RatingReason.Add(m.Why, RatingReason.Wait, Balance.Rating.Min - Balance.Rating.Start, RatingReason.GaveUpText);
+                Stats.CountStarsLost(m.Why);
                 Stats.Ratings.Add(1);
                 Stats.Comments.Add(new GuestComment { Name = m.Name ?? "A guest", Stars = 1, Text = "We gave up." });
                 Say(m, "We gave up.", 2.8);

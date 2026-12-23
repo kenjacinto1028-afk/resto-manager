@@ -700,6 +700,10 @@ namespace Cafe.Core
         [JsonProperty("market", NullValueHandling = NullValueHandling.Ignore)] public MarketSave Market;
         /// <summary>Step 5B.3: guest needs. Null while there is nothing to keep.</summary>
         [JsonProperty("needs", NullValueHandling = NullValueHandling.Ignore)] public NeedsSave Needs;
+        /// <summary>Step 6.12: saved room layouts. Null while there is none.</summary>
+        [JsonProperty("layouts", NullValueHandling = NullValueHandling.Ignore)] public List<LayoutSave> Layouts;
+        /// <summary>Step 6.13: the Trends days (TrendsSave, kept loose so a broken block cannot stop the load). Null while empty.</summary>
+        [JsonProperty("trends", NullValueHandling = NullValueHandling.Ignore), JsonConverter(typeof(OneLineJson))] public Newtonsoft.Json.Linq.JToken Trends;
 
         /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
         [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;

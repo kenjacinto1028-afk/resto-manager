@@ -133,6 +133,7 @@ namespace Cafe.Unity
             Ui.KeyValue(card, "C", "City map", "Opens the City window: the neighbourhoods, renting a restaurant and your places.");
             Ui.KeyValue(card, "T", "Food truck", "Opens the Truck window: events, setup and past trips (once Chapter " + Balance.Truck.ChaptersNeeded + " is done).");
             Ui.KeyValue(card, "P", "Photo mode", "Pause, hide the screen furniture and take pictures (opens after the tutorial or on day 3). Keys 1-5 pick a filter, Space takes the photo.");
+            Ui.KeyValue(card, "F", "Follow a guest", "The camera stays with the person on the guest card until they leave. Moving the view yourself stops it.");   // step 6.11
             Ui.KeyValue(card, "M", "Mute sound", "Turns all sound off and on.");
             Ui.KeyValue(card, "W A S D / arrows", "Move the camera", "Slide the view around the street.");
             Ui.KeyValue(card, "Mouse wheel", "Zoom", "Zoom in and out.");

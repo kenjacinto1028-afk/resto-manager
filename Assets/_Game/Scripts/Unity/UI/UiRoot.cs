@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -234,7 +235,7 @@ namespace Cafe.Unity
         {
             if (_failed || _runner == null || Sim == null) return;
             if (!_built) { TryBuild(); if (!_built) return; }
-            if (_root.style.display == DisplayStyle.None) return;
+            if (_root.style.display == DisplayStyle.None) { StopFollow(); return; }
             Simulation sim = Sim;
 
             if (_lastGeneration != _runner.Generation)
@@ -242,6 +243,7 @@ namespace Cafe.Unity
                 // a different game was loaded or started
                 _lastGeneration = _runner.Generation;
                 CardGuestId = -1;
+                StopFollow();   // step 6.11
                 Windows.ForceClose();
                 Windows.ClearHistory();
                 _lastPhase = (DayPhase)(-1);
@@ -272,6 +274,8 @@ namespace Cafe.Unity
                 _runner.GoalsRequested = false;   // the tutorial just finished: show the goals (RULES §16)
                 Windows.Open(GameWindows.Goals, "chapters");
             }
+
+            TickFollow();   // step 6.11: before the card, so a goodbye is said before the card closes
 
             bool now = _dirty;
             _dirty = false;
@@ -337,6 +341,81 @@ namespace Cafe.Unity
             Tooltip.Hide();
             if (CardGuestId >= 0) { CardGuestId = -1; return; }
             if (Windows.AnyOpen && Windows.OpenIsClosable) Windows.Close();
+        }
+
+        // ------------------------------------------------------------------ follow a guest (step 6.11)
+
+        private IsoCameraRig _rig;
+        private Guest _followed;
+
+        private IsoCameraRig Rig
+        {
+            get
+            {
+                if (_rig == null && Camera.main != null) _rig = Camera.main.GetComponent<IsoCameraRig>();
+                return _rig;
+            }
+        }
+
+        public bool Following { get { return _followed != null && Rig != null && Rig.Following; } }
+
+        /// <summary>The F key and the card button: follow the person on the card, or stop.</summary>
+        public void ToggleFollow()
+        {
+            if (CardGuestId < 0) return;
+            if (Following) StopFollow(); else Follow(CardGuestId);
+            MarkDirty();
+        }
+
+        private void Follow(int guestId)
+        {
+            StopFollow();
+            Guest g = FindGuest(guestId);
+            if (g == null || Rig == null) return;
+            _followed = g;
+            Rig.Follow(() => Where(g));
+        }
+
+        private void StopFollow()
+        {
+            if (_followed == null) return;
+            _followed = null;
+            if (Rig != null) Rig.StopFollow();
+        }
+
+        private Guest FindGuest(int guestId)
+        {
+            IReadOnlyList<Guest> list = Sim.Guests;
+            for (int i = 0; i < list.Count; i++) if (list[i].Id == guestId) return list[i];
+            return null;
+        }
+
+        /// <summary>Where they are drawn (else where the game has them), or null once they are gone.</summary>
+        private Vector3? Where(Guest g)
+        {
+            if (FindGuest(g.Id) != g) return null;
+            Vector3 p;
+            if (GuestView.Instance != null && GuestView.Instance.TryGetPosition(g.Id, out p)) return p;
+            return new Vector3((float)g.Pos.X, 0f, (float)g.Pos.Z);
+        }
+
+        private void TickFollow()
+        {
+            if (_followed == null) return;
+            // the player panned, photo mode or the truck took the camera; or the day is over
+            if (!Following || Sim.Phase != DayPhase.Open) { StopFollow(); return; }
+            if (CardGuestId != _followed.Id)
+            {
+                // another person was clicked: follow them instead. The card was closed: stop.
+                if (CardGuestId >= 0) Follow(CardGuestId); else StopFollow();
+                return;
+            }
+            if (FindGuest(_followed.Id) != _followed)
+            {
+                _runner.AddToast(Simulation.GoneText(_followed));
+                StopFollow();
+                CardGuestId = -1;
+            }
         }
 
         /// <summary>A left click in the 3D world: open the card of the guest nearest the click (within ~40 px).</summary>

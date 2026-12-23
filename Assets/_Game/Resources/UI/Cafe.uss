@@ -323,6 +323,9 @@
 
 .side-card { position: absolute; right: 14px; width: 330px; }
 .guest-card { top: 104px; }
+.guest-body { flex-shrink: 1; flex-grow: 0; margin-bottom: 6px; }   /* step 6.11 */
+.think-row { margin: 1px 0; }
+.think-label { width: 80px; flex-shrink: 0; }
 .card-head > .icon { margin-right: 6px; }
 .tutorial-card { bottom: 96px; background-color: var(--mustard-soft); border-color: #EBD394; }
 .tutorial-mini { bottom: 96px; }
@@ -428,6 +431,8 @@
 .build-styles > .btn-small { margin-right: 6px; }
 .build-name { margin: 0 0 4px 0; }
 .build-name > .unity-base-text-field__input, .build-name > .unity-text-field__input { background-color: #FFFFFF; border-radius: 8px; border-width: 1px; border-color: var(--line); color: var(--ink); padding: 3px 8px; }
+.build-plan { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.build-plan-text { flex-grow: 1; flex-shrink: 1; margin-right: 10px; }
 .build-selbar { position: absolute; flex-direction: row; align-items: center; background-color: var(--cream); border-radius: 14px; border-width: 2px 2px 4px 2px; border-color: var(--line); padding: 5px 8px; }
 .heat-layer { }
 .heat-legend { position: absolute; right: 16px; top: 128px; background-color: var(--cream); border-radius: 12px; border-width: 2px 2px 4px 2px; border-color: var(--line); padding: 6px 10px; }
@@ -435,3 +440,26 @@
 .heat-swatch { width: 18px; height: 14px; }
 .build-cursor { position: absolute; color: #FFFFFF; background-color: rgba(176,60,52,0.92); border-radius: 8px; padding: 3px 9px; font-size: 14px; }
 .build-cursor.build-price { background-color: var(--cream); color: var(--ink); border-width: 2px 2px 4px 2px; border-color: var(--line); }
+
+/* ---------- step 6.13: trends, charts made of boxes ---------- */
+.chart { margin: 2px 0 8px 0; }
+.chart-main { flex-direction: row; height: 140px; margin-top: 16px; }
+.chart-axis { width: 56px; flex-shrink: 0; }
+.chart-tick { position: absolute; right: 6px; margin-top: -9px; font-size: 11px; color: var(--ink-faint); }
+.chart-plot { flex-grow: 1; }
+.chart-grid { position: absolute; left: 0; right: 0; height: 1px; background-color: var(--cream-3); }
+.chart-zero { background-color: var(--ink-faint); }
+.chart-cols { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; }
+.chart-col { flex-grow: 1; flex-basis: 0; margin-right: 2px; }
+.chart-col:hover { background-color: rgba(59, 46, 39, 0.06); }
+.chart-bar { position: absolute; left: 0; right: 0; }
+.chart-bar.up { background-color: var(--teal); border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.chart-bar.down { background-color: var(--berry); border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.chart-value { position: absolute; left: -30px; right: -30px; margin-top: -16px; font-size: 11px; color: var(--ink); -unity-text-align: middle-center; }
+.chart-value.down { margin-top: 1px; }
+.chart-dates { flex-direction: row; margin-left: 56px; height: 18px; }
+.chart-date { flex-grow: 1; flex-basis: 0; margin-right: 2px; }
+.chart-date-text { position: absolute; left: -30px; right: -30px; top: 1px; font-size: 11px; color: var(--ink-soft); -unity-text-align: middle-center; }
+.trend-tiles { flex-direction: row; margin-top: 6px; }
+.trend-tiles > * { flex-grow: 1; flex-basis: 0; margin-right: 8px; }
+.trend-tip { flex-direction: row; align-items: center; margin-bottom: 4px; }

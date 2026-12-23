@@ -11,7 +11,7 @@ namespace Cafe.Unity
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
     ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery, Market) ·
-    ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · Style (Uniforms, Awning, Food truck, Dining room, Extras) · City (Map, Listings, Your places; key C) ·
+    ///   Staff (Team, Hire, Hours) · Trends (Overview, Dishes, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · Style (Uniforms, Awning, Food truck, Dining room, Extras) · City (Map, Listings, Your places; key C) ·
     ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rivals, Reviews, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
     ///   End of day (Report, News, Restock, Market, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
@@ -34,7 +34,7 @@ namespace Cafe.Unity
         public const string EndOfDay = "eod";
         public const string TabReport = "report";
 
-        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, StyleWin, BankWin, Regulars, Goals, Scrapbook, City, TruckWin, Game };
+        private static readonly string[] Dock = { Menu, Kitchen, Stock, Staff, Upgrades, StyleWin, BankWin, Trends, Regulars, Goals, Scrapbook, City, TruckWin, Game };
 
         private static UiRoot _ui;
         private static Simulation Sim { get { return _ui != null ? _ui.Sim : null; } }
@@ -95,6 +95,7 @@ namespace Cafe.Unity
             bank.Subtitle = () => "Cash " + Ui.Money(Sim.Cash);
             bank.Tab("loans", "Loans", BuildBank, SigBank);
             wm.Register(bank);
+            RegisterTrends(wm);   // step 6.13
 
             WindowDef regs = new WindowDef { Id = Regulars, Title = "Regulars", Icon = "people", Wide = true, Help = "Regulars: five locals who come by wherever you are, and five more on each street you rent in. Keep them happy and greet them to make friends." };
             regs.Subtitle = () => Sim.State.Regulars.MetCount + " of " + Sim.State.Regulars.All.Count + " met";

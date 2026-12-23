@@ -60,8 +60,11 @@ namespace Cafe.Core
         }
 
         /// <summary>Extra stars for every rating right now (RULES §9): tidy tables +0.3, tipped musician +0.2, sing-along +0.4.</summary>
-        internal double CozyRatingBonus()
+        internal double CozyRatingBonus(List<RatingReason> why = null)
         {
+            if (TablesTidy) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.TidyRating, "Tidy tables");   // step 6.11
+            if (MusicianPlaying && _buskTip) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.MusicianTipRating, "Nice music");
+            if (SingAlongOn) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.SingRating, "The sing-along");
             return (TablesTidy ? Balance.Cozy.TidyRating : 0.0)
                 + (MusicianPlaying && _buskTip ? Balance.Cozy.MusicianTipRating : 0.0)
                 + (SingAlongOn ? Balance.Cozy.SingRating : 0.0);
@@ -325,6 +328,7 @@ namespace Cafe.Core
             if (g.Regular != null && g.Regular.Met) c.Note = g.Regular.Def.Blurb + ". " + g.Regular.Hearts + " of 5 hearts.";
             else if (g.IsCritic) c.Note = "Writes for " + (Critic.Def == null ? "The Daily Bite" : Critic.Def.Outlet) + ". Serve them fast and well.";
             else if (g.DuckedIn) c.Note = "Ducked in out of the rain.";
+            FillThoughts(c, g);   // step 6.11
             return c;
         }
 
@@ -363,5 +367,9 @@ namespace Cafe.Core
         public string Taste;
         /// <summary>Step 5B.3: "Vegetarian", "Here with a kid"... (null without a need).</summary>
         public string Need;
+        /// <summary>Step 6.11: price, wait, food and cleanliness as they see them now (empty for people who did not stop).</summary>
+        public readonly List<GuestThought> Thoughts = new List<GuestThought>();
+        /// <summary>Step 6.11: what moved their stars, largest first, at most 5 (null before they rate).</summary>
+        public List<RatingReason> Why;
     }
 }
