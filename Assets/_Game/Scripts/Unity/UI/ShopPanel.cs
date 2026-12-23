@@ -412,7 +412,7 @@ namespace Cafe.Unity
         {
             if (Sim == null) return;
             VisualElement first = Ui.Card("build-room");
-            first.Add(Ui.BoldText("New layout", "t"));
+            first.Add(Ui.BoldText("Name this layout", "t"));
             TextField name = NameBox(_layoutName, v => _layoutName = v);
             Tooltip.Add(name, "A name for this room, up to " + Balance.Build.LayoutNameMax + " characters.");
             first.Add(name);

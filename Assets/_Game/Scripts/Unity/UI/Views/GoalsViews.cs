@@ -325,7 +325,7 @@ namespace Cafe.Unity
                 Text = id => Ui.Money(id == MarcoId ? c.Sim.State.Rival.Price : Street(c.Sim, id).Price),
                 Sub = id => id == MarcoId ? "Hot dog" : Catalog.Item(Street(c.Sim, id).Def.Item).Name.Replace(" (each)", "")
             });
-            t.Col(new Column<string>("Rating", 76) { Right = true, DescFirst = true, SortKey = id => RivalShownRating(c.Sim, id), Text = id => RivalRating(c.Sim, id), Tip = "Exact once you have seen them (Marco: once you have tasted his food)." });
+            t.Col(new Column<string>("Rating", 92) { Right = true, DescFirst = true, SortKey = id => RivalShownRating(c.Sim, id), Text = id => RivalRating(c.Sim, id), Tip = "Exact once you have seen them (Marco: once you have tasted his food)." });
             t.Col(new Column<string>("Won-lost", 90) { Right = true, DescFirst = true, SortKey = id => RivalWins(c.Sim, id), Text = id => RivalWins(c.Sim, id) + "-" + RivalLosses(c.Sim, id), Tip = "Days you won and lost against them." });
             t.Col(new Column<string>("Now", 140) { SortKey = id => RivalStatus(c.Sim, id), Text = id => RivalStatus(c.Sim, id) });
             t.Detail(id => id, BuildRivalCard);

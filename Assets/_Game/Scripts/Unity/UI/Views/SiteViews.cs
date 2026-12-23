@@ -155,10 +155,10 @@ namespace Cafe.Unity
         {
             VisualElement boxes = Ui.Big3(null,
                 ("Sales yesterday", () => known ? Ui.Money(sales) : "-"),
-                ("Profit yesterday", () => known ? Ui.Signed(profit) : "-"),
+                ("After costs", () => known ? Ui.Signed(profit) : "-"),
                 ("Stars yesterday", () => known && stars > 0 ? stars.ToString("0.0") : "-"));
             if (known) boxes[1].AddToClassList(profit < 0 ? "city-loss" : "good");
-            Tooltip.Add(boxes, known ? "Sales: what guests paid there. Profit: sales minus food, wages and rent or upkeep. Stars: the rating guests gave." : "Fills in after a night there.");
+            Tooltip.Add(boxes, known ? "Sales: what guests paid there. After costs: sales minus the food used, wages and rent or upkeep. The day report counts food when you order it, so its profit can differ. Stars: the rating guests gave." : "Fills in after a night there.");
             card.Add(boxes);
         }
 
@@ -196,7 +196,7 @@ namespace Cafe.Unity
                 Ui.KeyValue(card, "Nights rented", nights.ToString(), "Nights since you signed this lease.");
             }
             double crew = sim.CrewCount(place);
-            string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " of " + sim.CrewNeed(place) + " people" : crew.ToString("0.#") + " people";
+            string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " people, needs " + sim.CrewNeed(place) + " people" : crew.ToString("0.#");
             Ui.KeyValue(card, "Team", team + (sim.ManagerOf(place) != null ? " and a manager" : ""), "People who work there against how many it needs, not counting the manager. Part-timers count half.");
         }
 

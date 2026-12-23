@@ -379,7 +379,7 @@ namespace Cafe.Unity
             line.Add(left);
             VisualElement cool = Ui.Col("stk-cool");
             Label cl = Ui.Text("", "tbl-sub");
-            c.Text(cl, () => CoolerName(c.Sim) + " " + c.Sim.CoolerAfterDelivery() + " / " + c.Sim.CoolerSize);
+            c.Text(cl, () => "Cooler" + " " + c.Sim.CoolerAfterDelivery() + " / " + c.Sim.CoolerSize);
             cool.Add(cl);
             VisualElement bar = Ui.Bar(0f, "warm");
             c.BarValue(bar, () => c.Sim.CoolerAfterDelivery() / (float)c.Sim.CoolerSize);

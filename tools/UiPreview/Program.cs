@@ -143,6 +143,7 @@ namespace UiPreview
                 if (g == null) Fail("--guest: nobody is there");
                 else _ui.CardGuestId = g.Id;
             }
+            if (t[0] == "none") _ui.Windows.Close();
             if (t[0] != "none" && !shop)
             {
                 _ui.Windows.Open(t[0], t.Length > 1 ? t[1] : null);

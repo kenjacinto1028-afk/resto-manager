@@ -319,8 +319,9 @@ namespace Cafe.Core
             bool money = CashNotCountingLoans >= Balance.City.SignCost;
             if (City.HasLease) return "You rent a restaurant. See Town.";
             if (chapter && money) return "Ready: open Town and rent a restaurant.";
-            return "Needs: " + (chapter ? "[done]" : "[ ]") + " Chapter " + Balance.City.ChaptersNeeded + " done, "
-                + (money ? "[done]" : "[ ]") + " " + Dollars(Balance.City.SignCost) + " cash not counting loans.";
+            string need = chapter ? "" : "Chapter " + Balance.City.ChaptersNeeded + " finished";
+            if (!money) need += (need.Length > 0 ? " and " : "") + Dollars(Balance.City.SignCost) + " cash, not counting loans";
+            return "Needs " + need + ".";
         }
 
         // ---------- rush delivery (RULES §4) ----------

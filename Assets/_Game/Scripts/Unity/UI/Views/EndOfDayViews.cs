@@ -546,7 +546,7 @@ namespace Cafe.Unity
             middle.Add(cash);
             Label hint = Ui.Text("", "t-small", "t-wrap", "t-center");
             c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report step first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock step first." : "");
-            c.Visible(hint, () => hint.text.Length > 0);
+            c.Visible(hint, () => hint.text.Length > 0 && (wm.TabId == "news" || !hint.text.StartsWith("Tip:")));   // the reminder only on the last step
             c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
             c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
             middle.Add(hint);

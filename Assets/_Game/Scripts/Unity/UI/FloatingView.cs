@@ -190,6 +190,26 @@ namespace Cafe.Unity
         }
 
         /// <summary>Pictures of the dishes named in the order text.</summary>
+        /// <summary>The order names this dish itself, not a longer dish that has the same words in it ("Tea" in "Milk tea").</summary>
+        private static bool NamesDish(string order, string dish)
+        {
+            for (int at = order.IndexOf(dish, StringComparison.Ordinal); at >= 0; at = order.IndexOf(dish, at + 1, StringComparison.Ordinal))
+            {
+                int end = at + dish.Length;
+                if ((at > 0 && char.IsLetter(order[at - 1])) || (end < order.Length && char.IsLetter(order[end]))) continue;
+                bool inside = false;
+                for (int i = 0; i < Catalog.Items.Length && !inside; i++)
+                {
+                    string other = Catalog.Items[i].Name.ToLowerInvariant();
+                    if (other.Length <= dish.Length) continue;
+                    int o = other.IndexOf(dish, StringComparison.Ordinal);
+                    inside = o >= 0 && at - o >= 0 && string.CompareOrdinal(order, at - o, other, 0, other.Length) == 0;
+                }
+                if (!inside) return true;
+            }
+            return false;
+        }
+
         private static void OrderPics(VisualElement row, string order)
         {
             row.Clear();
@@ -198,7 +218,7 @@ namespace Cafe.Unity
             int n = 0;
             for (int i = 0; i < Catalog.Items.Length && n < 3; i++)
             {
-                if (s.IndexOf(Catalog.Items[i].Name.ToLowerInvariant(), StringComparison.Ordinal) < 0) continue;
+                if (!NamesDish(s, Catalog.Items[i].Name.ToLowerInvariant())) continue;
                 VisualElement pic = Ui.DishPic(Catalog.Items[i].Id);
                 pic.AddToClassList("pic-small");
                 row.Add(pic);
