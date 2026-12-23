@@ -86,6 +86,10 @@ namespace Cafe.Core
         public readonly Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
         public readonly Dictionary<string, int> ExtrasUsed = new Dictionary<string, int>();   // "buns" / "cheese" used today (step 1.1)
         public readonly Dictionary<string, int> ServedByBand = new Dictionary<string, int>();
+        public readonly int[] ServedByHour = new int[24];   // step 6.13
+        public readonly int[] LostByHour = new int[24];     // step 6.13: left the line, line too long, no table
+        public double BadBatchCost;                         // step 6.13: a bad batch thrown out (not in the food used)
+        public readonly Dictionary<string,double> StarsLost = new Dictionary<string,double>();   // step 6.11: stars lost today by topic
 
         public double AverageRating
         {

@@ -75,13 +75,7 @@ namespace Cafe.Unity
             root.Add(card);
         }
 
-        private static double PortionCost(Simulation sim, MenuItemDef d)
-        {
-            if (d.Uses == null) return sim.State.Stock.AvgCost(d.Id);
-            double cost = 0;
-            for (int i = 0; i < d.Uses.Length; i++) cost += sim.State.Stock.AvgCost(d.Uses[i]);
-            return cost;
-        }
+        private static double PortionCost(Simulation sim, MenuItemDef d) { return sim.PortionCost(d); }   // step 6.13: the rule moved to Core
 
         private static int Portions(Simulation sim, MenuItemDef d) { return d.Uses == null ? sim.State.Stock.Qty(d.Id) : sim.Avail(d.Id); }
 

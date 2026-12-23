@@ -82,6 +82,7 @@ namespace Cafe.Core
                     {
                         _sim.RemoveFromQueue(g);
                         _sim.Stats.LeftInLine++;
+                        _sim.CountLostHour(1);   // step 6.13
                         if (g.IsCritic) _sim.Critic.Missed("left the line after waiting too long");
                         _sim.Say(g, "Too slow...", 2.8);
                         Leave(g);
@@ -180,7 +181,7 @@ namespace Cafe.Core
                 else if (_sim.TableServiceOn && reg == null && !g.IsCritic && (RollSitter(g, ref tableRolled) || g.Need == Needs.Family))   // step 5B.3: with table service a family always sits
                 {
                     // step 3.4: table service: the walker sits and comes with friends; they wait by the door for a table
-                    if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.Say(g, "Too busy", 2.4); }
+                    if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.CountLostHour(1); _sim.Say(g, "Too busy", 2.4); }
                     else { _sim.TourStopped(); _sim.MaybeDuckIn(g); _sim.StartGroup(g); }   // step 4.5: a tour guest counts once seated
                 }
                 else if (!_sim.FoodLeft())   // step 5.3: only table food is left and this one does not sit
@@ -195,6 +196,7 @@ namespace Cafe.Core
                 else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
                     _sim.Stats.LineTooLong++;
+                    _sim.CountLostHour(1);   // step 6.13
                     _sim.Say(g, "Line's too long", 2.4);
                     if (reg != null) reg.Note = "Line was too long";
                     if (g.IsCritic) _sim.Critic.Missed("gave up on the long line");

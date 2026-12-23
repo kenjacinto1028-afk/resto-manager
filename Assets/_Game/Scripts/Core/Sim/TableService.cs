@@ -351,6 +351,7 @@ namespace Cafe.Core
             grp.State = GroupState.Gone;
             Stats.GroupsNoTable++;
             Stats.GuestsNoTable += grp.Size;
+            CountLostHour(grp.Size);   // step 6.13
             for (int i = 0; i < grp.Members.Count; i++)
             {
                 Guest m = grp.Members[i];

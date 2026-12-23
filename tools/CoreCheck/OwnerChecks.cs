@@ -426,6 +426,7 @@ namespace CoreCheck
             // step 5B.2: the recorded days were made at fixed supplier prices, so the market is as if it never started
             s.State.Market.Frozen = true; s.State.Market.Started = false; s.State.Market.Groups.Clear(); s.State.Market.Shock = null;
             s.State.Needs.Frozen = true;   // step 5B.3: and before guests had needs
+            s.State.Trends.Off = true; s.State.Trends.Days.Clear();   // step 6.13: and before the save had a trends block
             CNextDay(s);
             SiPerson(s, "g1", 6.0, true);
             s.SetDeliveryOn(true);
@@ -435,6 +436,7 @@ namespace CoreCheck
             for (int d = 0; d < 20; d++) OwDay(s, log);
             Simulation stand = Simulation.NewGame(5902);
             stand.State.Market.Frozen = true;   // step 5B.2
+            stand.State.Trends.Off = true;   // step 6.13 (nothing recorded yet)
             SiRun(stand);
             for (int d = 0; d < 20; d++) OwDay(stand, log);
             return log.ToString();

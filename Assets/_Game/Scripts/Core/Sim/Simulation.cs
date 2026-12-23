@@ -628,6 +628,7 @@ namespace Cafe.Core
             LastReport = BuildReport(over);
             LastReport.SkillPoints = skillPoints;   // step 5B.1
             FillSpoilReport(LastReport);   // step 2.4
+            RecordTrendDay(LastReport);   // step 6.13: the finished day goes into Trends
             LastReport.MarketLine = over ? "" : MarketReportLine();   // step 5B.2
             LastReport.NeedsLine = NeedsReportLine();   // step 5B.3
             LastReport.StaffLines.AddRange(Stats.StaffLines);

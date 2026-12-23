@@ -1114,6 +1114,31 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 2.4 storage and spoilage: how long food keeps, and how much the stand cooler holds.</summary>
+        public static class Trends
+        {
+            public const int WeekDays = 7;               // RULES §21 (step 6.13): the short range, and the days the tips read
+            public const int TipDays = 3;                // RULES §21 (step 6.13): days of data before there are tips
+            public const int MaxTips = 3;                // RULES §21 (step 6.13)
+            public const double LineShare = 0.10;        // RULES §21 (step 6.13): lost to line or tables, of served + lost
+            public const double SoldOutShare = 0.05;     // RULES §21 (step 6.13): found sold out, of served + sold out
+            public const double WasteShare = 0.08;       // RULES §21 (step 6.13): thrown away, of sales
+            public const double ThinShare = 0.45;        // RULES §21 (step 6.13): cost of a dish, of its price
+            public const int ThinSold = 10;              // RULES §21 (step 6.13): ...when at least this many sold
+            public const double SlowShare = 0.02;        // RULES §21 (step 6.13): of all dishes sold
+            public const int SlowMenu = 5;               // RULES §21 (step 6.13): ...with at least this many on the menu
+            public const int QuietDays = 3;              // RULES §21 (step 6.13): open this many days in the hour
+            public const double QuietGuests = 1.0;       // RULES §21 (step 6.13): served in that hour, on average
+            public const double LowStars = 3.5;          // RULES §21 (step 6.13)
+            // weekly cost estimates, only used to order the tips
+            public const double SalePerGuest = 5.0;      // RULES §21 (step 6.13): a lost guest, without sales to average
+            public const double SlowDishCost = 5.0;      // RULES §21 (step 6.13)
+            public const double QuietHourCost = 8.0;     // RULES §21 (step 6.13): one quiet hour's pay
+            public const double SalesPerStar = 0.2;      // RULES §21 (step 6.13): share of sales one missing star costs
+            // silly numbers in a save are dropped
+            public const double MaxMoney = 1e9;          // RULES §21 (step 6.13)
+            public const int MaxCount = 1000000;         // RULES §21 (step 6.13)
+        }
+
         public static class Storage
         {
             public const int CoolerPortions = 160;               // the stand cooler: groups A-F (nights in the fridge) share this space

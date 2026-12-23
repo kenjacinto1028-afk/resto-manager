@@ -98,6 +98,12 @@ namespace Cafe.Unity
             cols.Add(guests);
             root.Add(cols);
 
+            Button trends = Ui.Btn("See trends", () => c.Root.Windows.Open(Trends, "overview"), "", "chart");   // step 6.13
+            trends.style.alignSelf = Align.FlexStart;
+            trends.style.marginTop = 6;
+            Tooltip.Add(trends, "How your days went, which dishes earn and when people come. Closing it brings this report back.");
+            root.Add(trends);
+
             BuildReportPlaces(c, root, r);   // step 5.1
 
             BuildTruckBlock(c, root, r);   // step 4.1

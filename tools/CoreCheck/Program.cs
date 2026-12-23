@@ -282,6 +282,8 @@ namespace CoreCheck
             Console.WriteLine("=== Guest needs checks (step 5B.3) ===");
             CheckNeeds();
 
+            CheckTrends();
+
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();

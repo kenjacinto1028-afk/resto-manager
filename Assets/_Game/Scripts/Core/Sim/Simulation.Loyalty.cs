@@ -339,6 +339,7 @@ namespace Cafe.Core
                 AcceptStock(p.ItemId, portions - toss, stars, net * (portions - toss) / portions, HalfNights(p.ItemId));
                 Stats.Tossed += toss;
                 Stats.TossedCost += net * toss / portions;
+                Stats.BadBatchCost += net * toss / portions;   // step 6.13
                 SupplierRel r = State.Suppliers.Get(s.Id);
                 r.Points = Math.Max(0, r.Points - Balance.Loyalty.DiscountPointsLost);
                 line = "Bad batch from " + s.Name + ": got " + Wallet.Money(refund) + " back, " + toss + " thrown out.";
