@@ -55,6 +55,7 @@ namespace Cafe.Unity
             WindowDef menu = new WindowDef { Id = Menu, Title = "Menu", Icon = "menu", Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale." };
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
             menu.Tab("prices", "Prices", BuildPrices, SigPrices);
+            menu.Tab("mydishes", "My dishes", BuildOwnDishes, SigOwnDishes);   // step 6.14
             menu.Tab("knownas", "Known as", BuildKnownAsTab, SigKnownAs);   // step 5.3
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
             menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
