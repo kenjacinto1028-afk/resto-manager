@@ -16,68 +16,72 @@ namespace Cafe.Unity
 
         private static void BuildBank(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Your money"));
             VisualElement money = Ui.Card();
-            Label cash = Ui.KeyValue(money, "Cash", Ui.Money(c.Sim.Cash), "All the money you have right now.");
-            c.Text(cash, () => Ui.Money(c.Sim.Cash));
-            c.Class(cash, "t-bad", () => c.Sim.Cash < 0);
-            Label owed = Ui.KeyValue(money, "Loan still owed", Ui.Money(c.Sim.State.Bank.PrincipalLeft), "What you still have to pay back to the bank (not counting interest).");
-            c.Text(owed, () => Ui.Money(c.Sim.State.Bank.PrincipalLeft));
-            Label net = Ui.KeyValue(money, "Cash not counting loans", Ui.Money(c.Sim.CashNotCountingLoans), "Your cash minus what you owe. This is what goals and the bigger venue look at.");
-            c.Text(net, () => Ui.Money(c.Sim.CashNotCountingLoans));
+            VisualElement boxes = Ui.Big3(c,
+                ("Cash", () => Ui.Money(c.Sim.Cash)),
+                ("Loan still owed", () => Ui.Money(c.Sim.State.Bank.PrincipalLeft)),
+                ("Cash not counting loans", () => Ui.Money(c.Sim.CashNotCountingLoans)));
+            boxes.AddToClassList("mn-cash");
+            Tooltip.Add(boxes[0], "All the money you have right now.");
+            Tooltip.Add(boxes[1], "What you still have to pay back to the bank (not counting interest).");
+            Tooltip.Add(boxes[2], "Your cash minus what you owe. This is what goals and the bigger venue look at.");
+            c.Class(boxes[0], "mn-red", () => c.Sim.Cash < 0);
+            money.Add(boxes);
             root.Add(money);
 
             VisualElement warn = Ui.Card("card-warn");
-            warn.style.marginTop = 6;
             warn.Add(Ui.Text("In the red since last night. Be above $0 at midnight tonight or the stand goes bankrupt and the game is over.", "t-wrap", "t-bad"));
             c.Visible(warn, () => c.Sim.State.Bank.RedNights > 0);
             root.Add(warn);
 
             VisualElement cur = Ui.Card("card-tip");
-            cur.style.marginTop = 6;
-            Label title = Ui.BoldText("", "t-big");
-            c.Text(title, () => { Bank b = c.Sim.State.Bank; return b.HasLoan ? b.Loan.Name + " - " + b.NightsLeft + " of " + b.Loan.Nights + " nights left" : ""; });
+            Label title = Ui.BoldText("", "t-big", "t-wrap");
+            c.Text(title, () => { Bank b = c.Sim.State.Bank; return b.HasLoan ? b.Loan.Name + ": " + b.NightsLeft + " of " + b.Loan.Nights + " nights left" : ""; });
             cur.Add(title);
-            Label pay = Ui.Text("", "t-small", "t-soft", "t-wrap");
-            c.Text(pay, () => c.Sim.State.Bank.HasLoan ? "You pay " + Ui.Money(c.Sim.State.Bank.Loan.NightlyPayment) + " every night at midnight." : "");
+            VisualElement bar = Ui.Bar(0f, "good");
+            bar.AddToClassList("mn-paid");
+            c.BarValue(bar, () => { Bank b = c.Sim.State.Bank; return b.HasLoan ? 1f - b.NightsLeft / (float)b.Loan.Nights : 0f; });
+            cur.Add(bar);
+            Label pay = Ui.Text("", "t-small", "t-wrap");
+            c.Text(pay, () =>
+            {
+                Bank b = c.Sim.State.Bank;
+                return b.HasLoan ? "Paid back " + Ui.Money(b.Loan.Amount - b.PrincipalLeft) + " of " + Ui.Money(b.Loan.Amount) + ". " + Ui.Money(b.Loan.NightlyPayment) + " is taken every night at midnight." : "";
+            });
             cur.Add(pay);
             Button off = Ui.Btn("", () => c.Sim.PayOffLoan(), "primary");
-            off.style.marginLeft = 0;
-            off.style.marginTop = 6;
-            off.style.alignSelf = Align.FlexStart;
-            c.BtnText(off, () => "Pay off " + Ui.Money(c.Sim.State.Bank.PrincipalLeft) + " (skips the interest left)");
-            c.Enabled(off, () => c.Sim.State.Wallet.CanAfford(c.Sim.State.Bank.PrincipalLeft));
-            Tooltip.Add(off, () => c.Sim.State.Wallet.CanAfford(c.Sim.State.Bank.PrincipalLeft)
-                ? "Pay back what you still owe right now. You skip the interest that is left."
-                : "You do not have enough cash to pay the loan off yet.");
-            cur.Add(off);
+            c.BtnText(off, () => "Pay back " + Ui.Money(c.Sim.State.Bank.PrincipalLeft) + " now");
+            Tooltip.Add(off, "Pay back what you still owe right now. You skip the interest that is left.");
+            VisualElement offWhy = Ui.Why(c, off, () => c.Sim.State.Wallet.CanAfford(c.Sim.State.Bank.PrincipalLeft) ? null : "You do not have enough cash to pay the loan off yet.");
+            offWhy.style.alignSelf = Align.FlexStart;
+            cur.Add(offWhy);
             c.Visible(cur, () => c.Sim.State.Bank.HasLoan);
             root.Add(cur);
 
             root.Add(Ui.SectionTitle("Loans on offer"));
+            VisualElement loans = Ui.El("mn-loans");
             for (int i = 0; i < Catalog.Loans.Length; i++)
             {
                 LoanDef l = Catalog.Loans[i];
                 string id = l.Id;
-                VisualElement card = Ui.Card();
-                card.style.marginBottom = 6;
-                VisualElement head = Ui.Row();
-                Label name = Ui.BoldText(l.Name + " " + Ui.Money(l.Amount), "t-big");
-                name.style.flexGrow = 1;
-                head.Add(name);
-                Button borrow = ReasonBtn(c, "Borrow", () => c.Sim.TakeLoan(id), () => c.Sim.LoanBlockReason(id), "warm", "Get " + Ui.Money(l.Amount) + " in cash right now.");
-                head.Add(borrow);
-                card.Add(head);
-                Label detail = Ui.Text(Ui.Money(l.NightlyPayment) + " a night for " + l.Nights + " nights = " + Ui.Money(l.TotalPaid) + " (" + Mathf.RoundToInt((float)(l.Rate * 100)) + "% interest)", "t-small", "t-soft", "t-wrap");
-                Tooltip.Add(detail, "Each midnight the nightly payment is taken from your cash. The total includes the interest.");
-                card.Add(detail);
-                Label why = Ui.Text("", "t-small", "t-bad", "t-wrap");
-                c.Text(why, () => c.Sim.LoanBlockReason(id) ?? "");
-                c.Visible(why, () => c.Sim.LoanBlockReason(id) != null);
-                card.Add(why);
-                root.Add(card);
+                VisualElement card = Ui.Card("mn-loan");
+                card.Add(Ui.BoldText(l.Name, "t-wrap"));
+                card.Add(Ui.Text("You get", "t-small", "t-soft"));
+                card.Add(Ui.TitleText(Ui.Money(l.Amount), "mn-amount"));
+                card.Add(Ui.Text("You pay " + Ui.Money(l.NightlyPayment) + " a night for " + l.Nights + " nights.", "t-small", "t-wrap"));
+                Label total = Ui.Text("Total " + Ui.Money(l.TotalPaid) + " (" + Mathf.RoundToInt((float)(l.Rate * 100)) + "% interest).", "t-small", "t-soft", "t-wrap");
+                Tooltip.Add(total, "Each midnight the nightly payment is taken from your cash. The total includes the interest.");
+                card.Add(total);
+                card.Add(Ui.Spacer());
+                Button borrow = Ui.Btn("Borrow", () => c.Sim.TakeLoan(id), "warm");
+                Tooltip.Add(borrow, "Get " + Ui.Money(l.Amount) + " in cash right now.");
+                card.Add(Ui.Why(c, borrow, () => c.Sim.LoanBlockReason(id)));
+                loans.Add(card);
             }
-            root.Add(Ui.Note("One loan at a time. If your cash is below $0 at midnight two nights in a row, the stand goes bankrupt. You cannot buy anything while below $0, but you can borrow."));
+            root.Add(loans);
+            Label rules = Ui.Note("One loan at a time. Below $0 at midnight two nights in a row means bankruptcy.");
+            Tooltip.Add(rules, "You cannot buy anything while below $0, but you can borrow.");
+            root.Add(rules);
         }
     }
 }

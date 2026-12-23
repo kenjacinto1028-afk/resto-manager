@@ -194,7 +194,6 @@ namespace Cafe.Unity
             Button b = Ui.Btn("Team", () =>
             {
                 _placeFilter = c.Sim.SiteCount >= 2 ? place : "";
-                _selStaff = "";
                 if (c.Sim.Phase == DayPhase.Midnight) c.Root.Windows.Open(EndOfDay, "staff");
                 else c.Root.Windows.Open(Staff, "team");
             }, "", "staff");

@@ -202,14 +202,14 @@ namespace Cafe.Unity
             foreach (Employee p in sim.State.Staff.People)
             {
                 Employee e = p;
-                Add(e.Name, "Team", Icon("staff"), () => { DataTableState.SetSearch("staff.team", e.Name); GameWindows.PickStaff(e.Id); w.Open(GameWindows.Staff, "team"); });
+                Add(e.Name, "Team", Icon("staff"), () => { GameWindows.PickStaff(e.Id); w.Open(GameWindows.Staff, "team"); });
             }
             foreach (Regular p in sim.State.Regulars.All)
             {
                 if (!p.Met) continue;
                 Regular r = p;
                 Add(r.Name, "Guests \u203A Regulars", () => Ui.Pic("person_" + r.Def.Id, "pink", "heart"),
-                    () => { DataTableState.SetSearch("regulars", r.Name); GameWindows.PickRegular(r.Def.Id); w.Open(GameWindows.Regulars, "people"); });
+                    () => { GameWindows.PickRegular(r.Def.Id); w.Open(GameWindows.Regulars, "people"); });
             }
         }
     }

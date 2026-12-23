@@ -760,3 +760,53 @@
 .pic-bronze { background-color: #F1D3BC; } .pic-bronze > .icon { -unity-background-image-tint-color: #94531F; }
 .pic-silver { background-color: #E4E6EA; } .pic-silver > .icon { -unity-background-image-tint-color: #5F6873; }
 .detail .btn-primary.ch-start { margin-bottom: 8px; }
+/* ---------- Team and Money windows ---------- */
+.tm-face { justify-content: center; align-items: center; }
+.tm-initial { font-size: 20px; color: var(--ink); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.hero > .tm-face { width: 96px; height: 96px; border-radius: 48px; }
+.hero > .tm-face > .tm-initial { font-size: 46px; }
+.tm-tag { align-self: flex-start; font-size: 12px; color: var(--warn); background-color: var(--warn-box); border-radius: 8px; padding: 1px 7px; margin-top: 2px; white-space: normal; }
+.tbl-name .tm-tag { padding: 1px 7px; margin-top: 2px; }
+.tm-skill { width: 38px; align-items: stretch; }
+.tm-skill > .bar { flex-grow: 0; height: 5px; }
+.tm-xp { min-height: 22px; }
+.tm-xp-name { width: 76px; font-size: 13px; margin: 0; padding: 0; }
+.tm-xp-val { width: 66px; font-size: 12px; color: var(--soft); margin: 0 0 0 6px; padding: 0; -unity-text-align: middle-right; }
+.detail .why-wrap { margin: 3px 0; }
+.detail .seg { padding: 3px; }
+.detail .seg-small .seg-item { padding: 0 8px; }
+.detail .btn { margin-left: 0; margin-right: 0; margin-top: 3px; }
+.tm-ads { flex-direction: row; align-items: stretch; margin: 0 -3px; }
+.tm-ad { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 3px; padding: 10px; }
+.tm-ad > .t { margin: 0; padding: 0; }
+.tm-price { font-size: 21px; color: var(--title); }
+.tm-times { flex-direction: row; align-items: center; padding: 6px 14px; }
+.tm-times > .t { margin-right: 6px; }
+.tm-times > .t.tm-gap { margin-left: 24px; }
+.tm-pick { margin: 0 6px 6px 0; }
+.tm-pick.on { background-color: var(--sel); border-color: var(--ink); }
+.tm-dot { width: 14px; height: 14px; border-radius: 7px; margin-right: 7px; flex-shrink: 0; }
+.tm-actions { margin-top: 2px; }
+.tm-actions > .btn { margin-left: 0; margin-right: 8px; flex-shrink: 0; }
+.tm-hint { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.tm-cell { height: 28px; font-size: 11px; }
+.tm-cell.tm-gap-cell { background-color: var(--bad-box); }
+.tm-legend { flex-wrap: wrap; margin-top: 8px; }
+.tm-swatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.tm-swatch.tm-now { border-width: 2px; border-color: var(--amber-dark); }
+.tm-legend-text { margin-right: 14px; }
+.tm-station { width: 92px; }
+.mn-charts { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.mn-chart { width: 49.3%; padding: 8px 10px; }
+.mn-chart .chart { margin-bottom: 0; }
+.mn-cash { margin: 0 -3px; }
+.mn-cash > .big3-box { background-color: var(--card); }
+.mn-cash > .big3-box.mn-red > .big3-val { color: var(--bad-text); }
+.mn-paid { flex-grow: 0; height: 12px; margin: 6px 0; }
+.mn-loans { flex-direction: row; align-items: stretch; margin: 0 -3px; }
+.mn-loan { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 3px; padding: 10px 12px; }
+.mn-loan > .t { margin: 0; padding: 0; }
+.mn-amount { font-size: 23px; color: var(--title); }
+.trend-tiles > .card { padding: 8px 11px; }
+.tbl-name .tbl-sub.t-good { color: var(--good-text); }
+.tbl-name .tbl-sub.t-bad { color: var(--bad-text); }

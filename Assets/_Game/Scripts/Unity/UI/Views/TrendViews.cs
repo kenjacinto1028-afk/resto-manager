@@ -32,7 +32,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>The filter row (range and place). False (with the empty text) before the first midnight.</summary>
-        private static bool TrendFilters(UiCtx c, VisualElement root)
+        private static bool TrendFilters(UiCtx c, VisualElement root, bool viewSwitch = false)
         {
             TrendBook book = c.Sim.State.Trends;
             if (book.Days.Count == 0)
@@ -50,6 +50,12 @@ namespace Cafe.Unity
             VisualElement seg = Ui.Segmented(c, names, i => _trendPlace == (i == 0 ? "" : places[i - 1]), i => _trendPlace = i == 0 ? "" : places[i - 1], true);
             seg.style.marginLeft = 8;
             row.Add(seg);
+            if (viewSwitch && !TrendParked(book))
+            {
+                VisualElement view = Ui.Segmented(c, new[] { "Charts", "Table" }, i => (i == 1) == _trendTable, i => _trendTable = i == 1, true);
+                view.style.marginLeft = 8;
+                row.Add(view);
+            }
             root.Add(row);
             return true;
         }
@@ -63,11 +69,10 @@ namespace Cafe.Unity
 
         private static void BuildTrendOverview(UiCtx c, VisualElement root)
         {
-            if (!TrendFilters(c, root)) return;
+            if (!TrendFilters(c, root, true)) return;
             TrendBook book = c.Sim.State.Trends;
             bool parked = TrendParked(book);
             if (parked) root.Add(Ui.Note(ParkedNote));
-            else BuildTrendTips(c, root, book);
 
             TrendTotals t = book.Totals(_trendRange, _trendPlace);
             VisualElement tiles = Ui.El("trend-tiles");
@@ -83,25 +88,27 @@ namespace Cafe.Unity
             if (!parked) tiles.Add(TrendTile("Waste", Ui.Money(t.Waste), "What the food cost that you threw away or let spoil.", b == null ? (double?)null : t.Waste - b.Waste, v => Ui.Money(v)));
             root.Add(tiles);
 
-            VisualElement sw = Ui.Segmented(c, new[] { "Charts", "Show as table" }, i => (i == 1) == _trendTable, i => _trendTable = i == 1, true);
-            sw.style.marginTop = 8;
-            root.Add(sw);
+            if (!parked) BuildTrendTips(c, root, book);
 
             TrendMetric[] metrics = parked
                 ? new[] { TrendMetric.Profit, TrendMetric.Sales, TrendMetric.Rating }
                 : new[] { TrendMetric.Profit, TrendMetric.Guests, TrendMetric.Rating, TrendMetric.Waste };
             if (_trendTable) { BuildTrendDayTable(c, root, book, metrics); return; }
             bool weeks = _trendRange == TrendRange.Year;
+            VisualElement charts = Ui.El("mn-charts");   // two by two
+            root.Add(charts);
             foreach (TrendMetric m in metrics)
             {
                 string title = m == TrendMetric.Profit ? "Profit" : m == TrendMetric.Guests ? "Guests" : m == TrendMetric.Rating ? "Rating" : m == TrendMetric.Sales ? "Sales" : "Waste";
-                root.Add(Ui.SectionTitle(title + (weeks ? " per week" + (m == TrendMetric.Rating ? " (average)" : " (sum)") : " per day")));
+                VisualElement card = Ui.Card("mn-chart");
+                charts.Add(card);
+                card.Add(Ui.SectionTitle(title + (weeks ? " per week" + (m == TrendMetric.Rating ? " (average)" : " (sum)") : " per day")));
                 List<BarColumn> cols = new List<BarColumn>();
                 foreach (TrendPoint p in book.Series(_trendRange, _trendPlace, m))
                     cols.Add(new BarColumn { Label = "Day " + p.FirstDay, Has = p.Has, Value = p.Value, Tip = TrendWhen(p) + ": " + (p.Has ? TrendValueText(m, p.Value) : "no numbers") });
                 TrendMetric metric = m;
-                if (m == TrendMetric.Rating) root.Add(BarChart.Build(cols, v => v.ToString("0.#"), 1, 5));
-                else root.Add(BarChart.Build(cols, v => metric == TrendMetric.Guests ? v.ToString("0.#") : (v < 0 ? "-" : "") + "$" + Math.Abs(v).ToString("0.##")));
+                if (m == TrendMetric.Rating) card.Add(BarChart.Build(cols, v => v.ToString("0.#"), 1, 5));
+                else card.Add(BarChart.Build(cols, v => metric == TrendMetric.Guests ? v.ToString("0.#") : (v < 0 ? "-" : "") + "$" + Math.Abs(v).ToString("0.##")));
             }
         }
 
@@ -140,7 +147,7 @@ namespace Cafe.Unity
 
         private static void BuildTrendTips(UiCtx c, VisualElement root, TrendBook book)
         {
-            root.Add(Ui.SectionTitle("Tips from the last 7 days"));
+            root.Add(Ui.SectionTitle("What to fix (last 7 days)"));
             if (!book.HasTipData(_trendPlace)) { root.Add(Ui.Note("Tips start after " + Balance.Trends.TipDays + " days.")); return; }
             List<TrendTip> tips = book.Tips(_trendPlace);
             if (tips.Count == 0) { root.Add(Ui.Note("Nothing needs fixing this week.")); return; }
@@ -152,7 +159,7 @@ namespace Cafe.Unity
                 Tooltip.Add(text, "About " + Ui.Money(x.Cost) + " a week, roughly.");
                 card.Add(text);
                 string label = x.Window == "shop" ? "Shop" : x.Window == Staff ? (x.Tab == "hours" ? "Hours" : "Team") : x.Window == Stock ? "Stock" : "Prices";
-                Button go = Ui.Btn(label, () => OpenTrendTip(c, x), "", null);
+                Button go = Ui.Btn("Open " + label, () => OpenTrendTip(c, x), "", null);
                 if (x.Window == "shop") c.Enabled(go, () => ShopMode.Instance != null && ShopMode.Instance.CanEnter);
                 card.Add(go);
                 root.Add(card);
@@ -228,14 +235,16 @@ namespace Cafe.Unity
             t.Filter("Drinks", r => IsDrinkDish(r.Id));
             t.Col(new Column<TrendDishRow>("Dish")
             {
-                Grow = 1.4f,
                 SortKey = r => DishName(r.Id),
                 Cell = (cx, r) =>
                 {
-                    VisualElement box = Ui.Row("wrap");
-                    box.Add(Ui.BoldText(DishName(r.Id)));
-                    if (r.Best) box.Add(Ui.Chip("Best", "star", "good"));
-                    if (r.Worst) box.Add(Ui.Chip("Worst", null, "bad"));
+                    VisualElement box = Ui.El("tbl-name");
+                    box.Add(Ui.DishPic(r.Id));
+                    VisualElement col = Ui.Col();
+                    col.Add(Ui.BoldText(DishName(r.Id)));
+                    if (r.Best) col.Add(Ui.Text("Earns the most", "tbl-sub", "t-good"));
+                    if (r.Worst) col.Add(Ui.Text("Earns the least", "tbl-sub", "t-bad"));
+                    box.Add(col);
                     return box;
                 }
             });
@@ -267,7 +276,7 @@ namespace Cafe.Unity
 
         private static void BuildTrendHours(UiCtx c, VisualElement root)
         {
-            if (!TrendFilters(c, root)) return;
+            if (!TrendFilters(c, root, true)) return;
             TrendBook book = c.Sim.State.Trends;
             if (TrendParked(book)) { root.Add(Ui.Note(ParkedNote)); return; }
             TrendHourStats h = book.Hours(_trendRange, _trendPlace);
@@ -276,9 +285,6 @@ namespace Cafe.Unity
                 if (h.OpenDays[i] > 0 || h.Served[i] > 0 || h.Lost[i] > 0) { first = Math.Min(first, i); last = i; }
             if (last < 0) { root.Add(Ui.Note("No open hours in these days.")); return; }
 
-            VisualElement sw = Ui.Segmented(c, new[] { "Charts", "Show as table" }, i => (i == 1) == _trendTable, i => _trendTable = i == 1, true);
-            sw.style.marginTop = 8;
-            root.Add(sw);
             if (_trendTable)
             {
                 List<TrendHourRow> rows = new List<TrendHourRow>();
@@ -290,10 +296,14 @@ namespace Cafe.Unity
                 root.Add(t.Build(c, () => rows));
                 return;
             }
-            root.Add(Ui.SectionTitle("Guests served per hour (average a day)"));
-            root.Add(HourChart(h.Served, first, last, "served"));
-            root.Add(Ui.SectionTitle("Guests lost to the line (average a day)"));
-            root.Add(HourChart(h.Lost, first, last, "lost"));
+            VisualElement served = Ui.Card();
+            served.Add(Ui.SectionTitle("Guests served per hour (average a day)"));
+            served.Add(HourChart(h.Served, first, last, "served"));
+            root.Add(served);
+            VisualElement lost = Ui.Card();
+            lost.Add(Ui.SectionTitle("Guests lost to the line (average a day)"));
+            lost.Add(HourChart(h.Lost, first, last, "lost"));
+            root.Add(lost);
         }
 
         private static VisualElement HourChart(double[] values, int first, int last, string word)
