@@ -130,6 +130,62 @@ namespace Cafe.Unity
             return n == int.MaxValue ? "-" : n <= Balance.Storage.UseTodayNights ? "tonight" : n + " nights";
         }
 
+        // ------------------------------------------------------------------ food types and what was sold
+
+        private static readonly string[] FoodTypes = { "Mains", "Sides", "Drinks", "Desserts", "Ingredients", "Extras" };
+
+        private static int FoodType(string itemId)
+        {
+            MenuItemDef d = Catalog.Item(itemId);
+            if (d == null) return Catalog.IsExtra(itemId) ? 5 : 4;
+            return d.Kind == "side" ? 1 : d.Kind == "drink" ? 2 : d.Kind == "dessert" ? 3 : 0;
+        }
+
+        /// <summary>The first row of chips: All, Mains, Sides ... (a type with nothing in it is hidden).</summary>
+        private static void FoodFilters<T>(DataTable<T> t, Func<T, string> itemId)
+        {
+            t.Filter("All", r => true);
+            for (int i = 0; i < FoodTypes.Length; i++)
+            {
+                int type = i;
+                t.Filter(FoodTypes[i], r => FoodType(itemId(r)) == type);
+            }
+        }
+
+        /// <summary>
+        /// Portions sold on a day (for ingredients and extras: what the dishes sold take, in stock or not), from the last report or Trends.
+        /// -1 = no record of that day.
+        /// </summary>
+        private static int SoldOn(Simulation sim, int day, string itemId)
+        {
+            Dictionary<string, int> sold = null;
+            DayReport r = sim.LastReport;
+            if (r != null && r.Day == day) sold = r.SoldByItem;
+            else
+            {
+                TrendDay d = sim.State.Trends.Days.Find(x => x.Day == day);
+                if (d == null) return -1;
+                sold = new Dictionary<string, int>();
+                foreach (KeyValuePair<string, TrendDish> kv in d.Dishes) sold[kv.Key] = kv.Value.Sold;
+            }
+            ExtraDef extra = Catalog.IsExtra(itemId) ? Catalog.Extra(itemId) : null;
+            int n = 0;
+            foreach (KeyValuePair<string, int> kv in sold)
+            {
+                MenuItemDef dish = Catalog.Item(kv.Key);
+                if (kv.Key == itemId
+                    || extra != null && Array.IndexOf(extra.Boosts, kv.Key) >= 0
+                    || dish != null && dish.Uses != null && Array.IndexOf(dish.Uses, itemId) >= 0) n += kv.Value;
+            }
+            return n;
+        }
+
+        private static string SoldText(Simulation sim, int day, string itemId)
+        {
+            int n = SoldOn(sim, day, itemId);
+            return n < 0 ? "-" : n.ToString();
+        }
+
         // ------------------------------------------------------------------ On hand
 
         private static string StockSub(StockRow d)
@@ -146,9 +202,10 @@ namespace Cafe.Unity
             BuildCoolerBar(c, root);
             BuildBrothCard(c, root);   // step 4.7
             DataTable<StockRow> t = new DataTable<StockRow>("stock.onhand") { Empty = "Nothing on the menu yet.", DetailFirst = true, DefaultSort = 1, MaxRows = 150 };
-            t.Filter("All", d => true);
-            t.Filter("Running low", d => StockLow(c.Sim, d.Id));
-            t.Filter("Sold out", d => c.Sim.State.Stock.Qty(d.Id) == 0);
+            FoodFilters(t, d => d.Id);
+            t.SubFilter("Any stock", d => true);
+            t.SubFilter("Running low", d => StockLow(c.Sim, d.Id));
+            t.SubFilter("Sold out", d => c.Sim.State.Stock.Qty(d.Id) == 0);
             t.Search = d => d.Name;
             t.Col(new Column<StockRow>("Item")
             {
@@ -161,6 +218,14 @@ namespace Cafe.Unity
                 SortKey = d => StockLevel(c.Sim, d.Id) * 100000 + c.Sim.State.Stock.Qty(d.Id),
                 Tip = "How many portions are on the shelf right now.",
                 Cell = (cx, d) => StockLeftCell(cx, d.Id)
+            });
+            t.Col(new Column<StockRow>("Sold yesterday", 112)
+            {
+                Right = true,
+                DescFirst = true,
+                SortKey = d => SoldOn(c.Sim, c.Sim.Day - 1, d.Id),
+                Text = d => SoldText(c.Sim, c.Sim.Day - 1, d.Id),
+                Tip = "Portions sold the day before today. Ingredients and extras: used by the dishes sold."
             });
             t.Col(new Column<StockRow>("Lasts", 84)
             {
@@ -201,6 +266,8 @@ namespace Cafe.Unity
                 ("Left", () => c.Sim.State.Stock.Qty(id).ToString()),
                 ("Stars", () => c.Sim.State.Stock.AvgQuality(id).ToString("0.0")),
                 ("Cost each", () => Ui.Money(c.Sim.State.Stock.AvgCost(id)))));
+            Ui.KeyValue(root, "Sold yesterday", SoldText(c.Sim, c.Sim.Day - 1, id));
+            Ui.KeyValue(root, "The day before", SoldText(c.Sim, c.Sim.Day - 2, id));
             if (c.Sim.State.Stock.Qty(id) == 0 && !c.Sim.NeverBought(id)) root.Add(Ui.Tip("Nothing left. Order more tonight, or rush some in."));
 
             root.Add(Ui.SectionTitle("Batches, oldest first"));
@@ -229,12 +296,12 @@ namespace Cafe.Unity
             RushDef rush = Catalog.RushFor(id);
             if (rush != null && c.Sim.OwnsItem(id))
             {
-                Button buy = Ui.Btn("Rush", () => c.Sim.RushBuy(id), "primary", "truck");
-                c.BtnText(buy, () =>
+                Button buy = ConfirmBtn(c, "Rush", "Pay " + Ui.Money(rush.Price) + "?", "primary", () => c.Sim.RushBuy(id), null, null, () =>
                 {
                     double left = c.Sim.RushSecondsLeft(id);
                     return left >= 0 ? "Arriving in " + Math.Ceiling(left) + "s" : "Rush " + rush.Portions + " for " + Ui.Money(rush.Price);
                 });
+                buy.Insert(0, Ui.Icon("truck"));
                 root.Add(Ui.Why(c, buy, () => c.Sim.RushBlockReason(id)));
             }
             Button standing = Ui.Btn("Standing order", () => c.Root.Windows.Open(Stock, "standing"));
@@ -319,12 +386,12 @@ namespace Cafe.Unity
             {
                 Cell = (cx, d) =>
                 {
-                    Button buy = Ui.Btn("Order", () => cx.Sim.RushBuy(d.ItemId), "warm", "truck");
-                    cx.BtnText(buy, () =>
+                    Button buy = ConfirmBtn(cx, "Order", "Pay " + Ui.Money(d.Price) + "?", "warm", () => cx.Sim.RushBuy(d.ItemId), null, null, () =>
                     {
                         double left = cx.Sim.RushSecondsLeft(d.ItemId);
                         return left >= 0 ? "In " + Math.Ceiling(left) + "s" : "Order";
                     });
+                    buy.Insert(0, Ui.Icon("truck"));
                     cx.Enabled(buy, () => cx.Sim.RushBlockReason(d.ItemId) == null);
                     Tooltip.Add(buy, () => cx.Sim.RushBlockReason(d.ItemId) ?? ("Order " + d.Portions + " " + d.Label + " for " + Ui.Money(d.Price) + ". They arrive in about 40 seconds."));
                     return buy;
@@ -365,15 +432,49 @@ namespace Cafe.Unity
             return col;
         }
 
+        // ------------------------------------------------------------------ step 6.15: "Confirm restock" (kept while the game runs, not saved)
+
+        private static Simulation _confirmedSim;
+        private static int _confirmedDay;
+        private static string _confirmedOrder;
+
+        private static string OrderKey(Simulation sim)
+        {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                string id = Catalog.Products[i].Id;
+                int n = sim.PacksOrdered(id);
+                if (n > 0) sb.Append(id).Append(':').Append(n).Append(':').Append(sim.TierOf(id)).Append(';');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// The order costs something and was changed since it was confirmed. The first look on a new midnight takes what is
+        /// there (the standing orders) as confirmed.
+        /// </summary>
+        private static bool OrderUnconfirmed(Simulation sim)
+        {
+            if (_confirmedSim != sim || _confirmedDay != sim.Day)
+            {
+                _confirmedSim = sim;
+                _confirmedDay = sim.Day;
+                _confirmedOrder = OrderKey(sim);
+            }
+            return sim.OrderTotal() > 0 && OrderKey(sim) != _confirmedOrder;
+        }
+
         private static void BuildOrder(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
+            OrderUnconfirmed(sim);   // remember what the standing orders put in, before anything is changed
 
             // one slim line, then the table
             VisualElement sum = Ui.Card("card-sunken", "stk-sum");
             VisualElement line = Ui.Row("wrap");
             line.Add(OrderStat(c, "Cash", () => Ui.Money(c.Sim.Cash), "Your cash right now."));
-            line.Add(OrderStat(c, "Order", () => Ui.Money(c.Sim.OrderTotal()), "What the whole order costs. It is paid now, and the stock arrives tomorrow morning."));
+            line.Add(OrderStat(c, "Order", () => Ui.Money(c.Sim.OrderTotal()), "What the whole order costs. You pay when you open tomorrow, and the stock arrives that morning."));
             VisualElement left = OrderStat(c, "Left after", () => Ui.Money(c.Sim.Cash - c.Sim.OrderTotal()), "Cash you keep after paying for the order. Below $0 you cannot open tomorrow.");
             c.Class(left, "bad", () => c.Sim.Cash - c.Sim.OrderTotal() < 0);
             line.Add(left);
@@ -396,6 +497,18 @@ namespace Cafe.Unity
             Tooltip.Add(clear, "Set every product back to 0 packs.");
             line.Add(clear);
             sum.Add(line);
+            VisualElement ok = Ui.Row("stk-confirm");
+            ok.Add(Ui.Text("You pay when you open tomorrow.", "t-small", "t-soft", "t-wrap"));
+            Button confirm = Ui.Btn("Confirm restock", () => _confirmedOrder = OrderKey(c.Sim), "primary");
+            c.BtnText(confirm, () => "Confirm restock, " + Ui.Money(c.Sim.OrderTotal()));
+            c.Enabled(confirm, () => c.Sim.CanStartNextDay);
+            c.Visible(confirm, () => OrderUnconfirmed(c.Sim));
+            ok.Add(confirm);
+            VisualElement confirmed = Ui.Chip("Restock confirmed", "check", "good");
+            c.Visible(confirmed, () => !OrderUnconfirmed(c.Sim));
+            ok.Add(confirmed);
+            c.Visible(ok, () => c.Sim.OrderTotal() > 0);
+            sum.Add(ok);
             Label blocked = Ui.Text("", "t-small", "t-bad", "t-wrap");
             c.Text(blocked, () => c.Sim.OrderBlockReason() ?? "");
             c.Visible(blocked, () => c.Sim.OrderBlockReason() != null);
@@ -404,13 +517,14 @@ namespace Cafe.Unity
             root.Add(sum);
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet.", DetailFirst = true, DefaultSort = 2, MaxRows = 200 };
-            t.Filter("All", p => true);
+            FoodFilters(t, p => p.ItemId);
+            t.SubFilter("All suppliers", p => true);
             for (int i = 0; i < Catalog.Suppliers.Length; i++)
             {
                 SupplierDef sup = Catalog.Suppliers[i];
-                if (sim.SupplierUnlocked(sup.Id)) t.Filter(sup.Name, p => p.SupplierId == sup.Id);
+                if (sim.SupplierUnlocked(sup.Id)) t.SubFilter(sup.Name, p => p.SupplierId == sup.Id);
             }
-            t.Filter("Locked", p => LockReason(c.Sim, p) != null);
+            t.SubFilter("Locked", p => LockReason(c.Sim, p) != null);
             t.Search = p => p.Name + " " + p.Supplier;
             t.Dim = p => LockReason(c.Sim, p) != null;
             t.Col(new Column<ProductDef>("Product")
@@ -452,6 +566,15 @@ namespace Cafe.Unity
                 SortKey = p => (LockReason(c.Sim, p) != null ? 4 : StockLevel(c.Sim, p.ItemId)) * 100000 + c.Sim.State.Stock.Qty(p.ItemId),
                 Tip = "Portions on the shelf now.",
                 Cell = (cx, p) => StockLeftCell(cx, p.ItemId)
+            });
+            t.Col(new Column<ProductDef>("Sold", 86)
+            {
+                Right = true,
+                DescFirst = true,
+                SortKey = p => SoldOn(c.Sim, c.Sim.Day, p.ItemId),
+                Text = p => SoldText(c.Sim, c.Sim.Day, p.ItemId),
+                Sub = p => SoldText(c.Sim, c.Sim.Day - 1, p.ItemId) + " yesterday",
+                Tip = "Portions sold today (the day that just ended), and yesterday. Ingredients and extras: used by the dishes sold."
             });
             t.Col(new Column<ProductDef>("Packs", 124)
             {
@@ -525,6 +648,9 @@ namespace Cafe.Unity
                 ("Pack", () => Ui.Money(c.Sim.PackPriceNow(p))),
                 ("Each", () => Ui.Money(c.Sim.PackPriceNow(p) / p.Portions)),
                 ("Left", () => c.Sim.State.Stock.Qty(p.ItemId).ToString())));
+
+            Ui.KeyValue(root, "Sold today", SoldText(sim, sim.Day, p.ItemId));
+            Ui.KeyValue(root, "Sold yesterday", SoldText(sim, sim.Day - 1, p.ItemId));
 
             root.Add(Ui.SectionTitle("Quality tier"));
             if (p.Quality >= 5) root.Add(Ui.Text("Already 5 stars.", "t-small", "t-soft"));
