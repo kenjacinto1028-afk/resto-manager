@@ -154,6 +154,7 @@ namespace UiPreview
             s.State.Stories.LastDay = 0;
             foreach (Regular r in s.State.Regulars.All) r.Hearts = 0;   // no regular gets in first
             if (card == null) { s.StoryHold = true; Until(s, 13, 0); return s; }
+            for (int i = 0; i < Balance.Stories.Offered.Length; i++) Balance.Stories.Offered[i] = StoryGroup.Staff;   // family, rivals and town would come first
             // every other staff card is used up, so the one asked for is the only one that can come
             foreach (StoryArc arc in new[] { StoryCards.Arc("staffpair"), StoryCards.Arc("staffone") })
                 foreach (StoryCard c in arc.Cards)
