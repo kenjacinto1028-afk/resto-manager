@@ -263,10 +263,34 @@ namespace Cafe.Unity
         private static void BuildOrder(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            BuildSupplierCards(c, root);   // step 2.3: loyalty levels
             root.Add(Ui.SectionTitle("Order for tomorrow"));
             BuildStandingResult(c, root);   // step 3.6
             if (sim.ReserveOpenText.Length > 0) root.Add(Ui.Text(sim.ReserveOpenText, "t-small", "t-good", "t-wrap"));   // step 5.4
+
+            // play test 1: the total and the buttons come before the long table
+            VisualElement sum = Ui.Card("card-sunken");
+            sum.style.marginTop = 8;
+            Label cash = Ui.KeyValue(sum, "Cash", Ui.Money(sim.Cash), "Your cash right now.");
+            c.Text(cash, () => Ui.Money(c.Sim.Cash));
+            Label order = Ui.KeyValue(sum, "Order", Ui.Money(sim.OrderTotal()), "What the whole order costs. It is paid now, and the stock arrives tomorrow morning.");
+            c.Text(order, () => Ui.Money(c.Sim.OrderTotal()));
+            Label left = Ui.KeyValue(sum, "Left", Ui.Money(sim.Cash - sim.OrderTotal()), "Cash you keep after paying for the order. Below $0 you cannot open tomorrow.");
+            c.Text(left, () => Ui.Money(c.Sim.Cash - c.Sim.OrderTotal()));
+            c.Class(left, "t-bad", () => c.Sim.Cash - c.Sim.OrderTotal() < 0);
+            root.Add(sum);
+
+            VisualElement buttons = Ui.Row();
+            buttons.style.marginTop = 6;
+            Button re = Ui.Btn("Reorder last", () => c.Sim.ReorderLast(), "");
+            re.style.marginLeft = 0;
+            c.Enabled(re, () => c.Sim.HasLastOrder);
+            Tooltip.Add(re, "Put the same packs as your last order into tonight's order.");
+            Button clear = Ui.Btn("Clear order", () => c.Sim.ClearOrder(), "");
+            c.Enabled(clear, () => c.Sim.OrderTotal() > 0);
+            Tooltip.Add(clear, "Set every product back to 0 packs.");
+            buttons.Add(re);
+            buttons.Add(clear);
+            root.Add(buttons);
 
             DataTable<ProductDef> t = new DataTable<ProductDef>("stock.order") { Empty = "Nothing to order yet." };
             t.Filter("All", p => true);
@@ -314,7 +338,7 @@ namespace Cafe.Unity
                     return box;
                 }
             });
-            t.Col(new Column<ProductDef>("Each", 62)
+            t.Col(new Column<ProductDef>("Each", 66)
             {
                 Right = true,
                 DescFirst = true,
@@ -344,7 +368,7 @@ namespace Cafe.Unity
                     return holder;
                 }
             });
-            t.Col(new Column<ProductDef>("Tier", 168)
+            t.Col(new Column<ProductDef>("Tier", 212)
             {
                 Tip = "Standard, Select (+1 star, price x1.25) or Reserve (+2 stars, price x1.60). Select opens at Valued, Reserve at Partner, once Chapter 2 is done.",
                 Cell = (cx, p) =>
@@ -381,7 +405,7 @@ namespace Cafe.Unity
                     return st;
                 }
             });
-            t.Col(new Column<ProductDef>("Total", 66)
+            t.Col(new Column<ProductDef>("Total", 84)
             {
                 Right = true,
                 BoldText = true,
@@ -396,30 +420,6 @@ namespace Cafe.Unity
             c.Class(cooler, "t-bad", () => c.Sim.OrderBlockReason() != null);
             Tooltip.Add(cooler, "Fridge stock now, minus what spoils tonight, plus this order. The cooler holds " + c.Sim.CoolerSize + " portions.");
             root.Add(cooler);
-
-            VisualElement sum = Ui.Card("card-sunken");
-            sum.style.marginTop = 8;
-            Label cash = Ui.KeyValue(sum, "Cash", Ui.Money(sim.Cash), "Your cash right now.");
-            c.Text(cash, () => Ui.Money(c.Sim.Cash));
-            Label order = Ui.KeyValue(sum, "Order", Ui.Money(sim.OrderTotal()), "What the whole order costs. It is paid now, and the stock arrives tomorrow morning.");
-            c.Text(order, () => Ui.Money(c.Sim.OrderTotal()));
-            Label left = Ui.KeyValue(sum, "Left", Ui.Money(sim.Cash - sim.OrderTotal()), "Cash you keep after paying for the order. Below $0 you cannot open tomorrow.");
-            c.Text(left, () => Ui.Money(c.Sim.Cash - c.Sim.OrderTotal()));
-            c.Class(left, "t-bad", () => c.Sim.Cash - c.Sim.OrderTotal() < 0);
-            root.Add(sum);
-
-            VisualElement buttons = Ui.Row();
-            buttons.style.marginTop = 6;
-            Button re = Ui.Btn("Reorder last", () => c.Sim.ReorderLast(), "");
-            re.style.marginLeft = 0;
-            c.Enabled(re, () => c.Sim.HasLastOrder);
-            Tooltip.Add(re, "Put the same packs as your last order into tonight's order.");
-            Button clear = Ui.Btn("Clear order", () => c.Sim.ClearOrder(), "");
-            c.Enabled(clear, () => c.Sim.OrderTotal() > 0);
-            Tooltip.Add(clear, "Set every product back to 0 packs.");
-            buttons.Add(re);
-            buttons.Add(clear);
-            root.Add(buttons);
 
             Label onHand = Ui.Text("", "t-small", "t-soft", "t-wrap");
             onHand.style.marginTop = 8;
@@ -445,6 +445,7 @@ namespace Cafe.Unity
             });
             root.Add(onHand);
             root.Add(Ui.Note("Overnight orders arrive next morning. Food spoils: each night a batch loses a night, and one that reaches 0 is thrown out."));
+            BuildSupplierCards(c, root);   // step 2.3: loyalty levels
         }
         /// <summary>Why this product cannot be ordered: its supplier is closed, or it needs the walk-in (step 3.6). Null when it can.</summary>
         private static string LockReason(Simulation sim, ProductDef p) { return sim.SupplierLockedReason(p.SupplierId) ?? sim.WalkInNeededReason(p); }

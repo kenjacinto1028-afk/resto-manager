@@ -131,7 +131,7 @@ namespace Cafe.Unity
                     return row;
                 }
             });
-            t.Col(new Column<StandingLine>("Cost", 62) { Right = true, DescFirst = true, SortKey = l => c.Sim.StandingCost(l), Text = l => Ui.Money(c.Sim.StandingCost(l)), Tip = "Cost of each delivery, with your discount." });
+            t.Col(new Column<StandingLine>("Cost", 72) { Right = true, DescFirst = true, SortKey = l => c.Sim.StandingCost(l), Text = l => Ui.Money(c.Sim.StandingCost(l)), Tip = "Cost of each delivery, with your discount." });
             t.Col(new Column<StandingLine>("Status", 80)
             {
                 SortKey = l => c.Sim.StandingStatus(l.Product),
@@ -143,7 +143,7 @@ namespace Cafe.Unity
                     return s;
                 }
             });
-            t.Col(new Column<StandingLine>("", 70) { Cell = (cx, l) => Ui.Btn("Remove", () => cx.Sim.RemoveStanding(l.Product), "") });
+            t.Col(new Column<StandingLine>("", 96) { Cell = (cx, l) => Ui.Btn("Remove", () => cx.Sim.RemoveStanding(l.Product), "") });
             root.Add(t.Build(c, () => c.Sim.State.Standing.Lines));
         }
     }

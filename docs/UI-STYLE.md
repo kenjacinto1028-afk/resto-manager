@@ -22,8 +22,8 @@ Calm and readable first: numbers right-aligned, one main action per row, grey he
             ┌ Menu Kitchen Stock Staff Upgrades Bank Regulars Goals Game | Roof ┐       dock
 ```
 
-- **One window at a time**, docked on the left (600 px, or 860 px "wide" for Staff with the hour grid), so the
-  stand stays visible on the right. The end-of-day window is centred and can't be closed (it ends with
+- **One window at a time**, docked on the left (600 px, or 960 px "wide" for Staff, Stock, Menu and other big tables), so the
+  stand stays visible on the right. The end-of-day window is centred (960 px) and can't be closed (it ends with
   "Open tomorrow").
 - **Back / forward** arrows in every window header step through the windows and tabs you visited, like a
   web browser. Keys: Backspace = back, Shift+Backspace = forward, Esc = close (or close the guest card first).

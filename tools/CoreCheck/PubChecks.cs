@@ -132,7 +132,7 @@ namespace CoreCheck
         {
             Simulation s = PubBase(9804);
             s.State.ChaptersCompleted = 3;
-            Check("Licence before Chapter 5 is refused", s.BuyBlockReason("alcohol_licence") == "Opens with Chapter 5.", s.BuyBlockReason("alcohol_licence"));
+            Check("Licence before Chapter 5 is refused", s.BuyBlockReason("alcohol_licence") == "Opens after Chapter 4.", s.BuyBlockReason("alcohol_licence"));
             s.State.ChaptersCompleted = 4;
             IMachines(s, "bar");
             Check("Without the licence the Brewery is closed and the taps are refused",

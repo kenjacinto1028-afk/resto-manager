@@ -23,7 +23,7 @@ namespace Cafe.Unity
 
         private static void RegisterCity(WindowManager wm)
         {
-            WindowDef w = new WindowDef { Id = City, Title = "City", Icon = "truck", Wide = true, Help = "City: the neighbourhoods you can rent a restaurant in, or buy a lot on. Rent is $0 for the first 7 nights, then every night; your own building costs no rent. Press C to open this." };
+            WindowDef w = new WindowDef { Id = City, Title = "City", Icon = "map", Wide = true, Help = "City: the neighbourhoods you can rent a restaurant in, or buy a lot on. Rent is $0 for the first 7 nights, then every night; your own building costs no rent. Press C to open this." };
             w.Subtitle = () => Sim.AtRestaurant ? (TwoPlaces(Sim) ? "You run " + Sim.SiteCount + " restaurants. You are in " : "You work in ") + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
@@ -106,7 +106,7 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             card.style.flexGrow = 1;
             card.style.marginLeft = 4; card.style.marginRight = 4;
-            card.Add(Ui.BoldText(p.Name));
+            card.Add(Ui.BoldText(p.Name, "t-wrap"));
             card.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
             if (p.Fans.Length > 0) card.Add(Ui.Text(FansText(p), "t-small", "t-wrap"));   // step 3.7
             bool owned = c.Sim.OwnsPlace(id);   // step 5.4
@@ -118,7 +118,7 @@ namespace Cafe.Unity
             else if (!owned && c.Sim.City.Rented == id) chips.Add(Ui.Chip("Rented", "check", "warm"));
             else if (!owned && c.Sim.ParkedSite(id) != null) chips.Add(Ui.Chip("Yours", "check", "warm"));   // step 5.1
             if (c.Sim.State.Sites.NewLease == id || c.Sim.State.Sites.SwitchTo == id) chips.Add(Ui.Chip("You move here tonight", "clock", "cool"));
-            if (c.Sim.State.ChaptersCompleted < p.UnlockChapters) chips.Add(Ui.Chip("Opens with Chapter " + (p.UnlockChapters + 1), "clock", ""));
+            if (c.Sim.State.ChaptersCompleted < p.UnlockChapters) chips.Add(Ui.Chip("Opens after Chapter " + p.UnlockChapters, "clock", ""));
             card.Add(chips);
             string change = c.Sim.StreetChangeText(id);
             if (change.Length > 0) card.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
@@ -338,14 +338,14 @@ namespace Cafe.Unity
             t.Filter("Families", p => p.Weekend >= 1.3);
             t.Filter("Commuters", p => p.Commute >= 1.0);
             t.Col(new Column<PlaceDef>("Neighbourhood") { Grow = 1.4f, SortKey = p => p.Name, Text = p => p.Name, Tip = "Click a row to see it on the map." });
-            t.Col(new Column<PlaceDef>("Rent", 80) { Right = true, DescFirst = true,SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : c.Sim.RentNow(p.RentPerNight), Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + "/night", Tip = "Taken at midnight from the 8th night. None where you own the building." });
+            t.Col(new Column<PlaceDef>("Rent", 92) { Right = true, DescFirst = true,SortKey = p => c.Sim.OwnsPlace(p.Id) ? 0.0 : c.Sim.RentNow(p.RentPerNight), Text = p => c.Sim.OwnsPlace(p.Id) ? "Owned" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + "/night", Tip = "Taken at midnight from the 8th night. None where you own the building." });
             t.Col(new Column<PlaceDef>("Walkers", 70) { Right = true, DescFirst = true, SortKey = p => p.Traffic, Text = p => p.Traffic.ToString("0.0#") + "x", Tip = "People walking by, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Morning", 66) { Right = true, DescFirst = true, SortKey = p => p.Commute, Text = p => p.Commute.ToString("0.0#") + "x", Tip = "The breakfast commute crowd." });
             t.Col(new Column<PlaceDef>("Lunch", 56) { Right = true, DescFirst = true, SortKey = p => p.Lunch, Text = p => p.Lunch.ToString("0.0#") + "x", Tip = "The lunchtime crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Evening", 62) { Right = true, DescFirst = true, SortKey = p => p.Evening, Text = p => p.Evening.ToString("0.0#") + "x", Tip = "The evening crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Late", 52) { Right = true, DescFirst = true, SortKey = p => p.Late, Text = p => p.Late.ToString("0.0#") + "x", Tip = "The late-night crowd, compared with the corner street." });
             t.Col(new Column<PlaceDef>("Weekend", 66) { Right = true, DescFirst = true, SortKey = p => p.Weekend, Text = p => p.Weekend.ToString("0.0#") + "x", Tip = "Walkers on days 6 and 7 of each week." });
-            t.Col(new Column<PlaceDef>("Price", 70) { Right = true, DescFirst = true, SortKey = p => p.PriceSense, Text = p => p.PriceSense > 1.05 ? "Sensitive" : p.PriceSense < 0.95 ? "Relaxed" : "Normal", Tip = "How much guests mind a high price here." });
+            t.Col(new Column<PlaceDef>("Price", 80) { Right = true, DescFirst = true, SortKey = p => p.PriceSense, Text = p => p.PriceSense > 1.05 ? "Sensitive" : p.PriceSense < 0.95 ? "Relaxed" : "Normal", Tip = "How much guests mind a high price here." });
             t.Col(new Column<PlaceDef>("Crowd") { Grow = 1.6f, Text = p => p.Crowd, Tip = "Who walks by, and when." });
             t.Col(new Column<PlaceDef>("", 90)
             {

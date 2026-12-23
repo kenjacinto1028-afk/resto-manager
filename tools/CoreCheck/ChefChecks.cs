@@ -179,7 +179,7 @@ namespace CoreCheck
             s.State.ChaptersCompleted = 4;
             s.BuyUpgrade("fryer"); s.BuyUpgrade(Catalog.UpLicence);
             Check("4 chapters: no range, wine fridge, fine set or Chef recipes",
-                s.CopyBlockReason("range") == "Opens with Chapter 6." && s.CopyBlockReason("winefridge") == "Opens with Chapter 6." && s.BuyMachineCopy("range") == 0
+                s.CopyBlockReason("range") == "Opens after Chapter 5." && s.CopyBlockReason("winefridge") == "Opens after Chapter 5." && s.BuyMachineCopy("range") == 0
                 && !s.BuyUpgrade(Catalog.UpSteak) && !s.BuyUpgrade(Catalog.UpSpecial) && !s.BuyUpgrade(Catalog.UpBrulee) && s.FurnitureLockedReason(Catalog.FurnitureItem("fine_set")) != null, s.CopyBlockReason("range"));
             s.State.ChaptersCompleted = 5;
             Check("5 chapters: they open, one range and one fridge each",

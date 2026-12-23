@@ -247,6 +247,7 @@ namespace Cafe.Unity.UI
                     Column<T> c = Columns[k];
                     VisualElement td = Ui.Col("tbl-td");
                     if (c.Right) td.AddToClassList("right");
+                    else td.AddToClassList("wraps");   // play test 1
                     Size(td, c);
                     if (c.Cell != null)
                     {

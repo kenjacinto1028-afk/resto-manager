@@ -46,7 +46,7 @@ namespace Cafe.Unity
                     return col;
                 }
             });
-            t.Col(new Column<UpgradeDef>("Price", 70)
+            t.Col(new Column<UpgradeDef>("Price", 84)
             {
                 Right = true,
                 DescFirst = true,
@@ -54,7 +54,7 @@ namespace Cafe.Unity
                 Text = u => Ui.Money(u.Price),
                 Tip = "What it costs once. Paid from your cash."
             });
-            t.Col(new Column<UpgradeDef>("", 100)
+            t.Col(new Column<UpgradeDef>("", 136)
             {
                 Cell = (cx, u) =>
                 {
@@ -89,7 +89,7 @@ namespace Cafe.Unity
             c.Text(status, () => c.Sim.City.HasLease ? "You have " + Plural(c.Sim.SiteCount, "restaurant", "restaurants") + ". See City, Your places." : c.Sim.VenueStatusText());
             card.Add(status);
             Tooltip.Add(status, "What is still missing before you can rent.");
-            card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "truck"));
+            card.Add(Ui.Btn("Open the City map", () => c.Root.Windows.Open(City, "map"), "primary", "map"));
             root.Add(card);
             root.Add(Ui.Note("A restaurant has a big dining room, a longer line and room for more staff. Press C any time to open the City map."));
         }

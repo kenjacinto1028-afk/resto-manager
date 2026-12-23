@@ -284,6 +284,7 @@ namespace Cafe.Unity
             if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight && !ShopMode.Active);   // step 5.4: not dimmed while you build
+            ToastLayer.EnableInClassList("toasts-night", sim.Phase == DayPhase.Midnight);   // play test 1
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }

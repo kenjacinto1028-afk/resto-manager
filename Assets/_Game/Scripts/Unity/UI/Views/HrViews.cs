@@ -221,7 +221,7 @@ namespace Cafe.Unity
                 Sub = e => DaysLeftText(e),
                 Tip = "Contract type and days left. Sorting puts the ones ending soonest first."
             });
-            t.Col(new Column<Employee>("Hours", 48)
+            t.Col(new Column<Employee>("Hours", 56)
             {
                 Right = true,
                 DescFirst = true,
@@ -237,7 +237,7 @@ namespace Cafe.Unity
                 Text = e => e.IsRelative || e.IsTemp ? "" : GrowthRules.MoodName(GrowthRules.MoodOf(e)),
                 Tip = "Morale: Happy works faster, Unhappy slower and may call in sick."
             });
-            t.Col(new Column<Employee>("Stress", 76)
+            t.Col(new Column<Employee>("Stress", 88)
             {
                 DescFirst = true,
                 SortKey = e => e.Stress,
@@ -251,7 +251,7 @@ namespace Cafe.Unity
                 Text = e => e.Cook + "/" + e.Service + "/" + e.Charm,
                 Tip = "Cook, Service and Charm, 1 to 5."
             });
-            t.Col(new Column<Employee>("Wage/h", 58)
+            t.Col(new Column<Employee>("Wage/h", 66)
             {
                 Right = true,
                 DescFirst = true,
@@ -264,7 +264,7 @@ namespace Cafe.Unity
                 Cell = (cx, e) => e.IsRelative || e.IsTemp ? Ui.Text("", "t-small") : (VisualElement)RenewBtn(cx, e),
                 Tip = "On: the contract renews by itself. Off: they leave when it ends."
             });
-            t.Col(new Column<Employee>("Actions", 210)
+            t.Col(new Column<Employee>("Actions", 236)
             {
                 Cell = (cx, e) => HrActions(cx, e),
                 Tip = "Change contract, book training (C Cook, S Service, Ch Charm) or let go."

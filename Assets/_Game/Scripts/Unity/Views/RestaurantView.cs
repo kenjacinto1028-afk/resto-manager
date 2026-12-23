@@ -19,7 +19,7 @@ namespace Cafe.Unity
         private static readonly Vector4[] HideRects =
         {
             new Vector4(-3.6f, -0.7f, 3.45f, 4.6f),
-            new Vector4((float)Balance.Kitchen.X0, (float)Balance.Kitchen.Z0, (float)Balance.Kitchen.X1 + 0.3f, (float)Balance.Kitchen.AisleZ1),   // step 3.3: the kitchen (the stand's trees and plants there are hidden too)
+            new Vector4(WallX0 - 0.6f, (float)Balance.Kitchen.Z0, (float)Balance.Kitchen.X1 + 0.3f, (float)Balance.Kitchen.AisleZ1),   // step 3.3: the kitchen (the stand's trees and plants there are hidden too); play test 1: from just outside the wall, for the dumpster
             new Vector4((float)Balance.City.RoomX0, (float)Balance.City.RoomZ0, (float)(Balance.City.RoomX0 + Balance.City.RoomWidth), (float)(Balance.City.RoomZ0 + Balance.City.RoomDepth))
         };
 
