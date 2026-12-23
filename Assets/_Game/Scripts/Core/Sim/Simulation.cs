@@ -607,6 +607,8 @@ namespace Cafe.Core
             RescueAfterCheck(over);   // step 1.6: Money trouble after the first red night
             if (over) State.Staff.ClearTempBookings();   // step 5.2
 
+            MarketMidnight(over);   // step 5B.2: tonight's supplier prices, after the chapters and before the paper and the order
+
             if (!over)
             {
                 State.NextEventId = RollEvent(State.Day + 1);   // step 1.2: the season's list; holidays replace it
@@ -617,6 +619,7 @@ namespace Cafe.Core
             LastReport = BuildReport(over);
             LastReport.SkillPoints = skillPoints;   // step 5B.1
             FillSpoilReport(LastReport);   // step 2.4
+            LastReport.MarketLine = over ? "" : MarketReportLine();   // step 5B.2
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.Inspection = Stats.Inspection;

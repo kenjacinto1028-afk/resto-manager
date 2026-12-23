@@ -37,7 +37,7 @@ namespace BalanceSim
 
         private static TruckReport TruckTrip(uint seed, TruckEventDef ev, string model, int crew, double level, bool rain)
         {
-            Simulation s = Simulation.NewGame(seed);
+            Simulation s = Market(Simulation.NewGame(seed));
             s.EndTutorial();
             s.State.ChaptersCompleted = Balance.Truck.ChaptersNeeded;
             s.State.Owned.Add(Catalog.UpFryer); s.State.Owned.Add(Catalog.UpLemonade); s.State.Owned.Add(Catalog.UpBurger);

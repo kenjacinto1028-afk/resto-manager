@@ -694,6 +694,8 @@ namespace Cafe.Core
         [JsonProperty("franchise", NullValueHandling = NullValueHandling.Ignore)] public FranchiseSave Franchise;
         /// <summary>Step 5B.1: the owner's skills. Null without any.</summary>
         [JsonProperty("owner", NullValueHandling = NullValueHandling.Ignore)] public OwnerSave Owner;
+        /// <summary>Step 5B.2: the supplier market. Null until prices start to move.</summary>
+        [JsonProperty("market", NullValueHandling = NullValueHandling.Ignore)] public MarketSave Market;
 
         /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
         [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;

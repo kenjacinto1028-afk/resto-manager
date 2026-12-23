@@ -276,6 +276,7 @@ namespace CoreCheck
             Console.WriteLine("=== Franchising (step 5.5) ===");
             CheckFranchise55();
             CheckOwner5B1();
+            CheckMarket();   // step 5B.2
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

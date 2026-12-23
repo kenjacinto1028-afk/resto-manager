@@ -43,7 +43,7 @@ namespace Cafe.Core
     /// <summary>One article in The Daily Bite.</summary>
     public sealed class NewsStory
     {
-        public string Section;    // "Tomorrow", "Across the street", "Grand opening", "Critic's corner", "Milestones"
+        public string Section;    // "Tomorrow", "Across the street", "Grand opening", "Critic's corner", "Milestones", "Market"
         public string Headline;
         public string Text;
     }
@@ -101,6 +101,7 @@ namespace Cafe.Core
 
             AddStreetRivalStories(sim, r, paper);   // step 4.4
             AddReviewStories(sim, r, paper);
+            paper.AddRange(sim.MarketStories);   // step 5B.2
 
             // day 1: grand opening and the critic
             if (r.Day == 1)

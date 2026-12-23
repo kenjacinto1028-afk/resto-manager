@@ -111,7 +111,7 @@ namespace BalanceSim
             public void Play()
             {
                 Out.AppendLine("--- seed " + _seed + " ---");
-                _sim = Simulation.NewGame((uint)_seed * 7919 + 3);
+                _sim = Market(Simulation.NewGame((uint)_seed * 7919 + 3));
                 _sim.EndTutorial();
                 for (_day = 1; _day <= _days; _day++)
                 {

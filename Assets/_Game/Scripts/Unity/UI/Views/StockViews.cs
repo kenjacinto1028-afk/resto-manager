@@ -449,11 +449,17 @@ namespace Cafe.Unity
         /// <summary>Why this product cannot be ordered: its supplier is closed, or it needs the walk-in (step 3.6). Null when it can.</summary>
         private static string LockReason(Simulation sim, ProductDef p) { return sim.SupplierLockedReason(p.SupplierId) ?? sim.WalkInNeededReason(p); }
 
-        /// <summary>"$35.25 (was $30.00)" when a tier or a discount changes the price, else "$30.00".</summary>
+        /// <summary>
+        /// "$35.25 (was $30.00)" when a tier or a discount changes the price. Step 5B.2: when only the market moved it, "$33.60 (usually
+        /// $30.00)" from 3% difference. Else just the price.
+        /// </summary>
         private static string PackPriceText(Simulation sim, ProductDef p)
         {
             double now = sim.PackPriceNow(p);
-            return Math.Abs(now - p.PackPrice) < 0.005 ? Ui.Money(p.PackPrice) : Ui.Money(now) + " (was " + Ui.Money(p.PackPrice) + ")";
+            if (Math.Abs(now - p.PackPrice) < 0.005) return Ui.Money(p.PackPrice);
+            if (Math.Abs(sim.UsualPackPrice(p) - p.PackPrice) >= 0.005) return Ui.Money(now) + " (was " + Ui.Money(p.PackPrice) + ")";
+            bool far = Math.Abs(now - p.PackPrice) >= p.PackPrice * Balance.Market.PriceNote - 0.005;
+            return far ? Ui.Money(now) + " (usually " + Ui.Money(p.PackPrice) + ")" : Ui.Money(now);
         }
 
         private static VisualElement LockedSupplierCard(SupplierDef sup, string reason)
