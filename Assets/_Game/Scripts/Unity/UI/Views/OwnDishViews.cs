@@ -74,7 +74,7 @@ namespace Cafe.Unity
         }
 
         // the pizza base's id is "dough", which Ui.OwnDishPic does not know as a pizza
-        private static VisualElement OwnPic(string baseId) { return Ui.OwnDishPic(baseId == Catalog.Dough ? "pizza" : baseId); }
+        private static VisualElement OwnPic(string baseId) { return Ui.OwnDishPic(baseId); }
 
         // ------------------------------------------------------------------ your dishes
 

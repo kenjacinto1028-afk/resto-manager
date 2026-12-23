@@ -62,6 +62,7 @@ namespace Cafe.Unity
         public static void Register(WindowManager wm, UiRoot ui)
         {
             _ui = ui;
+            Ui.OwnBase = id => { OwnDish own = Sim == null ? null : Sim.FindOwnDish(id); return own == null ? null : own.Recipe.Base; };
 
             WindowDef food = Area(FoodWin, "Food", "fork", "button_food", "food", "Food: your menu and prices, new recipes, and the kitchen.");
             PageDef menu = food.Page(Menu, "Menu");

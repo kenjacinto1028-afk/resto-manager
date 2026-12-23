@@ -422,9 +422,14 @@ namespace Cafe.Unity.UI
         // one tile colour per cuisine, in the order of Catalog.Cuisines
         private static readonly string[] CuisineColours = { "red", "gold", "green", "orange", "gold", "red", "pink", "orange", "blue", "purple", "mint", "green", "purple", "orange" };
 
+        /// <summary>The base of a dish the player made, for its picture. Set by GameWindows.Register.</summary>
+        public static Func<string, string> OwnBase;
+
         /// <summary>A dish's picture, or a tile coloured by its cuisine with an icon for its kind.</summary>
         public static VisualElement DishPic(string itemId)
         {
+            string ownBase = OwnBase != null && OwnDishState.IsOwnId(itemId) ? OwnBase(itemId) : null;
+            if (ownBase != null) return OwnDishPic(ownBase);
             MenuItemDef d = Catalog.Item(itemId);
             string kind = d == null ? "main" : d.IsDrink ? "drink" : d.Kind;
             string icon = kind == "drink" ? "cup" : kind == "dessert" ? "cake" : kind == "side" ? "side" : "fork";
@@ -439,7 +444,7 @@ namespace Cafe.Unity.UI
             string b = (baseId ?? "").ToLowerInvariant(), shape = "wrap";
             if (b.Contains("noodle") || b.Contains("ramen") || b.Contains("spaghetti") || b.Contains("pasta")) shape = "noodles";
             else if (b.Contains("rice") || b.Contains("basmati")) shape = "rice";
-            else if (b.Contains("pizza")) shape = "pizza";
+            else if (b.Contains("pizza") || b == Catalog.Dough) shape = "pizza";
             else if (b.Contains("bao") || b.Contains("bun")) shape = "bao";
             else if (b.Contains("baguette")) shape = "baguette";
             else if (b.Contains("tortilla")) shape = "tortilla";
