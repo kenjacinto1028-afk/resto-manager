@@ -39,6 +39,8 @@ namespace Cafe.Unity
         private readonly Button _heat;
         private readonly Label _sortLabel;
         private readonly ScrollView _scroll;
+        private ScrollView _kitchenTable;   // the right part of the Kitchen tab; null on other tabs
+        private float _fitHeight;
         private readonly UiCtx _kctx;
         private string _builtKey = "";
         private static readonly string[] BuildChips = { "Floor", "Walls", "Rooms" };   // step 5.4b
@@ -117,6 +119,7 @@ namespace Cafe.Unity
             _scroll.AddToClassList("build-scroll");
             _cards = _scroll.contentContainer;
             _cards.AddToClassList("row");
+            _cards.style.alignItems = Align.FlexStart;   // play test 1: a tall card keeps its top
             _panel.Add(_scroll);
             _kctx = _ctx.Child();
 
@@ -164,7 +167,7 @@ namespace Cafe.Unity
         {
             _cards.Clear();
             _kctx.Clear();
-            _scroll.style.height = _tab == KitchenTab || (_tab == BuildTab && _buildChip == RoomsChip) ? 205 : 150;
+            _kitchenTable = null;
             if (_tab == 0) { RebuildEquipment(); return; }
             if (_tab == KitchenTab) { RebuildKitchen(); return; }
             if (_tab == BuildTab) { RebuildBuild(); return; }
@@ -500,9 +503,11 @@ namespace Cafe.Unity
             _cards.Add(MakeCopyCard(FurnitureDef.MachineWalkIn, "Walk-in cooler"));   // step 3.6
             for (int i = 0; i < Catalog.BigMachines.Length; i++) _cards.Add(MakeCopyCard(Catalog.BigMachines[i].Machine, Catalog.BigMachines[i].Name));   // step 3.7
 
-            VisualElement right = Ui.Col();
+            ScrollView right = new ScrollView(ScrollViewMode.Vertical);   // play test 1: it can be taller than the panel
+            right.AddToClassList("build-table");
             right.style.marginLeft = 8;
-            right.style.width = 640;
+            right.style.width = 660;
+            _kitchenTable = right;
             Label summary = Ui.BoldText("", "t");
             _kctx.Text(summary, () => Sim == null ? "" : Sim.KitchenSummaryText());
             Tooltip.Add(summary, "How far staff walked in the kitchen today, and the seconds that added to orders. The first two tiles of each walk are free, every tile after that costs 0.3 s.");
@@ -568,6 +573,7 @@ namespace Cafe.Unity
             Button card = new Button();
             card.AddToClassList("build-card");
             card.text = "";
+            if (Catalog.MachineFor(role).Big || role == FurnitureDef.MachineWalkIn) card.AddToClassList("build-card-wide");   // long text
             VisualElement sw = Ui.El("build-swatch");
             sw.style.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
             sw.pickingMode = PickingMode.Ignore;
@@ -622,6 +628,23 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ every frame
 
+        /// <summary>Play test 1: the list is as tall as its tallest card (150 to 330).</summary>
+        private void FitHeight()
+        {
+            float max = 0f;
+            foreach (VisualElement child in _cards.Children())
+            {
+                float y = child.layout.yMax;
+                if (!float.IsNaN(y) && !child.ClassListContains("build-table")) max = Mathf.Max(max, y);
+            }
+            if (max > 0f)
+            {
+                float want = Mathf.Clamp(max + 24f, 150f, 330f);   // card margin and the sideways scroll bar
+                if (Mathf.Abs(want - _fitHeight) > 0.5f) { _fitHeight = want; _scroll.style.height = want; }
+            }
+            if (_kitchenTable != null && _fitHeight > 0f) _kitchenTable.style.height = _fitHeight - 24f;
+        }
+
         public void Tick()
         {
             if (Sim == null || BM == null) return;
@@ -652,6 +675,7 @@ namespace Cafe.Unity
                 + "/" + _ui.Runner.Generation + (floor ? "/" + _buildChip + (_buildChip == RoomsChip && Sim.OwnsHere ? "/" + RoomsKey() : "") : "");
             if (key != _builtKey) { _builtKey = key; RebuildCards(); }
             _ctx.Refresh();
+            FitHeight();
 
             // the item bar
             PlacedItem p = Sim.State.Furniture.ByUid(BM.SelectedUid);

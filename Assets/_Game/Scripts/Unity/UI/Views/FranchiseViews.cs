@@ -276,7 +276,7 @@ namespace Cafe.Unity
             t.Col(new Column<Franchise>("Quality", 64) { Right = true, DescFirst = true, SortKey = x => x.Quality, Text = x => Stars1(x.Quality), Tip = "Stars, 1 to 5." });
             t.Col(new Column<Franchise>("14 nights", 90) { Cell = (cx, x) => QualityChart(x, 24f, 6f) });
             t.Col(new Column<Franchise>("Fee", 70) { Right = true, DescFirst = true, SortKey = x => x.LastFee, Text = x => Ui.Money(x.LastFee), Tip = "Your fee on the last night." });
-            t.Col(new Column<Franchise>("Total", 80) { Right = true, DescFirst = true, SortKey = x => x.Total, Text = x => Ui.Money(x.Total) });
+            t.Col(new Column<Franchise>("Total", 90) { Right = true, DescFirst = true, SortKey = x => x.Total, Text = x => Ui.Money(x.Total) });
             t.Col(new Column<Franchise>("", 110) { Cell = (cx, x) => VisitButton(cx, x.Spot) });
             card.Add(t.Build(c, () => c.Sim.State.Franchise.List));
             Button map = Ui.Btn("Open the map", () => c.Root.Windows.Open(City, "map"), "");

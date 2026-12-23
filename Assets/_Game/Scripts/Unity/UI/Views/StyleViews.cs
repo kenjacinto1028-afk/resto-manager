@@ -163,7 +163,7 @@ namespace Cafe.Unity
             });
             if (uniforms)
                 table.Col(new Column<StyleItem>("Theme", 70) { SortKey = i => i.Theme, Text = i => char.ToUpperInvariant(i.Theme[0]) + i.Theme.Substring(1) });
-            table.Col(new Column<StyleItem>("Price", 60)
+            table.Col(new Column<StyleItem>("Price", 74)
             {
                 Right = true,
                 DescFirst = true,

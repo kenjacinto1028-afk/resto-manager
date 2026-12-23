@@ -79,10 +79,12 @@ namespace Cafe.Unity
                     VisualElement goal = Ui.Col();
                     goal.style.marginTop = 6;
                     VisualElement row = Ui.Row();
-                    VisualElement tick = Ui.Icon("check");
-                    c.Class(tick, "icon-teal", ok);
-                    c.Class(tick, "icon-soft", () => !ok());
+                    VisualElement tick = Ui.Icon("check", "icon-teal");
+                    c.Visible(tick, ok);
                     row.Add(tick);
+                    VisualElement ring = Ui.El("tick-ring");   // play test 1: a grey tick looked done
+                    c.Visible(ring, () => !ok());
+                    row.Add(ring);
                     Label text = Ui.Text(g.Text, "t-wrap");
                     text.style.flexGrow = 1;
                     text.style.flexShrink = 1;
@@ -267,7 +269,7 @@ namespace Cafe.Unity
             t.Col(new Column<string>("Shop", 120) { BoldText = true, SortKey = id => RivalShop(id), Text = id => RivalShop(id) });
             t.Col(new Column<string>("Where") { SortKey = id => RivalWhere(id), Text = id => RivalWhere(id) });
             t.Col(new Column<string>("Style", 130) { SortKey = id => RivalStyle(id), Text = id => RivalStyle(id) });
-            t.Col(new Column<string>("Price", 96) { Right = true, SortKey = id => id == MarcoId ? c.Sim.State.Rival.Price : Street(c.Sim, id).Price, Text = id => RivalPrice(c.Sim, id) });
+            t.Col(new Column<string>("Price", 150) { Right = true, SortKey = id => id == MarcoId ? c.Sim.State.Rival.Price : Street(c.Sim, id).Price, Text = id => RivalPrice(c.Sim, id) });
             t.Col(new Column<string>("Rating", 66) { Right = true, DescFirst = true, SortKey = id => RivalShownRating(c.Sim, id), Text = id => RivalRating(c.Sim, id), Tip = "Exact once you have seen them (Marco: once you have tasted his food)." });
             t.Col(new Column<string>("Record W-L", 76) { Right = true, DescFirst = true, SortKey = id => RivalWins(c.Sim, id), Text = id => RivalWins(c.Sim, id) + "-" + RivalLosses(c.Sim, id), Tip = "Days you won and lost against them." });
             t.Col(new Column<string>("Status", 112) { SortKey = id => RivalStatus(c.Sim, id), Text = id => RivalStatus(c.Sim, id) });

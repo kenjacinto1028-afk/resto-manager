@@ -189,7 +189,7 @@ namespace Cafe.Unity
                 Text = e => StatusText(c.Sim, e),
                 Tip = "On duty means working right now. Tired workers are 15% slower."
             });
-            t.Col(new Column<Employee>("", 118)
+            t.Col(new Column<Employee>("", 96)
             {
                 Cell = (cx, e) =>
                 {
@@ -282,7 +282,7 @@ namespace Cafe.Unity
             t.Col(SkillCol("Service", 62, e => e.Service, "Service sets how fast orders are taken and handed over (1 to 5)."));
             t.Col(SkillCol("Charm", 54, e => e.Charm, "Charm lifts guest ratings (1 to 5)."));
             t.Col(QuirkCol());
-            t.Col(new Column<Employee>("Wage/h", 74)
+            t.Col(new Column<Employee>("Wage/h", 96)
             {
                 Right = true,
                 DescFirst = true,

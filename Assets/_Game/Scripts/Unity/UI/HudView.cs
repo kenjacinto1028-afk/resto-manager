@@ -27,9 +27,12 @@ namespace Cafe.Unity
         {
             _ui = ui;
             _ctx = new UiCtx(ui.Runner, ui);
-            layer.Add(BuildTopBar());
+            VisualElement top = Ui.Col("top-stack");   // play test 1: one column, so a tall bar never covers the chips
+            top.pickingMode = PickingMode.Ignore;
+            top.Add(BuildTopBar());
             _chips = BuildChips();
-            layer.Add(_chips);
+            top.Add(_chips);
+            layer.Add(top);
             _dockWrap = BuildDock();
             layer.Add(_dockWrap);
             _ctx.Refresh();

@@ -34,7 +34,7 @@ for x in [-18,-9,9,18,27,-27]:
     m("City/streetlight",[x,0,7.75],yaw=-90)
 for x in [-13.5,4.5,22.5,-31.5]:
     m("City/streetlight",[x,0,15.45],yaw=90)
-m("City/firehydrant",[-6.2,0,7.55]); m("City/firehydrant",[12.5,0,17.3])
+m("City/firehydrant",[-10.5,0,7.55]); m("City/firehydrant",[12.5,0,17.3])
 m("City/bench",[10.5,0,4.9]); m("City/bench",[-12,0,4.9])
 m("City/bench",[8,0,19.4],yaw=180); m("City/bench",[-12,0,19.4],yaw=180)
 for x in [-16,-9.5,0.5,13,19]: m("City/bush",[x,0,19.6])

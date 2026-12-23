@@ -97,9 +97,9 @@ namespace Cafe.Unity
             t.RowTip = x => x.Event.Blurb;
             t.Col(new Column<TruckDate>("Day", 46) { Right = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
             t.Col(new Column<TruckDate>("Weekday", 74) { SortKey = x => Simulation.Weekday(x.Day), Text = x => WeekdayShort[Simulation.Weekday(x.Day)] });
-            t.Col(new Column<TruckDate>("Event", 130) { BoldText = true, SortKey = x => x.Event.Name, Text = x => x.Event.Name });
+            t.Col(new Column<TruckDate>("Event", 142) { BoldText = true, SortKey = x => x.Event.Name, Text = x => x.Event.Name });
             t.Col(new Column<TruckDate>("Hours", 58) { SortKey = x => x.Event.OpenHour, Text = x => x.Event.HoursText });
-            t.Col(new Column<TruckDate>("Fee", 52) { Right = true, DescFirst = true, SortKey = x => x.Event.Fee, Text = x => Ui.Money(x.Event.Fee), Tip = "Paid the morning the truck leaves, with $" + (int)Balance.Truck.Upkeep + " for fuel and parking." });
+            t.Col(new Column<TruckDate>("Fee", 72) { Right = true, DescFirst = true, SortKey = x => x.Event.Fee, Text = x => Ui.Money(x.Event.Fee), Tip = "Paid the morning the truck leaves, with $" + (int)Balance.Truck.Upkeep + " for fuel and parking." });
             t.Col(new Column<TruckDate>("Crowd", 56) { Right = true, DescFirst = true, SortKey = x => x.Event.Crowd, Text = x => "x" + x.Event.Crowd.ToString("0.0#"), Tip = "How many people walk up, compared with a quiet spot." });
             t.Col(new Column<TruckDate>("Likes") { SortKey = x => TruckLikes(x.Event), Text = x => TruckLikes(x.Event) });
             t.Col(new Column<TruckDate>("Needs", 130)
@@ -113,7 +113,7 @@ namespace Cafe.Unity
                     return l;
                 }
             });
-            t.Col(new Column<TruckDate>("Booked", 78)
+            t.Col(new Column<TruckDate>("Booked", 96)
             {
                 SortKey = x => IsBooked(c.Sim, x) ? 0 : 1,
                 Cell = (cx, x) =>
@@ -329,8 +329,8 @@ namespace Cafe.Unity
             t.Col(new Column<TruckTrip>("Day", 56) { Right = true, DescFirst = true, SortKey = x => x.Day, Text = x => x.Day.ToString() });
             t.Col(new Column<TruckTrip>("Event") { BoldText = true, SortKey = x => TruckEvents.Get(x.EventId).Name, Text = x => TruckEvents.Get(x.EventId).Name });
             t.Col(new Column<TruckTrip>("Served", 70) { Right = true, DescFirst = true, SortKey = x => x.Served, Text = x => x.Served.ToString() });
-            t.Col(new Column<TruckTrip>("Sales", 80) { Right = true, DescFirst = true, SortKey = x => x.Sales, Text = x => Ui.Money(x.Sales) });
-            t.Col(new Column<TruckTrip>("Profit", 80) { Right = true, DescFirst = true, SortKey = x => x.Profit, Text = x => Ui.Signed(x.Profit), Tip = "Sales minus fee, fuel, crew pay and the food sold." });
+            t.Col(new Column<TruckTrip>("Sales", 90) { Right = true, DescFirst = true, SortKey = x => x.Sales, Text = x => Ui.Money(x.Sales) });
+            t.Col(new Column<TruckTrip>("Profit", 94) { Right = true, DescFirst = true, SortKey = x => x.Profit, Text = x => Ui.Signed(x.Profit), Tip = "Sales minus fee, fuel, crew pay and the food sold." });
             t.Col(new Column<TruckTrip>("Stars", 60) { Right = true, DescFirst = true, SortKey = x => x.Stars, Text = x => x.Stars > 0 ? x.Stars.ToString("0.0") : "-" });
             root.Add(t.Build(c, () => c.Sim.Truck.History));
         }

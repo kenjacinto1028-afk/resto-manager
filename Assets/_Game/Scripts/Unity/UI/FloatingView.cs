@@ -30,6 +30,7 @@ namespace Cafe.Unity
         private VisualElement _tut;
         private string _tutShown;
         private bool _tutEndArmed;
+        private bool _tutDirty;   // play test 1: redraw even when the key is the same (null once the tutorial is over)
         private float _tutEndArmedUntil;
 
         // modal
@@ -184,8 +185,9 @@ namespace Cafe.Unity
             TutorialStepDef step = t.Current;
             bool show = step != null && Sim.Phase == DayPhase.Open;
             string key = show ? (t.Step + "|" + t.Hidden) : null;
-            if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) { _tutEndArmed = false; key += "|x"; _tutShown = null; }
-            if (key == _tutShown) return;
+            if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) { _tutEndArmed = false; _tutDirty = true; }
+            if (!_tutDirty && key == _tutShown) return;
+            _tutDirty = false;
             _tutShown = key;
             _tutCtx.Clear();
             if (_tut != null) _tut.RemoveFromHierarchy();
@@ -245,7 +247,7 @@ namespace Cafe.Unity
             {
                 if (_tutEndArmed) { Sim.EndTutorial(); _tutEndArmed = false; }
                 else { _tutEndArmed = true; _tutEndArmedUntil = Time.unscaledTime + 3f; }
-                _tutShown = null;
+                _tutDirty = true;
             }, _tutEndArmed ? "danger" : "ghost");
             end.AddToClassList("btn-small");
             btns.Add(end);

@@ -63,6 +63,17 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
 
+## 2026-12-23 · Play test 1 fixes (branch `claude/project-thread-u86mgd`, on top of 5B.3)
+- **What:** the bugs from the first test in real Unity (project files `playtest/playtest-1-bugs.md`). All five main ones were still in the newest version.
+  1. **Restock:** title, tabs and "Open tomorrow" keep their size. The order comes first, the supplier cards last.
+  2. **Top bar:** the chips always sit under the bar.
+  3. **Rented restaurant:** the dumpster is hidden. The hydrant in our data stands on the pavement, not in the room; it moved 4 m further away so it can't seem to be inside.
+  4. **Shop cards:** the list grows to its tallest card; long kitchen cards are wider; the kitchen table scrolls by itself.
+  5. **End tutorial:** the card goes away.
+- **Smaller:** wide windows and the end-of-day window are 960 px; Menu is a wide window now; money columns are wider and long names go to a second line; pop-up messages sit beside the end-of-day window; "16x" stays on one line; unfinished goals show an empty ring; "Walls off" no longer looks disabled; "Opens after Chapter 3" instead of "Opens with Chapter 4"; City has its own map icon.
+- **Not done:** the "Packages with Errors" popup (our package list has no In-App Purchasing, so Unity adds it itself), the 5 slightly short music files, "Sold out" while the line says 0/6.
+- **Tested:** CoreCheck, all 3,487 checks pass. Unity type check 0 errors. Restock, the top bar and the Shop cards were drawn in a browser with the game's own style sheet: the old version showed the squashed Restock and cut cards, the new one does not. **Not run in real Unity yet.**
+
 ## 2026-12-23 · Step 5B.3 Guest needs (branch `claude/project-thread-o7a649`, on top of 5B.2)
 - **What:** at a restaurant some guests are vegetarian, vegan, allergic to gluten or milk, a family with a kid, or a picky food lover. They only eat what fits, and your menu decides who comes in. New **Menu > Needs** tab with a free **Kids' menu** switch, letters on every dish (V, VG, GF, DF) with filters, an **Allergy-safe corner** ($300, after Chapter 3), a line in the midnight report and the achievement "Something for everyone". The stand plays exactly as before. Spec: `docs/specs/5b.3-guest-needs.md` (section 9 wins).
 - **Changed on purpose:** three vegetarian mains no longer bring 6% more of all guests (menu pack 5). They now bring 35% more vegetarians instead, and having nothing for them costs guests.

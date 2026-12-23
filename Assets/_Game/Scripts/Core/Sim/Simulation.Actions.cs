@@ -244,7 +244,7 @@ namespace Cafe.Core
             if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
                 if (!AtRestaurant) return "Only at a restaurant.";
-                if (State.ChaptersCompleted < u.UnlockChapters) return "Opens with Chapter " + (u.UnlockChapters + 1) + ".";
+                if (State.ChaptersCompleted < u.UnlockChapters) return "Opens after Chapter " + u.UnlockChapters + ".";
             }
             if (upgradeId == Catalog.UpTrivia && !HasBar) return "Needs the Bar counter first.";   // step 4.8
             if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier)) return SupplierNeedText(u.NeedsSupplier);
