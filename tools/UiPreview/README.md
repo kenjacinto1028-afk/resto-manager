@@ -11,7 +11,7 @@ tools/UiPreview/shot.sh mid stock out.png --size 1280x720 --click "Market"
 ```
 
 Scenarios: `day2` (new story game, day 2 at 12:48), `mid` (sandbox, chapter 3, rented restaurant, day 20),
-`midnight` (the same at the end of the day), `late` (the balance bot plays 200 days from day 1).
+`midnight` (the same at the end of the day), `late` (the balance bot plays 200 days from day 1; slow, minutes on a busy machine).
 
 Flags: `--size WxH`, `--guest` (open a guest card), `--click "Button text"` (repeatable), `--find text` (print where a
 text is), `--scroll px`, `--toasts` (keep old notices), `--html` (keep the pages).

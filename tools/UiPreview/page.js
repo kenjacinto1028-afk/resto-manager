@@ -37,6 +37,7 @@
   const textOf = e => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60);
   window.lint = () => {
     const out = [], W = innerWidth, H = innerHeight;
+    const hud = e => e.closest('.hud') ? 'HUD ' : '';   // the same on every screen: printed once
     for (const run of document.querySelectorAll('ve-run')) {
       if (!shown(run) || !textOf(run)) continue;
       const label = run.parentElement.parentElement;
@@ -44,7 +45,7 @@
       const t = range.getBoundingClientRect();
       if (!t.width) continue;
       if (getComputedStyle(run).overflowX !== 'visible' && run.scrollWidth > run.clientWidth + 1) {
-        out.push(`"${textOf(run)}" clipped by ${run.scrollWidth - run.clientWidth} px`); continue;
+        out.push(hud(label) + `"${textOf(run)}" clipped by ${run.scrollWidth - run.clientWidth} px`); continue;
       }
       // sticks out of a clipping ancestor, the window or the screen (content that scrolls is fine)
       let worst = 0, checkX = true, checkY = true;
@@ -61,10 +62,10 @@
         if (getComputedStyle(a).overflow === 'hidden' || a.classList.contains('window')) worst = Math.max(worst, past(a.getBoundingClientRect()));
       }
       worst = Math.max(worst, past({ left: 0, top: 0, right: W, bottom: H }));
-      if (worst > 1) { out.push(`"${textOf(run)}" clipped by ${Math.round(worst)} px`); continue; }
+      if (worst > 1) { out.push(hud(label) + `"${textOf(run)}" clipped by ${Math.round(worst)} px`); continue; }
       const own = label.getBoundingClientRect();
       const spill = Math.max(t.right - own.right, t.bottom - own.bottom - 3);
-      if (spill > 2) out.push(`"${textOf(run)}" spills out of its box by ${Math.round(spill)} px`);
+      if (spill > 2) out.push(hud(label) + `"${textOf(run)}" spills out of its box by ${Math.round(spill)} px`);
     }
     for (const parent of all) {
       const buttons = [...parent.children].filter(c => c.tagName === 'VE-BUTTON' && shown(c));
@@ -72,7 +73,7 @@
         for (let j = i + 1; j < buttons.length; j++) {
           const a = buttons[i].getBoundingClientRect(), b = buttons[j].getBoundingClientRect();
           const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          if (x > 1 && y > 1) out.push(`buttons "${textOf(buttons[i])}" and "${textOf(buttons[j])}" overlap by ${Math.round(Math.min(x, y))} px`);
+          if (x > 1 && y > 1) out.push(hud(parent) + `buttons "${textOf(buttons[i])}" and "${textOf(buttons[j])}" overlap by ${Math.round(Math.min(x, y))} px`);
         }
     }
     return out;
