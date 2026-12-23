@@ -13,6 +13,8 @@ namespace Cafe.Unity
     /// (<see cref="Simulation"/>) to do things and draws; every rule and every refusal text lives in Core.
     /// Step 5.4: in your own building it also opens at midnight, and the Build tab's floor tools drag a rectangle of floor.
     /// Step 5.4b: the wall tools drag along the grid lines (a door or window is one click), and room names lie on the floor.
+    /// Step 6.12: several items can be selected (Shift+click, "Select several" or a box on the ground) and moved, copied or sold
+    /// together; a saved layout is shown as ghosts before it is used.
     /// </summary>
     public sealed class ShopMode : MonoBehaviour
     {
@@ -34,7 +36,7 @@ namespace Cafe.Unity
         private int _holdColour;
         private int _holdRot;
         private int _movingUid;             // 0 when placing something new
-        private int _selectedUid;           // item with its bar open
+        private readonly List<int> _selected = new List<int>();   // the items with the bar open (step 6.12: one or several)
         private Transform _ghost;
         private bool _ghostOk;
         private int _ghostKey = int.MinValue;
@@ -53,6 +55,19 @@ namespace Cafe.Unity
         private string _previewKey = "";
         private Transform _previewRoot, _lotRoot;
         private readonly List<Renderer> _previewCells = new List<Renderer>();
+
+        // step 6.12: a held group, the selection box and the layout being previewed
+        private List<int> _groupUids;
+        private bool _groupCopy;
+        private Vec2 _groupAnchor;
+        private readonly List<Transform> _groupGhosts = new List<Transform>();
+        private string _groupReason, _groupKey = "";
+        private bool _boxDragging, _boxAdd;
+        private int _boxHit;
+        private Vec2 _boxFrom;
+        private int _planIndex = -1;
+        private int _planStamp;
+        private readonly List<Transform> _planGhosts = new List<Transform>();
 
         // step 5.4b: the wall tools and the room names
         private WallTool? _wallTool;
@@ -78,9 +93,18 @@ namespace Cafe.Unity
         public bool CursorOnGround { get; private set; }
 
         public FurnitureDef HoldDef { get { return _holdDef; } }
-        public bool Holding { get { return _holdDef != null; } }
+        public bool Holding { get { return _holdDef != null || _groupUids != null; } }
+        public bool HoldingGroup { get { return _groupUids != null; } }
         public bool Moving { get { return _movingUid != 0; } }
-        public int SelectedUid { get { return _selectedUid; } }
+        /// <summary>The one selected item, or 0 when none or several are selected.</summary>
+        public int SelectedUid { get { return _selected.Count == 1 ? _selected[0] : 0; } }
+        /// <summary>Step 6.12: everything selected.</summary>
+        public IList<int> Selected { get { return _selected; } }
+        /// <summary>Step 6.12: the "Select several" switch: a click adds or takes away, without Shift.</summary>
+        public bool Several;
+        /// <summary>Step 6.12: the layout shown as ghosts (its index), or -1.</summary>
+        public int PlanIndex { get { return _planIndex; } }
+        public LayoutPlan Plan { get; private set; }
         public bool GhostOk { get { return _ghostOk; } }
 
         public void Bind(GameRunner runner, FurnitureView furniture)
@@ -120,8 +144,8 @@ namespace Cafe.Unity
             ui.Windows.ForceClose();
             ui.CardGuestId = -1;
             _active = true;
-            _holdDef = null; _movingUid = 0; _selectedUid = 0;
-            _tool = null; _wallTool = null; _dragging = false;
+            _holdDef = null; _movingUid = 0; _groupUids = null; _selected.Clear();
+            _tool = null; _wallTool = null; _dragging = false; _boxDragging = false; Several = false;
             BuildGrid();
             _gridRoot.gameObject.SetActive(true);
             ui.SetShopUi(true);
@@ -149,6 +173,8 @@ namespace Cafe.Unity
             if (!_active) return;
             if (UiRoot.Instance != null) UiRoot.Instance.DropTextFocus();   // step 5.4b: keep a typed room name
             PickTool(null);
+            ClosePlan();
+            CancelBox();
             CancelHold();
             Select(0);
             _active = false;
@@ -178,10 +204,13 @@ namespace Cafe.Unity
             Simulation sim = _runner.Sim;
             bool night = sim.Phase == DayPhase.Midnight && sim.OwnsHere;   // step 5.4: you can build at midnight
             if (!sim.InShop || (sim.Phase != DayPhase.Open && !night)) { Exit(); return; }   // for example game over
-            if (_selectedUid != 0 && sim.State.Furniture.ByUid(_selectedUid) == null) Select(0);
+            if (_selected.RemoveAll(uid => sim.State.Furniture.ByUid(uid) == null) > 0) RefreshLift();
             BuildGrid();   // step 5.4: a changed floor is drawn again
             _gridRoot.gameObject.SetActive(true);
             UpdateGhost(sim);
+            UpdateGroup(sim);
+            UpdateBox();
+            UpdatePlan(sim);
             UpdatePreview(sim);
             UpdateWallPreview(sim);
             UpdateNames(sim);
@@ -194,6 +223,7 @@ namespace Cafe.Unity
         {
             if (!_active || def == null) return;
             PickTool(null);
+            ClosePlan();
             Select(0);
             CancelHold();
             _holdDef = def;
@@ -210,12 +240,13 @@ namespace Cafe.Unity
             PlacedItem p = sim.State.Furniture.ByUid(uid);
             if (!_active || p == null || p.Def.Fixed || sim.MoveBlockReason(uid, p.X, p.Z) == "Someone is sitting there." || sim.MoveBlockReason(uid, p.X, p.Z) == "Wipe the table first.") return;
             PickTool(null);
+            ClosePlan();
             CancelHold();
             _holdDef = p.Def;
             _holdColour = p.Color;
             _holdRot = p.Rot;
             _movingUid = uid;
-            _furniture.HiddenUid = uid;
+            _furniture.Hidden.Add(uid);
             Select(0);
             SetHint("Click where " + p.Def.Name + " should go. Right-click or Esc to leave it.", false);
         }
@@ -224,16 +255,330 @@ namespace Cafe.Unity
         {
             _holdDef = null;
             _movingUid = 0;
-            if (_furniture != null) _furniture.HiddenUid = 0;
+            _groupUids = null;
+            if (_furniture != null) _furniture.Hidden.Clear();
             DestroyGhost();
-            if (_active) SetHint(IdleHint(), false);
+            DestroyAll(_groupGhosts);
+            RefreshLift();
+            if (_active) SetHint(_selected.Count > 1 ? SelectedHint() : IdleHint(), false);
         }
 
         public void Select(int uid)
         {
-            _selectedUid = uid;
-            if (_furniture != null) _furniture.LiftedUid = uid;
+            _selected.Clear();
+            if (uid != 0) { _selected.Add(uid); ClosePlan(); }
+            RefreshLift();
         }
+
+        private void RefreshLift()
+        {
+            if (_furniture == null) return;
+            _furniture.Lifted.Clear();
+            for (int i = 0; i < _selected.Count; i++) _furniture.Lifted.Add(_selected[i]);
+        }
+
+        // ------------------------------------------------------------------ step 6.12: several items
+
+        private string SelectedHint()
+        {
+            return _selected.Count > 1 ? _selected.Count + " items selected. Use the bar above them; Delete sells them. A group cannot be turned."
+                : _selected.Count == 1 ? "1 item selected. Use the bar above it." : IdleHint();
+        }
+
+        /// <summary>Add items to the selection. Fixed items (second till, walk-in) never share a selection.</summary>
+        private void AddToSelection(Simulation sim, List<int> uids, bool toggle)
+        {
+            for (int i = 0; i < uids.Count; i++)
+            {
+                if (_selected.Contains(uids[i])) { if (toggle) _selected.Remove(uids[i]); continue; }
+                PlacedItem p = sim.State.Furniture.ByUid(uids[i]);
+                if (p == null) continue;
+                if (p.Def.Fixed && _selected.Count > 0) { _runner.AddToast("The " + p.Def.Name + " cannot be part of a group."); continue; }
+                _selected.RemoveAll(u => { PlacedItem o = sim.State.Furniture.ByUid(u); return o == null || o.Def.Fixed; });
+                _selected.Add(uids[i]);
+            }
+            ClosePlan();
+            RefreshLift();
+            SetHint(SelectedHint(), false);
+        }
+
+        /// <summary>The Move button for several items.</summary>
+        public void BeginGroupMove()
+        {
+            Simulation sim = _runner.Sim;
+            if (!_active || _selected.Count == 0) return;
+            string r = sim.GroupMoveReason(_selected, 0, 0);
+            if (r != null) { _runner.AddToast(r); return; }
+            HoldGroup(sim, false);
+            for (int i = 0; i < _groupUids.Count; i++) _furniture.Hidden.Add(_groupUids[i]);
+        }
+
+        /// <summary>The Copy button: ghosts of the same items follow the mouse, every click buys one more.</summary>
+        public void BeginCopy()
+        {
+            Simulation sim = _runner.Sim;
+            if (!_active || _selected.Count == 0) return;
+            if (_selected.Count == 1)
+            {
+                PlacedItem p = sim.State.Furniture.ByUid(_selected[0]);
+                if (p == null || p.Def.IsMachine) return;
+                string locked = sim.FurnitureLockedReason(p.Def);
+                if (locked != null) { _runner.AddToast(locked + "."); return; }
+                int rot = p.Rot;
+                BeginPlace(p.Def, p.Color);
+                _holdRot = rot;
+                return;
+            }
+            for (int i = 0; i < _selected.Count; i++)
+            {
+                PlacedItem p = sim.State.Furniture.ByUid(_selected[i]);
+                if (p != null && p.Def.IsMachine) { _runner.AddToast("Machines cannot be copied."); return; }
+            }
+            HoldGroup(sim, true);
+        }
+
+        private void HoldGroup(Simulation sim, bool copy)
+        {
+            PickTool(null);
+            ClosePlan();
+            CancelHold();
+            _groupUids = new List<int>(_selected);
+            _groupCopy = copy;
+            _groupKey = "";
+            double x0 = double.MaxValue, z0 = double.MaxValue, x1 = double.MinValue, z1 = double.MinValue;
+            foreach (int uid in _groupUids)
+            {
+                double a0, b0, a1, b1;
+                sim.State.Furniture.ByUid(uid).Rect(out a0, out b0, out a1, out b1);
+                x0 = Math.Min(x0, a0); z0 = Math.Min(z0, b0); x1 = Math.Max(x1, a1); z1 = Math.Max(z1, b1);
+            }
+            _groupAnchor = new Vec2((x0 + x1) / 2.0, (z0 + z1) / 2.0);
+            SetHint(GroupHint(sim), false);
+        }
+
+        private string GroupHint(Simulation sim)
+        {
+            return _groupCopy
+                ? "Click to place " + _groupUids.Count + " items for " + Wallet.Money(sim.GroupPrice(_groupUids)) + ". A group cannot be turned. Right-click or Esc to let go."
+                : "Click to put the " + _groupUids.Count + " items here. A group cannot be turned. Right-click or Esc to leave them.";
+        }
+
+        /// <summary>How far the held group would go, in whole cells.</summary>
+        private void GroupOffset(out double dx, out double dz)
+        {
+            double c = Balance.Build.CellSize;
+            dx = Math.Round((CursorWorld.X - _groupAnchor.X) / c) * c;
+            dz = Math.Round((CursorWorld.Z - _groupAnchor.Z) / c) * c;
+        }
+
+        private void UpdateGroup(Simulation sim)
+        {
+            if (_groupUids == null) return;
+            if (!CursorOnGround || UiRoot.Instance == null || UiRoot.Instance.IsPointerOverUi(UiRoot.Instance.MouseGui))
+            {
+                for (int i = 0; i < _groupGhosts.Count; i++) _groupGhosts[i].gameObject.SetActive(false);
+                SetHint(GroupHint(sim), false);
+                return;
+            }
+            double dx, dz;
+            GroupOffset(out dx, out dz);
+            string where = dx + "|" + dz + "|" + Stamp(sim);
+            bool was = _groupReason == null;
+            if (where != _groupKey)   // the path checks behind it are not free: only when something changes
+            {
+                _groupKey = where;
+                _groupReason = _groupCopy ? sim.GroupCopyReason(_groupUids, dx, dz) : sim.GroupMoveReason(_groupUids, dx, dz);
+            }
+            bool ok = _groupReason == null;
+            if (_groupGhosts.Count == 0 || ok != was)
+            {
+                DestroyAll(_groupGhosts);
+                foreach (int uid in _groupUids)
+                {
+                    PlacedItem p = sim.State.Furniture.ByUid(uid);
+                    _groupGhosts.Add(Ghost(p.Def, p.Rot, p.Color, ok));
+                }
+            }
+            for (int i = 0; i < _groupGhosts.Count && i < _groupUids.Count; i++)
+            {
+                PlacedItem p = sim.State.Furniture.ByUid(_groupUids[i]);
+                if (p == null) continue;
+                _groupGhosts[i].gameObject.SetActive(true);
+                _groupGhosts[i].position = new Vector3((float)(p.X + dx), 0.12f, (float)(p.Z + dz));
+            }
+            SetHint(ok ? GroupHint(sim) : _groupReason, !ok);
+        }
+
+        private Transform Ghost(FurnitureDef d, int rot, int colour, bool ok)
+        {
+            Transform t = FurnitureView.Build(d, rot, colour, ok ? GhostOkHex : GhostBadHex, transform);
+            t.name = "Ghost";
+            return t;
+        }
+
+        private void DestroyAll(List<Transform> ghosts)
+        {
+            for (int i = 0; i < ghosts.Count; i++) if (ghosts[i] != null) Destroy(ghosts[i].gameObject);
+            ghosts.Clear();
+        }
+
+        private void ClickWithGroup(Simulation sim)
+        {
+            double dx, dz;
+            GroupOffset(out dx, out dz);
+            string reason = _groupCopy ? sim.GroupCopyReason(_groupUids, dx, dz) : sim.GroupMoveReason(_groupUids, dx, dz);
+            if (reason != null) { SetHint(reason, true); _runner.AddToast(reason); return; }
+            if (_groupCopy)
+            {
+                if (sim.GroupCopy(_groupUids, dx, dz).Count > 0 && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+                // keep holding the group, like a card
+            }
+            else
+            {
+                sim.GroupMove(_groupUids, dx, dz);
+                CancelHold();
+            }
+            _groupKey = "";
+            UiRoot.MarkDirty();
+        }
+
+        // the box on the ground
+
+        private void CancelBox()
+        {
+            if (!_boxDragging) return;
+            _boxDragging = false;
+            HidePreview();
+        }
+
+        private bool BoxIsClick()
+        {
+            double c = Balance.Build.CellSize / 3.0;
+            double dx = CursorWorld.X - _boxFrom.X, dz = CursorWorld.Z - _boxFrom.Z;
+            return dx * dx + dz * dz < c * c;
+        }
+
+        private void UpdateBox()
+        {
+            if (!_boxDragging) return;
+            if (BoxIsClick()) { if (_previewRoot != null) _previewRoot.gameObject.SetActive(false); return; }
+            if (_previewRoot == null) _previewRoot = PlaceholderFactory.Group("Floor preview", transform, Vector3.zero);
+            _previewRoot.gameObject.SetActive(true);
+            float w = Mathf.Abs((float)(CursorWorld.X - _boxFrom.X)), d = Mathf.Abs((float)(CursorWorld.Z - _boxFrom.Z));
+            float x = (float)(CursorWorld.X + _boxFrom.X) * 0.5f, z = (float)(CursorWorld.Z + _boxFrom.Z) * 0.5f;
+            float y = _runner.Sim.Area.IsRestaurant ? 0.125f : 0.06f;
+            if (_boxMaterial == null) _boxMaterial = PlaceholderFactory.MakeMaterial(new Color(0.25f, 0.65f, 0.58f));
+            // only the edges, so what is inside stays visible
+            PreviewBox(0, new Vector3(x, y, z - d / 2f), new Vector3(w, 0.012f, 0.05f), _boxMaterial);
+            PreviewBox(1, new Vector3(x, y, z + d / 2f), new Vector3(w, 0.012f, 0.05f), _boxMaterial);
+            PreviewBox(2, new Vector3(x - w / 2f, y, z), new Vector3(0.05f, 0.012f, d), _boxMaterial);
+            PreviewBox(3, new Vector3(x + w / 2f, y, z), new Vector3(0.05f, 0.012f, d), _boxMaterial);
+            for (int i = 4; i < _previewCells.Count; i++) _previewCells[i].gameObject.SetActive(false);
+        }
+
+        private void FinishBox(Simulation sim)
+        {
+            bool click = BoxIsClick();
+            double ax = Math.Min(CursorWorld.X, _boxFrom.X), bx = Math.Max(CursorWorld.X, _boxFrom.X);
+            double az = Math.Min(CursorWorld.Z, _boxFrom.Z), bz = Math.Max(CursorWorld.Z, _boxFrom.Z);
+            CancelBox();
+            if (click)
+            {
+                if (_boxAdd && _boxHit != 0) AddToSelection(sim, new List<int> { _boxHit }, true);
+                else if (!_boxAdd) { Select(0); SetHint(IdleHint(), false); }
+                return;
+            }
+            List<int> touched = new List<int>();
+            foreach (PlacedItem p in sim.Furniture)
+            {
+                double x0, z0, x1, z1;
+                p.Rect(out x0, out z0, out x1, out z1);
+                if (!p.Def.Fixed && x0 < bx && ax < x1 && z0 < bz && az < z1) touched.Add(p.Uid);
+            }
+            if (!_boxAdd) Select(0);
+            AddToSelection(sim, touched, false);
+        }
+
+        // ------------------------------------------------------------------ step 6.12: a layout on the ground
+
+        /// <summary>Changes when the furniture, cash, floor, place, phase or the layouts change (previews are only worked out again then).</summary>
+        public int Stamp(Simulation sim)
+        {
+            unchecked
+            {
+                int h = _runner.Generation;
+                h = h * 31 + sim.Cash.GetHashCode();
+                h = h * 31 + (int)sim.Phase;
+                h = h * 31 + sim.State.Furniture.AreaId.GetHashCode();
+                h = h * 31 + sim.State.City.Here.GetHashCode();
+                h = h * 31 + sim.State.UnlockChapters;
+                h = h * 31 + (sim.Floor != null ? sim.Floor.GetHashCode() : 0);
+                foreach (PlacedItem p in sim.Furniture) h = h * 31 + p.Uid * 397 + p.X.GetHashCode() * 7 + p.Z.GetHashCode() * 13 + p.Rot * 5 + p.Color;
+                foreach (SavedLayout l in sim.Layouts)
+                {
+                    h = h * 31 + l.Name.GetHashCode() + l.Day;
+                    foreach (LayoutItem i in l.Items) h = h * 31 + i.Id.GetHashCode() + i.X.GetHashCode() * 7 + i.Z.GetHashCode() * 13 + i.Rot * 5 + i.Color;
+                }
+                return h;
+            }
+        }
+
+        /// <summary>The Use button: the room as the layout would leave it, to confirm or cancel.</summary>
+        public void ShowPlan(int index)
+        {
+            if (!_active) return;
+            PickTool(null);
+            CancelHold();
+            Select(0);
+            ClosePlan();
+            _planIndex = index;
+            UpdatePlan(_runner.Sim);
+            SetHint("This is how the room would look. Confirm or Cancel below; Esc cancels.", false);
+        }
+
+        public void ClosePlan()
+        {
+            if (_planIndex < 0) return;
+            _planIndex = -1;
+            Plan = null;
+            DestroyAll(_planGhosts);
+            if (_furniture != null) _furniture.Hidden.Clear();
+            if (_active) SetHint(IdleHint(), false);
+        }
+
+        public void ConfirmPlan()
+        {
+            Simulation sim = _runner.Sim;
+            if (_planIndex < 0) return;
+            string reason = sim.PreviewLayout(_planIndex).Reason;
+            if (reason != null) { _runner.AddToast(reason); return; }
+            int index = _planIndex;
+            ClosePlan();
+            if (sim.UseLayout(index) && AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_click");
+            UiRoot.MarkDirty();
+        }
+
+        private void UpdatePlan(Simulation sim)
+        {
+            if (_planIndex < 0) return;
+            if (_planIndex >= sim.Layouts.Count) { ClosePlan(); return; }
+            int stamp = Stamp(sim);
+            if (Plan != null && stamp == _planStamp) return;
+            _planStamp = stamp;
+            Plan = sim.PreviewLayout(_planIndex);
+            DestroyAll(_planGhosts);
+            _furniture.Hidden.Clear();
+            foreach (PlacedItem p in sim.Furniture) if (!p.Def.IsMachine) _furniture.Hidden.Add(p.Uid);
+            foreach (PlacedItem p in Plan.Items)
+            {
+                if (p.Def.IsMachine) continue;
+                Transform t = Ghost(p.Def, p.Rot, p.Color, Plan.Reason == null);
+                t.position = new Vector3((float)p.X, 0.12f, (float)p.Z);
+                _planGhosts.Add(t);
+            }
+        }
+
+        private Material _boxMaterial;
 
         private void SetHint(string text, bool bad) { Hint = text; HintBad = bad; }
 
@@ -250,7 +595,7 @@ namespace Cafe.Unity
         private void TakeTool(FloorTool? floor, WallTool? wall)
         {
             bool take = floor != null || wall != null;
-            if (take) { CancelHold(); Select(0); }
+            if (take) { ClosePlan(); CancelBox(); CancelHold(); Select(0); }
             bool had = HasTool;
             _tool = floor;
             _wallTool = wall;
@@ -513,22 +858,25 @@ namespace Cafe.Unity
                 {
                     case KeyCode.Escape:
                         if (_dragging) FinishDrag(sim, true);
+                        else if (_boxDragging) CancelBox();
+                        else if (Holding) CancelHold();
+                        else if (_planIndex >= 0) ClosePlan();
                         else if (HasTool) PickTool(null);
-                        else if (_holdDef != null) CancelHold();
-                        else if (_selectedUid != 0) Select(0);
+                        else if (_selected.Count > 0) { Select(0); SetHint(IdleHint(), false); }
                         else Exit();
                         e.Use();
                         return true;
                     case KeyCode.B: Exit(); e.Use(); return true;
                     case KeyCode.R:
                         if (_holdDef != null && _movingUid == 0) { _holdRot = (_holdRot + 1) & 3; }
-                        else if (_selectedUid != 0 && sim.TurnBlockReason(_selectedUid) == null) { sim.Turn(_selectedUid); UiRoot.MarkDirty(); }
+                        else if (HoldingGroup || _selected.Count > 1) _runner.AddToast("A group cannot be turned.");
+                        else if (SelectedUid != 0 && sim.TurnBlockReason(SelectedUid) == null) { sim.Turn(SelectedUid); UiRoot.MarkDirty(); }
                         e.Use();
                         return true;
                     case KeyCode.Z: if (ctrl) { DoUndo(); e.Use(); return true; } break;
                     case KeyCode.Y: if (ctrl) { DoRedo(); e.Use(); return true; } break;
                     case KeyCode.Delete: case KeyCode.Backspace:
-                        if (_selectedUid != 0) { DoSell(_selectedUid); e.Use(); return true; }
+                        if (_selected.Count > 0 && !Holding) { DoSellSelected(); e.Use(); return true; }
                         break;
                 }
                 return false;   // camera keys (WASD, Q/E) and the rest pass through
@@ -542,8 +890,10 @@ namespace Cafe.Unity
                 if (click && !overUi)
                 {
                     if (_dragging) FinishDrag(sim, true);
+                    else if (_boxDragging) CancelBox();
+                    else if (Holding) CancelHold();
+                    else if (_planIndex >= 0) ClosePlan();
                     else if (HasTool) PickTool(null);
-                    else if (_holdDef != null) CancelHold();
                     else Select(0);
                     return true;
                 }
@@ -551,6 +901,7 @@ namespace Cafe.Unity
             }
 
             if (e.rawType == EventType.MouseUp && e.button == 0 && _dragging) { FinishDrag(sim, false); return true; }
+            if (e.rawType == EventType.MouseUp && e.button == 0 && _boxDragging) { FinishBox(sim); return true; }   // step 6.12
 
             if (e.type == EventType.MouseDown && e.button == 0 && !overUi)
             {
@@ -559,10 +910,19 @@ namespace Cafe.Unity
                 if (_wallTool != null && OneClick(_wallTool.Value)) { BuildWall(sim, CursorWorld, CursorWorld); return true; }
                 if (_wallTool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
                 if (_tool != null) { _dragging = true; _dragFrom = CursorWorld; _previewKey = ""; return true; }
+                if (_groupUids != null) { ClickWithGroup(sim); return true; }
                 if (_holdDef != null) { ClickWithHold(sim); return true; }
+                if (_planIndex >= 0) return true;   // step 6.12: answer the plan first
                 PlacedItem hit = ItemAt(sim, CursorWorld);
-                Select(hit != null ? hit.Uid : 0);
-                if (hit != null) SetHint(hit.Def.Name + " selected. Use the bar above it.", false);
+                // step 6.12: with Shift or "Select several", or on empty ground, a click or a box
+                bool add = e.shift || Several;
+                if (add || hit == null)
+                {
+                    _boxDragging = true; _boxFrom = CursorWorld; _boxAdd = add; _boxHit = hit != null ? hit.Uid : 0;
+                    return true;
+                }
+                Select(hit.Uid);
+                SetHint(hit.Def.Name + " selected. Use the bar above it.", false);
                 return true;
             }
             return false;
@@ -591,8 +951,8 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ actions the panel calls
 
-        public void DoUndo() { _previewKey = ""; if (_runner.Sim.Undo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.UndoBlockReason()); }
-        public void DoRedo() { _previewKey = ""; if (_runner.Sim.Redo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.RedoBlockReason()); }
+        public void DoUndo() { _previewKey = ""; ClosePlan(); if (_runner.Sim.Undo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.UndoBlockReason()); }
+        public void DoRedo() { _previewKey = ""; ClosePlan(); if (_runner.Sim.Redo()) { Select(0); CancelHold(); UiRoot.MarkDirty(); } else _runner.AddToast(_runner.Sim.RedoBlockReason()); }
 
         public void DoTurn(int uid)
         {
@@ -618,6 +978,17 @@ namespace Cafe.Unity
             if (r != null) { _runner.AddToast(r); return; }
             _runner.Sim.Sell(uid);
             Select(0);
+        }
+
+        /// <summary>Step 6.12: sell everything selected.</summary>
+        public void DoSellSelected()
+        {
+            if (_selected.Count == 1) { DoSell(_selected[0]); return; }
+            string r = _runner.Sim.GroupSellReason(_selected);
+            if (r != null) { _runner.AddToast(r); return; }
+            _runner.Sim.GroupSell(_selected);
+            Select(0);
+            UiRoot.MarkDirty();
         }
 
         // ------------------------------------------------------------------ the mouse on the ground
@@ -651,13 +1022,13 @@ namespace Cafe.Unity
             return null;
         }
 
-        /// <summary>Screen position (IMGUI pixels, top-left origin) above an item, for the item bar. False if it is behind the camera.</summary>
-        public bool ScreenAbove(PlacedItem p, out Vector2 gui)
+        /// <summary>Screen position (IMGUI pixels, top-left origin) above a ground point, for the item bar. False if it is behind the camera.</summary>
+        public bool ScreenAbove(double x, double z, out Vector2 gui)
         {
             gui = default(Vector2);
             Camera cam = Camera.main;
-            if (cam == null || p == null) return false;
-            Vector3 sp = cam.WorldToScreenPoint(new Vector3((float)p.X, 1.6f, (float)p.Z));
+            if (cam == null) return false;
+            Vector3 sp = cam.WorldToScreenPoint(new Vector3((float)x, 1.6f, (float)z));
             if (sp.z <= 0f) return false;
             gui = new Vector2(sp.x, Screen.height - sp.y);
             return true;

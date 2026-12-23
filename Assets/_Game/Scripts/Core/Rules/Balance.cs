@@ -1033,6 +1033,9 @@ namespace Cafe.Core
             public const double PatioX0 = 3.5, PatioZ0 = -2.5;
             public const double PatioWidth = 5.5, PatioDepth = 5.0;
             public const int StandSeatCap = 40;                  // safety limit only (space decides how many seats fit); benches could in theory reach it
+            public const int LayoutsMax = 12;                    // step 6.12: saved room layouts
+            public const int LayoutNameMax = 24;                 // characters in a layout name
+            public const int LayoutItemsMax = 200;               // pieces in one layout
             public const double RecolourPrice = 10.0;
             public const double SellBackFactor = 0.5;            // selling gives back 50% of what was paid (recolours are not refunded)
             public const int MaxColors = 3;                      // colour choices per item

@@ -14,12 +14,13 @@ namespace Cafe.Unity
     /// At a restaurant (step 3.3) there is also a Kitchen tab (the three machines, a sortable Layout table, a summary and a tip)
     /// and a Heat map button in the header. Step 5.4: a Build tab with the three floor tools (locked while you rent) and a price tag at the pointer.
     /// Step 5.4b: the Build tab has Floor / Walls / Rooms: the wall tools, and a card per room with its name, seats and style.
+    /// Step 6.12: a "Select several" switch, a bar for several items (Move, Copy, Sell), a Layouts tab and its confirm row.
     /// </summary>
     public sealed class ShopPanel
     {
-        private static readonly string[] Tabs = { "Equipment", "Tables", "Seating", "Decor", "Kitchen", "Build" };
-        private const int KitchenTab = 4, BuildTab = 5;
-        private static readonly string[] TabKinds = { null, FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor, null, null };
+        private static readonly string[] Tabs = { "Equipment", "Tables", "Seating", "Decor", "Kitchen", "Build", "Layouts" };
+        private const int KitchenTab = 4, BuildTab = 5, LayoutsTab = 6;
+        private static readonly string[] TabKinds = { null, FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor, null, null, null };
         private static readonly string[] Styles = { "All", "Modern", "Rustic", "Cute" };
         private static readonly string[] StyleIds = { null, FurnitureDef.StyleModern, FurnitureDef.StyleRustic, FurnitureDef.StyleCute };
         private static readonly string[] Sorts = { "Price", "Cozy", "Name" };
@@ -47,6 +48,15 @@ namespace Cafe.Unity
         private const int WallsChip = 1, RoomsChip = 2;
         private int _buildChip;
         private readonly VisualElement _buildChips;
+
+        // step 6.12: several items and saved layouts
+        private static readonly string[] LayoutSorts = { "Newest", "Name", "Price" };
+        private int _layoutSort, _renaming = -1;
+        private string _layoutName = "";
+        private readonly Button _selCopy;
+        private readonly VisualElement _sortLayouts, _planRow;
+        private readonly Dictionary<int, LayoutPlan> _previews = new Dictionary<int, LayoutPlan>();
+        private int _stamp;
 
         private Simulation Sim { get { return _ui.Sim; } }
         private ShopMode BM { get { return ShopMode.Instance; } }
@@ -82,6 +92,12 @@ namespace Cafe.Unity
             _heat.style.marginRight = 10;
             Tooltip.Add(_heat, "Show where staff walked today in the kitchen: blue a little, yellow more, red the busiest (H).");
             head.Add(_heat);
+            // step 6.12: the same as holding Shift
+            Button several = Ui.Btn("Select several", () => { if (BM != null) BM.Several = !BM.Several; });
+            several.style.marginRight = 10;
+            _ctx.Class(several, "btn-on", () => BM != null && BM.Several);
+            Tooltip.Add(several, "Each click adds or takes away an item, and dragging a box on the ground selects what it touches. Holding Shift does the same.");
+            head.Add(several);
             Button done = Ui.Btn("Done", () => { if (BM != null) BM.Exit(); }, "primary", "check");
             Tooltip.Add(done, () => Sim != null && Sim.Phase == DayPhase.Midnight ? "Leave the Shop and go back to the day report (B or Esc)." : "Leave the Shop and carry on with the day (B or Esc).");
             head.Add(done);
@@ -113,7 +129,24 @@ namespace Cafe.Unity
             _sortEquip = Ui.Segmented(_ctx, EquipSorts, i => _eqSort == i, i => { _eqSort = i; }, true);
             bar.Add(_sortFurn);
             bar.Add(_sortEquip);
+            _sortLayouts = Ui.Segmented(_ctx, LayoutSorts, i => _layoutSort == i, i => { _layoutSort = i; }, true);
+            bar.Add(_sortLayouts);
             _panel.Add(bar);
+
+            // step 6.12: the plan of a layout, to confirm or cancel
+            _planRow = Ui.Row("build-plan");
+            Label planText = Ui.Text("", "t-small", "t-wrap", "build-plan-text");
+            planText.enableRichText = false;   // holds a typed name
+            _ctx.Text(planText, PlanText);
+            _planRow.Add(planText);
+            Button confirm = Ui.Btn("Confirm", () => { if (BM != null) BM.ConfirmPlan(); }, "primary");
+            _ctx.Enabled(confirm, () => BM != null && BM.Plan != null && BM.Plan.Reason == null);
+            Tooltip.Add(confirm, () => BM == null || BM.Plan == null ? "" : BM.Plan.Reason ?? "Set the room up like this. One Undo takes it all back.");
+            _planRow.Add(confirm);
+            Button cancel = Ui.Btn("Cancel", () => { if (BM != null) BM.ClosePlan(); });
+            cancel.style.marginLeft = 6;
+            _planRow.Add(cancel);
+            _panel.Add(_planRow);
 
             _scroll = new ScrollView(ScrollViewMode.Horizontal);
             _scroll.AddToClassList("build-scroll");
@@ -128,15 +161,17 @@ namespace Cafe.Unity
             _selName = Ui.BoldText("", "t");
             _selName.style.marginRight = 8;
             _selBar.Add(_selName);
-            _selMove = Ui.Btn("Move", () => { if (BM != null) BM.BeginMove(BM.SelectedUid); }, "", null);
+            _selMove = Ui.Btn("Move", () => { if (BM == null) return; if (BM.Selected.Count > 1) BM.BeginGroupMove(); else BM.BeginMove(BM.SelectedUid); }, "", null);
+            _selCopy = Ui.Btn("Copy", () => { if (BM != null) BM.BeginCopy(); }, "", null);   // step 6.12
             _selTurn = Ui.Btn("Turn", () => { if (BM != null) BM.DoTurn(BM.SelectedUid); }, "", null);
             _selColour = Ui.Btn("", () => { if (BM != null) BM.DoNextColour(BM.SelectedUid); }, "", null);
-            _selSell = Ui.Btn("", () => { if (BM != null) BM.DoSell(BM.SelectedUid); }, "danger", null);
-            foreach (Button b in new[] { _selMove, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
-            Tooltip.Add(_selMove, () => ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
+            _selSell = Ui.Btn("", () => { if (BM != null) BM.DoSellSelected(); }, "danger", null);
+            foreach (Button b in new[] { _selMove, _selCopy, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
+            Tooltip.Add(_selMove, () => Several ? Sim.GroupMoveReason(BM.Selected, 0, 0) ?? "Pick them all up and put them somewhere else." : ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
+            Tooltip.Add(_selCopy, () => Sim == null || BM == null ? "" : "Buy the same again for " + Wallet.Money(Sim.GroupPrice(BM.Selected)) + ": a copy follows the mouse, every click buys one more.");
             Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (R)."));
             Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) + "."));
-            Tooltip.Add(_selSell, () => ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
+            Tooltip.Add(_selSell, () => Several ? Sim.GroupSellReason(BM.Selected) ?? "Sell them all back for part of their price." : ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);
 
             _cursorLabel = Ui.BoldText("", "build-cursor");
@@ -144,6 +179,8 @@ namespace Cafe.Unity
             layer.Add(_cursorLabel);
             _ctx.Refresh();
         }
+
+        private bool Several { get { return Sim != null && BM != null && BM.Selected.Count > 1; } }
 
         private string ReasonOr(Func<PlacedItem, string> reason, string ok)
         {
@@ -171,6 +208,7 @@ namespace Cafe.Unity
             if (_tab == 0) { RebuildEquipment(); return; }
             if (_tab == KitchenTab) { RebuildKitchen(); return; }
             if (_tab == BuildTab) { RebuildBuild(); return; }
+            if (_tab == LayoutsTab) { RebuildLayouts(); return; }
             List<FurnitureDef> list = new List<FurnitureDef>();
             for (int i = 0; i < Catalog.Furniture.Length; i++)
             {
@@ -299,6 +337,151 @@ namespace Cafe.Unity
             _ctx.Class(card, "on", () => BM != null && BM.Holding && !BM.Moving && BM.HoldDef == d);
             _ctx.Class(card, "poor", () => Sim != null && (Sim.Cash < Cost(d.Price) && Cost(d.Price) > 0 || Sim.FurnitureLockedReason(d) != null));
             Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(Cost(d.Price)) + ". " + (d.HasSeats ? d.Seats + " seats. " : "") + "Cozy " + Simulation.PointsText(d.Cozy) + ", " + Cap(d.Style) + " style. " + (d.Effect.Length > 0 ? d.Effect + " " : "") + (Sim != null && Sim.FurnitureLockedReason(d) != null ? Sim.FurnitureLockedReason(d) + "." : Sim != null && Sim.Cash < Cost(d.Price) && Cost(d.Price) > 0 ? "You cannot afford it yet." : "Click, then click the " + (Sim != null ? Sim.Area.Word : "patio") + "."));
+            return card;
+        }
+
+        // ------------------------------------------------------------------ step 6.12: saved layouts
+
+        private LayoutPlan PreviewOf(int index)
+        {
+            LayoutPlan p;
+            if (!_previews.TryGetValue(index, out p)) _previews[index] = p = Sim.PreviewLayout(index);
+            return p;
+        }
+
+        private static string PlaceText(string id) { return id == Balance.City.CornerId ? Catalog.CornerStreet.Name : Catalog.PlaceName(id); }
+
+        private static string ResultText(LayoutPlan p)
+        {
+            List<string> l = new List<string>();
+            if (p.Buys > 0) l.Add("buys " + p.Buys + " (" + Wallet.Money(p.BuyCost) + ")");
+            if (p.Moves > 0) l.Add("moves " + p.Moves);
+            if (p.Sells > 0) l.Add("sells " + p.Sells + " (+" + Wallet.Money(p.SellBack) + ")");
+            if (p.Skips.Count > 0) l.Add("skips " + p.Skips.Count);
+            return l.Count == 0 ? p.Reason ?? "" : Cap(string.Join(", ", l));
+        }
+
+        private string PlanText()
+        {
+            LayoutPlan p = BM != null ? BM.Plan : null;
+            if (p == null || Sim == null || BM.PlanIndex >= Sim.Layouts.Count) return "";
+            string total = p.Net > 1e-9 ? "costs " + Wallet.Money(p.Net) : p.Net < -1e-9 ? "you get " + Wallet.Money(-p.Net) + " back" : "costs nothing";
+            string text = "\"" + Sim.Layouts[BM.PlanIndex].Name + "\": " + total + ". " + ResultText(p) + ".";
+            if (p.Skips.Count > 0)
+            {
+                Dictionary<string, int> skips = new Dictionary<string, int>();
+                foreach (LayoutSkip k in p.Skips) { string key = k.Name + ": " + k.Reason; int n; skips.TryGetValue(key, out n); skips[key] = n + 1; }
+                text += " Skipped:";
+                foreach (KeyValuePair<string, int> k in skips) text += " " + (k.Value > 1 ? k.Value + " x " : "") + k.Key;
+            }
+            return p.Reason == null ? text : text + " " + p.Reason;
+        }
+
+        private TextField NameBox(string value, Action<string> changed)
+        {
+            TextField t = new TextField();
+            t.AddToClassList("build-name");
+            t.maxLength = Balance.Build.LayoutNameMax;
+            t.SetValueWithoutNotify(value);
+            t.RegisterValueChangedCallback(ev => changed(ev.newValue));
+            // Enter (or Esc) leaves the box, so the game gets its keys back
+            t.RegisterCallback<KeyDownEvent>(ev =>
+            {
+                if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter || ev.keyCode == KeyCode.Escape) t.schedule.Execute(() => _ui.DropTextFocus());
+            }, TrickleDown.TrickleDown);
+            return t;
+        }
+
+        private void RebuildLayouts()
+        {
+            if (Sim == null) return;
+            VisualElement first = Ui.Card("build-room");
+            first.Add(Ui.BoldText("New layout", "t"));
+            TextField name = NameBox(_layoutName, v => _layoutName = v);
+            Tooltip.Add(name, "A name for this room, up to " + Balance.Build.LayoutNameMax + " characters.");
+            first.Add(name);
+            Button save = Ui.Btn("Save this room", () =>
+            {
+                if (Sim == null) return;
+                string r = Sim.SaveLayoutReason(_layoutName);
+                if (r != null) { _ui.Runner.AddToast(r); return; }
+                Sim.SaveLayout(_layoutName);
+                _layoutName = "";
+                _builtKey = "";
+            }, "primary");
+            Tooltip.Add(save, () => Sim == null ? "" : Sim.SaveLayoutReason(_layoutName) ?? "Saves the tables, seats and decor. Machines, floors and walls are not saved.");
+            _kctx.Class(save, "poor", () => Sim != null && Sim.SaveLayoutReason(_layoutName) != null);
+            first.Add(save);
+            _cards.Add(first);
+
+            List<int> order = new List<int>();
+            for (int i = 0; i < Sim.Layouts.Count; i++) order.Add(i);
+            order.Sort((a, b) =>
+            {
+                SavedLayout x = Sim.Layouts[a], y = Sim.Layouts[b];
+                int c = _layoutSort == 0 ? y.Day.CompareTo(x.Day) : _layoutSort == 1 ? string.CompareOrdinal(x.Name, y.Name) : PreviewOf(a).Net.CompareTo(PreviewOf(b).Net);
+                return c != 0 ? c : b.CompareTo(a);   // the later one first
+            });
+            foreach (int i in order) _cards.Add(MakeLayoutCard(i));
+        }
+
+        private VisualElement MakeLayoutCard(int index)
+        {
+            SavedLayout l = Sim.Layouts[index];
+            VisualElement card = Ui.Card("build-room");
+            if (_renaming == index)
+            {
+                string typed = l.Name;
+                card.Add(NameBox(l.Name, v => typed = v));
+                VisualElement row = Ui.Row("build-styles");
+                row.Add(Ui.Btn("Keep name", () =>
+                {
+                    if (Sim == null) return;
+                    string r = Sim.RenameLayoutReason(index, typed);
+                    if (r != null) { _ui.Runner.AddToast(r); return; }
+                    Sim.RenameLayout(index, typed);
+                    _renaming = -1; _builtKey = "";
+                }, "primary"));
+                row.Add(Ui.Btn("Cancel", () => { _renaming = -1; _builtKey = ""; }));
+                card.Add(row);
+                return card;
+            }
+            Label title = Ui.BoldText(l.Name, "t");
+            title.enableRichText = false;
+            card.Add(title);
+            card.Add(Ui.Text(PlaceText(l.Place) + ", day " + l.Day, "t-small", "t-soft"));
+            int seats = 0;
+            foreach (LayoutItem i in l.Items) { FurnitureDef d = Catalog.FurnitureItem(i.Id); if (d != null) seats += d.Seats; }
+            card.Add(Ui.Text(l.Items.Count + (l.Items.Count == 1 ? " item, " : " items, ") + seats + " seats", "t-small", "t-soft"));
+            Label result = Ui.Text("", "t-small", "t-wrap");
+            _kctx.Text(result, () => Sim == null || index >= Sim.Layouts.Count ? "" : ResultText(PreviewOf(index)));
+            Tooltip.Add(result, "What using it here would do. Pieces you have move for free, the rest is bought; what the layout does not use is sold for half.");
+            card.Add(result);
+
+            VisualElement buttons = Ui.Row("build-styles");
+            Button use = Ui.Btn("Use", () => { if (BM != null) BM.ShowPlan(index); }, "primary");
+            _kctx.Class(use, "poor", () => Sim != null && index < Sim.Layouts.Count && PreviewOf(index).Reason != null);
+            Tooltip.Add(use, () => Sim == null || index >= Sim.Layouts.Count ? "" : PreviewOf(index).Reason ?? "Show it on the ground first, then confirm.");
+            buttons.Add(use);
+            buttons.Add(Ui.Btn("Rename", () => { if (BM != null) BM.ClosePlan(); _renaming = index; _builtKey = ""; }));
+            buttons.Add(GameWindows.ConfirmBtn(_kctx, "Delete", "Sure?", "", () =>
+            {
+                if (Sim == null) return;
+                if (BM != null) BM.ClosePlan();
+                Sim.DeleteLayout(index);
+                _renaming = -1; _builtKey = "";
+            }, null, "Delete this layout. The furniture stays."));
+            buttons.Add(GameWindows.ConfirmBtn(_kctx, "Replace", "Sure?", "", () =>
+            {
+                if (Sim == null) return;
+                if (BM != null) BM.ClosePlan();
+                string r = Sim.OverwriteLayoutReason(index);
+                if (r != null) { _ui.Runner.AddToast(r); return; }
+                Sim.OverwriteLayout(index);
+                _builtKey = "";
+            }, null, "Save this room over it. The name stays."));
+            foreach (VisualElement b in buttons.Children()) b.AddToClassList("btn-small");
+            card.Add(buttons);
             return card;
         }
 
@@ -670,38 +853,67 @@ namespace Cafe.Unity
             bool kitchen = _tab == KitchenTab;
             bool equip = _tab == 0;
             bool floor = _tab == BuildTab;
-            Ui.Show(_chips, !equip && !kitchen && !floor);
-            Ui.Show(_sortFurn, !equip && !kitchen && !floor);
+            bool layouts = _tab == LayoutsTab;   // step 6.12
+            Ui.Show(_chips, !equip && !kitchen && !floor && !layouts);
+            Ui.Show(_sortFurn, !equip && !kitchen && !floor && !layouts);
+            Ui.Show(_sortLayouts, layouts);
+            if (!layouts) { BM.ClosePlan(); _renaming = -1; }
+            Ui.Show(_planRow, BM.PlanIndex >= 0);
+            int stamp = layouts ? BM.Stamp(Sim) : 0;
+            if (stamp != _stamp) { _stamp = stamp; _previews.Clear(); }
             Ui.Show(_sortEquip, equip);
             Ui.Show(_sortLabel, !kitchen && !floor);
             Ui.Show(_buildChips, floor && Sim.OwnsHere);   // step 5.4b
             BM.BuildOpen = floor && Sim.OwnsHere;
             string key = _tab + "/" + _style + "/" + _sort + "/" + _eqSort + "/" + Sim.OwnsHere
                 + CopyTitle(FurnitureDef.MachineGrill, "grill") + CopyTitle(FurnitureDef.MachineFryer, "fryer")
-                + "/" + _ui.Runner.Generation + (floor ? "/" + _buildChip + (_buildChip == RoomsChip && Sim.OwnsHere ? "/" + RoomsKey() : "") : "");
+                + "/" + _ui.Runner.Generation + (layouts ? "/" + _layoutSort + "/" + Sim.Layouts.Count + (_layoutSort == 2 ? "/" + stamp : "") : "") + (floor ? "/" + _buildChip + (_buildChip == RoomsChip && Sim.OwnsHere ? "/" + RoomsKey() : "") : "");
             if (key != _builtKey) { _builtKey = key; RebuildCards(); }
             _ctx.Refresh();
             FitHeight();
 
-            // the item bar
-            PlacedItem p = Sim.State.Furniture.ByUid(BM.SelectedUid);
-            Vector2 gui;
-            bool show = p != null && !BM.Holding && BM.ScreenAbove(p, out gui);
+            // the item bar (step 6.12: also for several items)
+            IList<int> sel = BM.Selected;
+            PlacedItem p = sel.Count == 1 ? Sim.State.Furniture.ByUid(sel[0]) : null;
+            double bx = p != null ? p.X : 0, bz = p != null ? p.Z : 0;
+            if (sel.Count > 1)
+            {
+                foreach (int uid in sel)
+                {
+                    PlacedItem o = Sim.State.Furniture.ByUid(uid);
+                    if (o != null) { bx += o.X / sel.Count; bz += o.Z / sel.Count; }
+                }
+            }
+            Vector2 gui = default(Vector2);
+            bool show = (p != null || sel.Count > 1) && !BM.Holding && BM.ScreenAbove(bx, bz, out gui);
             if (show && _layer.panel != null)
             {
-                BM.ScreenAbove(p, out gui);
                 Vector2 pp = RuntimePanelUtils.ScreenToPanel(_layer.panel, gui);
                 _selBar.style.left = pp.x - 150;
                 _selBar.style.top = Mathf.Max(8f, pp.y - 46f);
-                _selName.text = p.Def.Name;
-                Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) : "Colour");
-                bool walkIn = p.Def.Machine == FurnitureDef.MachineWalkIn;   // step 3.6: it can only be sold
-                Ui.Show(_selMove, !walkIn); Ui.Show(_selTurn, !walkIn); Ui.Show(_selColour, !walkIn);
-                Ui.SetBtnText(_selSell, walkIn ? "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)) : p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
-                _selColour.SetEnabled(!p.Def.IsMachine && p.Def.Colors > 1 && Sim.RecolourBlockReason(p.Uid, (p.Color + 1) % p.Def.Colors) == null);
-                _selTurn.SetEnabled(Sim.TurnBlockReason(p.Uid) == null);
-                _selSell.SetEnabled(Sim.SellBlockReason(p.Uid) == null);
-                _selMove.SetEnabled(Sim.MoveBlockReason(p.Uid, p.X, p.Z) == null);
+                if (p == null)
+                {
+                    _selName.text = sel.Count + " items";
+                    Ui.Show(_selMove, true); Ui.Show(_selCopy, true); Ui.Show(_selTurn, false); Ui.Show(_selColour, false);
+                    Ui.SetBtnText(_selSell, "Sell +" + Wallet.Money(Sim.GroupSellPrice(sel)));
+                    _selMove.SetEnabled(Sim.GroupMoveReason(sel, 0, 0) == null);
+                    _selCopy.SetEnabled(true);
+                    _selSell.SetEnabled(Sim.GroupSellReason(sel) == null);
+                }
+                else
+                {
+                    _selName.text = p.Def.Name;
+                    Ui.SetBtnText(_selColour, p.Def.Colors > 1 ? "Colour " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) : "Colour");
+                    bool walkIn = p.Def.Machine == FurnitureDef.MachineWalkIn;   // step 3.6: it can only be sold
+                    Ui.Show(_selMove, !walkIn); Ui.Show(_selTurn, !walkIn); Ui.Show(_selColour, !walkIn);
+                    Ui.Show(_selCopy, !p.Def.IsMachine);
+                    Ui.SetBtnText(_selSell, walkIn ? "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)) : p.Def.IsMachine ? "Sell" : "Sell +" + Wallet.Money(Sim.SellPrice(p.Uid)));
+                    _selColour.SetEnabled(!p.Def.IsMachine && p.Def.Colors > 1 && Sim.RecolourBlockReason(p.Uid, (p.Color + 1) % p.Def.Colors) == null);
+                    _selTurn.SetEnabled(Sim.TurnBlockReason(p.Uid) == null);
+                    _selSell.SetEnabled(Sim.SellBlockReason(p.Uid) == null);
+                    _selMove.SetEnabled(Sim.MoveBlockReason(p.Uid, p.X, p.Z) == null);
+                    _selCopy.SetEnabled(true);
+                }
             }
             Ui.Show(_selBar, show);
 

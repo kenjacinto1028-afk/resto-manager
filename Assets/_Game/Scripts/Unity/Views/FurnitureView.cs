@@ -24,10 +24,10 @@ namespace Cafe.Unity
         private readonly Dictionary<int, Visual> _items = new Dictionary<int, Visual>();
         private readonly List<int> _gone = new List<int>();
 
-        /// <summary>An item hidden while it is being moved (its ghost is shown instead), or 0.</summary>
-        public int HiddenUid;
-        /// <summary>An item shown lifted a little (selected in the Shop), or 0.</summary>
-        public int LiftedUid;
+        /// <summary>Items hidden while they are being moved or a layout is previewed (ghosts are shown instead).</summary>
+        public readonly HashSet<int> Hidden = new HashSet<int>();   // step 6.12: several
+        /// <summary>Items shown lifted a little (selected in the Shop).</summary>
+        public readonly HashSet<int> Lifted = new HashSet<int>();
         private const float LiftHeight = 0.18f;
 
         public void Bind(GameRunner runner) { _runner = runner; }
@@ -41,7 +41,7 @@ namespace Cafe.Unity
                 _generation = _runner.Generation;
                 foreach (KeyValuePair<int, Visual> kv in _items) if (kv.Value.Root != null) Destroy(kv.Value.Root.gameObject);
                 _items.Clear();
-                HiddenUid = 0; LiftedUid = 0;
+                Hidden.Clear(); Lifted.Clear();
             }
 
             IReadOnlyList<PlacedItem> list = sim.Furniture;
@@ -78,9 +78,9 @@ namespace Cafe.Unity
                     _items[p.Uid] = v;
                 }
                 v.X = p.X; v.Z = p.Z;
-                bool show = p.Uid != HiddenUid;
+                bool show = !Hidden.Contains(p.Uid);
                 if (v.Root.gameObject.activeSelf != show) v.Root.gameObject.SetActive(show);
-                float lift = p.Uid == LiftedUid ? LiftHeight : 0f;
+                float lift = Lifted.Contains(p.Uid) ? LiftHeight : 0f;
                 v.Root.position = new Vector3((float)p.X, lift, (float)p.Z);
             }
         }

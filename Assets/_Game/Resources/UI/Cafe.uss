@@ -431,6 +431,8 @@
 .build-styles > .btn-small { margin-right: 6px; }
 .build-name { margin: 0 0 4px 0; }
 .build-name > .unity-base-text-field__input, .build-name > .unity-text-field__input { background-color: #FFFFFF; border-radius: 8px; border-width: 1px; border-color: var(--line); color: var(--ink); padding: 3px 8px; }
+.build-plan { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.build-plan-text { flex-grow: 1; flex-shrink: 1; margin-right: 10px; }
 .build-selbar { position: absolute; flex-direction: row; align-items: center; background-color: var(--cream); border-radius: 14px; border-width: 2px 2px 4px 2px; border-color: var(--line); padding: 5px 8px; }
 .heat-layer { }
 .heat-legend { position: absolute; right: 16px; top: 128px; background-color: var(--cream); border-radius: 12px; border-width: 2px 2px 4px 2px; border-color: var(--line); padding: 6px 10px; }
