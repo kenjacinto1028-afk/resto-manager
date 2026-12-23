@@ -21,7 +21,9 @@ namespace Cafe.Core
         public bool RestaurantOnly;  // only sold at a rented restaurant
         public bool TableOnly;       // menu pack 4: only a group at a table can order it (Korean BBQ; step 5.3: Chef food)
         public int MinGroup;         // step 5.3: the smallest party that may order a TableOnly dish (Korean BBQ 2, Chef 1)
-        public bool Vegetarian;      // menu pack 5: no meat or fish; vegetarian mains draw passersby
+        public bool Vegetarian;      // menu pack 5: no meat or fish
+        public FoodFlags Has;        // step 5B.3: what is in an item sold from its own stock
+        public FoodFlags Adds;       // step 5B.3: what the ingredients of a dish do not show
         public bool Spicy;           // menu pack 6: the player sets it Mild, Medium or Hot
         public bool Alcohol;         // step 4.8: from 12:00, never on a delivery, never to a regular, never a combo drink
         public string Machine;       // machine role that makes it, or null
@@ -37,6 +39,7 @@ namespace Cafe.Core
         public string Name;
         public string PluralName;
         public string Group;         // spoilage group
+        public FoodFlags Has;        // step 5B.3: meat or fish, dairy, egg, gluten
     }
 
     /// <summary>A pack you can order overnight from a supplier (RULES §4).</summary>
@@ -83,6 +86,7 @@ namespace Cafe.Core
         public string[] Boosts;        // ids of the food it improves ("hotdog", "chili_dog" ...)
         public double QualityBonus;    // added to the quality of each portion made with it (cap 5)
         public string Hint;            // sub-line in the Restock window
+        public FoodFlags Has;        // step 5B.3
     }
 
     /// <summary>A rush delivery option (RULES §4): one of each item at a time, arrives about 40 s later.</summary>
@@ -512,6 +516,7 @@ namespace Cafe.Core
         public const string UpEggTarts = "egg_tarts_recipe";
         public const string UpJasmineTea = "jasmine_tea_recipe";
         public const string UpVentilation = "table_ventilation";   // menu pack 4: not a recipe, sold in the Shop
+        public const string UpAllergy = "allergy_corner";          // step 5B.3: sold in the Shop
         public const string UpKimchiFriedRice = "kimchi_fried_rice_recipe";
         public const string UpTteokbokki = "tteokbokki_recipe";
         public const string UpKimchiPlate = "kimchi_plate_recipe";
@@ -588,10 +593,10 @@ namespace Cafe.Core
         /// <summary>RULES §3 menu: default price, limits, how you get it.</summary>
         public static readonly MenuItemDef[] Items =
         {
-            new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs", Cuisine = American },
+            new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs", Cuisine = American, Has = FoodFlags.Meat | FoodFlags.Gluten },
             new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas", Kind = "drink" },
             new MenuItemDef { Id = Fries,    Name = "Fries",        DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFryer,   RushLabel = "fries", Cuisine = American, Kind = "side" },
-            new MenuItemDef { Id = Burger,   Name = "Cheeseburger", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBurger,  RushLabel = "burgers", Cuisine = American },
+            new MenuItemDef { Id = Burger,   Name = "Cheeseburger", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBurger,  RushLabel = "burgers", Cuisine = American, Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Dairy },
             new MenuItemDef { Id = Lemonade, Name = "Lemonade",     DefaultPrice = 2.5, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = UpLemonade, RushLabel = "lemonade", Kind = "drink" },
             new MenuItemDef { Id = Cocoa,       Name = "Hot cocoa",   DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpCocoaPot, RushLabel = "cocoa", Cuisine = Cafe, Kind = "drink" },
             new MenuItemDef { Id = Coffee,      Name = "Coffee",      DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 9.0,  IsDrink = true,  RequiresUpgrade = UpEspresso, RushLabel = "coffee", Cuisine = Cafe, Kind = "drink" },
@@ -605,7 +610,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = Margherita, Name = "Margherita pizza", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "margherita pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce }, Vegetarian = true },
             new MenuItemDef { Id = PepperoniPizza, Name = "Pepperoni pizza", DefaultPrice = 12.0, MinPrice = 3.0, MaxPrice = 28.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "pepperoni pizzas", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, TomatoSauce, Pepperoni } },
             new MenuItemDef { Id = Spaghetti, Name = "Spaghetti pomodoro", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "spaghetti", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Pasta, TomatoSauce }, Vegetarian = true },
-            new MenuItemDef { Id = GarlicBread, Name = "Garlic bread", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "garlic bread", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough }, Vegetarian = true },
+            new MenuItemDef { Id = GarlicBread, Name = "Garlic bread", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "garlic bread", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough }, Vegetarian = true, Adds = FoodFlags.Dairy },
             new MenuItemDef { Id = Calzone, Name = "Calzone", DefaultPrice = 11.0, MinPrice = 3.0, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCalzone, RushLabel = "calzones", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough, Mozzarella, Pepperoni } },
             new MenuItemDef { Id = Tiramisu, Name = "Tiramisu", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTiramisu, RushLabel = "tiramisu", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Mascarpone } },
             new MenuItemDef { Id = Tacos, Name = "Tacos (each)", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 8.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "tacos", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, TacoMeat } },
@@ -621,7 +626,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = PannaCotta, Name = "Panna cotta",        DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpPannaCotta, RushLabel = "panna cotta",    Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Cream } },
             new MenuItemDef { Id = Enchiladas, Name = "Enchiladas",         DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 24.0, IsDrink = false, RequiresUpgrade = UpEnchiladas, RushLabel = "enchiladas",     Cuisine = Mexican, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Tortillas, TacoMeat, Cheese } },
             new MenuItemDef { Id = Tamales,    Name = "Tamales",            DefaultPrice = 8.0,  MinPrice = 2.0, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTamales,    RushLabel = "tamales",        Cuisine = Mexican, Kind = "main",    RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Masa, TacoMeat } },
-            new MenuItemDef { Id = Elote,      Name = "Elote",              DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpElote,      RushLabel = "elote",          Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Corn }, Vegetarian = true },
+            new MenuItemDef { Id = Elote,      Name = "Elote",              DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpElote,      RushLabel = "elote",          Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Corn }, Vegetarian = true, Adds = FoodFlags.Dairy },
             new MenuItemDef { Id = Guacamole,  Name = "Guacamole",          DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpGuacamole,  RushLabel = "guacamole",      Cuisine = Mexican, Kind = "side",    RestaurantOnly = true, Uses = new[] { Avocados, Tortillas }, Vegetarian = true },
             new MenuItemDef { Id = TresLeches, Name = "Tres leches cake",   DefaultPrice = 5.0,  MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpTresLeches, RushLabel = "tres leches",    Cuisine = Mexican, Kind = "dessert", RestaurantOnly = true, Uses = new[] { TresLechesCake } },
             // menu pack 2: Filipino (docs/specs/pack-2-filipino.md). The first four come with the wok burner; the rest are recipes.
@@ -658,7 +663,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = Bingsu, Name = "Bingsu", DefaultPrice = 5.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpBingsu, RushLabel = "bingsu", Cuisine = Korean, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BingsuMix } },
             new MenuItemDef { Id = BarleyTea, Name = "Barley tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpBarleyTea, RushLabel = "barley tea", Cuisine = Korean, Kind = "drink", RestaurantOnly = true },
             // menu pack 5: Indian (docs/specs/pack-5-indian.md). Butter chicken comes with the tandoor; the rest are recipes (the samosas in the fryer).
-            new MenuItemDef { Id = ButterChicken, Name = "Butter chicken", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 26.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "butter chicken", Cuisine = Indian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { Chicken, CurrySpices, Basmati } },
+            new MenuItemDef { Id = ButterChicken, Name = "Butter chicken", DefaultPrice = 10.0, MinPrice = 3.0, MaxPrice = 26.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "butter chicken", Cuisine = Indian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { Chicken, CurrySpices, Basmati }, Adds = FoodFlags.Dairy },
             new MenuItemDef { Id = Dal, Name = "Dal", DefaultPrice = 7.0, MinPrice = 2.0, MaxPrice = 18.0, IsDrink = false, RequiresUpgrade = UpDal, RushLabel = "dal", Cuisine = Indian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { Lentils, CurrySpices, Basmati }, Vegetarian = true },
             new MenuItemDef { Id = Naan, Name = "Naan", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 8.0, IsDrink = false, RequiresUpgrade = UpNaan, RushLabel = "naan", Cuisine = Indian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineTandoor, Uses = new[] { NaanDough }, Vegetarian = true },
             new MenuItemDef { Id = Samosas, Name = "Samosas", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = UpSamosas, RushLabel = "samosas", Cuisine = Indian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { SamosaPastry, CurrySpices }, Vegetarian = true },
@@ -677,7 +682,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = GreenTea,   Name = "Iced green tea",   DefaultPrice = 3.0,  MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,        RushLabel = "green tea",        Cuisine = Japanese, Kind = "drink",   RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle },
             // step 4.8: pub food (docs/specs/4.8-pub.md). Every item needs the bar counter.
             new MenuItemDef { Id = Wings,     Name = "Chicken wings", DefaultPrice = 9.0,  MinPrice = 3.0, MaxPrice = 22.0, IsDrink = false, RequiresUpgrade = UpFryer,     RushLabel = "chicken wings", Cuisine = Pub, Kind = "main",  RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { ChickenWings } },
-            new MenuItemDef { Id = FishChips, Name = "Fish & chips",  DefaultPrice = 13.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpFishChips, RushLabel = "fish & chips",  Cuisine = Pub, Kind = "main",  RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { WhiteFish, Fries } },
+            new MenuItemDef { Id = FishChips, Name = "Fish & chips",  DefaultPrice = 13.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpFishChips, RushLabel = "fish & chips",  Cuisine = Pub, Kind = "main",  RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { WhiteFish, Fries }, Adds = FoodFlags.Gluten },
             new MenuItemDef { Id = PubFries,  Name = "Pub fries",     DefaultPrice = 4.0,  MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFryer,     RushLabel = "pub fries",     Cuisine = Pub, Kind = "side",  RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { Fries } },
             new MenuItemDef { Id = DraftBeer, Name = "Draft beer",    DefaultPrice = 6.0,  MinPrice = 2.0, MaxPrice = 14.0, IsDrink = true,  RequiresUpgrade = null,        RushLabel = "draft beer",    Cuisine = Pub, Kind = "drink", RestaurantOnly = true, Machine = FurnitureDef.MachineTaps, AlsoNeeds = FurnitureDef.MachineBar, Alcohol = true },
             new MenuItemDef { Id = Cider,     Name = "Cider",         DefaultPrice = 6.0,  MinPrice = 2.0, MaxPrice = 14.0, IsDrink = true,  RequiresUpgrade = null,        RushLabel = "cider",         Cuisine = Pub, Kind = "drink", RestaurantOnly = true, Machine = FurnitureDef.MachineTaps, AlsoNeeds = FurnitureDef.MachineBar, Alcohol = true },
@@ -700,7 +705,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = Che, Name = "Ch\u00e8", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpChe, RushLabel = "ch\u00e8", Cuisine = Vietnamese, Kind = "dessert", RestaurantOnly = true, Uses = new[] { CheMix } },
             new MenuItemDef { Id = VietCoffee, Name = "Vietnamese iced coffee", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = true, RequiresUpgrade = UpVietCoffee, RushLabel = "Vietnamese iced coffee", Cuisine = Vietnamese, Kind = "drink", RestaurantOnly = true },
             // step 5.2: from the specialty importer (docs/specs/5.2-importer-agency.md)
-            new MenuItemDef { Id = WagyuBurger, Name = "Wagyu burger", DefaultPrice = Balance.Import.BurgerPrice, MinPrice = Balance.Import.BurgerMin, MaxPrice = Balance.Import.BurgerMax, IsDrink = false, RequiresUpgrade = UpWagyu, RushLabel = "wagyu burgers", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Wagyu } },
+            new MenuItemDef { Id = WagyuBurger, Name = "Wagyu burger", DefaultPrice = Balance.Import.BurgerPrice, MinPrice = Balance.Import.BurgerMin, MaxPrice = Balance.Import.BurgerMax, IsDrink = false, RequiresUpgrade = UpWagyu, RushLabel = "wagyu burgers", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Wagyu }, Adds = FoodFlags.Gluten },
             new MenuItemDef { Id = CraftSoda, Name = "Craft soda", DefaultPrice = Balance.Import.SodaPrice, MinPrice = Balance.Import.SodaMin, MaxPrice = Balance.Import.SodaMax, IsDrink = true, RequiresUpgrade = UpCraftSoda, RushLabel = "craft sodas", Cuisine = American, Kind = "drink", RestaurantOnly = true },
             // step 5.3: Chef's kitchen (docs/specs/5.3-chefs-kitchen.md). Served at tables only; soup and roast chicken come with the range.
             new MenuItemDef { Id = SoupDay, Name = "Soup of the day", DefaultPrice = Balance.Chef.SoupPrice, MinPrice = Balance.Chef.SoupMin, MaxPrice = Balance.Chef.SoupMax, IsDrink = false, RequiresUpgrade = null, RushLabel = "soup of the day", Cuisine = Chef, Kind = "side", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Vegetables, Cream }, Vegetarian = true },
@@ -751,84 +756,84 @@ namespace Cafe.Core
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
         public static readonly ExtraDef[] Extras =
         {
-            new ExtraDef { Id = Buns,   Name = "Brioche buns", SupplierId = "bakery", Boosts = new[] { HotDog, Burger },                   QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on hot dogs and burgers" },
-            new ExtraDef { Id = Cheese, Name = "Cheese",       SupplierId = "dairy",  Boosts = new[] { Fries, SpecialDog, SpecialFries },  QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on fries and day-old specials" }
+            new ExtraDef { Id = Buns,   Name = "Brioche buns", SupplierId = "bakery", Boosts = new[] { HotDog, Burger },                   QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on hot dogs and burgers", Has = FoodFlags.Gluten },
+            new ExtraDef { Id = Cheese, Name = "Cheese",       SupplierId = "dairy",  Boosts = new[] { Fries, SpecialDog, SpecialFries },  QualityBonus = Balance.Suppliers.ExtraQualityBonus, Hint = "+0.5 quality on fries and day-old specials", Has = FoodFlags.Dairy }
         };
 
         /// <summary>Step 3.7: what the Italian and Mexican dishes are made of (one portion of each per dish).</summary>
         public static readonly IngredientDef[] Ingredients =
         {
-            new IngredientDef { Id = Dough, Name = "Pizza dough", PluralName = "pizza dough", Group = "C" },
-            new IngredientDef { Id = Mozzarella, Name = "Mozzarella", PluralName = "mozzarella", Group = "E" },
+            new IngredientDef { Id = Dough, Name = "Pizza dough", PluralName = "pizza dough", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Mozzarella, Name = "Mozzarella", PluralName = "mozzarella", Group = "E", Has = FoodFlags.Dairy },
             new IngredientDef { Id = TomatoSauce, Name = "Tomato sauce", PluralName = "tomato sauce", Group = "G" },
-            new IngredientDef { Id = Pepperoni, Name = "Pepperoni", PluralName = "pepperoni", Group = "G" },
-            new IngredientDef { Id = Pasta, Name = "Dried spaghetti", PluralName = "dried spaghetti", Group = "H" },
-            new IngredientDef { Id = Mascarpone, Name = "Mascarpone + ladyfingers", PluralName = "mascarpone + ladyfingers", Group = "E" },
+            new IngredientDef { Id = Pepperoni, Name = "Pepperoni", PluralName = "pepperoni", Group = "G", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Pasta, Name = "Dried spaghetti", PluralName = "dried spaghetti", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Mascarpone, Name = "Mascarpone + ladyfingers", PluralName = "mascarpone + ladyfingers", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Egg | FoodFlags.Gluten },
             new IngredientDef { Id = Tortillas, Name = "Tortillas", PluralName = "tortillas", Group = "G" },
-            new IngredientDef { Id = TacoMeat, Name = "Taco meat", PluralName = "taco meat", Group = "D" },
+            new IngredientDef { Id = TacoMeat, Name = "Taco meat", PluralName = "taco meat", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = Avocados, Name = "Avocados", PluralName = "avocados", Group = "F" },
             new IngredientDef { Id = RiceBeans, Name = "Rice and beans", PluralName = "rice and beans", Group = "H" },
-            new IngredientDef { Id = ChurroMix, Name = "Churro dough", PluralName = "churro dough", Group = "G" },
+            new IngredientDef { Id = ChurroMix, Name = "Churro dough", PluralName = "churro dough", Group = "G", Has = FoodFlags.Gluten },
             // menu pack 1
-            new IngredientDef { Id = Pancetta, Name = "Pancetta", PluralName = "pancetta", Group = "D" },
-            new IngredientDef { Id = Cream, Name = "Cream", PluralName = "cream", Group = "E" },
+            new IngredientDef { Id = Pancetta, Name = "Pancetta", PluralName = "pancetta", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Cream, Name = "Cream", PluralName = "cream", Group = "E", Has = FoodFlags.Dairy },
             new IngredientDef { Id = Masa, Name = "Masa (corn dough)", PluralName = "masa", Group = "H" },
             new IngredientDef { Id = Corn, Name = "Corn cobs", PluralName = "corn cobs", Group = "F" },
-            new IngredientDef { Id = TresLechesCake, Name = "Tres leches cake", PluralName = "tres leches cake", Group = "E" },
+            new IngredientDef { Id = TresLechesCake, Name = "Tres leches cake", PluralName = "tres leches cake", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Egg | FoodFlags.Gluten },
             // menu pack 2
-            new IngredientDef { Id = Chicken, Name = "Chicken thighs", PluralName = "chicken thighs", Group = "D" },
-            new IngredientDef { Id = PorkBelly, Name = "Pork belly", PluralName = "pork belly", Group = "D" },
+            new IngredientDef { Id = Chicken, Name = "Chicken thighs", PluralName = "chicken thighs", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = PorkBelly, Name = "Pork belly", PluralName = "pork belly", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = JasmineRice, Name = "Jasmine rice", PluralName = "jasmine rice", Group = "H" },
-            new IngredientDef { Id = PancitNoodles, Name = "Pancit noodles", PluralName = "pancit noodles", Group = "H" },
-            new IngredientDef { Id = LumpiaWrappers, Name = "Lumpia wrappers", PluralName = "lumpia wrappers", Group = "G" },
-            new IngredientDef { Id = Tapa, Name = "Beef tapa", PluralName = "beef tapa", Group = "D" },
+            new IngredientDef { Id = PancitNoodles, Name = "Pancit noodles", PluralName = "pancit noodles", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = LumpiaWrappers, Name = "Lumpia wrappers", PluralName = "lumpia wrappers", Group = "G", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Tapa, Name = "Beef tapa", PluralName = "beef tapa", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = SinigangBase, Name = "Tamarind soup base", PluralName = "tamarind soup base", Group = "G" },
-            new IngredientDef { Id = HaloHaloMix, Name = "Halo-halo mix", PluralName = "halo-halo mix", Group = "E" },
+            new IngredientDef { Id = HaloHaloMix, Name = "Halo-halo mix", PluralName = "halo-halo mix", Group = "E", Has = FoodFlags.Dairy },
             // menu pack 3
-            new IngredientDef { Id = EggNoodles, Name = "Egg noodles", PluralName = "egg noodles", Group = "H" },
-            new IngredientDef { Id = WontonWrappers, Name = "Wonton wrappers", PluralName = "wonton wrappers", Group = "G" },
+            new IngredientDef { Id = EggNoodles, Name = "Egg noodles", PluralName = "egg noodles", Group = "H", Has = FoodFlags.Egg | FoodFlags.Gluten },
+            new IngredientDef { Id = WontonWrappers, Name = "Wonton wrappers", PluralName = "wonton wrappers", Group = "G", Has = FoodFlags.Gluten },
             new IngredientDef { Id = BokChoy, Name = "Bok choy", PluralName = "bok choy", Group = "F" },
             new IngredientDef { Id = Tofu, Name = "Tofu", PluralName = "tofu", Group = "E" },
-            new IngredientDef { Id = Duck, Name = "Roast duck", PluralName = "roast duck", Group = "D" },
-            new IngredientDef { Id = BaoBuns, Name = "Bao buns", PluralName = "bao buns", Group = "G" },
-            new IngredientDef { Id = EggTartBox, Name = "Egg tarts", PluralName = "egg tarts", Group = "E" },
+            new IngredientDef { Id = Duck, Name = "Roast duck", PluralName = "roast duck", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = BaoBuns, Name = "Bao buns", PluralName = "bao buns", Group = "G", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = EggTartBox, Name = "Egg tarts", PluralName = "egg tarts", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Egg | FoodFlags.Gluten },
             // menu pack 4
             new IngredientDef { Id = Kimchi, Name = "Kimchi", PluralName = "kimchi", Group = "F" },
-            new IngredientDef { Id = BulgogiBeef, Name = "Marinated beef", PluralName = "marinated beef", Group = "D" },
-            new IngredientDef { Id = Gochujang, Name = "Gochujang", PluralName = "gochujang", Group = "G" },
+            new IngredientDef { Id = BulgogiBeef, Name = "Marinated beef", PluralName = "marinated beef", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Gochujang, Name = "Gochujang", PluralName = "gochujang", Group = "G", Has = FoodFlags.Gluten },
             new IngredientDef { Id = RiceCakes, Name = "Rice cakes", PluralName = "rice cakes", Group = "G" },
             new IngredientDef { Id = GlassNoodles, Name = "Glass noodles", PluralName = "glass noodles", Group = "H" },
             new IngredientDef { Id = Namul, Name = "Seasoned vegetables", PluralName = "seasoned vegetables", Group = "F" },
-            new IngredientDef { Id = BingsuMix, Name = "Bingsu mix", PluralName = "bingsu mix", Group = "E" },
+            new IngredientDef { Id = BingsuMix, Name = "Bingsu mix", PluralName = "bingsu mix", Group = "E", Has = FoodFlags.Dairy },
             // menu pack 5
             new IngredientDef { Id = CurrySpices, Name = "Curry spices", PluralName = "curry spices", Group = "H" },
             new IngredientDef { Id = Lentils, Name = "Lentils", PluralName = "lentils", Group = "H" },
             new IngredientDef { Id = Basmati, Name = "Basmati rice", PluralName = "basmati rice", Group = "H" },
-            new IngredientDef { Id = Paneer, Name = "Paneer", PluralName = "paneer", Group = "E" },
-            new IngredientDef { Id = NaanDough, Name = "Naan dough", PluralName = "naan dough", Group = "G" },
-            new IngredientDef { Id = SamosaPastry, Name = "Samosa pastry", PluralName = "samosa pastry", Group = "G" },
-            new IngredientDef { Id = GulabMix, Name = "Gulab jamun mix", PluralName = "gulab jamun mix", Group = "G" },
+            new IngredientDef { Id = Paneer, Name = "Paneer", PluralName = "paneer", Group = "E", Has = FoodFlags.Dairy },
+            new IngredientDef { Id = NaanDough, Name = "Naan dough", PluralName = "naan dough", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Gluten },
+            new IngredientDef { Id = SamosaPastry, Name = "Samosa pastry", PluralName = "samosa pastry", Group = "G", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = GulabMix, Name = "Gulab jamun mix", PluralName = "gulab jamun mix", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Gluten },
             // step 4.7
-            new IngredientDef { Id = RamenNoodles, Name = "Ramen noodles", PluralName = "ramen noodles", Group = "C" },
-            new IngredientDef { Id = PorkBones, Name = "Pork bones", PluralName = "pork bones", Group = "D" },
-            new IngredientDef { Id = Broth, Name = "Broth", PluralName = "bowls of broth", Group = "B" },
-            new IngredientDef { Id = Eggs, Name = "Eggs", PluralName = "eggs", Group = "F" },
-            new IngredientDef { Id = Miso, Name = "Miso paste", PluralName = "miso paste", Group = "G" },
-            new IngredientDef { Id = GyozaBox, Name = "Gyoza", PluralName = "gyoza", Group = "D" },
+            new IngredientDef { Id = RamenNoodles, Name = "Ramen noodles", PluralName = "ramen noodles", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = PorkBones, Name = "Pork bones", PluralName = "pork bones", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Broth, Name = "Broth", PluralName = "bowls of broth", Group = "B", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Eggs, Name = "Eggs", PluralName = "eggs", Group = "F", Has = FoodFlags.Egg },
+            new IngredientDef { Id = Miso, Name = "Miso paste", PluralName = "miso paste", Group = "G", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = GyozaBox, Name = "Gyoza", PluralName = "gyoza", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten },
             new IngredientDef { Id = MochiBox, Name = "Mochi", PluralName = "mochi", Group = "G" },
-            new IngredientDef { Id = ChickenWings, Name = "Chicken wings", PluralName = "portions of wings", Group = "D" },   // step 4.8
-            new IngredientDef { Id = WhiteFish, Name = "White fish", PluralName = "white fish fillets", Group = "D" },
-            new IngredientDef { Id = Steak, Name = "Steak", PluralName = "steaks", Group = "D" },   // step 5.3
-            new IngredientDef { Id = WholeChicken, Name = "Whole chicken", PluralName = "whole chickens", Group = "D" },
+            new IngredientDef { Id = ChickenWings, Name = "Chicken wings", PluralName = "portions of wings", Group = "D", Has = FoodFlags.Meat },   // step 4.8
+            new IngredientDef { Id = WhiteFish, Name = "White fish", PluralName = "white fish fillets", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Steak, Name = "Steak", PluralName = "steaks", Group = "D", Has = FoodFlags.Meat },   // step 5.3
+            new IngredientDef { Id = WholeChicken, Name = "Whole chicken", PluralName = "whole chickens", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = Vegetables, Name = "Vegetables", PluralName = "vegetables", Group = "F" },
             new IngredientDef { Id = BeerKeg, Name = "Beer keg (sealed)", PluralName = "glasses of sealed beer", Group = "H" },
             new IngredientDef { Id = HouseKeg, Name = "House brew keg (sealed)", PluralName = "glasses of sealed house brew", Group = "H" },
             // menu pack 6
             new IngredientDef { Id = RiceNoodles, Name = "Rice noodles", PluralName = "rice noodles", Group = "H" },
-            new IngredientDef { Id = Shrimp, Name = "Shrimp", PluralName = "shrimp", Group = "G" },
+            new IngredientDef { Id = Shrimp, Name = "Shrimp", PluralName = "shrimp", Group = "G", Has = FoodFlags.Meat },
             new IngredientDef { Id = ThaiCurryPaste, Name = "Thai curry paste", PluralName = "Thai curry paste", Group = "H" },
             new IngredientDef { Id = CoconutMilk, Name = "Coconut milk", PluralName = "coconut milk", Group = "H" },
-            new IngredientDef { Id = StewingBeef, Name = "Stewing beef", PluralName = "stewing beef", Group = "D" },
+            new IngredientDef { Id = StewingBeef, Name = "Stewing beef", PluralName = "stewing beef", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = PeanutSauce, Name = "Peanut sauce", PluralName = "peanut sauce", Group = "H" },
             new IngredientDef { Id = ThaiHerbs, Name = "Thai herbs", PluralName = "Thai herbs", Group = "F" },
             new IngredientDef { Id = GreenPapaya, Name = "Green papaya", PluralName = "green papaya", Group = "F" },
@@ -838,17 +843,17 @@ namespace Cafe.Core
             new IngredientDef { Id = VietHerbs, Name = "Fresh herbs", PluralName = "fresh herbs", Group = "F" },
             new IngredientDef { Id = BanhXeoBatter, Name = "Crispy pancake batter", PluralName = "crispy pancake batter", Group = "H" },
             new IngredientDef { Id = CheMix, Name = "Ch\u00e8 mix", PluralName = "ch\u00e8 mix", Group = "E" },
-            new IngredientDef { Id = BeefBrisket, Name = "Beef brisket", PluralName = "beef brisket", Group = "D" },
-            new IngredientDef { Id = Baguette, Name = "Baguettes", PluralName = "baguettes", Group = "C" },
-            new IngredientDef { Id = Wagyu, Name = "Wagyu patties", PluralName = "Wagyu patties", Group = "D" },   // step 5.2
+            new IngredientDef { Id = BeefBrisket, Name = "Beef brisket", PluralName = "beef brisket", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Baguette, Name = "Baguettes", PluralName = "baguettes", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Wagyu, Name = "Wagyu patties", PluralName = "Wagyu patties", Group = "D", Has = FoodFlags.Meat },   // step 5.2
             // menu pack 8
-            new IngredientDef { Id = Flatbread, Name = "Flatbread", PluralName = "flatbread", Group = "G" },
+            new IngredientDef { Id = Flatbread, Name = "Flatbread", PluralName = "flatbread", Group = "G", Has = FoodFlags.Gluten },
             new IngredientDef { Id = ChickpeaMix, Name = "Chickpea mix", PluralName = "chickpea mix", Group = "H" },
             new IngredientDef { Id = Tahini, Name = "Tahini", PluralName = "tahini", Group = "H" },
-            new IngredientDef { Id = Lamb, Name = "Lamb", PluralName = "lamb", Group = "D" },
-            new IngredientDef { Id = ZaatarCheese, Name = "Cheese and za'atar", PluralName = "cheese and za'atar", Group = "E" },
-            new IngredientDef { Id = BaklavaBox, Name = "Baklava box", PluralName = "baklava", Group = "G" },
-            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E" }
+            new IngredientDef { Id = Lamb, Name = "Lamb", PluralName = "lamb", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = ZaatarCheese, Name = "Cheese and za'atar", PluralName = "cheese and za'atar", Group = "E", Has = FoodFlags.Dairy },
+            new IngredientDef { Id = BaklavaBox, Name = "Baklava box", PluralName = "baklava", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Gluten },
+            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Gluten }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1065,6 +1070,7 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpJasmineTea,  Name = "Jasmine tea recipe",    Where = "Recipes", Price = 40,  IsRecipe = true, Description = "Chinese drink, $3. No machine needed.", NeedsSupplier = SupAsian },
             // menu pack 4: Korean (bibimbap comes with the Korean grill)
             new UpgradeDef { Id = UpVentilation, Name = "Table ventilation", Where = "Shop", Price = Balance.Cuisine.VentilationPrice, IsRecipe = false, Description = "Fans that pull the smoke away from the tables. Needed for the Korean BBQ recipe.", NeedsSupplier = SupKorean },
+            new UpgradeDef { Id = UpAllergy, Name = "Allergy-safe corner", Where = "Shop", Price = Balance.Needs.CornerPrice, IsRecipe = false, UnlockChapters = Balance.Needs.CornerChapters, Description = "Separate boards, pans and labels. No more gluten or milk mistakes, and more guests with those allergies stop." },   // step 5B.3
             new UpgradeDef { Id = UpKimchiFriedRice, Name = "Kimchi fried rice recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Korean. Rice and kimchi from the wok burner, $8.", NeedsSupplier = SupKorean },
             new UpgradeDef { Id = UpTteokbokki, Name = "Tteokbokki recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Korean side. Spicy rice cakes from the Korean grill, $5.", NeedsSupplier = SupKorean },
             new UpgradeDef { Id = UpKimchiPlate, Name = "Kimchi plate recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Korean side, $3. No machine needed.", NeedsSupplier = SupKorean },

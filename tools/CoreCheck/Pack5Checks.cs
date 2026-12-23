@@ -213,16 +213,13 @@ namespace CoreCheck
         private static void CheckPack5Vegetarian()
         {
             Simulation s = P5Resto(9961);
-            Check("Dal, paneer tikka and thali are three vegetarian mains: passersby stop x1.06", s.VegetarianMains == 3 && Near(s.VegetarianStopMultiplier(), 1.06, 1e-9), s.VegetarianMains.ToString());
-            double with = s.StopChance();
+            Check("Dal, paneer tikka and thali are three mains a vegetarian can eat", s.FitCount("vegetarian", false) == 3, s.FitCount("vegetarian", false).ToString());
             s.SetOnMenu("thali", false);
-            Check("Two are not enough (x1); the stop chance drops by the same 6%", s.VegetarianMains == 2 && s.VegetarianStopMultiplier() == 1.0 && Near(with / s.StopChance(), 1.06, 1e-9), F(with / s.StopChance()));
+            Check("Off the menu: two", s.FitCount("vegetarian", false) == 2, s.FitCount("vegetarian", false).ToString());
             IMachines(s, "oven");
-            Check("Another cuisine's vegetarian main counts (margherita)", s.Sellable("margherita") && s.VegetarianMains == 3, s.VegetarianMains.ToString());
+            Check("Another cuisine's vegetarian main counts (margherita)", s.Sellable("margherita") && s.FitCount("vegetarian", false) == 3, s.FitCount("vegetarian", false).ToString());
             s.State.Stock.Get(Catalog.Paneer).Qty = 0;
-            Check("Out of paneer: paneer tikka drops out of the count", s.VegetarianMains == 2 && s.VegetarianStopMultiplier() == 1.0, s.VegetarianMains.ToString());
-            Simulation stand = CSim(9962);
-            Check("The stand never gets the draw", stand.VegetarianMains == 0 && stand.VegetarianStopMultiplier() == 1.0, "");
+            Check("Out of paneer: paneer tikka drops out of the count", s.FitCount("vegetarian", false) == 2, s.FitCount("vegetarian", false).ToString());
         }
 
         private static void CheckPack5Cooking()

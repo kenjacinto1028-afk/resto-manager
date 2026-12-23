@@ -376,6 +376,7 @@ namespace CoreCheck
         private static void CheckHrGiveUpCase(bool food)
         {
             Simulation s = KResto(9550);
+            s.State.Needs.Frozen = true;   // step 5B.3: a family's kid does not rate, and this check counts one star for every member
             WStaff(s, "w1", Stations.Waiter1, 9, 18);
             s.State.Wallet.Cash = 5000;
             Restock(s);

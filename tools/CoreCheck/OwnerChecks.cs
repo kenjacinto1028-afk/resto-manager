@@ -425,6 +425,7 @@ namespace CoreCheck
             Simulation s = SiTwo(5901);
             // step 5B.2: the recorded days were made at fixed supplier prices, so the market is as if it never started
             s.State.Market.Frozen = true; s.State.Market.Started = false; s.State.Market.Groups.Clear(); s.State.Market.Shock = null;
+            s.State.Needs.Frozen = true;   // step 5B.3: and before guests had needs
             CNextDay(s);
             SiPerson(s, "g1", 6.0, true);
             s.SetDeliveryOn(true);

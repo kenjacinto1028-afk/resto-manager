@@ -42,6 +42,7 @@ namespace Cafe.Core
                 g.PatienceLeft *= Balance.Regulars.PatienceMultiplier;
             }
             if (regular == null) _sim.TryMakeCritic(g);
+            if (regular == null && !g.IsCritic) g.Need = _sim.RollNeed(g.Id);   // step 5B.3: own dice
             if (_sim.OwnerHas(OwnerCatalog.Host1)) g.PatienceLeft *= Balance.Owner.PatienceFactor;   // step 5B.1
             g.MaxPatience = g.PatienceLeft;
             _sim.MaybeUmbrella(g);
@@ -156,11 +157,16 @@ namespace Cafe.Core
                 }
                 // regulars always stop (RULES §6); strangers roll the dice
                 bool tableRolled = false;   // step 3.4
-                double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0);
+                if (_sim.TourWaiting) g.Need = null;   // step 5B.3: tour groups have no needs
+                double chance = _sim.StopChance() * (g.Noticed ? Balance.Upgrades.SignStopMultiplier : 1.0) * _sim.NeedStopFactor(g.Need);
                 if (reg == null && !g.IsCritic && !Rng.Chance(chance) && !_sim.TourWaiting) return;   // step 4.5: a tour group always stops
 
                 if (g.Noticed && reg == null && !g.IsCritic) _sim.Say(g, "Ooh, hot dogs!", 2.2);
-                if (WantsRival(g))
+                if (_sim.NothingFits(g, _sim.TableServiceOn))
+                {
+                    _sim.NothingForMe(g);   // step 5B.3: before the rival's die
+                }
+                else if (WantsRival(g))
                 {
                     GoToRival(g);
                 }
@@ -171,7 +177,7 @@ namespace Cafe.Core
                     if (reg != null) reg.Note = "Found you sold out";
                     if (g.IsCritic) _sim.Critic.Missed("found the stand sold out");
                 }
-                else if (_sim.TableServiceOn && reg == null && !g.IsCritic && RollSitter(g, ref tableRolled))
+                else if (_sim.TableServiceOn && reg == null && !g.IsCritic && (RollSitter(g, ref tableRolled) || g.Need == Needs.Family))   // step 5B.3: with table service a family always sits
                 {
                     // step 3.4: table service: the walker sits and comes with friends; they wait by the door for a table
                     if (_sim.DoorPeople() >= Balance.Waiters.MaxAtDoor) { _sim.Stats.LineTooLong++; _sim.Say(g, "Too busy", 2.4); }
@@ -181,6 +187,10 @@ namespace Cafe.Core
                 {
                     _sim.Stats.SoldOut++;
                     _sim.Say(g, "Sold out", 2.4);
+                }
+                else if (_sim.NothingFits(g, false))
+                {
+                    _sim.NothingForMe(g);   // step 5B.3: what fits is only served at a table
                 }
                 else if (_sim.QueueList.Count >= _sim.MaxQueue)
                 {
@@ -452,6 +462,7 @@ namespace Cafe.Core
         {
             if (g.Rated || g.Order == null) return;
             g.Rated = true;
+            if (g.IsKid) return;   // step 5B.3: the kid does not rate
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
             Regular reg = g.Regular;
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, _sim.FeltRatio(ratio), g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
@@ -469,10 +480,20 @@ namespace Cafe.Core
             extra += _sim.SpiceRatingBonus(g);   // menu pack 6
             extra += _sim.Moments2RatingBonus(g);   // step 4.5
             if (_sim.OwnerHas(OwnerCatalog.Host5)) extra += Balance.Owner.RatingBonus;   // step 5B.1
-            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, _sim.PriceHighRatio);
+            // step 5B.3: a dish that fits pleases; food lovers judge the food and never mind the price
+            double highRatio = _sim.PriceHighRatio;
+            if (Needs.IsFood(g.Need)) extra += Balance.Needs.FitRating;
+            else if (g.Need == Needs.Foodie)
+            {
+                highRatio = double.MaxValue;
+                if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; }
+                else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) extra += Balance.Needs.FoodieLetDownRating;
+            }
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio);
             int stars = Rating.Stars(raw);
+            if (g.Mistake) { stars = (int)Balance.Rating.Min; _sim.InspectorSooner(); }   // step 5B.3: nothing softens this one
             // step 5B.1: "Smooth it over" (before anything uses the number)
-            if (stars <= Balance.Owner.SmoothMaxStars && !g.IsCritic && _sim.Stats.Smoothed < Balance.Owner.SmoothedPerDay && _sim.OwnerHas(OwnerCatalog.Host3))
+            else if (stars <= Balance.Owner.SmoothMaxStars && !g.IsCritic && _sim.Stats.Smoothed < Balance.Owner.SmoothedPerDay && _sim.OwnerHas(OwnerCatalog.Host3))
             {
                 stars++;
                 _sim.Stats.Smoothed++;
@@ -481,7 +502,7 @@ namespace Cafe.Core
             _sim.Stats.Ratings.Add(stars);
             if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner
             _sim.Say(g, stars.ToString() + "/5", 2.4);
-            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0, _sim.PriceHighRatio) });
+            _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0, highRatio) });
             if (reg != null) AfterRegularRating(g, reg, stars);
             if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }

@@ -88,6 +88,7 @@ namespace Cafe.Core
             if (o.Dog && !o.DogPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Burger && !o.BurgerPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Fries && !o.FriesPre) KitchenTrip(FurnitureDef.MachineFryer, lane);
+            if ((o.Kids == Catalog.HotDog || o.Kids == Catalog.Burger) && !o.KidsPre) KitchenTrip(FurnitureDef.MachineGrill, lane);   // step 5B.3
             List<string> roles = o.DishMachines();   // step 3.7: one trip per machine used
             for (int i = 0; i < roles.Count; i++) KitchenTrip(roles[i], lane);
         }

@@ -279,6 +279,10 @@ namespace CoreCheck
             CheckMarket();   // step 5B.2
 
             Console.WriteLine();
+            Console.WriteLine("=== Guest needs checks (step 5B.3) ===");
+            CheckNeeds();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
 

@@ -55,6 +55,7 @@ namespace Cafe.Unity
             menu.Tab("knownas", "Known as", BuildKnownAsTab, SigKnownAs);   // step 5.3
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
             menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
+            menu.Tab("needs", "Needs", BuildNeeds, SigNeeds);   // step 5B.3
             wm.Register(menu);
 
             WindowDef kitchen = new WindowDef { Id = Kitchen, Title = "Kitchen", Icon = "kitchen", Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials." };

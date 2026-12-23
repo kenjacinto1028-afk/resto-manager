@@ -135,6 +135,8 @@ namespace Cafe.Unity
             Label taste = Ui.Text("", "t-small", "t-soft", "t-wrap");   // step 3.1
             Tooltip.Add(taste, "Decor of this style counts 1.5 times for this guest's rating. See the Shop.");
             card.Add(taste);
+            Label need = Ui.BoldText("", "t-small");   // step 5B.3
+            card.Add(need);
             VisualElement starsRow = Ui.Row();
             card.Add(starsRow);
             Label note = Ui.Text("", "note");
@@ -157,6 +159,8 @@ namespace Cafe.Unity
                 }
                 Ui.Show(order, c.Order != null);
                 if (c.Order != null) order.text = "Order: " + c.Order;
+                Ui.Show(need, c.Need != null);
+                if (c.Need != null && need.text != c.Need) need.text = c.Need;
                 Ui.Show(taste, c.Taste != null);
                 if (c.Taste != null && taste.text != c.Taste) taste.text = c.Taste;
                 if (c.Stars != lastStars)

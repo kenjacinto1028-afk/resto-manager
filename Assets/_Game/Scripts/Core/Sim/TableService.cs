@@ -210,6 +210,8 @@ namespace Cafe.Core
         internal void StartGroup(Guest first)
         {
             int size = RollGroupSize();
+            bool family = first.Need == Needs.Family;
+            if (family) size = Math.Max(2, size);   // step 5B.3: the last one is the kid
             TableGroup grp = new TableGroup { Id = _nextGroupId++, State = GroupState.ToDoor };
             grp.Members.Add(first);
             first.Group = grp;
@@ -217,6 +219,7 @@ namespace Cafe.Core
             {
                 Guest m = Ai.SpawnCompanion(first);
                 m.Group = grp;
+                m.IsKid = family && i == size - 1;
                 grp.Members.Add(m);
             }
             int before = DoorPeople();
@@ -367,6 +370,7 @@ namespace Cafe.Core
                 Guest m = grp.Members[i];
                 if (m.OnTicket) { _tickets.Remove(m); Service.Drop(m); Service2.Drop(m); m.OnTicket = false; }
                 m.Rated = true;
+                if (m.IsKid) { Say(m, "We gave up.", 2.8); Ai.Leave(m); continue; }   // step 5B.3: the kid does not rate
                 m.RatingGiven = 1;
                 Stats.Ratings.Add(1);
                 Stats.Comments.Add(new GuestComment { Name = m.Name ?? "A guest", Stars = 1, Text = "We gave up." });
@@ -622,8 +626,7 @@ namespace Cafe.Core
                 Guest m = order[i];
                 if ((!FoodLeft() && !ChefMainLeft()) || !Service.RollOrder(m, w.Person, lead))
                 {
-                    Stats.SoldOut++;
-                    Say(m, "Sold out!", 2.6);
+                    CouldNotOrder(m);   // step 5B.3
                     Ai.Leave(m);
                     grp.Members.Remove(m);
                     continue;

@@ -229,9 +229,9 @@ namespace CoreCheck
             IMachines(s, "tandoor");
             s.State.Suppliers.Get(Catalog.SupSpice).Points = 400;
             foreach (MenuItemDef d in Catalog.Items) if (d.Cuisine == Catalog.Indian) s.SetOnMenu(d.Id, false);
-            Check("Falafel wrap and manakish are two vegetarian mains: not enough", s.VegetarianMains == 2 && s.VegetarianStopMultiplier() == 1.0, s.VegetarianMains.ToString());
+            Check("Falafel wrap and manakish are two mains a vegetarian can eat", s.FitCount("vegetarian", false) == 2, s.FitCount("vegetarian", false).ToString());
             bool dal = s.BuyUpgrade("dal_recipe") && s.SetOnMenu("dal", true);
-            Check("...and with one Indian dish (dal) passersby stop x1.06", dal && s.VegetarianMains == 3 && Near(s.VegetarianStopMultiplier(), 1.06, 1e-9), s.VegetarianMains.ToString());
+            Check("...and one Indian dish (dal) makes three", dal && s.FitCount("vegetarian", false) == 3, s.FitCount("vegetarian", false).ToString());
         }
 
         private static void CheckPack8Weights()

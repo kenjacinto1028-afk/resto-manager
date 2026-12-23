@@ -15,7 +15,9 @@ namespace BalanceSim
         private static bool Stamp = Environment.GetEnvironmentVariable("NOSTAMP") == null;
         private static bool Trace = Environment.GetEnvironmentVariable("TRACE") != null;
         private static readonly bool NoMarket = Environment.GetEnvironmentVariable("MARKET") == "0";   // step 5B.2: freeze supplier prices, to compare
-        private static Simulation Market(Simulation s) { if (NoMarket) s.State.Market.Frozen = true; return s; }
+        private static readonly bool NoNeeds = Environment.GetEnvironmentVariable("NEEDS") == "0";   // step 5B.3: nobody has a need, to compare
+        private static readonly bool Kids = Environment.GetEnvironmentVariable("KIDS") == "1";        // step 5B.3: the kids' menu is on
+        private static Simulation Market(Simulation s) { if (NoMarket) s.State.Market.Frozen = true; if (NoNeeds) s.State.Needs.Frozen = true; return s; }
         private enum Style { Normal, Deals, Stingy }
 
         private sealed class Stats

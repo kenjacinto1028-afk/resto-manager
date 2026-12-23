@@ -208,6 +208,7 @@ namespace Cafe.Unity
                 if (!_active.TryGetValue(g.Id, out e))
                 {
                     e = Take(LookFor(g));
+                    e.Rig.transform.localScale = Vector3.one * (g.IsKid ? (float)Balance.Needs.KidSize : 1f);   // step 5B.3: set every time, the figure is reused
                     e.Look = g.Look;
                     e.HasPos = false;
                     _active[g.Id] = e;

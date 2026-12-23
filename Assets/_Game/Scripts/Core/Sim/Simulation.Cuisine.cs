@@ -245,27 +245,6 @@ namespace Cafe.Core
             }
         }
 
-        // ---------- menu pack 5: the vegetarian draw ----------
-
-        /// <summary>Vegetarian mains on the menu and in stock, of any cuisine (0 at the stand).</summary>
-        public int VegetarianMains
-        {
-            get
-            {
-                if (!AtRestaurant) return 0;
-                int n = 0;
-                for (int i = 0; i < Catalog.Items.Length; i++)
-                {
-                    MenuItemDef d = Catalog.Items[i];
-                    if (d.Vegetarian && d.Kind == "main" && Sellable(d.Id) && Avail(d.Id) > 0) n++;
-                }
-                return n;
-            }
-        }
-
-        /// <summary>Passersby stop this much more often with enough vegetarian mains (1 otherwise).</summary>
-        public double VegetarianStopMultiplier() { return VegetarianMains >= Balance.Cuisine.VegetarianMainsNeeded ? Balance.Cuisine.VegetarianStop : 1.0; }
-
         // ---------- known as ----------
 
         public string KnownAsLabel { get { return State.MenuMix.Label; } }

@@ -321,6 +321,7 @@ namespace Cafe.Core
             c.Order = g.Order != null ? g.Order.Text : null;
             c.Stars = g.RatingGiven;
             if (!g.IsInspector && !string.IsNullOrEmpty(g.Taste)) c.Taste = "Likes " + g.Taste + " decor";   // step 3.1
+            if (g.Need != null) c.Need = g.Need == Needs.Family ? "Here with a kid" : Needs.Of(g.Need).Name;   // step 5B.3
             if (g.Regular != null && g.Regular.Met) c.Note = g.Regular.Def.Blurb + ". " + g.Regular.Hearts + " of 5 hearts.";
             else if (g.IsCritic) c.Note = "Writes for " + (Critic.Def == null ? "The Daily Bite" : Critic.Def.Outlet) + ". Serve them fast and well.";
             else if (g.DuckedIn) c.Note = "Ducked in out of the rain.";
@@ -360,5 +361,7 @@ namespace Cafe.Core
         public string Note;
         /// <summary>Step 3.1: "Likes rustic decor" (null for the inspector).</summary>
         public string Taste;
+        /// <summary>Step 5B.3: "Vegetarian", "Here with a kid"... (null without a need).</summary>
+        public string Need;
     }
 }

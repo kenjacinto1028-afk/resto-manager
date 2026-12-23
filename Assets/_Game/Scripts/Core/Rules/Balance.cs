@@ -1258,8 +1258,6 @@ namespace Cafe.Core
             public const double IndianDrinkAnyChance = 0.05;    // any other order
             public const double ButterChickenFactor = 1.6, DalFactor = 1.1, NaanFactor = 0.6, SamosasFactor = 0.9;
             public const double BiryaniFactor = 1.7, PaneerTikkaFactor = 1.3, ThaliFactor = 1.8;
-            public const int VegetarianMainsNeeded = 3;         // this many vegetarian mains on the menu and in stock (any cuisine)...
-            public const double VegetarianStop = 1.06;          // ...and passersby stop x this
             // step 4.7: Japanese (docs/specs/4.7-japanese.md)
             public const double StockPotPrice = 800.0;
             public const double NoodlePrice = 700.0;
@@ -1576,6 +1574,58 @@ namespace Cafe.Core
             public const double PriceNote = 0.03;            // Restock says "usually" from a 3% difference
             public const double DearShare = 0.45;            // Menu hint: ingredients over 45% of your price...
             public const double DearExtra = 0.03;            // ...and 3% or more dearer than usual
+        }
+
+        /// <summary>Step 5B.3: guest needs (docs/specs/5b.3-guest-needs.md). The needs are listed in Needs.cs.</summary>
+        public static class Needs
+        {
+            // share of walkers at a restaurant
+            // half the spec shares: at the full ones a meat-only menu lost about 20% of its profit in BalanceSim (target 3 to 8%)
+            public const double VegetarianShare = 0.04;
+            public const double VeganShare = 0.015;
+            public const double GlutenShare = 0.015;
+            public const double DairyShare = 0.015;
+            public const double FamilyShare = 0.04;
+            public const double FamilyWeekendShare = 0.07;
+            public const double FoodieShare = 0.02;
+
+            /// <summary>Street factors on the shares (the other streets and needs: 1).</summary>
+            public static double StreetFactor(string placeId, string needId)
+            {
+                if (needId == Core.Needs.Family) return placeId == "park" ? 1.8 : placeId == "theatre" ? 0.5 : placeId == "nightlife" ? 0.2 : placeId == "station" ? 0.6 : 1.0;
+                if (needId == Core.Needs.Foodie) return placeId == "office" ? 1.5 : placeId == "theatre" ? 2.0 : 1.0;
+                return 1.0;
+            }
+
+            public const int CoveredFits = 3;                // this many fitting mains...
+            public const double CoveredStop = 1.35;          // ...and those guests stop x this
+            public const double CornerStop = 1.15;           // gluten and milk allergy, with the allergy-safe corner
+            public const double KidsMenuStop = 1.3;
+            public const double NoKidsMenuStop = 0.7;
+            public const double FoodieGoodQuality = 4.3;
+            public const double FoodieGoodStop = 1.3;
+            public const double FoodiePoorQuality = 3.5;
+            public const double FoodiePoorStop = 0.6;
+            public const double NothingBubbleChance = 0.5;
+
+            public const double KidsPlatePrice = 0.6;        // of the dish's price (and of its fair price)
+            public const double KidsCookFactor = 0.7;
+            public const double KidSize = 0.7;               // how big the kid is drawn
+
+            public const double FoodieRecommendQuality = 4.5;
+            public const double FoodieRecommendRating = 0.4;
+            public const double FoodieLetDownRating = -0.5;  // under FoodieGoodQuality
+            public const double BuzzPerFoodie = 0.01;        // walkers tomorrow
+            public const int BuzzMax = 5;
+            public const double FitRating = 0.2;             // a food need served a dish that fits
+
+            public const double MistakeChance = 0.04;        // gluten and milk allergy
+            public const double CornerPrice = 300.0;
+            public const int CornerChapters = 3;
+
+            public const int HistoryDays = 7;
+            public const int CountMax = 9999;                // for silly saves
+            public const int HintDishes = 2;
         }
 
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
