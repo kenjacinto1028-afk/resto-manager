@@ -275,7 +275,7 @@ namespace Cafe.Unity
             texts.Add(pot);
             row.Add(texts);
             VisualElement auto = Ui.Switch(c, "Keep it going", () => c.Sim.BrothAuto, () => c.Sim.SetBrothAuto(!c.Sim.BrothAuto));
-            Tooltip.Add(auto, () => "On: while ramen or ph\u1edf is on the menu, a new pot starts by itself when fewer than " + Balance.Broth.AutoBelow + " bowls are left.");
+            Tooltip.Add(auto, () => "On: while ramen, udon or ph\u1edf is on the menu, a new pot starts by itself when fewer than " + Balance.Broth.AutoBelow + " bowls are left.");
             row.Add(auto);
             Button start = Ui.Btn("Start a pot", () => c.Sim.StartBroth(), "warm");
             Tooltip.Add(start, () => "Put up to " + Balance.Broth.BowlsPerPot + " pork bones in the pot now.");
@@ -287,7 +287,7 @@ namespace Cafe.Unity
             c.Visible(bar, () => c.Sim.PotSimmering);
             box.Add(bar);
             c.Visible(box, () => c.Sim.HasStockPot);
-            Tooltip.Add(box, "Ramen and ph\u1edf need broth. One pork bone makes one bowl, and a pot simmers for " + (int)(Balance.Broth.SimmerMinutes / 60) + " hours while you are open. At closing it is switched off and carries on the next morning.");
+            Tooltip.Add(box, "Ramen, udon and ph\u1edf need broth. One pork bone makes one bowl, and a pot simmers for " + (int)(Balance.Broth.SimmerMinutes / 60) + " hours while you are open. At closing it is switched off and carries on the next morning.");
             root.Add(box);
         }
 

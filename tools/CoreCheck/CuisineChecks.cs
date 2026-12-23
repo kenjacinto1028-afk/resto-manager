@@ -97,7 +97,7 @@ namespace CoreCheck
             }
             foreach (ProductDef p in Catalog.Products) if (Catalog.Supplier(p.SupplierId) == null) bad += p.Id + " supplier ";
             foreach (UpgradeDef u in Catalog.Upgrades) if (u.NeedsSupplier != null && Catalog.Supplier(u.NeedsSupplier) == null) bad += u.Id + " supplier ";
-            Check("3.7 and menu packs 1-10 and steps 4.7, 4.8, 5.2 and 5.3 dishes (123): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 123 && bad == "" && Catalog.Ingredients.Length == 89, added + " " + bad);
+            Check("3.7 and menu packs 1-11 and steps 4.7, 4.8, 5.2 and 5.3 dishes (130): cuisine, known machine or none, every ingredient has a group and a product, every supplier exists", added == 130 && bad == "" && Catalog.Ingredients.Length == 93, added + " " + bad);
         }
 
         /// <summary>Step 4.8: what is ordered for a drink: the sealed keg for draft beer and house brew, else the item itself.</summary>

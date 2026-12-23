@@ -400,6 +400,14 @@ namespace Cafe.Core
         public const string CornDog = "corn_dog";
         public const string MacCheese = "mac_cheese";
         public const string RootBeerFloat = "root_beer_float";
+        // menu pack 11 (Japanese home cooking)
+        public const string Udon = "udon";
+        public const string KatsuCurry = "katsu_curry";
+        public const string Okonomiyaki = "okonomiyaki";
+        public const string Tempura = "tempura";
+        public const string Takoyaki = "takoyaki";
+        public const string Onigiri = "onigiri";
+        public const string Taiyaki = "taiyaki";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -500,6 +508,10 @@ namespace Cafe.Core
         public const string Ribs = "ribs";                   // menu pack 10
         public const string Macaroni = "macaroni";
         public const string BatterMix = "batter_mix";
+        public const string UdonNoodles = "udon_noodles";     // menu pack 11
+        public const string Panko = "panko";
+        public const string TakoyakiMix = "takoyaki_mix";
+        public const string TaiyakiMix = "taiyaki_mix";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -601,6 +613,12 @@ namespace Cafe.Core
         public const string UpCornDog = "corn_dog_recipe";
         public const string UpMacCheese = "mac_cheese_recipe";
         public const string UpRootBeerFloat = "root_beer_float_recipe";
+        public const string UpKatsuCurry = "katsu_curry_recipe";   // menu pack 11 (udon comes with the machines)
+        public const string UpOkonomiyaki = "okonomiyaki_recipe";
+        public const string UpTempura = "tempura_recipe";
+        public const string UpTakoyaki = "takoyaki_recipe";
+        public const string UpOnigiri = "onigiri_recipe";
+        public const string UpTaiyaki = "taiyaki_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -791,7 +809,15 @@ namespace Cafe.Core
             new MenuItemDef { Id = Pancakes, Name = "Pancakes", DefaultPrice = 7.0, MinPrice = 2.5, MaxPrice = 17.5, IsDrink = false, RequiresUpgrade = UpPancakes, RushLabel = "pancakes", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { BatterMix, Eggs, Cream }, Vegetarian = true },
             new MenuItemDef { Id = CornDog, Name = "Corn dog", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpCornDog, RushLabel = "corn dogs", Cuisine = American, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { HotDog, BatterMix }, Adds = FoodFlags.Meat | FoodFlags.Gluten },
             new MenuItemDef { Id = MacCheese, Name = "Mac and cheese", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpMacCheese, RushLabel = "mac and cheese", Cuisine = American, Kind = "side", RestaurantOnly = true, Uses = new[] { Macaroni, Cream, Mozzarella }, Vegetarian = true },
-            new MenuItemDef { Id = RootBeerFloat, Name = "Root beer float", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpRootBeerFloat, RushLabel = "root beer and ice cream", Cuisine = American, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = RootBeerFloat, Name = "Root beer float", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpRootBeerFloat, RushLabel = "root beer and ice cream", Cuisine = American, Kind = "drink", RestaurantOnly = true },
+            // menu pack 11: Japanese home cooking. Udon comes with the noodle boiler and stock pot; the rest are recipes.
+            new MenuItemDef { Id = Udon, Name = "Udon soup", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "udon soup", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { UdonNoodles, Broth, Eggs, BokChoy } },
+            new MenuItemDef { Id = KatsuCurry, Name = "Katsu curry", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpKatsuCurry, RushLabel = "katsu curry", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, Panko, JasmineRice, CurrySpices } },
+            new MenuItemDef { Id = Okonomiyaki, Name = "Okonomiyaki", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpOkonomiyaki, RushLabel = "okonomiyaki", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TakoyakiMix, PorkBelly, Eggs } },
+            new MenuItemDef { Id = Tempura, Name = "Shrimp tempura", DefaultPrice = 8.0, MinPrice = 2.5, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTempura, RushLabel = "tempura", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Shrimp, Panko } },
+            new MenuItemDef { Id = Takoyaki, Name = "Takoyaki", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpTakoyaki, RushLabel = "takoyaki", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TakoyakiMix } },
+            new MenuItemDef { Id = Onigiri, Name = "Onigiri", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpOnigiri, RushLabel = "onigiri", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Miso } },
+            new MenuItemDef { Id = Taiyaki, Name = "Taiyaki", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpTaiyaki, RushLabel = "taiyaki", Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TaiyakiMix } }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -809,7 +835,7 @@ namespace Cafe.Core
             new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
             new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true },
             new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true },   // menu pack 2
-            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, miso, gyoza and mochi for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
+            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, udon, miso, gyoza, mochi, breadcrumbs and takoyaki and taiyaki batter for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
@@ -927,7 +953,12 @@ namespace Cafe.Core
             // menu pack 10
             new IngredientDef { Id = Ribs, Name = "Pork ribs", PluralName = "pork ribs", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = Macaroni, Name = "Macaroni", PluralName = "macaroni", Group = "H", Has = FoodFlags.Gluten },
-            new IngredientDef { Id = BatterMix, Name = "Pancake and batter mix", PluralName = "batter mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy }
+            new IngredientDef { Id = BatterMix, Name = "Pancake and batter mix", PluralName = "batter mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy },
+            // menu pack 11: the takoyaki batter has octopus in it (Meat means meat or fish)
+            new IngredientDef { Id = UdonNoodles, Name = "Udon noodles", PluralName = "udon noodles", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Panko, Name = "Breadcrumbs", PluralName = "breadcrumbs", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = TakoyakiMix, Name = "Takoyaki batter with octopus", PluralName = "takoyaki batter", Group = "G", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Egg },
+            new IngredientDef { Id = TaiyakiMix, Name = "Taiyaki batter with red bean", PluralName = "taiyaki batter", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Egg }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1087,7 +1118,12 @@ namespace Cafe.Core
             new ProductDef { Id = "butcher_ribs", Short = "pork ribs", ItemId = Ribs, Name = "Pork ribs", Supplier = "Local butcher", SupplierId = "butcher", Portions = 16, PackPrice = 34, Quality = 4, RestaurantOnly = true },
             new ProductDef { Id = "bulk_macaroni", Short = "macaroni", ItemId = Macaroni, Name = "Macaroni", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 12, Quality = 3, RestaurantOnly = true },
             new ProductDef { Id = "bulk_batter", Short = "batter mix", ItemId = BatterMix, Name = "Pancake and batter mix", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 10, Quality = 3, RestaurantOnly = true },
-            new ProductDef { Id = "corner_root_beer", Short = "root beer", ItemId = RootBeerFloat, Name = "Root beer and ice cream", Supplier = "Corner store", SupplierId = "corner", Portions = 20, PackPrice = 18, Quality = 4, RestaurantOnly = true }
+            new ProductDef { Id = "corner_root_beer", Short = "root beer", ItemId = RootBeerFloat, Name = "Root beer and ice cream", Supplier = "Corner store", SupplierId = "corner", Portions = 20, PackPrice = 18, Quality = 4, RestaurantOnly = true },
+            // menu pack 11: Japanese home cooking from the Asian grocer
+            new ProductDef { Id = "asian_udon", Short = "udon noodles", ItemId = UdonNoodles, Name = "Udon noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "asian_panko", Short = "breadcrumbs", ItemId = Panko, Name = "Breadcrumbs", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 40, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "asian_takoyaki", Short = "takoyaki batter", ItemId = TakoyakiMix, Name = "Takoyaki batter with octopus", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 22, Quality = 4 },
+            new ProductDef { Id = "asian_taiyaki", Short = "taiyaki batter", ItemId = TaiyakiMix, Name = "Taiyaki batter with red bean", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 24, PackPrice = 18, Quality = 4 }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1231,7 +1267,14 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpPancakes, Name = "Pancakes recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Diner main, vegetarian. A stack from the grill, $7. Wanted more until 11:00.", NeedsSupplier = "dairy", NeedsRestaurant = true },
             new UpgradeDef { Id = UpCornDog, Name = "Corn dog recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side: one of your hot dogs, battered and fried, $5.", NeedsSupplier = "bulk", NeedsRestaurant = true },
             new UpgradeDef { Id = UpMacCheese, Name = "Mac and cheese recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side, vegetarian, $5. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
-            new UpgradeDef { Id = UpRootBeerFloat, Name = "Root beer float recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Diner drink, $5. No machine needed.", NeedsSupplier = "corner", NeedsRestaurant = true }
+            new UpgradeDef { Id = UpRootBeerFloat, Name = "Root beer float recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Diner drink, $5. No machine needed.", NeedsSupplier = "corner", NeedsRestaurant = true },
+            // menu pack 11: Japanese home cooking
+            new UpgradeDef { Id = UpKatsuCurry, Name = "Katsu curry recipe", Where = "Recipes", Price = 160, IsRecipe = true, Description = "Japanese. A crumbed chicken cutlet with curry and rice from the fryer, $12.", NeedsSupplier = SupAsian, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpOkonomiyaki, Name = "Okonomiyaki recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Japanese. A savoury pancake with pork from the grill, $10.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTempura, Name = "Shrimp tempura recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Japanese side. Crisp fried shrimp from the fryer, $8.", NeedsSupplier = SupAsian, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpTakoyaki, Name = "Takoyaki recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Japanese side. Octopus balls from the grill, $6.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpOnigiri, Name = "Onigiri recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Japanese side. Rice balls with miso, $4. No machine needed. Popular with delivery and at breakfast.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTaiyaki, Name = "Taiyaki recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Japanese dessert: fish shaped cakes with red bean from the grill, $4.", NeedsSupplier = SupAsian, NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>

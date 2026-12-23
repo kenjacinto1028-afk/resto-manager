@@ -211,7 +211,7 @@ namespace CoreCheck
                 if (g.Order.Dish == "pho") pho++; else if (g.Order.Dish == "shoyu_ramen") ramen++;
             }
             Check("Ph\u1edf and ramen empty the same bowls", ramen > 0 && pho > 0 && bowls - s.State.Stock.Qty(Catalog.Broth) == ramen + pho, ramen + " " + pho);
-            Check("Broth says who uses it", Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf", Catalog.UsedByText("broth"));
+            Check("Broth says who uses it", Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf, Udon soup", Catalog.UsedByText("broth"));
 
             const string noPho = "No pork bones for broth. No broth means no ph\u1edf: order some from the Local butcher.";
             Simulation p = IResto(10709);

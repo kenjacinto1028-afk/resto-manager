@@ -221,6 +221,12 @@ namespace Cafe.Core
                 case Catalog.Cheesesteak: return Balance.Cuisine.CheesesteakFactor;
                 case Catalog.Pancakes: return Balance.Cuisine.PancakesFactor;
                 case Catalog.CornDog: return Balance.Cuisine.CornDogFactor;
+                case Catalog.Udon: return Balance.Cuisine.UdonFactor;
+                case Catalog.KatsuCurry: return Balance.Cuisine.KatsuCurryFactor;
+                case Catalog.Okonomiyaki: return Balance.Cuisine.OkonomiyakiFactor;
+                case Catalog.Tempura: return Balance.Cuisine.TempuraFactor;
+                case Catalog.Takoyaki: return Balance.Cuisine.TakoyakiFactor;
+                case Catalog.Taiyaki: return Balance.Cuisine.TaiyakiFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -876,9 +882,9 @@ namespace Cafe.Core
 
             // menu pack 1: a cuisine can have several sides and desserts. One die for "wants a side" as before; a second die picks
             // which one only when there are two or more, so with one side the dice are exactly the 3.7 dice.
-            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance, f.Need);
+            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance, f);
             if (side != null) { od.Side = side.Id; qSum += TakeDish(side, 1); }
-            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance, f.Need);
+            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance, f);
             if (dessert != null) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
 
             double quality = qSum / od.FoodCount;
@@ -889,16 +895,25 @@ namespace Cafe.Core
         }
 
         /// <summary>Menu pack 1: maybe a side (or dessert) of this cuisine: one chance die, then a pick weighted by price when there is more than one.</summary>
-        private MenuItemDef PickExtra(string cuisine, string kind, double chance, string need)
+        private MenuItemDef PickExtra(string cuisine, string kind, double chance, Guest f)
         {
             List<MenuItemDef> l = _sim.AvailableDishes(cuisine, kind);
-            if (Needs.IsFood(need)) l.RemoveAll(d => !Simulation.Fits(d.Id, need));   // step 5B.3
-            if (l.Count == 0 || !_sim.State.Rng.Chance(chance)) return null;
-            if (l.Count == 1) return l[0];
+            if (Needs.IsFood(f.Need)) l.RemoveAll(d => !Simulation.Fits(d.Id, f.Need));   // step 5B.3
+            if (l.Count == 0) return null;
+            // menu pack 11: on a delivery or at breakfast onigiri counts double. Its own share of the pick grows, so the other sides
+            // are wanted as often as before. Same dice.
+            bool busy = f.Delivery || Demand.CraveIndex(_sim.State.Clock.Hour) == 0;
             List<double> w = new List<double>();
-            double total = 0;
-            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id); w.Add(x); total += x; }   // menu pack 6: Mild; step 5B.1
-            return l[WeightedIndex(w, total)];
+            double total = 0, plain = 0;
+            for (int i = 0; i < l.Count; i++)
+            {
+                double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
+                plain += x;
+                if (busy && l[i].Id == Catalog.Onigiri) x *= Balance.Cuisine.OnigiriBusyWeight;
+                w.Add(x); total += x;
+            }
+            if (!_sim.State.Rng.Chance(total > plain ? chance * total / plain : chance)) return null;
+            return l.Count == 1 ? l[0] : l[WeightedIndex(w, total)];
         }
 
         /// <summary>Take the ingredients for this many of a dish. Returns their average quality; their cost joins the day's stock cost.</summary>

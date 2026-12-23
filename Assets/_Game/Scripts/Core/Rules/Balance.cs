@@ -1354,6 +1354,10 @@ namespace Cafe.Core
             public const double PancakeUntilHour = 11.0;
             public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
 
+            // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
+            public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
+            public const double UdonFactor = 1.1, KatsuCurryFactor = 1.6, OkonomiyakiFactor = 1.4, TempuraFactor = 0.9, TakoyakiFactor = 0.9, TaiyakiFactor = 0.7;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

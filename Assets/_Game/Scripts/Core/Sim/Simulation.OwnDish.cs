@@ -48,6 +48,7 @@ namespace Cafe.Core
         public const string OwnStyleText = "Pick a way of cooking.";
         public const string OwnDoughText = "Pizza dough has to be baked.";
         public const string OwnPastryText = "Butter pastry has to be baked.";
+        public const string OwnCrumbsText = "Breadcrumbs only go on a fried dish.";   // menu pack 11
         public const string OwnTestText = "Test-cook it first.";
         public const string OwnNameText = "Give it a name (2 to 24 letters).";
         public const string OwnNameTakenText = "Another dish has that name.";
@@ -125,9 +126,10 @@ namespace Cafe.Core
         public List<OwnPartOption> OwnMainOptions() { return OwnOptions(OwnDishCatalog.Mains); }
         public List<OwnPartOption> OwnExtraOptions() { return OwnOptions(OwnDishCatalog.Extras); }
 
-        private string OwnStyleReason(OwnStyle s, string baseId)
+        private string OwnStyleReason(OwnStyle s, string baseId, List<string> extras)
         {
             if (State.Furniture.MachineCount(s.Machine) == 0) return "You need " + s.MachineName + " here.";
+            if (OwnDishCatalog.NeedsFryer(extras) && s.Id != "fried") return OwnCrumbsText;   // menu pack 11
             return OwnDishCatalog.BakedOnly(baseId) && s.Id != "baked" ? (baseId == Catalog.ButterPastry ? OwnPastryText : OwnDoughText) : null;
         }
 
@@ -136,7 +138,7 @@ namespace Cafe.Core
         {
             List<OwnStyleOption> l = new List<OwnStyleOption>();
             foreach (OwnStyle s in OwnDishCatalog.Styles)
-                l.Add(new OwnStyleOption { Id = s.Id, Name = s.Name, Machine = s.Machine, BlockReason = OwnStyleReason(s, draft == null ? null : draft.Base) });
+                l.Add(new OwnStyleOption { Id = s.Id, Name = s.Name, Machine = s.Machine, BlockReason = OwnStyleReason(s, draft == null ? null : draft.Base, draft == null ? null : draft.Extras) });
             return l;
         }
 
@@ -152,7 +154,7 @@ namespace Cafe.Core
             for (int i = 0; supply == null && d.Extras != null && i < d.Extras.Count; i++) supply = OwnSupplyReason(OwnDishCatalog.ExtraPart(d.Extras[i]));
             if (supply != null) return supply;
             OwnStyle s = OwnDishCatalog.Style(d.Style);
-            return s == null ? OwnStyleText : OwnStyleReason(s, d.Base);
+            return s == null ? OwnStyleText : OwnStyleReason(s, d.Base, d.Extras);
         }
 
         private bool OwnNameTaken(string name, string exceptId)

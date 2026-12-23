@@ -430,6 +430,7 @@ namespace Cafe.Unity
         {
             if (reason == null) return "";
             if (reason == Simulation.OwnDoughText) return "not for pizza dough";
+            if (reason == Simulation.OwnCrumbsText) return "not with breadcrumbs";
             return reason.StartsWith("You need ", StringComparison.Ordinal) ? "needs " + reason.Substring(9).Replace(" here.", "") : reason;
         }
 

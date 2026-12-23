@@ -88,12 +88,12 @@ namespace Cafe.Core
             if (!_bonesNoticed && CurrentCrew().Lead != null && State.Stock.Qty(Catalog.PorkBones) < Balance.Broth.MinBones)
             {
                 _bonesNoticed = true;
-                string dish = Sellable(Catalog.ShoyuRamen) || Sellable(Catalog.MisoRamen) ? "ramen" : "ph\u1edf";   // menu pack 7
+                string dish = Sellable(Catalog.ShoyuRamen) || Sellable(Catalog.MisoRamen) ? "ramen" : Sellable(Catalog.Pho) ? "ph\u1edf" : "udon";   // menu packs 7 and 11
                 Events.RaiseNotice("No pork bones for broth. No broth means no " + dish + ": order some from the Local butcher.");
             }
         }
 
-        /// <summary>menu pack 7: is a dish that uses broth (ramen, phở) on sale?</summary>
+        /// <summary>menu pack 7: is a dish that uses broth (ramen, phở, udon) on sale?</summary>
         private bool BrothDishSellable()
         {
             for (int i = 0; i < Catalog.Items.Length; i++)

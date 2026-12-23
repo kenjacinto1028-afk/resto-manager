@@ -84,6 +84,26 @@ namespace Cafe.Core
         /// </summary>
         private void FitOldPot() { if (AtRestaurant && MenuCount > MenuSlots && OnSale(Catalog.Pho) && State.Stock.Qty(Catalog.BeefBrisket) == 0) State.MenuMix.Off.Add(Catalog.Pho); }
 
+        /// <summary>
+        /// menu pack 11: udon comes with machines a Japanese kitchen may already have. It is not on the menu until udon noodles have
+        /// been on the shelf once (an empty shelf remembers what they cost), so an older game plays as before.
+        /// </summary>
+        public bool WaitsForNoodles(string itemId)
+        {
+            if (itemId != Catalog.Udon) return false;
+            StockEntry e = State.Stock.Get(Catalog.UdonNoodles);
+            return e.Qty == 0 && e.AvgCost <= 0;
+        }
+
+        /// <summary>menu pack 11: the first udon noodles have arrived. If udon does not fit on the menu it starts off.</summary>
+        private void FitUdon()
+        {
+            if (!AtRestaurant || !OnSale(Catalog.Udon)) return;
+            if (MenuCount <= MenuSlots && (Rules.MaxMenu == 0 || FoodsOnMenu <= Rules.MaxMenu)) return;   // step 7.3: a challenge's food limit too
+            State.MenuMix.Off.Add(Catalog.Udon);
+            Events.RaiseNotice("Menu is full: " + Catalog.Item(Catalog.Udon).Name + " starts off the menu. Switch it on in Food, Prices.");
+        }
+
         private HashSet<string> SellableSet()
         {
             HashSet<string> s = new HashSet<string>();

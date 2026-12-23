@@ -104,15 +104,24 @@ namespace Cafe.Core
         /// The Asian grocer (and, for menu pack 7, the butcher and bakery) were already around before these packs: a rep only hands their
         /// new products out once you own a dish that uses them, so a kitchen without Thai or Vietnamese food plays as before.
         /// </summary>
+        /// <summary>menu pack 11: its dishes are new users of older goods (shrimp), which stay idle until such a dish is yours.</summary>
+        private static bool IsPack11(string id)
+        {
+            return id == Catalog.Udon || id == Catalog.KatsuCurry || id == Catalog.Okonomiyaki || id == Catalog.Tempura || id == Catalog.Takoyaki || id == Catalog.Onigiri || id == Catalog.Taiyaki;
+        }
+
         private bool IdleNewGrocery(ProductDef p)
         {
             if (Catalog.Item(p.ItemId) != null) return false;   // menu pack 10: a corn dog uses hot dogs, which the stand has always had
+            if (p.ItemId == Catalog.UdonNoodles) return WaitsForNoodles(Catalog.Udon);   // menu pack 11: a free sample never puts udon on the menu
+            if (p.ItemId == Catalog.Panko || p.ItemId == Catalog.TakoyakiMix || p.ItemId == Catalog.TaiyakiMix)
+                return !Array.Exists(Catalog.Items, d => d.Uses != null && Array.IndexOf(d.Uses, p.ItemId) >= 0 && OwnsItem(d.Id));
             bool isNew = false;
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
+                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American && !IsPack11(d.Id)) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
                 isNew = true;
             }

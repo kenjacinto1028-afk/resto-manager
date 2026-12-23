@@ -794,8 +794,8 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineBamboo) return "Dumplings. Char siu bao and Dim sum basket with their recipes. The Chinese wok dishes need the wok burner.";   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return "Bibimbap. Tteokbokki, Bulgogi and Korean BBQ with their recipes. Kimchi fried rice and Japchae need the wok burner, Korean fried chicken the fryer.";   // menu pack 4
             if (role == FurnitureDef.MachineTandoor) return "Butter chicken. Dal, Naan, Biryani, Paneer tikka and Thali with their recipes. Samosas need the fryer.";   // menu pack 5
-            if (role == FurnitureDef.MachineStockPot) return "Broth for ramen and ph\u1edf: 6 hours a pot, up to 60 bowls. Ramen also needs the noodle boiler. Ph\u1edf needs only this pot.";   // step 4.7, menu pack 7
-            if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Karaage needs the fryer.";
+            if (role == FurnitureDef.MachineStockPot) return "Broth for ramen, udon and ph\u1edf: 6 hours a pot, up to 60 bowls. Ramen and udon also need the noodle boiler. Ph\u1edf needs only this pot.";   // step 4.7, menu pack 7
+            if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Udon soup with the stock pot, from your first udon noodle delivery. Karaage needs the fryer.";
             if (role == FurnitureDef.MachineRange) return "Soup of the day and Roast chicken. Steak frites (with the fryer), the weekly special and Cr\u00e8me br\u00fbl\u00e9e with their recipes. Guests at a table only.";   // step 5.3
             if (role == FurnitureDef.MachineWineFridge) return "House wine for guests at a table. Needs the alcohol licence.";
             if (role == FurnitureDef.MachineRotisserie) return "Shawarma, carved in seconds. Falafel needs the fryer.";   // menu pack 8
