@@ -41,6 +41,12 @@ namespace Cafe.Unity
 
         private const float WallX0 = -5f, WallX1 = 12.3f, WallZBack = -6.2f, WallZFront = 2.9f;
 
+        // step 6.15: the outer walls of the restaurant drawn now, as (x0, z0, x1, z1)
+        private static Vector4 _outer;
+
+        /// <summary>Step 6.15: is this spot between the outer walls (at any height)?</summary>
+        public static bool BetweenWalls(Vector3 p) { return p.x > _outer.x && p.x < _outer.z && p.z > _outer.y && p.z < _outer.w; }
+
         private GameRunner _runner;
         private SceneDressing _dressing;
         private GameObject _shell;
@@ -141,6 +147,7 @@ namespace Cafe.Unity
                 floor = StyleLooks.Part(_builtRoom, 1);
             }
             Color tiles = Color.Lerp(Color.white, tone, 0.08f);
+            _outer = plan != null ? Bounds(plan) : new Vector4(WallX0, WallZBack, WallX1, WallZFront);
             if (plan != null)
             {
                 BuildOwnShell(t, plan, streetFloor, streetWall, tiles, dark);
@@ -171,6 +178,15 @@ namespace Cafe.Unity
             KitchenFloor(t, tiles, WallX0 + 0.1f, WallZBack + 0.1f, 3.19f, 2.0f);   // wall to wall
             Wall("Kitchen partition", new Vector3(3.25f, 0.5f, (kz0 + 1.9f) * 0.5f), new Vector3(0.12f, 1.0f, 1.9f - kz0), wall);
             Trim(false, (kz0 + 1.9f) * 0.5f, 1.9f - kz0, 3.25f, 0.18f, 1.02f, 0.05f, CapColour);
+        }
+
+        /// <summary>Step 6.15: the box around your own building's floor.</summary>
+        private static Vector4 Bounds(FloorPlan plan)
+        {
+            Vector4 b = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            foreach (FloorRect f in plan.FloorRects())
+                b = new Vector4(Mathf.Min(b.x, (float)f.X0), Mathf.Min(b.y, (float)f.Z0), Mathf.Max(b.z, (float)f.X1), Mathf.Max(b.w, (float)f.Z1));
+            return b;
         }
 
         /// <summary>The door, the sign, the awning, the counter and window 2: the front never moves (step 5.4), so every building shares it.</summary>
@@ -470,10 +486,15 @@ namespace Cafe.Unity
         {
             Camera cam = Camera.main;
             Vector3 f = cam != null ? cam.transform.forward : new Vector3(-0.6f, -0.5f, -0.6f);
-            Show(WallSide.Back, f.z < -0.15f);
+            // step 6.15: with the camera in the room the walls around you are whole; else the flat direction decides, and from
+            // nearly straight above they are all low
+            bool inside = cam != null && BetweenWalls(cam.transform.position) && cam.transform.position.y < TallHigh + CapHigh;
+            bool above = f.y < -0.94f;   // tilted more than 70 degrees
+            Vector3 flat = new Vector3(f.x, 0f, f.z).normalized;
+            Show(WallSide.Back, inside || !above && flat.z < -0.15f);
             Show(WallSide.Front, false);
-            Show(WallSide.West, f.x < -0.15f);
-            Show(WallSide.East, f.x > 0.15f);
+            Show(WallSide.West, inside || !above && flat.x < -0.15f);
+            Show(WallSide.East, inside || !above && flat.x > 0.15f);
             float night = DayNightLight.NightAmount;
             for (int i = 0; i < _lamps.Count; i++)
             {

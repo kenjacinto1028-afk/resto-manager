@@ -225,7 +225,7 @@ namespace Cafe.Unity
 
             VisualElement view = Ui.Card();
             view.Add(Ui.BoldText("What you see", "t-big"));
-            view.Add(Ui.Switch(c, "Roof (R)", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof));
+            view.Add(Ui.Switch(c, "Roof (X)", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof));
             view.Add(Ui.Switch(c, "Walls (V)", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls));
             if (c.Sim.AtRestaurant) view.Add(Ui.Switch(c, "Kitchen heat map (H)", () => HeatMapView.On, HeatMapView.Toggle));
             root.Add(view);

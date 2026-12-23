@@ -14,8 +14,12 @@ namespace Cafe.Unity
 
         /// <summary>Mouse wheel movement since the camera last looked (positive = scrolled down).</summary>
         public static float ScrollDelta;
-        /// <summary>Mouse drag movement (right or middle button) since the camera last looked, in screen pixels.</summary>
+        /// <summary>Where the mouse was at the last wheel movement (IMGUI pixels, top-left origin); zooming in goes there.</summary>
+        public static Vector2 ScrollPointer;
+        /// <summary>Right-button drag since the camera last looked, in screen pixels.</summary>
         public static Vector2 DragDelta;
+        /// <summary>Step 6.15: middle-button drag (turns and tilts) since the camera last looked, in screen pixels.</summary>
+        public static Vector2 TurnDelta;
 
         public static bool IsHeld(KeyCode key) { return Held.Contains(key); }
 
@@ -33,9 +37,11 @@ namespace Cafe.Unity
                     break;
                 case EventType.ScrollWheel:
                     ScrollDelta += e.delta.y;
+                    ScrollPointer = e.mousePosition;
                     break;
                 case EventType.MouseDrag:
-                    if (e.button == 1 || e.button == 2) DragDelta += e.delta;
+                    if (e.button == 1) DragDelta += e.delta;
+                    else if (e.button == 2) TurnDelta += e.delta;
                     break;
             }
         }
