@@ -660,6 +660,22 @@ def specials_board():
     return p
 
 
+def menu_board():
+    """6.10: the brand's standing menu, 0.6 x 1.0 m. The front leaf has a flat, empty face 0.50 x 0.75 that BrandArt covers with the menu
+    picture (BrandArt.MenuFaceCentre and MenuFaceLeanDegrees follow from the numbers here). The frame takes the main colour."""
+    p = P(); lean = .17; s_, c_ = math.sin(lean), math.cos(lean)
+    for s in (-1, 1):     # s = -1 front leaf
+        p.box(0, s * .1, -.003, .6, .045, 1.0, TINTW, bev=.018, rot=(s * lean, 0, 0), tint=True)
+    # the face: a thin panel on the front leaf, its middle 3 cm above the leaf's
+    h, out = .03, .0225 + .002
+    y, z = -.1 + h * s_ - out * c_, .497 + h * c_ + out * s_
+    p.box(0, y, z - .38, .515, .008, .76, SLATE, bev=.002, rot=(-lean, 0, 0))
+    p.cyl(0, 0, .985, .018, .56, WOOD2, rot=(0, PI / 2, 0), n=10)     # the hinge
+    for x in (-.27, .27):
+        p.tube([(x, -.135, .28), (x, .135, .28)], .008, STEEL2, m=6)
+    return p
+
+
 def closed_sign():
     p = P()
     for x in (-.62, .62):
@@ -677,7 +693,7 @@ def closed_sign():
 
 MODELS = {f.__name__: f for f in (
     tree_a, tree_b, tree_c, tree_autumn, pine, bush_a, bush_b, bush_c, hedge_box,
-    litter_bin, trash_a, trash_b, lamp_pole, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board,
+    litter_bin, trash_a, trash_b, lamp_pole, flag_pole, pumpkins, hay, closed_sign, combo_board, specials_board, menu_board,
     market_stall, festival_stage, my_truck, my_truck_counter, my_truck_roof, tina_truck,
     shop_bigbun, shop_bigbun_walls, shop_bigbun_roof, shop_quicktrack, shop_quicktrack_walls, shop_quicktrack_roof,
     shop_velvet, shop_velvet_walls, shop_velvet_roof, shop_generic, shop_generic_walls, shop_generic_roof)}
