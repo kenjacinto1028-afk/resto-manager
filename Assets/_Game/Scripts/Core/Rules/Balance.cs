@@ -702,7 +702,7 @@ namespace Cafe.Core
             public const double HeadQuality = 0.3;
             public const int ManagerSkill = 4;
             public const double ManagerHours = 150;
-            public const double ManagerWage = 4.0;
+            public const double ManagerWage = 6.0;
         }
 
         /// <summary>RULES §21 Bank.</summary>
@@ -834,15 +834,15 @@ namespace Cafe.Core
             public const double RainFactor = 0.8;         // rain or snow
             public const double WeekendFactor = 1.25;
             public const double Swing = 0.05;             // sales x 0.95 to 1.05
-            public const double CleanManaged = 80.0;      // cleanliness moves toward this with a manager...
+            public const double CleanManaged = 88.0;      // cleanliness moves toward this with a manager: grade A (85), or franchising would refuse the place (5.6, was 80)...
             public const double CleanUnmanaged = 55.0;    // ...and toward this without
             public const double CleanStep = 5.0;
             public const double CookXpShare = 0.5;        // the day's XP: half Cook, half Service
             public const int ManagerSkill = 4;            // Service and Charm
             public const double ManagerHours = 150.0;
             public const double ChapterCash = 3000.0;     // Chapter 6
-            public const int GoalNights = 14;
-            public const double GoalCash = 15000.0;
+            public const int GoalNights = 21;             // 5.6: was 14
+            public const double GoalCash = 20000.0;        // 5.6: was 15,000
             public const string ModeRun = "run";
             public const string ModeClosed = "closed";
         }
@@ -918,21 +918,21 @@ namespace Cafe.Core
             public const double HideZ0 = -11.8;                   // street things are hidden from here (the walk-in) to the front, over the whole lot
             // Chapter 7 "Builder"
             public const double ChapterCash = 5000.0;
-            public const int GoalNights = 14, GoalSeats = 50;
+            public const int GoalNights = 40, GoalSeats = 50;   // 5.6: 40 nights was 14
             public const int GoalServed = 140;                    // the spec's 180 was not reachable: 90% of the best day found (161), rounded down
-            public const double GoalProfit = 1000.0;
+            public const double GoalProfit = 2500.0;            // 5.6: was 1,000, reached before the chapter began
 
-            /// <summary>The price of the lot on a street (fixed, not moved by step 4.6); 0 = no lot there.</summary>
+            /// <summary>The price of the lot on a street (fixed, not moved by step 4.6; raised in 5.6); 0 = no lot there.</summary>
             public static double Price(string place)
             {
                 switch (place)
                 {
-                    case "office": return 24000.0;
-                    case "lowrent": return 18000.0;
+                    case "office": return 27000.0;
+                    case "lowrent": return 22000.0;
                     case "nightlife": return 30000.0;
-                    case "park": return 21000.0;
-                    case "station": return 23000.0;
-                    case "theatre": return 27000.0;
+                    case "park": return 24000.0;
+                    case "station": return 26000.0;
+                    case "theatre": return 29000.0;
                     default: return 0.0;
                 }
             }
@@ -965,8 +965,8 @@ namespace Cafe.Core
             public const double MenuChangeCost = 0.2;
             // Chapter 8 "Brand"
             public const double ChapterCash = 10000.0;
-            public const int GoalCount = 3, GoodCount = 3, GoalServed = 25000;
-            public const double GoodStars = 4.0, GoalCash = 50000.0;
+            public const int GoalCount = 3, GoodCount = 3, GoalServed = 22000;   // 5.6: was 25,000
+            public const double GoodStars = 4.0, GoalCash = 100000.0;           // 5.6: cash was 50,000
         }
 
         /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
@@ -1297,15 +1297,15 @@ namespace Cafe.Core
             public static readonly double[] CraveVietnamese = { 0.5, 1.5, 0.8, 1.1, 0.7 };   // Breakfast, Lunch, Afternoon, Dinner, Late
             public const double VietCoffeeChance = 0.40;        // a Vietnamese order's drink
             public const double VietCoffeeAnyChance = 0.05;     // any other order
-            public const double PhoFactor = 0.9, BanhMiFactor = 0.5, BunChaFactor = 1.3, BanhXeoFactor = 1.2;   // banh mi: the fast lunch
+            public const double PhoFactor = 1.2, BanhMiFactor = 0.5, BunChaFactor = 1.6, BanhXeoFactor = 1.5;   // banh mi: the fast lunch
 
             // menu pack 8: Middle Eastern (docs/specs/pack-8-middle-eastern.md)
             public const double RotisseriePrice = 750.0;
             public const double AppealMideast = 0.9;
-            public static readonly double[] CraveMideast = { 0.3, 0.9, 0.6, 1.0, 2.4 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public static readonly double[] CraveMideast = { 0.2, 0.7, 0.5, 0.9, 2.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
             public const double MintTeaChance = 0.40;           // a Middle Eastern order's drink
             public const double MintTeaAnyChance = 0.05;        // any other order
-            public const double ShawarmaFactor = 0.4, FalafelWrapFactor = 0.8, ManakishFactor = 0.9, MixedGrillFactor = 1.7, KnafehFactor = 0.8;   // shawarma is carved, not cooked to order
+            public const double ShawarmaFactor = 0.48, FalafelWrapFactor = 1.2, ManakishFactor = 1.3, MixedGrillFactor = 2.0, KnafehFactor = 1.0;   // shawarma is carved, not cooked to order
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

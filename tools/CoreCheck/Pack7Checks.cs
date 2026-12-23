@@ -26,8 +26,8 @@ namespace CoreCheck
         private static void CheckPack7Catalogue()
         {
             string[] names = { "Ph\u1edf", "B\u00e1nh m\u00ec", "Fresh spring rolls", "B\u00fan ch\u1ea3", "B\u00e1nh x\u00e8o", "Ch\u00e8", "Vietnamese iced coffee" };
-            double[] price = { 12, 6, 5, 11, 10, 4, 4 }, lo = { 4, 2, 1.5, 3, 3, 1, 1 }, hi = { 28, 16, 12, 26, 24, 10, 10 }, recipe = { 0, 80, 50, 160, 140, 70, 50 };
-            string[] kind = { "main", "main", "side", "main", "main", "dessert", "drink" };
+            double[] price = { 11, 6, 5, 10, 10, 4, 4 }, lo = { 4, 2, 1.5, 3, 3, 1, 1 }, hi = { 28, 16, 12, 26, 24, 10, 10 }, recipe = { 0, 80, 50, 160, 140, 70, 50 };
+            string[] kind = { "main", "main", "side", "main", "main", "dessert", "drink" };   // 5.6: ph\u1edf was 12, b\u00fan ch\u1ea3 was 11
             string[] machine = { "stockpot", "grill", null, "grill", "grill", null, null };
             string[] uses = { "rice_noodles,broth,beef_brisket,viet_herbs", "baguette,pork_belly,viet_herbs", "rice_paper,tofu,viet_herbs", "rice_noodles,pork_belly,viet_herbs", "banh_xeo_batter,pork_belly,viet_herbs", "che_mix", "" };
             string bad = "";
@@ -195,8 +195,8 @@ namespace CoreCheck
             WalkExtras w = new WalkExtras { Grill = 0.3 };
             double a = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "banh_mi", Side = "summer_rolls", Dessert = "che" }, c, w);
             Check("Banh mi half the grill time and a grill walk; rolls and ch\u00e8 0.35 s of plating each", Near(a, 0.5 * grill + 0.3 + 0.35 + 0.35, 1e-9), F(a));
-            Check("Cook factors: ph\u1edf 0.9, b\u00e1nh m\u00ec 0.5, b\u00fan ch\u1ea3 1.3, b\u00e1nh x\u00e8o 1.2",
-                ServiceLine.CookFactor("pho") == 0.9 && ServiceLine.CookFactor("banh_mi") == 0.5 && ServiceLine.CookFactor("bun_cha") == 1.3 && ServiceLine.CookFactor("banh_xeo") == 1.2, "");
+            Check("Cook factors: ph\u1edf 1.2, b\u00e1nh m\u00ec 0.5, b\u00fan ch\u1ea3 1.6, b\u00e1nh x\u00e8o 1.5",
+                ServiceLine.CookFactor("pho") == 1.2 && ServiceLine.CookFactor("banh_mi") == 0.5 && ServiceLine.CookFactor("bun_cha") == 1.6 && ServiceLine.CookFactor("banh_xeo") == 1.5, "");   // 5.6: was 0.9, 0.5, 1.3, 1.2
         }
 
         private static void CheckPack7Broth()

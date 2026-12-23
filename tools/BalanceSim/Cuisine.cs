@@ -7,16 +7,17 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. bistro (step 5.6: Chef's kitchen + Italian + American with the best ingredients; use FOCUS=1 WAITERALL=1). KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
     {
-        private static readonly string Menu = Environment.GetEnvironmentVariable("CITYMENU") ?? "american";
+        private static string Menu = Environment.GetEnvironmentVariable("CITYMENU") ?? "american";
         private static readonly bool Focus = Environment.GetEnvironmentVariable("FOCUS") == "1";   // stop buying hot dogs, burgers and fries once the new cuisine is in
-        private static readonly bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
+        private static bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
         private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
-        private static bool Italian { get { return Menu == "italian" || Menu == "both"; } }
+        private static bool Bistro { get { return Menu == "bistro"; } }   // step 5.6: Chef + Italian + American, the best ingredients
+        private static bool Italian { get { return Menu == "italian" || Menu == "both" || Bistro; } }
         private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
         private static bool Filipino { get { return Menu == "filipino"; } }
         private static bool Chinese { get { return Menu == "chinese"; } }
@@ -28,7 +29,7 @@ namespace BalanceSim
         private static bool Vietnamese { get { return Menu == "vietnamese"; } }
         private static bool Mideast { get { return Menu == "mideast"; } }
         private static bool FineMenu { get { return Menu == "finedining"; } }
-        private static bool ChefMenu { get { return Menu == "chef" || FineMenu; } }   // step 5.3
+        private static bool ChefMenu { get { return Menu == "chef" || FineMenu || Bistro; } }   // step 5.3
         private static readonly int ChaptersSet = int.Parse(Environment.GetEnvironmentVariable("CHAPTERS") ?? "0");
         private static readonly int KeepFoods = int.Parse(Environment.GetEnvironmentVariable("KEEP") ?? "0");
         private static readonly string SpiceChoice = Environment.GetEnvironmentVariable("SPICE") ?? "";   // menu pack 6: "" | range | hot
@@ -194,7 +195,7 @@ namespace BalanceSim
                 int usage = Math.Max(kv.Value, 12);
                 int open;
                 tapped.TryGetValue(kv.Key, out open);
-                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - open - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0) - (FineMenu && BestProduct(sim, kv.Key) != null && BestProduct(sim, kv.Key).Id != IngredientProduct[kv.Key] ? sim.PacksOrdered(BestProduct(sim, kv.Key).Id) * BestProduct(sim, kv.Key).Portions : 0);
+                int n = (int)Math.Ceiling(usage * 1.4) - sim.State.Stock.Qty(kv.Key) - open - (kv.Key == Catalog.PorkBones ? brothHave : 0) - (IngredientProduct.ContainsKey(kv.Key) ? sim.PacksOrdered(IngredientProduct[kv.Key]) * Catalog.Product(IngredientProduct[kv.Key]).Portions : 0) - ((FineMenu || Bistro) && BestProduct(sim, kv.Key) != null && BestProduct(sim, kv.Key).Id != IngredientProduct[kv.Key] ? sim.PacksOrdered(BestProduct(sim, kv.Key).Id) * BestProduct(sim, kv.Key).Portions : 0);
                 if (n <= 0) continue;
                 need[kv.Key] = n;
                 if (Simulation.UsesCooler(kv.Key)) coolerNeed += n;
@@ -206,7 +207,7 @@ namespace BalanceSim
             foreach (KeyValuePair<string, int> kv in need)
             {
                 ProductDef p = Catalog.Product(IngredientProduct[kv.Key]);
-                if (FineMenu) p = BestProduct(sim, kv.Key) ?? p;   // step 5.3: Fine dining buys the best
+                if (FineMenu || Bistro) p = BestProduct(sim, kv.Key) ?? p;   // step 5.3: Fine dining buys the best
                 double n = Simulation.UsesCooler(kv.Key) ? kv.Value * scale : kv.Value;
                 int packs = (int)Math.Ceiling(n / p.Portions - 0.25);
                 if (packs > 0 && sim.OrderTotal() + p.PackPrice <= sim.Cash) sim.AddPacks(p.Id, packs);

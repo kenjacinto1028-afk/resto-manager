@@ -311,23 +311,26 @@ namespace CoreCheck
         {
             ChapterDef c = ProgressCatalog.Chapters[7];
             Check("5.5: Chapter 8 Brand: +$10,000, Household Name and its four goals", ProgressCatalog.Chapters.Length == 8 && c.Name == "Brand" && c.Cash == 10000 && c.RewardText == "+$10,000 and the Household Name title"
-                && ProgressCatalog.TitleFor(8) == "Household Name" && ProgressCatalog.TitleFor(7) == "Talk of the Town" && string.Join(",", c.Goals.Select(g => g.Id)) == "franchise3,franchisegood,served25000,cash50000", "");
+                && ProgressCatalog.TitleFor(8) == "Household Name" && ProgressCatalog.TitleFor(7) == "Talk of the Town" && string.Join(",", c.Goals.Select(g => g.Id)) == "franchise3,franchisegood,served25000,cash50000"
+                && c.Goals[2].Target == 22000     // 5.6: was 25,000
+                && c.Goals[3].Target == 100000,   // 5.6: was 50,000
+                "");
             Check("5.5: Chapter 7 now also gives franchising", ProgressCatalog.Chapters[6].RewardText == "+$5,000 and franchising", "");
             Simulation s = FrSim(5510);
             s.State.Day = 30;
             FrAdd(s, "airport"); FrAdd(s, "mall"); Franchise h = FrAdd(s, "harbour", 3.8, 31);
-            s.State.LifetimeServed = 24999;
-            s.State.Wallet.Cash = 49999;
+            s.State.LifetimeServed = Balance.Franchise.GoalServed - 1;
+            s.State.Wallet.Cash = Balance.Franchise.GoalCash - 1;
             GoalDef three = c.Goals[0];
             Check("5.5: a signed franchise is not open yet", three.Value(s) == 2, F(three.Value(s)));
             h.OpensDay = 30;
             s.State.Progress.Check(s);
             Check("5.5: Chapter 8 waits for every goal", s.State.ChaptersCompleted == 7 && s.State.Progress.GoalDone("franchise3") && !s.State.Progress.GoalDone("served25000") && !s.State.Progress.GoalDone("cash50000"), "");
             s.State.Progress.FranchiseGood = true;
-            s.State.LifetimeServed = 25000;
-            s.State.Wallet.Cash = 50000;
+            s.State.LifetimeServed = Balance.Franchise.GoalServed;
+            s.State.Wallet.Cash = Balance.Franchise.GoalCash;
             s.State.Progress.Check(s);
-            Check("5.5: ...then pays $10,000", s.State.ChaptersCompleted == 8 && Near(s.Cash, 60000, 1e-9), F(s.Cash));
+            Check("5.5: ...then pays $10,000", s.State.ChaptersCompleted == 8 && Near(s.Cash, Balance.Franchise.GoalCash + 10000, 1e-9), F(s.Cash));
         }
     }
 }

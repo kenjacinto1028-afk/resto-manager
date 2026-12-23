@@ -25,8 +25,8 @@ namespace CoreCheck
         private static void CheckPack8Catalogue()
         {
             string[] names = { "Shawarma", "Falafel wrap", "Hummus plate", "Manakish", "Mixed grill", "Baklava", "Knafeh", "Mint tea" };
-            double[] price = { 9, 7, 5, 7, 15, 4, 6, 3 }, lo = { 3, 2, 1.5, 2, 5, 1, 2, 0.5 }, hi = { 22, 18, 12, 18, 34, 10, 14, 8 }, recipe = { 0, 80, 50, 100, 200, 70, 110, 40 };
-            string[] kind = { "main", "main", "side", "main", "main", "dessert", "dessert", "drink" };
+            double[] price = { 9, 7, 5, 7, 13, 4, 5, 3 }, lo = { 3, 2, 1.5, 2, 5, 1, 2, 0.5 }, hi = { 22, 18, 12, 18, 34, 10, 14, 8 }, recipe = { 0, 80, 50, 100, 200, 70, 110, 40 };
+            string[] kind = { "main", "main", "side", "main", "main", "dessert", "dessert", "drink" };   // 5.6: mixed grill was 15, knafeh was 6
             string[] machine = { "rotisserie", "fryer", null, "grill", "grill", null, "grill", null };
             string[] uses = { "chicken,flatbread,tahini", "chickpea_mix,flatbread,tahini", "chickpea_mix,tahini,flatbread", "flatbread,zaatar_cheese", "lamb,chicken,flatbread", "baklava_box", "knafeh_mix", "" };
             string bad = "";
@@ -219,9 +219,10 @@ namespace CoreCheck
             WalkExtras w = new WalkExtras();
             w.Big["rotisserie"] = 0.3;
             double a = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "shawarma", Side = "hummus", Dessert = "baklava" }, c, w);
-            Check("Shawarma 0.4 x grill and a rotisserie walk; hummus and baklava 0.35 s of plating each", Near(a, 0.4 * grill + 0.3 + 0.35 + 0.35, 1e-9), F(a));
-            Check("Cook factors: falafel 0.8, manakish 0.9, mixed grill 1.7, knafeh 0.8; shawarma is faster than a hot dog",
-                ServiceLine.CookFactor("falafel_wrap") == 0.8 && ServiceLine.CookFactor("manakish") == 0.9 && ServiceLine.CookFactor("mixed_grill") == 1.7 && ServiceLine.CookFactor("knafeh") == 0.8
+            Check("Shawarma 0.48 x grill and a rotisserie walk; hummus and baklava 0.35 s of plating each", Near(a, 0.48 * grill + 0.3 + 0.35 + 0.35, 1e-9), F(a));   // 5.6: was 0.4
+            Check("Cook factors: falafel 1.2, manakish 1.3, mixed grill 2.0, knafeh 1.0; shawarma is faster than a hot dog",
+                ServiceLine.CookFactor("falafel_wrap") == 1.2 && ServiceLine.CookFactor("manakish") == 1.3 && ServiceLine.CookFactor("mixed_grill") == 2.0 && ServiceLine.CookFactor("knafeh") == 1.0   // 5.6: was 0.8, 0.9, 1.7, 0.8
+               
                 && ServiceLine.CookFactor("shawarma") < 1.0 && ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = "shawarma" }, c) < ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dog = true }, c), "");
 
             Simulation s = P8Resto(10808);
@@ -236,11 +237,11 @@ namespace CoreCheck
         private static void CheckPack8Weights()
         {
             Simulation s = P8Resto(10810);
-            double[] crave = { 0.3, 0.9, 0.6, 1.0, 2.4 };
+            double[] crave = { 0.2, 0.7, 0.5, 0.9, 2.8 };   // 5.6: was 0.3, 0.9, 0.6, 1.0, 2.4
             Check("Middle Eastern weight: appeal 0.9 x craving at fair prices", Near(s.CuisineWeight(Catalog.Mideast), 0.9 * crave[Demand.CraveIndex(s.State.Clock.Hour)], 1e-9), F(s.CuisineWeight(Catalog.Mideast)));
             Simulation n = P8Resto(10811, "nightlife");
             n.State.Clock.Minute = 23 * 60;
-            Check("Nightlife street late at night: craving 2.4, fans x1.3", Demand.CraveIndex(n.State.Clock.Hour) == 4 && Near(n.CuisineWeight(Catalog.Mideast), 0.9 * 2.4 * 1.3, 1e-9), F(n.CuisineWeight(Catalog.Mideast)));
+            Check("Nightlife street late at night: craving 2.8, fans x1.3", Demand.CraveIndex(n.State.Clock.Hour) == 4 && Near(n.CuisineWeight(Catalog.Mideast), 0.9 * 2.8 * 1.3, 1e-9), F(n.CuisineWeight(Catalog.Mideast)));
 
             Simulation l = IResto(10812);
             l.State.ChaptersCompleted = 3;

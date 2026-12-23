@@ -35,8 +35,8 @@ namespace BalanceSim
             public double PerDay(double v) { return N == 0 ? 0 : v / N / PlayDays; }
         }
 
-        private static readonly bool Full = Environment.GetEnvironmentVariable("CITYLAYOUT") == "full";   // step 3.4: tidy + second till + second grill (+ fryer) + waiter(s) and a hired team
-        private static readonly bool Tidy = Environment.GetEnvironmentVariable("CITYLAYOUT") == "tidy" || Full;
+        private static bool Full = Environment.GetEnvironmentVariable("CITYLAYOUT") == "full";   // step 3.4: tidy + second till + second grill (+ fryer) + waiter(s) and a hired team
+        private static bool Tidy = Environment.GetEnvironmentVariable("CITYLAYOUT") == "tidy" || Full;
 
         /// <summary>The auto-fill of the schedule. The tidy baseline (the 3.3 numbers) has no waiter on duty: their rows are cleared again.</summary>
         private static void Fill(Simulation sim)

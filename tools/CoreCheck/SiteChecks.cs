@@ -269,7 +269,7 @@ namespace CoreCheck
             Check("5.1: ...then 150 hours", s.PromoteBlockReason("a1", "manager") == "Needs 150 hours worked (has 92).", s.PromoteBlockReason("a1", "manager"));
             e.TotalHours = 150;
             double wage = e.Wage;
-            Check("5.1: Manager +$4/h", s.Promote("a1", "manager") && Near(e.Wage, wage + 4, 1e-9) && e.Title == "manager", F(e.Wage));
+            Check("5.1: Manager +$6/h", s.Promote("a1", "manager") && Near(e.Wage, wage + 6, 1e-9) && e.Title == "manager", F(e.Wage));   // 5.6: was +4
             Employee f = SiPerson(s, "a2");
             f.Service = 4; f.Charm = 4; f.TotalHours = 200;
             Check("5.1: one manager per place", s.PromoteBlockReason("a2", "manager") == "Pat a1 is already the manager here.", s.PromoteBlockReason("a2", "manager"));
@@ -385,7 +385,7 @@ namespace CoreCheck
             Check("5.1: the swing is between 0.95 and 1.05 and the same when asked again", swing >= 0.95 && swing <= 1.05 && swing == s.SiteSwing("park"), F(swing));
             Site park = s.ParkedSite("park");
             park.NightsRented = 20;
-            park.Room.Clean = new CleanSave { Score = 90 };
+            park.Room.Clean = new CleanSave { Score = 98 };
             double cash = s.Cash;
             SiteRow r = SiNight(s);
             double sales = Math.Round(320 * swing, 2), food = Math.Round(sales * 0.3, 2);
@@ -393,7 +393,7 @@ namespace CoreCheck
                 Near(r.Sales, sales, 1e-9) && Near(r.Food, food, 1e-9) && Near(r.Wages, 224, 1e-9) && Near(r.Rent, 70, 1e-9) && Near(s.Cash - cash, sales - food - 294, 1e-9) && Near(r.Net, s.Cash - cash, 1e-9)
                 && Near(s.State.Ledger.SiteSales, sales, 1e-9) && Near(s.State.Ledger.SiteWages, 224, 1e-9), F(r.Sales) + " " + F(r.Net));
             Check("5.1: the report line", r.Line.StartsWith("Park side (Pat m1): +$") && r.Line.Contains(" sales, ") && r.Line.Contains("$224 wages, $70 rent = ") && r.Line.EndsWith("4.0 stars"), r.Line);
-            Check("5.1: the rating joins that place's history and cleanliness moves toward 80", Near(park.Room.RepHistory.Last(), 4, 1e-9) && park.Room.Clean.Score == 85, F(park.Room.Clean == null ? -1 : park.Room.Clean.Score));
+            Check("5.1: the rating joins that place's history and cleanliness moves toward 88", Near(park.Room.RepHistory.Last(), 4, 1e-9) && Balance.Sites.CleanManaged == 88.0 && park.Room.Clean.Score == 93, F(park.Room.Clean == null ? -1 : park.Room.Clean.Score));   // 5.6: was toward 80
 
             s.State.Weather.Start = 600; s.State.Weather.End = 700;
             r = SiNight(s);
@@ -594,7 +594,12 @@ namespace CoreCheck
         private static void CheckSitesChapter()
         {
             ChapterDef c = ProgressCatalog.Chapters[5];
-            Check("5.1: Chapter 6 \"Two addresses\": $3,000 and the four goals", c.Name == "Two addresses" && c.Cash == 3000 && c.Goals.Select(g => g.Id).SequenceEqual(new[] { "second14", "manager1", "bothprofit", "cash15000" }), c.Name);
+            Check("5.1: Chapter 6 \"Two addresses\": $3,000 and the four goals", c.Name == "Two addresses" && c.Cash == 3000 && c.Goals.Select(g => g.Id).SequenceEqual(new[] { "second14", "manager1", "bothprofit", "cash15000" })
+                && c.Goals[0].Target == 21       // 5.6: was 14
+                && c.Goals[3].Target == 20000,   // 5.6: was 15,000
+                c.Name);
+            Check("5.6: a managed parked place's cleanliness is grade A, so it does not block franchising",
+                InspectionResult.GradeFor((int)Math.Round(Balance.Sites.CleanManaged)) == "A", F(Balance.Sites.CleanManaged));
 
             Simulation n = SiTwo(5200, false);
             CNextDay(n);
@@ -614,25 +619,25 @@ namespace CoreCheck
 
             Simulation g = SiTwo(5202);
             g.State.ChaptersCompleted = 5;
-            foreach (int nights in new[] { 13 })
+            foreach (int nights in new[] { Balance.Sites.GoalNights - 1 })
             {
                 SiProgress(g, nights, true, true);
-                g.State.Wallet.Cash = 15000;
+                g.State.Wallet.Cash = Balance.Sites.GoalCash;
                 g.CheckProgressNow();
             }
-            Check("5.1: 13 nights are not enough", g.State.ChaptersCompleted == 5 && !g.Progress.GoalDone("second14") && g.Progress.GoalDone("manager1") && g.Progress.GoalDone("bothprofit") && g.Progress.GoalDone("cash15000"), "");
-            SiProgress(g, 14, true, true);
+            Check("5.1: " + (Balance.Sites.GoalNights - 1) + " nights are not enough", g.State.ChaptersCompleted == 5 && !g.Progress.GoalDone("second14") && g.Progress.GoalDone("manager1") && g.Progress.GoalDone("bothprofit") && g.Progress.GoalDone("cash15000"), "");
+            SiProgress(g, Balance.Sites.GoalNights, true, true);
             double cash = g.Cash;
             g.CheckProgressNow();
-            Check("5.1: the 14th night finishes Chapter 6: +$3,000 and a third location", g.State.ChaptersCompleted == 6 && Near(g.Cash - cash, 3000, 1e-9) && g.MaxSites == 3, F(g.Cash - cash));
+            Check("5.1: night " + Balance.Sites.GoalNights + " finishes Chapter 6: +$3,000 and a third location", g.State.ChaptersCompleted == 6 && Near(g.Cash - cash, 3000, 1e-9) && g.MaxSites == 3, F(g.Cash - cash));
             g.CheckProgressNow();
             Check("5.1: the reward comes once", Near(g.Cash - cash, 3000, 1e-9), "");
             Simulation h = SiTwo(5203);
             h.State.ChaptersCompleted = 5;
-            SiProgress(h, 14, false, false);
-            h.State.Wallet.Cash = 14999;
+            SiProgress(h, Balance.Sites.GoalNights, false, false);
+            h.State.Wallet.Cash = Balance.Sites.GoalCash - 1;
             h.CheckProgressNow();
-            Check("5.1: each goal is needed: no manager, no both-profit, $14,999", h.State.ChaptersCompleted == 5 && h.Progress.GoalDone("second14") && !h.Progress.GoalDone("manager1") && !h.Progress.GoalDone("bothprofit") && !h.Progress.GoalDone("cash15000"), "");
+            Check("5.1: each goal is needed: no manager, no both-profit, " + Simulation.Dollars(Balance.Sites.GoalCash - 1), h.State.ChaptersCompleted == 5 && h.Progress.GoalDone("second14") && !h.Progress.GoalDone("manager1") && !h.Progress.GoalDone("bothprofit") && !h.Progress.GoalDone("cash15000"), "");
         }
 
         private static void SiProgress(Simulation sim, int nights, bool manager, bool both)
