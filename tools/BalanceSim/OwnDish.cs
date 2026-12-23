@@ -32,7 +32,7 @@ namespace BalanceSim
         {
             { "italian", "grilled baked" }, { "mexican", "grilled" }, { "filipino", "grilled stirfried" }, { "chinese", "grilled stirfried steamed" },
             { "korean", "grilled fried stirfried" }, { "indian", "grilled fried clayoven" }, { "japanese", "grilled fried" }, { "thai", "grilled stirfried" },
-            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }, { "pub", "grilled fried" }
+            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }, { "pub", "grilled fried" }, { "cafe", "grilled baked" }
         };
 
         private sealed class Recipe

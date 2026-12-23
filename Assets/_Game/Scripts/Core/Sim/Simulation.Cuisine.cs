@@ -15,10 +15,13 @@ namespace Cafe.Core
         public static bool CanSwitchOff(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && (Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 || IsClassic(itemId)
+            return d != null && ((Array.IndexOf(Catalog.DishCuisines, d.Cuisine) >= 0 && !IsCafeClassic(d)) || IsClassic(itemId)
                 || itemId == Catalog.WagyuBurger || itemId == Catalog.CraftSoda)
                 && (!OwnDishState.IsOwnId(itemId) || Array.Exists(Catalog.Items, x => x.Id == itemId));   // step 6.14: not a dish removed today   // menu pack 2: Filipino too; step 5.2: the imports
         }
+
+        /// <summary>Menu pack 9: coffee, iced coffee and the cocoas are Caf\u00e9 drinks from before Caf\u00e9 food. They stay always on the menu.</summary>
+        private static bool IsCafeClassic(MenuItemDef d) { return d.Cuisine == Catalog.Cafe && !d.RestaurantOnly; }
 
         /// <summary>Step 4.2: the stand's own food (hot dog, burger, fries). The stand always sells it; at a restaurant it can be switched off.</summary>
         public static bool IsClassic(string itemId) { return itemId == Catalog.HotDog || itemId == Catalog.Burger || itemId == Catalog.Fries; }
@@ -200,6 +203,7 @@ namespace Cafe.Core
                 if (cuisine == Catalog.Japanese && (Raining || Season == Season.Winter)) w *= Balance.Cuisine.JapaneseWetWinterWeight;   // step 4.7: ramen weather
                 if (cuisine == Catalog.Thai && Season == Season.Summer) w *= Balance.Cuisine.ThaiSummerWeight;       // menu pack 6: cold tea weather
                 if (cuisine == Catalog.Thai && SpiceRangeOn) w *= Balance.Spice.RangeWeight;                        // menu pack 6: something for everyone
+                if (cuisine == Catalog.Cafe && BrunchNow) w *= Balance.Cuisine.BrunchWeight;                        // menu pack 9: weekend brunch
             }
             if (State.TodayEvent.CuisineBoostId == cuisine) w *= State.TodayEvent.CuisineBoost;   // step 4.5: Lunar New Year
             return IsFanCuisine(cuisine) ? w * Balance.Cuisine.FanWeight : w;
@@ -231,6 +235,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.AppealVietnamese;   // menu pack 7
             if (cuisine == Catalog.Mideast) return Balance.Cuisine.AppealMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Appeal;   // step 5.3
+            if (cuisine == Catalog.Cafe) return Balance.Cuisine.AppealCafe;   // menu pack 9
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -247,6 +252,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Vietnamese) return Balance.Cuisine.CraveVietnamese;   // menu pack 7
             if (cuisine == Catalog.Mideast) return Balance.Cuisine.CraveMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Crave;   // step 5.3
+            if (cuisine == Catalog.Cafe) return Balance.Cuisine.CraveCafe;   // menu pack 9
             return Balance.Cuisine.CraveIndian;
         }
 
@@ -259,6 +265,22 @@ namespace Cafe.Core
                 int band = Demand.CraveIndex(State.Clock.Hour);
                 if (band != 1 && band != 2) return false;
                 return Sellable(Catalog.DimSum) && State.Staff.AnyWaiterAt((int)State.Clock.Hour);
+            }
+        }
+
+        /// <summary>Menu pack 9: weekend brunch. A weekend morning or lunch with 2 or more Caf\u00e9 mains or Pancakes (menu pack 10) on sale.</summary>
+        public bool BrunchNow
+        {
+            get
+            {
+                if (!AtRestaurant || !Demand.IsWeekend(State.Day) || Demand.CraveIndex(State.Clock.Hour) > 1) return false;
+                int n = 0;
+                for (int i = 0; i < Catalog.Items.Length; i++)
+                {
+                    MenuItemDef d = Catalog.Items[i];
+                    if (((d.Cuisine == Catalog.Cafe && d.Uses != null && d.Kind == "main") || d.Id == "pancakes") && Sellable(d.Id)) n++;
+                }
+                return n >= Balance.Cuisine.BrunchDishes;
             }
         }
 
@@ -469,6 +491,18 @@ namespace Cafe.Core
             return State.MenuMix.Name.Length == 0 ? "" : "Known as: " + State.MenuMix.Name + " (" + CuisineShareText() + ").";
         }
 
+        private int CafeFoodSold()
+        {
+            int n = 0;
+            for (int i = 0; i < Catalog.Items.Length; i++)
+            {
+                MenuItemDef d = Catalog.Items[i];
+                int sold;
+                if (d.Cuisine == Catalog.Cafe && d.RestaurantOnly && Stats.SoldByItem.TryGetValue(d.Id, out sold)) n += sold;
+            }
+            return n;
+        }
+
         private string CuisineSoldLine()
         {
             string[] ids = Catalog.DishCuisines;
@@ -476,7 +510,9 @@ namespace Cafe.Core
             for (int i = 0; i < ids.Length; i++)
             {
                 int n;
-                if (Stats.CuisineSold.TryGetValue(ids[i], out n) && n > 0) parts.Add(Catalog.CuisineName(ids[i]) + ": " + n + " sold.");
+                if (ids[i] == Catalog.Cafe) n = CafeFoodSold();   // menu pack 9: coffee and cocoa never made this line
+                else Stats.CuisineSold.TryGetValue(ids[i], out n);
+                if (n > 0) parts.Add(Catalog.CuisineName(ids[i]) + ": " + n + " sold.");
             }
             return string.Join(" ", parts.ToArray());
         }

@@ -67,7 +67,9 @@ namespace Cafe.Core
             new OwnPart(Catalog.RiceNoodles, "Rice noodles", "", "noodles"),
             new OwnPart(Catalog.RamenNoodles, "Ramen noodles", "", "ramen"),
             new OwnPart(Catalog.GlassNoodles, "Glass noodles", "", "noodles"),
-            new OwnPart(Catalog.Pasta, "Spaghetti", "", "spaghetti")
+            new OwnPart(Catalog.Pasta, "Spaghetti", "", "spaghetti"),
+            new OwnPart(Catalog.BagelDough, "Bagels", "", "bagel"),   // menu pack 9
+            new OwnPart(Catalog.ButterPastry, "Butter pastry", "", "pastry")
         };
 
         public static readonly OwnPart[] Mains =
@@ -113,7 +115,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.ZaatarCheese, "Cheese and za'atar", "UC"),
             new OwnPart(Catalog.Pepperoni, "Pepperoni", "US"),
             new OwnPart(Catalog.Pancetta, "Pancetta", "RU"),
-            new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA")
+            new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA"),
+            new OwnPart(Catalog.CreamCheese, "Cream cheese", "C")   // menu pack 9
         };
 
         public static readonly OwnStyle[] Styles =
@@ -139,8 +142,11 @@ namespace Cafe.Core
         public static bool IsComplete(OwnDishDraft d)
         {
             if (d == null || Array.IndexOf(Cuisines, d.Cuisine) < 0 || BasePart(d.Base) == null || MainPart(d.Main) == null || Style(d.Style) == null || !ExtrasOk(d.Extras)) return false;
-            return d.Base != Catalog.Dough || d.Style == "baked";
+            return !BakedOnly(d.Base) || d.Style == "baked";
         }
+
+        /// <summary>Pizza dough and (menu pack 9) butter pastry have to be baked.</summary>
+        public static bool BakedOnly(string baseId) { return baseId == Catalog.Dough || baseId == Catalog.ButterPastry; }
 
         public static bool ExtrasOk(List<string> extras)
         {

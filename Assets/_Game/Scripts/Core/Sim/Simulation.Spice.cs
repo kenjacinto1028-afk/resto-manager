@@ -111,7 +111,7 @@ namespace Cafe.Core
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef) return false;   // step 5.3   // chicken, pork belly and tofu are older
+                if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe) return false;   // step 5.3, menu pack 9   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
                 isNew = true;
             }

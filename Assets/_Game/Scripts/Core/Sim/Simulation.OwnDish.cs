@@ -47,6 +47,7 @@ namespace Cafe.Core
         public const string OwnExtrasText = "Up to 3 different extras.";
         public const string OwnStyleText = "Pick a way of cooking.";
         public const string OwnDoughText = "Pizza dough has to be baked.";
+        public const string OwnPastryText = "Butter pastry has to be baked.";
         public const string OwnTestText = "Test-cook it first.";
         public const string OwnNameText = "Give it a name (2 to 24 letters).";
         public const string OwnNameTakenText = "Another dish has that name.";
@@ -127,7 +128,7 @@ namespace Cafe.Core
         private string OwnStyleReason(OwnStyle s, string baseId)
         {
             if (State.Furniture.MachineCount(s.Machine) == 0) return "You need " + s.MachineName + " here.";
-            return baseId == Catalog.Dough && s.Id != "baked" ? OwnDoughText : null;
+            return OwnDishCatalog.BakedOnly(baseId) && s.Id != "baked" ? (baseId == Catalog.ButterPastry ? OwnPastryText : OwnDoughText) : null;
         }
 
         /// <summary>The ways of cooking, with why each cannot be picked for this draft.</summary>

@@ -113,6 +113,7 @@ namespace Cafe.Core
         public int NeedsSupplierLevel;   // menu pack 1: 0 = any; 1 Regular, 2 Valued, 3 Partner at NeedsSupplier
         public bool Hidden;          // step 3.1: not listed in the Shop (the id still works for old saves)
         public int UnlockChapters;   // step 4.8: 0 = none; else restaurant only, once this many chapters are done
+        public bool NeedsRestaurant; // menu pack 9: its supplier serves the stand too, so the recipe says this itself
     }
 
     /// <summary>A spoilage group (step 2.4): how many nights food keeps in the fridge, and whether it takes cooler space.</summary>
@@ -274,7 +275,7 @@ namespace Cafe.Core
         public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
         public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen", "Middle Eastern" };
         /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
-        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast, Cafe };   // menu pack 9: Caf\u00e9 food, after all others
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -382,6 +383,15 @@ namespace Cafe.Core
         public const string Baklava = "baklava";
         public const string Knafeh = "knafeh";
         public const string MintTea = "mint_tea";
+        // menu pack 9 (Caf\u00e9 and bakery)
+        public const string Quiche = "quiche";
+        public const string ClubSandwich = "club_sandwich";
+        public const string CheeseBagel = "cheese_bagel";
+        public const string Croissant = "croissant";
+        public const string Cheesecake = "cheesecake";
+        public const string Brownie = "brownie";
+        public const string BananaBread = "banana_bread";
+        public const string MatchaLatte = "matcha_latte";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -475,6 +485,10 @@ namespace Cafe.Core
         public const string ZaatarCheese = "zaatar_cheese";
         public const string BaklavaBox = "baklava_box";
         public const string KnafehMix = "knafeh_mix";
+        public const string ButterPastry = "butter_pastry";  // menu pack 9
+        public const string BagelDough = "bagel_dough";
+        public const string CakeMix = "cake_mix";
+        public const string CreamCheese = "cream_cheese";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -561,6 +575,14 @@ namespace Cafe.Core
         public const string UpBaklava = "baklava_recipe";
         public const string UpKnafeh = "knafeh_recipe";
         public const string UpMintTea = "mint_tea_recipe";
+        public const string UpQuiche = "quiche_recipe";       // menu pack 9
+        public const string UpClubSandwich = "club_sandwich_recipe";
+        public const string UpCheeseBagel = "cheese_bagel_recipe";
+        public const string UpCroissant = "croissant_recipe";
+        public const string UpCheesecake = "cheesecake_recipe";
+        public const string UpBrownie = "brownie_recipe";
+        public const string UpBananaBread = "banana_bread_recipe";
+        public const string UpMatchaLatte = "matcha_latte_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -734,7 +756,16 @@ namespace Cafe.Core
             new MenuItemDef { Id = MixedGrill, Name = "Mixed grill", DefaultPrice = 13.0, MinPrice = 5.0, MaxPrice = 34.0, IsDrink = false, RequiresUpgrade = UpMixedGrill, RushLabel = "mixed grill", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Lamb, Chicken, Flatbread } },
             new MenuItemDef { Id = Baklava, Name = "Baklava", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBaklava, RushLabel = "baklava", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BaklavaBox } },
             new MenuItemDef { Id = Knafeh, Name = "Knafeh", DefaultPrice = 5.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpKnafeh, RushLabel = "knafeh", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { KnafehMix } },
-            new MenuItemDef { Id = MintTea, Name = "Mint tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMintTea, RushLabel = "mint tea", Cuisine = Mideast, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = MintTea, Name = "Mint tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMintTea, RushLabel = "mint tea", Cuisine = Mideast, Kind = "drink", RestaurantOnly = true },
+            // menu pack 9: Caf\u00e9 and bakery (docs/specs/packs-9-14-more-dishes.md). All are recipes; the pizza oven does the baking.
+            new MenuItemDef { Id = Quiche, Name = "Quiche", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpQuiche, RushLabel = "quiche", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { ButterPastry, Eggs, Cream, Vegetables }, Vegetarian = true },
+            new MenuItemDef { Id = ClubSandwich, Name = "Club sandwich", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpClubSandwich, RushLabel = "club sandwiches", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Baguette, Chicken, Pancetta } },
+            new MenuItemDef { Id = CheeseBagel, Name = "Cream cheese bagel", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpCheeseBagel, RushLabel = "bagels", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Uses = new[] { BagelDough, CreamCheese }, Vegetarian = true },
+            new MenuItemDef { Id = Croissant, Name = "Croissant", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCroissant, RushLabel = "croissants", Cuisine = Cafe, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { ButterPastry }, Vegetarian = true },
+            new MenuItemDef { Id = Cheesecake, Name = "Cheesecake", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpCheesecake, RushLabel = "cheesecake", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Uses = new[] { CreamCheese, CakeMix, Eggs } },
+            new MenuItemDef { Id = Brownie, Name = "Brownie", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBrownie, RushLabel = "brownies", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix, Eggs } },
+            new MenuItemDef { Id = BananaBread, Name = "Banana bread", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBananaBread, RushLabel = "banana bread", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix } },
+            new MenuItemDef { Id = MatchaLatte, Name = "Matcha latte", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpMatchaLatte, RushLabel = "matcha latte", Cuisine = Cafe, Kind = "drink", RestaurantOnly = true }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
@@ -861,7 +892,12 @@ namespace Cafe.Core
             new IngredientDef { Id = Lamb, Name = "Lamb", PluralName = "lamb", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = ZaatarCheese, Name = "Cheese and za'atar", PluralName = "cheese and za'atar", Group = "E", Has = FoodFlags.Dairy },
             new IngredientDef { Id = BaklavaBox, Name = "Baklava box", PluralName = "baklava", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Gluten },
-            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Gluten }
+            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Gluten },
+            // menu pack 9
+            new IngredientDef { Id = ButterPastry, Name = "Butter pastry (frozen)", PluralName = "butter pastry", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Dairy },
+            new IngredientDef { Id = BagelDough, Name = "Bagels", PluralName = "bagels", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = CakeMix, Name = "Cake and brownie mix", PluralName = "cake and brownie mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy },
+            new IngredientDef { Id = CreamCheese, Name = "Cream cheese", PluralName = "cream cheese", Group = "E", Has = FoodFlags.Dairy }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1010,7 +1046,13 @@ namespace Cafe.Core
             new ProductDef { Id = "medit_baklava", Short = "baklava", ItemId = BaklavaBox, Name = "Baklava box", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
             new ProductDef { Id = "medit_knafeh", Short = "knafeh mix", ItemId = KnafehMix, Name = "Knafeh mix", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 12, PackPrice = 14, Quality = 4 },
             new ProductDef { Id = "medit_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
-            new ProductDef { Id = "medit_mint_tea", Short = "mint tea", ItemId = MintTea, Name = "Fresh mint tea blend", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 }
+            new ProductDef { Id = "medit_mint_tea", Short = "mint tea", ItemId = MintTea, Name = "Fresh mint tea blend", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 },
+            // menu pack 9: from the bakery, dairy and roaster you already have
+            new ProductDef { Id = "bakery_pastry", Short = "butter pastry", ItemId = ButterPastry, Name = "Butter pastry (frozen)", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 30, PackPrice = 15, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "bakery_bagels", Short = "bagels", ItemId = BagelDough, Name = "Bagels", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 24, PackPrice = 12, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "bakery_cake_mix", Short = "cake mix", ItemId = CakeMix, Name = "Cake and brownie mix", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 30, PackPrice = 18, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "dairy_cream_cheese", Short = "cream cheese", ItemId = CreamCheese, Name = "Cream cheese", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 24, PackPrice = 14, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "roaster_matcha", Short = "matcha", ItemId = MatchaLatte, Name = "Matcha", Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 25, PackPrice = 18, Quality = 4, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1137,7 +1179,16 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpMixedGrill, Name = "Mixed grill recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Middle Eastern. The Mediterranean importer's family recipe: lamb and chicken from the grill, $15.", NeedsSupplier = SupMedit, NeedsSupplierLevel = 1 },
             new UpgradeDef { Id = UpBaklava, Name = "Baklava recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Middle Eastern dessert: layered nut pastry in syrup, $4. No machine needed.", NeedsSupplier = SupMedit },
             new UpgradeDef { Id = UpKnafeh, Name = "Knafeh recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Middle Eastern dessert: warm cheese pastry in syrup from the grill, $6.", NeedsSupplier = SupMedit },
-            new UpgradeDef { Id = UpMintTea, Name = "Mint tea recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Middle Eastern drink, $3. No machine needed.", NeedsSupplier = SupMedit }
+            new UpgradeDef { Id = UpMintTea, Name = "Mint tea recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Middle Eastern drink, $3. No machine needed.", NeedsSupplier = SupMedit },
+            // menu pack 9: Caf\u00e9 and bakery (restaurant only; their suppliers also serve the stand)
+            new UpgradeDef { Id = UpQuiche, Name = "Quiche recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Caf\u00e9, vegetarian. Egg and vegetable tart from the pizza oven, $9.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpClubSandwich, Name = "Club sandwich recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Caf\u00e9. Chicken and pancetta in a toasted baguette from the grill, $9.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheeseBagel, Name = "Cream cheese bagel recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9, vegetarian. A bagel with cream cheese, $6. No machine needed.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCroissant, Name = "Croissant recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 side, vegetarian. Butter croissants from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheesecake, Name = "Cheesecake recipe", Where = "Recipes", Price = 90, IsRecipe = true, Description = "Caf\u00e9 dessert, $6. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBrownie, Name = "Brownie recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert: chocolate brownies from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBananaBread, Name = "Banana bread recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpMatchaLatte, Name = "Matcha latte recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 drink, $5. No machine needed.", NeedsSupplier = "roaster", NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1383,6 +1434,7 @@ namespace Cafe.Core
             { ThaiIcedTea, "H" },  // menu pack 6
             { VietCoffee, "H" },   // menu pack 7
             { MintTea, "H" },      // menu pack 8
+            { MatchaLatte, "H" },  // menu pack 9
             { HouseWine, "H" },    // step 5.3
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8

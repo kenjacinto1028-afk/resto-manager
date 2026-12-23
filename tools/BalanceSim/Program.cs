@@ -162,19 +162,22 @@ namespace BalanceSim
         }
 
         private static double LateSales;   // menu pack 8: what the last played day sold from 22:00
+        private static double EarlySales;  // menu pack 9: and before 15:00
 
         private static void RunDay(Simulation sim)
         {
             int ticks = 0;
-            double before22 = 0;
+            double before22 = 0, before15 = 0;
             while (sim.Phase == DayPhase.Open && ticks < 300000)
             {
                 if (sim.PendingMoment != null) sim.ChooseMoment(0);
                 if (sim.State.Clock.Hour < 22) before22 = sim.State.Ledger.Sales;
+                if (sim.State.Clock.Hour < 15) before15 = sim.State.Ledger.Sales;
                 sim.Tick(0.1);
                 ticks++;
             }
             LateSales = sim.LastReport == null ? 0 : sim.LastReport.Sales - before22;
+            EarlySales = before15;
         }
 
         private static readonly string[] OrderProducts = { "bulk_hotdog", "bulk_soda", "bulk_fries", "butcher_burger", "farm_lemons" };
