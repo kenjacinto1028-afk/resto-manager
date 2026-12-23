@@ -696,11 +696,11 @@ namespace Cafe.Core
             {
                 string pref = Catalog.Soda;
                 string fancy = null;
-                if (f.IsKid) { }   // step 5B.3: only soda or lemonade
+                if (f.IsKid) { }   // step 5B.3: only soda or lemonade, so no die here or below
                 else if (pub) fancy = PickAlcohol(alc, Balance.Cuisine.PubAlcoholChance);   // step 4.8
                 else if (chimaek) fancy = PickAlcohol(alc, Balance.Cuisine.ChimaekChance);
                 else if (cuisine == Catalog.Chef) fancy = PickAlcohol(alc.FindAll(d => d.Id == Catalog.HouseWine), Balance.Chef.WineChance);   // step 5.3
-                if (fancy != null) { }
+                if (fancy != null || f.IsKid) { }
                 else if (cuisine == Catalog.Mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;
                 else if (cuisine == Catalog.Filipino && _sim.Sellable(Catalog.Calamansi) && stock.Qty(Catalog.Calamansi) > 0 && rng.Chance(Balance.Cuisine.CalamansiChance)) fancy = Catalog.Calamansi;   // menu pack 2
                 else if (cuisine == Catalog.Chinese && _sim.Sellable(Catalog.JasmineTea) && stock.Qty(Catalog.JasmineTea) > 0 && rng.Chance(Balance.Cuisine.JasmineTeaChance)) fancy = Catalog.JasmineTea;   // menu pack 3

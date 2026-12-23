@@ -344,6 +344,9 @@ namespace CoreCheck
             Check("5B.3: the kid does not rate", kid.RatingGiven == 0 && s.Stats.Ratings.Count == ratings, "");
 
             bool soft = true;
+            s.State.Owned.Add(Catalog.UpEspresso);   // grown-up drinks are on offer too
+            s.State.Stock.Receive(Catalog.Coffee, 500, 4.0, 250);
+            s.State.Stock.Receive(Catalog.IcedCoffee, 500, 4.0, 250);
             s.State.Clock.Minute = 20 * 60;
             for (int i = 0; i < 300; i++)
             {

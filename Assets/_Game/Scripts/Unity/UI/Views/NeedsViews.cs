@@ -66,7 +66,7 @@ namespace Cafe.Unity
                 Cell = (cx, n) =>
                 {
                     Label l = Ui.BoldText("", "t-small");
-                    cx.Text(l, () => { int level = NeedLevel(cx.Sim, n); return level >= 2 ? "Well covered" : level == 1 ? "Some choice" : "Nothing"; });
+                    cx.Text(l, () => { int level = NeedLevel(cx.Sim, n); return level >= 2 ? "Well covered" : level == 1 ? "Some choice" : n.Food ? "Nothing" : "Needs work"; });
                     cx.Class(l, "t-good", () => NeedLevel(cx.Sim, n) >= 2);
                     cx.Class(l, "t-warn", () => NeedLevel(cx.Sim, n) == 1);
                     cx.Class(l, "t-bad", () => NeedLevel(cx.Sim, n) == 0);
