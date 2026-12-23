@@ -104,7 +104,7 @@ The two first restaurant cuisines get a second round.
 
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
-| `risotto` | Mushroom risotto | main | $12 | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 14% |
+| `risotto` | Mushroom risotto | main | $11 (was $12) | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 15% |
 | `lasagna` | Lasagna | main | $13 | oven | lasagna sheets, taco meat, tomato sauce, mozzarella |  | 2.0 | $200 | 21% |
 | `arancini` | Arancini | side | $6 | fryer | risotto rice, mozzarella | yes | 0.9 | $110 | 25% |
 | `focaccia` | Focaccia | side | $4 | oven | pizza dough | yes | 0.9 | $60 | 20% |
@@ -252,6 +252,25 @@ BalanceSim `city`, `CITYMENU=japanese2` (with the pack) against `CITYMENU=japane
 - Goal (at most +15%): met on the first run, +5% against plain Japanese (+6% against the last column). **No price, weight or cooking time was changed.**
 - The new mains sell about as well as karaage (udon, katsu curry and okonomiyaki 11-14% of the Japanese items each), the new sides about 4-5% each, taiyaki 6%.
 - "Create your own dish" after the new rows: no main is in more than 43% of the 200 best recipes and no extra in more than 28% (limit half).
+
+## Pack 12 balance result
+BalanceSim `city`, `CITYMENU=italian2` / `mexican2` (with the pack) against `CITYMENU=italian` / `mexican` (without), all with `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases.
+
+The full menu with pack 1 and pack 12 does not fit in 16 places next to the stand's food, so **both arms** sell no hot dogs, burgers, fries or lemonade (`NOSTAND=1`; lemonade cannot be switched off, so the bot does not own it). The bot also starts with $7,000 instead of $5,000 (taken back out of the profit): with $5,000 one pack seed on Lower-rent block could not pay its first order and went bankrupt.
+
+| Street | Italian | + pack 12, first ($12 risotto) | **+ pack 12, final ($11)** | Mexican | **+ pack 12** |
+|---|---|---|---|---|---|
+| Park side | $512 | $618 | **$601** | $432 | **$575** |
+| Office block | $538 | $632 | **$616** | $510 | **$565** |
+| Theatre row | $550 | $631 | **$618** | $580 | **$637** |
+| Station square | $575 | $635 | **$601** | $548 | **$642** |
+| Lower-rent block | $487 | $601 | **$589** | $510 | **$580** |
+| Nightlife street | $471 | $583 | **$554** | $523 | **$514** |
+| **Average** | **$522** | **$617 (+18%)** | **$596 (+14%)** | **$517** | **$585 (+13%)** |
+
+- Goal (at most +15% per cuisine): Italian missed on the first run and met after one change, the risotto price from **$12 to $11**. Mexican met on the first run. The margin is small (about 1 to 2 points) and single streets are above 15% (Mexican Park side is +33%).
+- "Create your own dish" after the new rows: no main is in more than 47% of the 200 best recipes and no extra in more than 27% (limit half).
+- Found on the way: the pack 11 run above meant to switch lemonade off, but lemonade cannot be switched off, so one of its Japanese dishes (miso ramen) was off instead. Its numbers were not rerun.
 
 ## Guesses to list in PROGRESS
 All prices, weights and factors; which cuisine a dish belongs to (loaded wedges, club sandwich); that desserts go under Café instead of getting their own "Dessert" cuisine, as UNITY-PLAN Part F once had it.

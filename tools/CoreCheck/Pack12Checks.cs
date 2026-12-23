@@ -27,7 +27,7 @@ namespace CoreCheck
         private static void CheckPack12Catalogue()
         {
             string[] names = { "Mushroom risotto", "Lasagna", "Arancini", "Focaccia", "Affogato", "Pozole", "Torta", "Agua fresca" };
-            double[] price = { 12, 13, 6, 4, 5, 10, 9, 3 }, lo = { 4, 4.5, 2, 1.5, 1.5, 3.5, 3, 1 }, hi = { 30, 32.5, 15, 10, 12.5, 25, 22.5, 7.5 }, recipe = { 160, 200, 110, 60, 70, 150, 120, 50 };
+            double[] price = { 11, 13, 6, 4, 5, 10, 9, 3 }, lo = { 3.5, 4.5, 2, 1.5, 1.5, 3.5, 3, 1 }, hi = { 27.5, 32.5, 15, 10, 12.5, 25, 22.5, 7.5 }, recipe = { 160, 200, 110, 60, 70, 150, 120, 50 };
             string[] kind = { "main", "main", "side", "side", "dessert", "main", "main", "drink" };
             string[] machine = { "pasta", "oven", "fryer", "oven", null, "steamer", "plancha", null };
             string[] uses = { "arborio,cream,vegetables", "lasagna_sheets,taco_meat,tomato_sauce,mozzarella", "arborio,mozzarella", "dough", "gelato", "hominy,pork_belly,tortillas", "baguette,taco_meat,avocados", "" };
