@@ -65,7 +65,7 @@ namespace Cafe.Core
             {
                 if (LinesAt(hearts) == LinesAt(level)) return;
                 Stats.NewStories.Add("New story: " + reg.Name + ", part " + LinesAt(hearts));
-                Events.RaiseNotice(reg.Name + " told you something new. See Regulars.");
+                Events.RaiseNotice(reg.Name + " told you something new. See Guests, Scrapbook.");
                 return;
             }
             Stats.NewStories.Add("New story: " + reg.Name + ", part " + hearts);

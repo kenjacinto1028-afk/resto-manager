@@ -451,7 +451,7 @@ namespace Cafe.Core
             reg.RatingToday = stars;
             reg.Note = "Came, " + stars + (stars == 1 ? " star" : " stars");
             if (g.UsualReady) { reg.Note += " (usual ready)"; }
-            if (first) _sim.Events.RaiseNotice("You met " + reg.Name + ". " + reg.Def.Blurb + ". See the Regulars window.");
+            if (first) _sim.Events.RaiseNotice("You met " + reg.Name + ". " + reg.Def.Blurb + ". See Guests, Regulars.");
             if (stars >= Balance.Regulars.HappyRating && reg.Hearts < Balance.Regulars.MaxHearts)
             {
                 _sim.GainHeart(reg);   // step 1.4: also opens a new part of their story

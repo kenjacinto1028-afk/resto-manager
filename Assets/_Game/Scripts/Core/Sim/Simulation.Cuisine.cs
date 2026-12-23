@@ -99,7 +99,7 @@ namespace Cafe.Core
                 count--;
             }
             if (names.Count > 0)
-                Events.RaiseNotice("Menu is full: " + string.Join(", ", names.ToArray()) + (names.Count == 1 ? " starts" : " start") + " off the menu. Switch " + (names.Count == 1 ? "it" : "them") + " on in Menu.");
+                Events.RaiseNotice("Menu is full: " + string.Join(", ", names.ToArray()) + (names.Count == 1 ? " starts" : " start") + " off the menu. Switch " + (names.Count == 1 ? "it" : "them") + " on in Food, Prices.");
         }
 
         // ---------- what guests choose between ----------
@@ -443,7 +443,7 @@ namespace Cafe.Core
             int total = CountedSales;
             if (total < Balance.Cuisine.MinSales) return "Too new to be known for anything (" + total + " / " + Balance.Cuisine.MinSales + " sales).";
             if (State.MenuMix.Label.Length == 0) return "Your label is worked out at midnight.";
-            if (MenuMixState.IsEarned(State.MenuMix.Label)) return "Keep every rule to stay " + MenuMixState.WithArticle(State.MenuMix.Name) + ". See Menu, Known as.";   // step 5.3
+            if (MenuMixState.IsEarned(State.MenuMix.Label)) return "Keep every rule to stay " + MenuMixState.WithArticle(State.MenuMix.Name) + ". See Food, Known as.";   // step 5.3
             List<int> order = Ranked(State.MenuMix.Totals());
             string first = Catalog.Cuisines[order[0]];
             if (IsSpecialist) return "Keep " + Catalog.CuisineName(first) + " at " + Percent(Balance.Cuisine.SpecialistShare) + "% of sales or more to stay a specialist.";

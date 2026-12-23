@@ -761,7 +761,7 @@ namespace Cafe.Core
             if (r.InTheRed && !over && Rules.Bankruptcy)
             {
                 r.RedWarning = "You are " + Wallet.Money(-State.Wallet.Cash) + " in the red. Get back above $0 by tomorrow at midnight, or the stand goes bankrupt and the game is over. "
-                    + (State.Bank.HasLoan ? "Sell more or pay less for stock." : "A loan from the Bank can tide you over.");
+                    + (State.Bank.HasLoan ? "Sell more or pay less for stock." : "A loan from Money, Loans can tide you over.");
             }
             if (over)
             {
@@ -819,7 +819,7 @@ namespace Cafe.Core
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
             Events.RaiseDayStarted(State.Day);
-            if (newApplicants > 0) Events.RaiseNotice(newApplicants + " new applicant" + (newApplicants > 1 ? "s" : "") + ". See Staff, Hire.");
+            if (newApplicants > 0) Events.RaiseNotice(newApplicants + " new applicant" + (newApplicants > 1 ? "s" : "") + ". See Team, Hire.");
             if (OpenedLate) Events.RaiseNotice("Opening late. Nobody was scheduled at " + GameClock.Format(State.Clock.PlannedOpenMinute) + ", so the stand opens at " + GameClock.Format(State.Clock.OpenMinute) + ".");
             return true;
         }

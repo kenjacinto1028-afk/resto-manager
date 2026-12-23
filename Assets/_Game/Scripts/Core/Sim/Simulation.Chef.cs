@@ -139,7 +139,7 @@ namespace Cafe.Core
         {
             if (!SpecialUnlocked || State.Day % Balance.Chef.DaysPerWeek != 0) return;
             NewOffers(State.Day + 1);
-            Events.RaiseNotice("Pick the chef's special for this week in Menu.");
+            Events.RaiseNotice("Pick the chef's special for this week in Food, Prices.");
         }
 
         /// <summary>"New this week": a little extra on Monday and Tuesday for an order with the special.</summary>
