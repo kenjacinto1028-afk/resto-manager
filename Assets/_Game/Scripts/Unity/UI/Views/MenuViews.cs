@@ -255,7 +255,29 @@ namespace Cafe.Unity
                     () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9,
                     "Cheaper", "Pricier")
             });
-            t.Col(new Column<MenuItemDef>("Cost", 70) { Right = true, SortKey = d => PortionCost(c.Sim, d), Text = d => Ui.Money(PortionCost(c.Sim, d)), Tip = "Average cost of one portion of what is in stock now (for a dish: its ingredients)." });
+            t.Col(new Column<MenuItemDef>("Cost", 70)
+            {
+                Right = true,
+                SortKey = d => PortionCost(c.Sim, d),
+                Tip = "Average cost of one portion of what is in stock now (for a dish: its ingredients).",
+                Cell = (cx, d) =>
+                {
+                    VisualElement box = Ui.Col();
+                    Label l = Ui.Text("", "t-right");
+                    cx.Text(l, () => Ui.Money(PortionCost(cx.Sim, d)));
+                    box.Add(l);
+                    Label dear = Ui.Text("Dear now", "t-small", "t-warn", "t-right");   // step 5B.2
+                    cx.Visible(dear, () => cx.Sim.DearIngredientCost(d.Id) != null);
+                    Tooltip.Add(dear, () =>
+                    {
+                        double? cost = cx.Sim.DearIngredientCost(d.Id);
+                        return cost == null ? null : "The market is up: buying the ingredients tonight costs at least " + Ui.Money(cost.Value) + " a portion, more than "
+                            + Ui.Pct(Balance.Market.DearShare) + " of your price. You could raise the price or look at Stock, Market.";
+                    });
+                    box.Add(dear);
+                    return box;
+                }
+            });
             t.Col(new Column<MenuItemDef>("Margin", 76)
             {
                 Right = true,

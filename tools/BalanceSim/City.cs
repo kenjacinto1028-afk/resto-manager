@@ -219,7 +219,7 @@ namespace BalanceSim
         /// <summary>Plays the first 24 days (the player's normal routine) and returns the save of the morning of day 25.</summary>
         private static SaveState PrepareMorning(uint seed)
         {
-            Simulation sim = Simulation.NewGame(seed);
+            Simulation sim = Market(Simulation.NewGame(seed));
             sim.EndTutorial();
             for (int d = 1; d <= PreDays; d++)
             {
@@ -285,7 +285,7 @@ namespace BalanceSim
 
         private static void PlayArm(SaveState morning, string place, int open, int close, Cell cell)
         {
-            Simulation sim = Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(morning)));
+            Simulation sim = Market(Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(morning))));
             if (OwnerPath.Length > 0) sim.State.Owner.Skills.AddRange(OwnerCatalog.Skills.Where(k => k.Path == OwnerPath).Select(k => k.Id));   // step 5B.1: no points needed
             cell.N++;
             double cashBefore = 0;

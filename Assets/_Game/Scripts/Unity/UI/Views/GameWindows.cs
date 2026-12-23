@@ -10,11 +10,11 @@ namespace Cafe.Unity
     /// files of this folder (one partial file per subject: MenuViews, KitchenViews, StockViews...).
     ///
     /// Layout (step 0.4b, docs/UI-STYLE.md):
-    ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery) ·
+    ///   Menu (Prices) · Kitchen (Prep ahead, Specials) · Stock (On hand, Rush delivery, Market) ·
     ///   Staff (Team, Hire, Hours) · Recipes (id "upgrades": Recipes, Rent a restaurant) · Style (Uniforms, Awning, Food truck, Dining room, Extras) · City (Map, Listings, Your places; key C) ·
     ///   Truck (Events, Setup, Trips; key T) · Bank (Loans) ·
     ///   Regulars (Regulars) · Goals (Chapters, Achievements, Rivals, Reviews, Calendar) · Scrapbook (Regulars, Moments, Photos) · Game (Saves, Sound, Controls)
-    ///   End of day (Report, News, Restock, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
+    ///   End of day (Report, News, Restock, Market, Kitchen, Staff, Hours, Bank, Regulars, Rival): opens by itself at midnight.
     /// </summary>
     public static partial class GameWindows
     {
@@ -66,6 +66,7 @@ namespace Cafe.Unity
             stock.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
             stock.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
             stock.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
+            stock.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
             stock.Wide = true;   // step 3.6: the standing orders table needs the room
             wm.Register(stock);
 
@@ -122,6 +123,7 @@ namespace Cafe.Unity
             eod.Tab("news", "News", BuildNews, null);
             eod.Tab("places", "Places", BuildCityMine, SigCity).Available = () => Sim.City.HasLease;   // step 5.1: move and end leases at midnight
             eod.Tab("restock", "Restock", BuildOrder, SigRestock);
+            eod.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
             eod.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
             eod.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
             eod.Tab("staff", "Staff", BuildTeamAndHire, SigTeamAndHire);

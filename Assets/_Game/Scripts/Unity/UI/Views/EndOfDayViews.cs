@@ -64,6 +64,12 @@ namespace Cafe.Unity
             Kv(money, "Closing cash", Ui.Money(r.CloseCash), "What you have now, before tonight's order.", r.CloseCash < 0);
             if (r.RestockPaidLastNight > 0) money.Add(Small("Stock bought last night: " + Ui.Money(r.RestockPaidLastNight) + " (already paid)"));
             money.Add(Small("Stock used, at cost: " + Ui.Money(r.StockUsedAtCost)));
+            if (!string.IsNullOrEmpty(r.MarketLine))   // step 5B.2
+            {
+                Label ml = Small(r.MarketLine);
+                Tooltip.Add(ml, "Supplier prices you use that moved a lot tonight. Tonight's order already has the new prices. See the Market tab.");
+                money.Add(ml);
+            }
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
             if (r.FranchiseLine.Length > 0) money.Add(Small(r.FranchiseLine));   // step 5.5
             if (r.LoanOwed > 0) money.Add(Small("Still owed to the bank: " + Ui.Money(r.LoanOwed)));

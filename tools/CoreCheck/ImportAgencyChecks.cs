@@ -454,6 +454,7 @@ namespace CoreCheck
             Simulation s = Simulation.NewGame(seed);
             s.State.Tutorial.On = false;
             s.State.ChaptersCompleted = 5;
+            s.State.Market.Frozen = true;   // step 5B.2: the recorded numbers were made at fixed supplier prices
             s.State.Wallet.Cash = 8000;
             s.BuyUpgrade("fryer"); s.BuyUpgrade("burger"); s.BuyUpgrade("lemonade");
             IRun(s);

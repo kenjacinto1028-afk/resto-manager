@@ -302,6 +302,8 @@ namespace Cafe.Core
         public string FreeMealsLine = "";
         /// <summary>Step 2.3: "Suppliers: Rosa's Bakery is now Valued. Bad batch from Bulk Foods sent back." ("" when nothing happened).</summary>
         public string SuppliersLine = "";
+        /// <summary>Step 5B.2: "Market since last night: ..." ("" when nothing you use moved much).</summary>
+        public string MarketLine = "";
         public List<string> SupplierLines = new List<string>();
         /// <summary>Step 2.5: today's health inspection (null = no visit) and its Day summary line ("" = no visit).</summary>
         public InspectionResult Inspection;

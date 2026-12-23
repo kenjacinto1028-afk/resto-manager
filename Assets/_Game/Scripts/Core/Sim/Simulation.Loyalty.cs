@@ -96,12 +96,14 @@ namespace Cafe.Core
             return Math.Min(5, p.Quality + Balance.Loyalty.TierStars[Math.Max(0, Math.Min(Balance.Loyalty.TierStars.Length - 1, tier))]);
         }
 
-        /// <summary>The pack price at a tier: price x tier factor, then the level discount, in whole cents.</summary>
+        /// <summary>The pack price at a tier: price x tier factor x tonight's market, then the level discount, in whole cents.</summary>
         public double PackPriceFor(ProductDef p, int tier) { return PackPriceFor(p, tier, 0.0); }
 
-        private double PackPriceFor(ProductDef p, int tier, double extraDiscount)
+        private double PackPriceFor(ProductDef p, int tier, double extraDiscount) { return PackPriceFor(p, tier, extraDiscount, MarketFactor(p)); }
+
+        private double PackPriceFor(ProductDef p, int tier, double extraDiscount, double market)
         {
-            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))];
+            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))] * market;   // step 5B.2
             double haggle = OwnerHas(OwnerCatalog.Ty1) ? Balance.Owner.OrderDiscount : 0.0;   // step 5B.1
             return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId) - extraDiscount - haggle), 2, MidpointRounding.AwayFromZero);
         }

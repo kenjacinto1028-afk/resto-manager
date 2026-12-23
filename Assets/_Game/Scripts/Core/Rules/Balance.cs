@@ -1556,6 +1556,28 @@ namespace Cafe.Core
             public const double WalkerFactor = 1.06;                      // ty5
         }
 
+        /// <summary>Step 5B.2: living ingredient prices (docs/specs/5b.2-ingredient-prices.md). Groups and shocks are in MarketCatalog.</summary>
+        public static class Market
+        {
+            public const double Pull = 0.15;                 // how strongly a drift returns to 1 each night
+            public const double DriftMin = 0.90;
+            public const double DriftMax = 1.10;
+            public const int MinPercent = 75;                // drift x season x shock stays in here
+            public const int MaxPercent = 145;
+            public const double CashCarryShare = 0.5;        // Cash & Carry moves half as much
+            public const double ShockChance = 0.09;          // each midnight with no shock running or announced
+            public const int NoticeNights = 2;               // a shock starts this many midnights after the warning
+            public const int HistoryNights = 14;
+            public const int LockNights = 14;                // tonight included
+            public const int LockExtra = 3;                  // points on top of tonight's price
+            public const int MaxLocks = 2;
+            public const int BigMove = 5;                    // points since last night that make the report
+            public const int ShowAbove = 5;                  // red above +5%, green below -5%
+            public const double PriceNote = 0.03;            // Restock says "usually" from a 3% difference
+            public const double DearShare = 0.45;            // Menu hint: ingredients over 45% of your price...
+            public const double DearExtra = 0.03;            // ...and 3% or more dearer than usual
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
         public static class Save
         {

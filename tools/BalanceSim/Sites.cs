@@ -26,7 +26,7 @@ namespace BalanceSim
 
         private static double DayProfit(DayReport r) { return r.Sales - r.AppFees - r.StockUsedAtCost - r.SpoiledCost - r.Wages - r.Rent; }
 
-        private static Simulation CopyOf(SaveState s) { return Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(s))); }
+        private static Simulation CopyOf(SaveState s) { return Market(Simulation.FromSave(JsonConvert.DeserializeObject<SaveState>(JsonConvert.SerializeObject(s)))); }
 
         /// <summary>One whole day with the Normal player's routine, up to midnight (the report is up).</summary>
         private static DayReport SiteDayPlay(Simulation sim)

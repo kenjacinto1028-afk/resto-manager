@@ -14,6 +14,8 @@ namespace BalanceSim
     {
         private static bool Stamp = Environment.GetEnvironmentVariable("NOSTAMP") == null;
         private static bool Trace = Environment.GetEnvironmentVariable("TRACE") != null;
+        private static readonly bool NoMarket = Environment.GetEnvironmentVariable("MARKET") == "0";   // step 5B.2: freeze supplier prices, to compare
+        private static Simulation Market(Simulation s) { if (NoMarket) s.State.Market.Frozen = true; return s; }
         private enum Style { Normal, Deals, Stingy }
 
         private sealed class Stats
@@ -53,7 +55,7 @@ namespace BalanceSim
 
         private static void Play(Style style, uint seed, int days, Stats s)
         {
-            Simulation sim = Simulation.NewGame(seed);
+            Simulation sim = Market(Simulation.NewGame(seed));
             sim.EndTutorial();
             Dictionary<string, int> sold = new Dictionary<string, int>();
             int prevChapters = 0;

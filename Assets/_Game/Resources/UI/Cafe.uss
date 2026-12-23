@@ -170,6 +170,12 @@
 .bar-bad > .bar-fill { background-color: var(--berry); }
 .bar-peach > .bar-fill { background-color: var(--peach); }
 
+/* step 5B.2: the market history bars */
+.mkt-bars { flex-direction: row; align-items: flex-end; height: 28px; }
+.mkt-bar { width: 6px; margin-right: 2px; border-radius: 2px; background-color: var(--ink-faint); }
+.mkt-bar.up { background-color: var(--berry); }
+.mkt-bar.down { background-color: var(--leaf); }
+
 /* ---------- key/value rows ---------- */
 .kv { flex-direction: row; align-items: center; min-height: 26px; padding: 0 2px; border-bottom-width: 1px; border-color: var(--cream-2); }
 .kv-key { flex-grow: 1; color: var(--ink-soft); white-space: nowrap; }
