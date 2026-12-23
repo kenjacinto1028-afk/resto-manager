@@ -28,6 +28,16 @@ namespace Cafe.Unity
             t.Filter("All", u => true);
             t.Filter("Available", u => !c.Sim.Owns(u.Id));
             t.Filter("Owned", u => c.Sim.Owns(u.Id));
+            if (recipes)   // menu pack 9: the list is long enough for a search box and cuisine filters
+            {
+                t.Search = u => u.Name + " " + RecipeDishes(u);
+                for (int i = 0; i < Catalog.Cuisines.Length; i++)
+                {
+                    string cuisine = Catalog.Cuisines[i];
+                    if (System.Linq.Enumerable.Any(UpgradeRows(true), u => RecipeItems(u).Exists(d => d.Cuisine == cuisine)))
+                        t.Filter(Catalog.CuisineNames[i], u => RecipeItems(u).Exists(d => d.Cuisine == cuisine));
+                }
+            }
             t.Col(new Column<UpgradeDef>("Recipe")
             {
                 Grow = 1.2f,

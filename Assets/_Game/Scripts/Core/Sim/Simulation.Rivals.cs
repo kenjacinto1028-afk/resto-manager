@@ -55,7 +55,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (!OwnsItem(d.Id) || SwitchedOff(d.Id) || !Catalog.InSeason(d.OnlyIn, Season)) continue;
+                    if (!OwnsItem(d.Id) || SwitchedOff(d.Id) || !Catalog.InSeason(d.OnlyIn, Season) || WaitsForNoodles(d.Id)) continue;
                     sum += FeltRatio(State.Prices.Get(d.Id) / Pricing.Fair(d.Id));   // step 5.3
                     n++;
                 }

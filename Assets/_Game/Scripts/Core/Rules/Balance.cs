@@ -1335,6 +1335,29 @@ namespace Cafe.Core
             public const double MintTeaChance = 0.40;           // a Middle Eastern order's drink
             public const double MintTeaAnyChance = 0.05;        // any other order
             public const double ShawarmaFactor = 0.48, FalafelWrapFactor = 1.2, ManakishFactor = 1.3, MixedGrillFactor = 2.0, KnafehFactor = 1.0;   // shawarma is carved, not cooked to order
+            // menu pack 9: Caf\u00e9 and bakery (docs/specs/packs-9-14-more-dishes.md)
+            public const double AppealCafe = 0.9;
+            public static readonly double[] CraveCafe = { 1.6, 1.0, 1.1, 0.3, 0.2 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double CafeCoffeeFactor = 2.0, CafeCoffeeCap = 0.9;   // a Caf\u00e9 order takes coffee this much more often
+            public const double MatchaChance = 0.25;            // a Caf\u00e9 order's drink
+            public const double MatchaAnyChance = 0.04;         // any other order
+            public const double BrunchWeight = 1.3;             // weekend mornings and lunch
+            public const int BrunchDishes = 2;                  // Caf\u00e9 mains (or Pancakes) on sale for brunch
+            public const double QuicheFactor = 1.4, ClubSandwichFactor = 0.8, CroissantFactor = 0.6, BrownieFactor = 0.7, BananaBreadFactor = 0.8;
+
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md)
+            public const double DinerChancePerMain = 0.2;       // an American guest takes a diner order, per diner main on sale
+            public const double DinerChanceCap = 0.45;
+            public const double RootBeerChance = 0.20;          // a diner dish order's drink
+            public const double RootBeerAnyChance = 0.03;       // any other order
+            public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
+            public const double PancakeUntilHour = 11.0;
+            public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+
+            // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
+            public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
+            public const double UdonFactor = 1.1, KatsuCurryFactor = 1.6, OkonomiyakiFactor = 1.4, TempuraFactor = 0.9, TakoyakiFactor = 0.9, TaiyakiFactor = 0.7;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done

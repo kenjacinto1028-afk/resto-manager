@@ -195,7 +195,7 @@ namespace Cafe.Unity
         private static VisualElement Face(Guest g)
         {
             VisualElement face = Ui.El("face");
-            VisualElement pic = Ui.Pic("person_" + CharacterLook.Of(g).Model.ToLowerInvariant(), "pink", "people");
+            VisualElement pic = Ui.Pic("person_" + (g.Regular != null ? g.Regular.Def.Id : CharacterLook.Of(g).Model.ToLowerInvariant()), "pink", "people");
             pic.AddToClassList("face-pic");
             face.Add(pic);
             return face;

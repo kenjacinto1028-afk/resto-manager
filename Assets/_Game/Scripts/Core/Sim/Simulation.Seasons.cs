@@ -47,7 +47,7 @@ namespace Cafe.Core
         private bool OnSale(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId);   // step 3.7: not switched off
+            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId) && !WaitsForNoodles(itemId);   // step 3.7: not switched off (menu pack 11: udon waits for its noodles)
         }
 
         /// <summary>"Back in Winter" for a seasonal item out of season, null otherwise.</summary>

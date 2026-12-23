@@ -103,7 +103,9 @@ namespace Cafe.Core
             if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, CoolerSize - State.Stock.CoolerUsed()));
             int toss = portions - keep;
             if (nights <= 0) nights = FreshNights(itemId);   // step 3.6
+            bool firstUdon = itemId == Catalog.UdonNoodles && WaitsForNoodles(Catalog.Udon);   // menu pack 11
             if (keep > 0) State.Stock.Receive(itemId, keep, quality, totalCost * keep / portions, nights);
+            if (firstUdon && keep > 0) FitUdon();
             if (toss > 0)
             {
                 double cost = totalCost * toss / portions;

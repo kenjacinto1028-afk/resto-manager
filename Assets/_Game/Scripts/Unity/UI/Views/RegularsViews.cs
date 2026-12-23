@@ -49,24 +49,10 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ pictures of people (also the Scrapbook and Rivals)
 
-        /// <summary>The picture of a regular's character model (the same choice as GuestView makes for the street).</summary>
-        private static string PersonPicName(RegularDef d)
-        {
-            CharacterLook look = CharacterLook.ForRegular(d.Id);
-            if (look == null)
-            {
-                int seed = 0;
-                if (d.Street != null) seed = Mathf.RoundToInt((float)d.Look * 1000f);
-                else for (int i = 0; i < d.Id.Length; i++) seed += d.Id[i];
-                look = CharacterLook.ForGuest(seed, Color.white);
-            }
-            return "person_" + look.Model.ToLowerInvariant();
-        }
-
         /// <summary>A small portrait tile; a grey "?" for someone you have not met.</summary>
         internal static VisualElement PersonTile(RegularDef d, bool met)
         {
-            if (met) return Ui.Pic(PersonPicName(d), "pink", "heart");
+            if (met) return Ui.Pic("person_" + d.Id, "pink", "heart");
             VisualElement e = Ui.El("pic", "pic-tile", "who-unknown");
             e.Add(Ui.TitleText("?", "who-q"));
             return e;

@@ -145,7 +145,7 @@ namespace Cafe.Unity
             return ForGuest(seed, Outfits[seed % Outfits.Length]);
         }
 
-        /// <summary>A regular by their id (okafor, dev, pip, sal). Null for an unknown id.</summary>
+        /// <summary>A regular by their id . Null for an unknown id.</summary>
         public static CharacterLook ForRegular(string id)
         {
             switch (id)
@@ -154,6 +154,38 @@ namespace Cafe.Unity
                 case "dev": return new CharacterLook { Model = "Dev", Skin = Hex(0xA86F4C), Hair = Hex(0x1E1A1A), Top = Hex(0xF0F4FA), Bottom = Hex(0x33363D), Shoes = Hex(0x2A2A2E), Accent = Hex(0x6C8EAD) };
                 case "pip": return new CharacterLook { Model = "Pip", Skin = Hex(0xF2C9A0), Hair = Hex(0xD9773F), Top = Hex(0x81B29A), Bottom = Hex(0x8A5A44), Shoes = Hex(0xF2C46D), Accent = Hex(0xF5D76E) };
                 case "sal": return new CharacterLook { Model = "Sal", Skin = Hex(0xD9A27A), Hair = Hex(0xD8D4CE), Top = Hex(0xB08968), Bottom = Hex(0x55504A), Shoes = Hex(0x3A2A20) };
+                // the others use the ordinary guest models; their portraits are made from these lines by tools/UiPics/render.py
+                case "nina": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xD9A27A), Hair = Hex(0x2A2220), Top = Hex(0x7FC4C0), Bottom = Hex(0x3F5A8A) };
+                case "priya": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xA86F4C), Hair = Hex(0x1E1A1A), Top = Hex(0x6C8EAD), Bottom = Hex(0x33363D) };
+                case "gus": return new CharacterLook { Model = "Guest_Cap", Skin = Hex(0xE8B48E), Hair = Hex(0x7A4A2B), Top = Hex(0x5F7FA8), Hat = Hex(0x2F4A6E), Bottom = Hex(0x6B6F78) };
+                case "mei": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0xF2C9A0), Hair = Hex(0x1E1A1A), Top = Hex(0xC6A6F0), Bottom = Hex(0x8A5A44) };
+                case "tom": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0xF2C9A0), Hair = Hex(0xD9773F), Top = Hex(0x9EDB8A), Bottom = Hex(0x5A4E6E) };
+                case "ruth": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0x8FD3E8), Bottom = Hex(0x3F5A8A) };
+                case "marisol": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xD9A27A), Hair = Hex(0x4A3326), Top = Hex(0xF5D76E), Bottom = Hex(0x33363D) };
+                case "jun": return new CharacterLook { Model = "Guest_Cap", Skin = Hex(0xD9A27A), Hair = Hex(0x1E1A1A), Top = Hex(0x8FB8F0), Hat = Hex(0x2E70B5), Bottom = Hex(0x6B6F78) };
+                case "kofi": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0x9EDBC8), Bottom = Hex(0x8A5A44) };
+                case "lupe": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xA86F4C), Hair = Hex(0xD8D4CE), Top = Hex(0xE07A9A), Bottom = Hex(0x5A4E6E) };
+                case "ray": return new CharacterLook { Model = "Guest_Beanie", Skin = Hex(0xF2C9A0), Hair = Hex(0x4A3326), Top = Hex(0x8A8F98), Hat = Hex(0xD9544F), Bottom = Hex(0x3F5A8A) };
+                case "kiko": return new CharacterLook { Model = "Guest_Beanie", Skin = Hex(0xD9A27A), Hair = Hex(0x1E1A1A), Top = Hex(0xC6A6F0), Hat = Hex(0xF0C24A), Bottom = Hex(0x33363D) };
+                case "bea": return new CharacterLook { Model = "Guest_Curly", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xE07A5F), Bottom = Hex(0x6B6F78) };
+                case "frank": return new CharacterLook { Model = "Guest_Sides", Skin = Hex(0xE8B48E), Hair = Hex(0xBDB6AE), Top = Hex(0x5A4E6E), Bottom = Hex(0x8A5A44) };
+                case "zoe": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xF2C9A0), Hair = Hex(0x1E1A1A), Top = Hex(0xF2C46D), Bottom = Hex(0x5A4E6E) };
+                case "lenny": return new CharacterLook { Model = "Guest_Cap", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xF0B27A), Hat = Hex(0x3F7A6A), Bottom = Hex(0x3F5A8A) };
+                case "ines": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xF2C9A0), Hair = Hex(0x7A4A2B), Top = Hex(0x81B29A), Bottom = Hex(0x33363D) };
+                case "walter": return new CharacterLook { Model = "Guest_Sides", Skin = Hex(0xE8B48E), Hair = Hex(0xD8D4CE), Top = Hex(0x6C8EAD), Bottom = Hex(0x6B6F78) };
+                case "jade": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0xB8D86B), Bottom = Hex(0x8A5A44) };
+                case "novak": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0xF2C9A0), Hair = Hex(0xC98A4B), Top = Hex(0xF29A9A), Bottom = Hex(0x5A4E6E) };
+                case "ana": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xD9A27A), Hair = Hex(0x4A3326), Top = Hex(0x6BA370), Bottom = Hex(0x3F5A8A) };
+                case "hana": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xF2C9A0), Hair = Hex(0x2A2220), Top = Hex(0xE8A0C8), Bottom = Hex(0x33363D) };
+                case "bert": return new CharacterLook { Model = "Guest_Cap", Skin = Hex(0xF2C9A0), Hair = Hex(0xBDB6AE), Top = Hex(0x3F5A8A), Hat = Hex(0x2F3A4F), Bottom = Hex(0x6B6F78) };
+                case "amara": return new CharacterLook { Model = "Guest_Curly", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0xF2C46D), Bottom = Hex(0x8A5A44) };
+                case "felix": return new CharacterLook { Model = "Guest_Beanie", Skin = Hex(0xF2C9A0), Hair = Hex(0xC98A4B), Top = Hex(0xF0B27A), Hat = Hex(0x2E70B5), Bottom = Hex(0x5A4E6E) };
+                case "rosa_m": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xD9A27A), Hair = Hex(0x4A3326), Top = Hex(0xB0506A), Bottom = Hex(0x3F5A8A) };
+                case "edith": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xF2C9A0), Hair = Hex(0xD8D4CE), Top = Hex(0xA78BCA), Bottom = Hex(0x33363D) };
+                case "marcus": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0x8B2E3C), Bottom = Hex(0x6B6F78) };
+                case "lila": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0xD9A27A), Hair = Hex(0x7A4A2B), Top = Hex(0x5A5E68), Bottom = Hex(0x8A5A44) };
+                case "hugo": return new CharacterLook { Model = "Guest_Sides", Skin = Hex(0xF2C9A0), Hair = Hex(0xBDB6AE), Top = Hex(0xB08968), Bottom = Hex(0x5A4E6E) };
+                case "penny": return new CharacterLook { Model = "Guest_Curly", Skin = Hex(0x6E4630), Hair = Hex(0x2A2220), Top = Hex(0x8FB8F0), Bottom = Hex(0x3F5A8A) };
                 default: return null;
             }
         }

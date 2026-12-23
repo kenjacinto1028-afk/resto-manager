@@ -211,6 +211,22 @@ namespace Cafe.Core
                 case Catalog.Manakish: return Balance.Cuisine.ManakishFactor;
                 case Catalog.MixedGrill: return Balance.Cuisine.MixedGrillFactor;
                 case Catalog.Knafeh: return Balance.Cuisine.KnafehFactor;
+                case Catalog.Quiche: return Balance.Cuisine.QuicheFactor;   // menu pack 9
+                case Catalog.ClubSandwich: return Balance.Cuisine.ClubSandwichFactor;
+                case Catalog.Croissant: return Balance.Cuisine.CroissantFactor;
+                case Catalog.Brownie: return Balance.Cuisine.BrownieFactor;
+                case Catalog.BananaBread: return Balance.Cuisine.BananaBreadFactor;
+                case Catalog.FriedChicken: return Balance.Cuisine.FriedChickenFactor;   // menu pack 10
+                case Catalog.BbqRibs: return Balance.Cuisine.BbqRibsFactor;
+                case Catalog.Cheesesteak: return Balance.Cuisine.CheesesteakFactor;
+                case Catalog.Pancakes: return Balance.Cuisine.PancakesFactor;
+                case Catalog.CornDog: return Balance.Cuisine.CornDogFactor;
+                case Catalog.Udon: return Balance.Cuisine.UdonFactor;
+                case Catalog.KatsuCurry: return Balance.Cuisine.KatsuCurryFactor;
+                case Catalog.Okonomiyaki: return Balance.Cuisine.OkonomiyakiFactor;
+                case Catalog.Tempura: return Balance.Cuisine.TempuraFactor;
+                case Catalog.Takoyaki: return Balance.Cuisine.TakoyakiFactor;
+                case Catalog.Taiyaki: return Balance.Cuisine.TaiyakiFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -447,6 +463,7 @@ namespace Cafe.Core
             {
                 string cuisine = PickCuisine(f);
                 if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+                if (_sim.DinerTurn(f.Id, wagyu)) return RollDishOrder(f, server, lead, cuisine);   // menu pack 10: its own die; a miss is the classic order below
             }
             else if ((_sim.NewMainLeft() || chefLeft) && !_sim.ClassicFoodLeft() && !wagyu) return false;   // a regular or the critic wants the usual food and only new dishes are left (without new dishes: exactly the old rules)
             // step 5.2: nothing else classic is left, only the wagyu: a stranger takes it, a regular leaves
@@ -590,6 +607,8 @@ namespace Cafe.Core
             string cuisine = PickCuisine(f);
             if (cuisine == null) return false;
             if (cuisine != Catalog.American) return RollDishOrder(f, server, lead, cuisine);
+            // menu pack 10: a diner main that fits them, on the same die; always when no classic food fits
+            if (f.Regular == null && !f.IsCritic && Mains(f, cuisine).Count > 0 && (!CuisineFitsClassic(f) || _sim.DinerTurn(f.Id, false))) return RollDishOrder(f, server, lead, cuisine);
             Order od = new Order();
             bool stale = false;
             double quality;
@@ -710,7 +729,9 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.Thai && _sim.Sellable(Catalog.ThaiIcedTea) && stock.Qty(Catalog.ThaiIcedTea) > 0 && rng.Chance(Balance.Cuisine.ThaiIcedTeaChance)) fancy = Catalog.ThaiIcedTea;   // menu pack 6
                 else if (cuisine == Catalog.Vietnamese && _sim.Sellable(Catalog.VietCoffee) && stock.Qty(Catalog.VietCoffee) > 0 && rng.Chance(Balance.Cuisine.VietCoffeeChance)) fancy = Catalog.VietCoffee;   // menu pack 7
                 else if (cuisine == Catalog.Mideast && _sim.Sellable(Catalog.MintTea) && stock.Qty(Catalog.MintTea) > 0 && rng.Chance(Balance.Cuisine.MintTeaChance)) fancy = Catalog.MintTea;   // menu pack 8
-                else if (reg == null && !comboSoda) fancy = PickNewDrink(pub || chimaek || cuisine == Catalog.Chef ? null : alc);   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
+                else if (cuisine == Catalog.Cafe && _sim.Sellable(Catalog.MatchaLatte) && stock.Qty(Catalog.MatchaLatte) > 0 && rng.Chance(Balance.Cuisine.MatchaChance)) fancy = Catalog.MatchaLatte;   // menu pack 9
+                else if (cuisine == Catalog.American && od.Dish != null && od.Dish != Catalog.WagyuBurger && _sim.Sellable(Catalog.RootBeerFloat) && stock.Qty(Catalog.RootBeerFloat) > 0 && rng.Chance(Balance.Cuisine.RootBeerChance)) fancy = Catalog.RootBeerFloat;   // menu pack 10
+                else if (reg == null && !comboSoda) fancy = PickNewDrink(pub || chimaek || cuisine == Catalog.Chef ? null : alc, cuisine == Catalog.Cafe);   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
                 else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(_sim.GuestPrice(Catalog.Soda), _sim.GuestPrice(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
                 // step 5.2: a soda drinker may take the craft one, and always when soda is out (own die, only while it can be sold)
@@ -804,7 +825,7 @@ namespace Cafe.Core
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian, Catalog.Japanese, Catalog.Pub, Catalog.Thai, Catalog.Vietnamese, Catalog.Chef, Catalog.Mideast };   // menu packs 2-8, steps 4.7, 4.8 and 5.3: new cuisines last, so without them the die is the same
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian, Catalog.Japanese, Catalog.Pub, Catalog.Thai, Catalog.Vietnamese, Catalog.Chef, Catalog.Mideast, Catalog.Cafe };   // menu packs 2-9, steps 4.7, 4.8 and 5.3: new cuisines last, so without them the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i] == Catalog.Chef && f.Group == null) continue;   // step 5.3: table service only
@@ -822,9 +843,11 @@ namespace Cafe.Core
         private bool CuisineFits(Guest f, string cuisine)
         {
             if (!Needs.IsFood(f.Need)) return true;
-            if (cuisine == Catalog.American) return _sim.ClassicFits(Catalog.HotDog, f.Need) || _sim.ClassicFits(Catalog.Fries, f.Need);
-            return Mains(f, cuisine).Count > 0;
+            if (cuisine == Catalog.American && CuisineFitsClassic(f)) return true;
+            return Mains(f, cuisine).Count > 0;   // menu pack 10: American also has diner mains
         }
+
+        private bool CuisineFitsClassic(Guest f) { return _sim.ClassicFits(Catalog.HotDog, f.Need) || _sim.ClassicFits(Catalog.Fries, f.Need); }
 
         /// <summary>The mains of this cuisine this guest can choose from.</summary>
         private List<MenuItemDef> Mains(Guest f, string cuisine)
@@ -850,7 +873,7 @@ namespace Cafe.Core
             List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -859,9 +882,9 @@ namespace Cafe.Core
 
             // menu pack 1: a cuisine can have several sides and desserts. One die for "wants a side" as before; a second die picks
             // which one only when there are two or more, so with one side the dice are exactly the 3.7 dice.
-            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance, f.Need);
+            MenuItemDef side = PickExtra(cuisine, "side", Balance.Cuisine.SideChance, f);
             if (side != null) { od.Side = side.Id; qSum += TakeDish(side, 1); }
-            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance, f.Need);
+            MenuItemDef dessert = PickExtra(cuisine, "dessert", Balance.Cuisine.DessertChance, f);
             if (dessert != null) { od.Dessert = dessert.Id; qSum += TakeDish(dessert, 1); }
 
             double quality = qSum / od.FoodCount;
@@ -872,16 +895,25 @@ namespace Cafe.Core
         }
 
         /// <summary>Menu pack 1: maybe a side (or dessert) of this cuisine: one chance die, then a pick weighted by price when there is more than one.</summary>
-        private MenuItemDef PickExtra(string cuisine, string kind, double chance, string need)
+        private MenuItemDef PickExtra(string cuisine, string kind, double chance, Guest f)
         {
             List<MenuItemDef> l = _sim.AvailableDishes(cuisine, kind);
-            if (Needs.IsFood(need)) l.RemoveAll(d => !Simulation.Fits(d.Id, need));   // step 5B.3
-            if (l.Count == 0 || !_sim.State.Rng.Chance(chance)) return null;
-            if (l.Count == 1) return l[0];
+            if (Needs.IsFood(f.Need)) l.RemoveAll(d => !Simulation.Fits(d.Id, f.Need));   // step 5B.3
+            if (l.Count == 0) return null;
+            // menu pack 11: on a delivery or at breakfast onigiri counts double. Its own share of the pick grows, so the other sides
+            // are wanted as often as before. Same dice.
+            bool busy = f.Delivery || Demand.CraveIndex(_sim.State.Clock.Hour) == 0;
             List<double> w = new List<double>();
-            double total = 0;
-            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id); w.Add(x); total += x; }   // menu pack 6: Mild; step 5B.1
-            return l[WeightedIndex(w, total)];
+            double total = 0, plain = 0;
+            for (int i = 0; i < l.Count; i++)
+            {
+                double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
+                plain += x;
+                if (busy && l[i].Id == Catalog.Onigiri) x *= Balance.Cuisine.OnigiriBusyWeight;
+                w.Add(x); total += x;
+            }
+            if (!_sim.State.Rng.Chance(total > plain ? chance * total / plain : chance)) return null;
+            return l.Count == 1 ? l[0] : l[WeightedIndex(w, total)];
         }
 
         /// <summary>Take the ingredients for this many of a dish. Returns their average quality; their cost joins the day's stock cost.</summary>
@@ -915,7 +947,7 @@ namespace Cafe.Core
         /// then coffee, iced coffee or hot cocoa (in that order, first hit wins). Only drinks you can sell roll a die,
         /// so without them the random sequence is exactly the old one. Returns the drink id or null.
         /// </summary>
-        private string PickNewDrink(List<MenuItemDef> alc)
+        private string PickNewDrink(List<MenuItemDef> alc, bool cafe)
         {
             Rng rng = _sim.State.Rng;
             for (int i = 0; i < Catalog.SeasonalDrinks.Length; i++)
@@ -933,6 +965,8 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.ThaiIcedTea) && rng.Chance(Balance.Cuisine.ThaiIcedTeaAnyChance)) return Catalog.ThaiIcedTea;   // menu pack 6
             if (_sim.Sellable(Catalog.VietCoffee) && rng.Chance(Balance.Cuisine.VietCoffeeAnyChance)) return Catalog.VietCoffee;   // menu pack 7
             if (_sim.Sellable(Catalog.MintTea) && rng.Chance(Balance.Cuisine.MintTeaAnyChance)) return Catalog.MintTea;   // menu pack 8
+            if (_sim.Sellable(Catalog.MatchaLatte) && rng.Chance(Balance.Cuisine.MatchaAnyChance)) return Catalog.MatchaLatte;   // menu pack 9
+            if (_sim.Sellable(Catalog.RootBeerFloat) && rng.Chance(Balance.Cuisine.RootBeerAnyChance)) return Catalog.RootBeerFloat;   // menu pack 10
             if (alc != null)   // step 4.8: any other order, more often in the evening
             {
                 string a = PickAlcohol(alc, _sim.State.Clock.Hour >= Balance.Cuisine.AlcoholEveningHour ? Balance.Cuisine.AlcoholEveningChance : Balance.Cuisine.AlcoholAnyChance);
@@ -943,6 +977,7 @@ namespace Cafe.Core
             {
                 if (!_sim.OwnsItem(ids[i])) continue;
                 double c = Demand.NewDrinkChance(ids[i], _sim.State.Clock.Hour, _sim.GuestPrice(ids[i]), _sim.TodayEvent, _sim.Raining, _sim.Season);
+                if (cafe && ids[i] == Catalog.Coffee) c = Math.Min(Balance.Cuisine.CafeCoffeeCap, c * Balance.Cuisine.CafeCoffeeFactor);   // menu pack 9
                 if (rng.Chance(c)) return ids[i];
             }
             return null;
