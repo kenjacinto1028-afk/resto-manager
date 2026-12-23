@@ -81,7 +81,7 @@ namespace CoreCheck
 
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("138 restaurant items, 97 ingredients, still 19 suppliers", dishes == 138 && Catalog.Ingredients.Length == 97 && Catalog.Suppliers.Length == 19, dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
+            Check("145 restaurant items, 101 ingredients, still 19 suppliers", dishes == 145 && Catalog.Ingredients.Length == 101 && Catalog.Suppliers.Length == 19, dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Caf\u00e9 is last in the restaurant cuisines; Office block, Park side and Station square like it",
                 Catalog.Cuisines.Length == 14 && Catalog.Cuisines[1] == Catalog.Cafe && Catalog.DishCuisines[Catalog.DishCuisines.Length - 1] == Catalog.Cafe && Catalog.CuisineName(Catalog.Cafe) == "Caf\u00e9"
                 && Array.IndexOf(Catalog.Place("office").Fans, Catalog.Cafe) >= 0 && Array.IndexOf(Catalog.Place("park").Fans, Catalog.Cafe) >= 0 && Array.IndexOf(Catalog.Place("station").Fans, Catalog.Cafe) >= 0, "");
