@@ -154,6 +154,8 @@ namespace Cafe.Core
                 });
             }
 
+            sim.AddOwnDishStories(r, paper);   // step 6.14
+
             // a new supplier opens the day its chapter is completed (derived: chapters done today, nothing extra is saved)
             if (r.ChaptersDone.Count > 0)
             {
@@ -254,6 +256,8 @@ namespace Cafe.Core
                 string body = e.Stars > 0
                     ? string.Format(ReviewTexts[e.Stars], where) + " Verdict: " + e.Stars + " of 5 stars."
                     : c.Name + " visited " + where + " but " + (string.IsNullOrEmpty(why) ? "never made it to the window" : why) + ".";
+                string own = !fest && e.Stars > 0 ? sim.OwnReviewLine() : null;   // step 6.14
+                if (own != null) body += " " + own;
                 string head = e.Stars > 0 ? CriticHeadlines[e.Stars].Replace("on the corner", "in town") : "\"Couldn't get a bite\"";
                 string effect = e.Delta == 0 ? "Reputation unchanged." : "Reputation " + Simulation.SignedRep(e.Delta) + " for " + Balance.StreetCritic.ReviewDays + " days.";
                 paper.Add(new NewsStory { Section = "Critic's corner", Headline = c.Column + ": " + head, Text = "By " + c.Name + ", " + c.Outlet + ". " + body + " " + effect });

@@ -285,6 +285,16 @@ namespace CoreCheck
 
             CheckTrends();
 
+            // step 6.14: create your own dish
+            CheckOwnDishNone();
+            CheckOwnDishScore();
+            CheckOwnDishRules();
+            CheckOwnDishOrders();
+            CheckOwnDishClean();
+            CheckOwnDishPlaces();
+            CheckOwnDishTalk();
+            CheckOwnDishSaves();
+
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();

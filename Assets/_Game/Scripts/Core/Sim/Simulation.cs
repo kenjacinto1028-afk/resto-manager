@@ -168,6 +168,7 @@ namespace Cafe.Core
         {
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
+            if (OwnDishState.IsOwnId(itemId) && State.OwnDishes.Find(itemId) == null) return false;   // step 6.14: a removed dish
             if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
             if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
             if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
@@ -372,6 +373,7 @@ namespace Cafe.Core
         /// <summary>One simulation step of dt (at most 0.1) sim-seconds.</summary>
         public void Tick(double dt)
         {
+            BindOwn();   // step 6.14
             if (_loadNotice != null) { Events.RaiseNotice(_loadNotice); _loadNotice = null; }   // step 5.4
             if (Phase != DayPhase.Open) return;
             GameClock clock = State.Clock;
@@ -555,6 +557,7 @@ namespace Cafe.Core
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
 
             NeedsMidnight();   // step 5B.3: after the last ratings
+            OwnDishMidnight();   // step 6.14: before the goals, the report and the paper
 
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
@@ -628,6 +631,7 @@ namespace Cafe.Core
 
             LastReport = BuildReport(over);
             LastReport.SkillPoints = skillPoints;   // step 5B.1
+            FillOwnDishReport(LastReport);   // step 6.14
             FillSpoilReport(LastReport);   // step 2.4
             RecordTrendDay(LastReport);   // step 6.13: the finished day goes into Trends
             LastReport.MarketLine = over ? "" : MarketReportLine();   // step 5B.2
@@ -785,6 +789,7 @@ namespace Cafe.Core
         /// </summary>
         public bool StartNextDay()
         {
+            BindOwn();   // step 6.14
             if (Phase != DayPhase.Midnight || ChallengeFinished) return false;
             double total = OrderTotal();
             if (total > 0 && total > State.Wallet.Cash + 1e-9) return false;
@@ -855,6 +860,7 @@ namespace Cafe.Core
             _seatKeys = new int[0];   // a new morning: nobody is seated, so seats are not matched with the old ones
             RefreshSeats();
             Stats = new DayStats();
+            State.OwnDishes.NewMorning();   // step 6.14: after the last guests are gone
             _kitchenToday.Clear();   // step 3.3: the heat map starts again every morning (it is kept through the night)
             FoldMorningSpoil();   // step 2.4
             BrothMorning();   // step 4.7

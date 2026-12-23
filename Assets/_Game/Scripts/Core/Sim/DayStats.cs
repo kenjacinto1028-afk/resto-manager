@@ -30,6 +30,7 @@ namespace Cafe.Core
         public int DeliveryMissed;       // sold out, dropped
         public int DeliveryCancelled;    // not picked up by midnight
         public readonly List<DeliveryOrder> DeliveryList = new List<DeliveryOrder>();   // every order taken today
+        public bool OwnTallied;          // step 6.14: today's own-dish sales are in the totals
         public int Smoothed;             // step 5B.1: bad ratings lifted by "Smooth it over"
         /// <summary>Step 6.11: stars lost today by topic (positive numbers); luck is left out.</summary>
         public readonly Dictionary<string, double> StarsLost = new Dictionary<string, double>();
@@ -242,6 +243,7 @@ namespace Cafe.Core
         public string NextEventHeadline;
         public string NextEventText;
         public Dictionary<string, int> SoldByItem = new Dictionary<string, int>();
+        public readonly List<OwnDishDay> OwnDishes = new List<OwnDishDay>();   // step 6.14: the own dishes that sold today
         public Dictionary<string, int> ExtrasUsed = new Dictionary<string, int>();   // extras used today: "buns", "cheese"
         public Dictionary<string, int> StockLeft = new Dictionary<string, int>();
         public double LoanOwed;          // principal still owed after tonight's payment
