@@ -983,3 +983,36 @@
 .food-scale-words > .tbl-sub { margin: 0; padding: 0; }
 .food-stats > .big3-box { background-color: var(--card); }
 .food-diet > .chip { background-color: var(--inset); margin-right: 4px; }
+
+/* ---------- Food: my dishes, recipes, kitchen ---------- */
+.own-places { flex-direction: row; align-items: stretch; margin: 0 -3px; }
+.own-place { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: flex-start; margin: 0 3px; padding: 7px 8px; min-height: 66px; }
+.own-place > .pic { margin-right: 8px; }
+.own-place-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.own-place-text > .t, .own-place-text > .tbl-sub { margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-left; }
+.own-place-name { font-size: 14px; }
+.own-place.sel { background-color: var(--sel); border-color: var(--gold) var(--gold) var(--amber-dark) var(--gold); }
+.own-bench-head { min-height: 44px; margin-top: 6px; }
+.own-bench-head > .own-bench-title { flex-grow: 1; flex-shrink: 1; margin: 0 8px 0 2px; white-space: normal; }
+.own-step { min-height: 30px; margin-top: 8px; }
+.own-step > .step-num { margin: 0 8px 0 0; }
+.own-step-name { margin: 0 10px 0 0; }
+.own-step > .own-count { flex-grow: 1; flex-shrink: 1; }
+.own-chips { flex-direction: row; flex-wrap: wrap; margin-top: 2px; }
+.own-chip { min-height: 30px; margin: 0 5px 5px 0; padding: 0 10px; border-radius: 10px; border-width: 2px; border-color: var(--track); font-size: 13px; }
+.own-chip > .own-chip-sub { font-size: 12px; color: var(--soft); margin: 0 0 0 7px; padding: 0; }
+.own-chip.sel { background-color: var(--warn-box); border-color: var(--amber-dark); }
+.own-chip.sel:hover { background-color: var(--sel); }
+.detail .hero.own-hero { height: 108px; }
+.detail .own-hero > .pic { width: 104px; height: 104px; }
+.own-foot { flex-shrink: 0; margin-top: 6px; }
+.own-pair { align-items: stretch; }
+.own-pair > .btn { flex-grow: 1; flex-basis: 0; }
+.own-pair > .btn { margin-right: 6px; }
+.food-get { margin: 2px 0; }
+.food-cards { flex-direction: row; flex-wrap: wrap; align-items: flex-start; margin: 0 -4px; }
+.food-card { flex-grow: 1; flex-shrink: 1; flex-basis: 250px; max-width: 420px; margin: 4px; }
+.food-card .seg { align-self: stretch; flex-wrap: nowrap; }
+.food-card .seg-item { flex-grow: 1; }
+.food-card .big3-box { background-color: var(--card); padding: 6px 7px; }
+.food-bar { flex-grow: 0; margin: 2px 0 5px 0; }

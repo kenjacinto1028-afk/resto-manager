@@ -62,8 +62,9 @@ namespace Cafe.Unity
         public static void Register(WindowManager wm, UiRoot ui)
         {
             _ui = ui;
+            Ui.OwnBase = id => { OwnDish own = Sim == null ? null : Sim.FindOwnDish(id); return own == null ? null : own.Recipe.Base; };
 
-            WindowDef food = Area(FoodWin, "Food", "fork", "burger", "food", "Food: your menu and prices, new recipes, and the kitchen.");
+            WindowDef food = Area(FoodWin, "Food", "fork", "button_food", "food", "Food: your menu and prices, new recipes, and the kitchen.");
             PageDef menu = food.Page(Menu, "Menu");
             menu.Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale.";
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
@@ -84,7 +85,7 @@ namespace Cafe.Unity
             kitchen.Tab("specials", "Specials board", BuildSpecials, SigOwnedItems);
             wm.Register(food);
 
-            WindowDef stock = Area(Stock, "Stock", "crate", "crate", "stock", "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight.");
+            WindowDef stock = Area(Stock, "Stock", "crate", "button_stock", "stock", "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight.");
             PageDef shelves = stock.Page(Stock, "Stock");
             shelves.Tab("onhand", "On hand", BuildOnHand, SigOwnedItems);
             shelves.Tab("rush", "Rush delivery", BuildRush, SigOwnedItems);
@@ -92,7 +93,7 @@ namespace Cafe.Unity
             shelves.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
             wm.Register(stock);
 
-            WindowDef team = Area(TeamWin, "Team", "users", "cook", "team", "Team: your people, job ads and applicants, and the hour-by-hour schedule.");
+            WindowDef team = Area(TeamWin, "Team", "users", "button_team", "team", "Team: your people, job ads and applicants, and the hour-by-hour schedule.");
             team.Badge = () => Sim.Staff.Applicants.Count;
             PageDef staff = team.Page(Staff, "Team");
             staff.Subtitle = () => Sim.TeamText + " on the team" + (TwoPlaces(Sim) ? " in " + Sim.HerePlace.TheName : "");
@@ -102,12 +103,12 @@ namespace Cafe.Unity
             staff.Tab("hr", "HR", BuildHr, SigHr);   // step 3.5
             wm.Register(team);
 
-            WindowDef build = Area(BuildWin, "Build", "armchair", "armchair", "build", "Build: the Shop (B), the look of your place, and what you see of it.");
+            WindowDef build = Area(BuildWin, "Build", "armchair", "button_build", "build", "Build: the Shop (B), the look of your place, and what you see of it.");
             build.Page(BuildWin, "Shop").Tab("shop", "Shop", BuildShopCard, () => "" + Sim.AtRestaurant);
             RegisterStyle(build);       // step 4.7b
             wm.Register(build);
 
-            WindowDef guests = Area(GuestsWin, "Guests", "heart", "regular", "guests", "Guests: your regulars, their stories, the critics and your photos.");
+            WindowDef guests = Area(GuestsWin, "Guests", "heart", "button_guests", "guests", "Guests: your regulars, their stories, the critics and your photos.");
             PageDef regs = guests.Page(Regulars, "Regulars");
             regs.Help = "Regulars: five locals who come by wherever you are, and five more on each street you rent in. Keep them happy and greet them to make friends.";
             regs.Subtitle = () => Sim.State.Regulars.MetCount + " of " + Sim.State.Regulars.All.Count + " met";
@@ -119,7 +120,7 @@ namespace Cafe.Unity
             guests.Page(PhotoPage, "Photo").Tab("photo", "Photo", BuildPhotoCard).Available = () => Sim.PhotoModeUnlocked;
             wm.Register(guests);
 
-            WindowDef town = Area(TownWin, "Town", "building", "building", "town", "Town: the map and your places, the food truck, the rivals and the calendar.");
+            WindowDef town = Area(TownWin, "Town", "building", "button_town", "town", "Town: the map and your places, the food truck, the rivals and the calendar.");
             PageDef city = RegisterCity(town);        // step 3.2
             PageDef venue = town.Page(Upgrades, city.Group);
             venue.Help = city.Help;
@@ -133,7 +134,7 @@ namespace Cafe.Unity
             calendar.Tab("calendar", "Calendar", BuildCalendar, SigCalendar);
             wm.Register(town);
 
-            WindowDef money = Area(MoneyWin, "Money", "coins", "till", "money", "Money: the last day's report, trends and loans.");
+            WindowDef money = Area(MoneyWin, "Money", "coins", "button_money", "money", "Money: the last day's report, trends and loans.");
             PageDef last = money.Page(MoneyWin, "Last day");
             last.Subtitle = () => Sim.LastReport != null ? "Day " + Sim.LastReport.Day : "";
             last.Tab("report", "Last day", BuildLastDay, () => Sim.LastReport != null ? Sim.LastReport.Day + " " + SigReport() : "");
@@ -144,7 +145,7 @@ namespace Cafe.Unity
             bank.Tab("loans", "Loans", BuildBank, SigBank);
             wm.Register(money);
 
-            WindowDef goals = Area(Goals, "Goals", "trophy", "trophy", "goals", "Goals: chapters with rewards, your skills and achievements.");
+            WindowDef goals = Area(Goals, "Goals", "trophy", "button_goals", "goals", "Goals: chapters with rewards, your skills and achievements.");
             PageDef chapters = goals.Page(Goals, "Goals");
             chapters.Subtitle = () => Sim.Challenge != null ? "Day " + System.Math.Min(Sim.Challenge.Days, Sim.DaysPlayed) + " of " + Sim.Challenge.Days : "Chapter " + System.Math.Min(ProgressCatalog.Chapters.Length, Sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length;
             chapters.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
