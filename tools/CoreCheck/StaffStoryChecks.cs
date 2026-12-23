@@ -320,12 +320,12 @@ namespace CoreCheck
             JObject o = JObject.Parse(SiNow(s));
             JToken block = o.Descendants().OfType<JProperty>().First(p => p.Name == "bonds").Value;
             block["pairs"] = new JArray(new JArray("emp1", "nobody", 5), new JArray("emp1", "emp2", 5000), new JArray("emp2", "emp2", 5), new JArray("relative", "emp1", 9), new JArray(1, 2), "x");
-            block["loans"] = new JArray(new JArray("nobody", 80, 3), new JArray("emp1", 99999, "soon"));
+            block["loans"] = new JArray(new JArray("", 80, 3), new JArray("just_left", 80, 3), new JArray("emp1", 99999, "soon"));
             block["places"] = new JArray(new JArray("", ""), new JArray("a", "A"), new JArray("b", "B"), new JArray("c", "C"));
             block["rival"] = new JArray("emp8", "Hana", "moon", 4);
             Simulation u = SiLoad(o.ToString());
-            Check("8.3: silly values are put right and unknown people dropped",
-                u.Bonds.Pairs.Count == 1 && u.Bonds.Pairs[0].Value == 100 && u.Bonds.Loans.Count == 1 && u.Bonds.Loans[0].Amount == Balance.Stories.MaxLoan
+            Check("8.3: silly values are put right, unknown pairs dropped; the loan of somebody who just left is kept until tonight",
+                u.Bonds.Pairs.Count == 1 && u.Bonds.Pairs[0].Value == 100 && u.Bonds.Loans.Count == 2 && u.Bonds.Loans[0].Emp == "just_left" && u.Bonds.Loans[1].Amount == Balance.Stories.MaxLoan
                 && u.Bonds.Places.Count == Balance.Stories.MaxFriendPlaces && u.Bonds.Rival == null, "");
         }
     }

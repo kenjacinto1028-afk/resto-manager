@@ -596,7 +596,7 @@ namespace Cafe.Core
             bool marco = MarcoHere;   // step 4.4: he only competes at the corner
             if (marco)
             {
-                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
+                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival, MarcoDeal != "partner");
                 rivalWon = State.Rival.LastWon;
             }
             else if (State.Rival.PactDays > 0) State.Rival.PactDays--;   // a shared lunch special still runs out while you are away

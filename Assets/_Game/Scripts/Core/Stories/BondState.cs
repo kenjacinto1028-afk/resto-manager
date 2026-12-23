@@ -96,7 +96,7 @@ namespace Cafe.Core
             return o.Count > 0 ? o : null;
         }
 
-        /// <summary>Restore. Pairs and loans of people who are not on the team are dropped, silly values are put in range.</summary>
+        /// <summary>Restore. Pairs of people who are not on the team are dropped (a loan stays: somebody who just left still pays it back tonight), silly values are put in range.</summary>
         internal void Load(JToken token, Roster staff, int day)
         {
             Pairs.Clear(); Loans.Clear(); Places.Clear(); Rival = null;
@@ -114,7 +114,7 @@ namespace Cafe.Core
             foreach (JArray a in Rows(o["loans"], 3))
             {
                 string emp = Str(a[0]);
-                if (Hired(staff, emp)) Loans.Add(new StaffLoan { Emp = emp, Amount = Int(a[1], 0, Balance.Stories.MaxLoan), Due = Int(a[2], 1, day + Balance.Stories.MaxDaysAhead) });
+                if (emp.Length > 0) Loans.Add(new StaffLoan { Emp = emp, Amount = Int(a[1], 0, Balance.Stories.MaxLoan), Due = Int(a[2], 1, day + Balance.Stories.MaxDaysAhead) });
             }
             foreach (JArray a in Rows(o["places"], 2))
                 if (Str(a[0]).Length > 0 && Str(a[1]).Length > 0 && Places.Count < Balance.Stories.MaxFriendPlaces) Places.Add(new StaffVenture { Emp = Str(a[0]), Name = Str(a[1]) });

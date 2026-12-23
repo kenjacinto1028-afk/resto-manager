@@ -228,6 +228,12 @@ namespace Cafe.Core
                 case Catalog.Tempura: return Balance.Cuisine.TempuraFactor;
                 case Catalog.Takoyaki: return Balance.Cuisine.TakoyakiFactor;
                 case Catalog.Taiyaki: return Balance.Cuisine.TaiyakiFactor;
+                case Catalog.Risotto: return Balance.Cuisine.RisottoFactor;   // menu pack 12
+                case Catalog.Lasagna: return Balance.Cuisine.LasagnaFactor;
+                case Catalog.Arancini: return Balance.Cuisine.AranciniFactor;
+                case Catalog.Focaccia: return Balance.Cuisine.FocacciaFactor;
+                case Catalog.Pozole: return Balance.Cuisine.PozoleFactor;
+                case Catalog.Tortas: return Balance.Cuisine.TortasFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -722,6 +728,7 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.Chef) fancy = PickAlcohol(alc.FindAll(d => d.Id == Catalog.HouseWine), Balance.Chef.WineChance);   // step 5.3
                 if (fancy != null || f.IsKid) { }
                 else if (cuisine == Catalog.Mexican && _sim.Sellable(Catalog.Horchata) && stock.Qty(Catalog.Horchata) > 0 && rng.Chance(Balance.Cuisine.HorchataChance)) fancy = Catalog.Horchata;
+                else if (cuisine == Catalog.Mexican && _sim.Sellable(Catalog.AguaFresca) && stock.Qty(Catalog.AguaFresca) > 0 && rng.Chance(Balance.Cuisine.AguaFrescaChance * AguaFrescaSeason)) fancy = Catalog.AguaFresca;   // menu pack 12: only when horchata missed
                 else if (cuisine == Catalog.Filipino && _sim.Sellable(Catalog.Calamansi) && stock.Qty(Catalog.Calamansi) > 0 && rng.Chance(Balance.Cuisine.CalamansiChance)) fancy = Catalog.Calamansi;   // menu pack 2
                 else if (cuisine == Catalog.Chinese && _sim.Sellable(Catalog.JasmineTea) && stock.Qty(Catalog.JasmineTea) > 0 && rng.Chance(Balance.Cuisine.JasmineTeaChance)) fancy = Catalog.JasmineTea;   // menu pack 3
                 else if (cuisine == Catalog.Korean && _sim.Sellable(Catalog.BarleyTea) && stock.Qty(Catalog.BarleyTea) > 0 && rng.Chance(Balance.Cuisine.BarleyTeaChance)) fancy = Catalog.BarleyTea;   // menu pack 4
@@ -904,11 +911,15 @@ namespace Cafe.Core
             // menu pack 11: on a delivery or at breakfast onigiri counts double. Its own share of the pick grows, so the other sides
             // are wanted as often as before. Same dice.
             bool busy = f.Delivery || Demand.CraveIndex(_sim.State.Clock.Hour) == 0;
+            // menu pack 12: around lunch affogato weighs more against the other desserts. It does not make a dessert more likely.
+            double hour = _sim.State.Clock.Hour;
+            bool affogatoTime = hour >= Balance.Cuisine.AffogatoFromHour && hour < Balance.Cuisine.AffogatoUntilHour;
             List<double> w = new List<double>();
             double total = 0, plain = 0;
             for (int i = 0; i < l.Count; i++)
             {
                 double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
+                if (affogatoTime && l[i].Id == Catalog.Affogato) x *= Balance.Cuisine.AffogatoWeight;
                 plain += x;
                 if (busy && l[i].Id == Catalog.Onigiri) x *= Balance.Cuisine.OnigiriBusyWeight;
                 w.Add(x); total += x;
@@ -931,6 +942,9 @@ namespace Cafe.Core
             double mean = q / (count * d.Uses.Length);
             return OwnDishState.IsOwnId(d.Id) ? _sim.OwnQuality(d.Id, mean) : mean;   // step 6.14: only that dish
         }
+
+        /// <summary>Menu pack 12: agua fresca is wanted more in summer.</summary>
+        private double AguaFrescaSeason { get { return _sim.Season == Season.Summer ? Balance.Cuisine.AguaFrescaSummerFactor : 1.0; } }
 
         /// <summary>Menu pack 5: mango lassi in spring and summer, masala chai in autumn and winter.</summary>
         private string SeasonDrink { get { return _sim.Season == Season.Spring || _sim.Season == Season.Summer ? Catalog.MangoLassi : Catalog.MasalaChai; } }
@@ -968,6 +982,7 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.MintTea) && rng.Chance(Balance.Cuisine.MintTeaAnyChance)) return Catalog.MintTea;   // menu pack 8
             if (_sim.Sellable(Catalog.MatchaLatte) && rng.Chance(Balance.Cuisine.MatchaAnyChance)) return Catalog.MatchaLatte;   // menu pack 9
             if (_sim.Sellable(Catalog.RootBeerFloat) && rng.Chance(Balance.Cuisine.RootBeerAnyChance)) return Catalog.RootBeerFloat;   // menu pack 10
+            if (_sim.Sellable(Catalog.AguaFresca) && rng.Chance(Balance.Cuisine.AguaFrescaAnyChance * AguaFrescaSeason)) return Catalog.AguaFresca;   // menu pack 12
             if (alc != null)   // step 4.8: any other order, more often in the evening
             {
                 string a = PickAlcohol(alc, _sim.State.Clock.Hour >= Balance.Cuisine.AlcoholEveningHour ? Balance.Cuisine.AlcoholEveningChance : Balance.Cuisine.AlcoholAnyChance);

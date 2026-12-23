@@ -79,8 +79,8 @@ More than ramen: curry, tempura and street snacks. Sushi comes with Kirabashi (s
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
 | `udon` | Udon soup | main | $10 | noodle | udon noodles, broth, eggs, bok choy |  | 1.1 | noodle boiler + stock pot | 16% |
-| `katsu_curry` | Katsu curry | main | $12 | fryer | chicken, breadcrumbs, jasmine rice, curry spices |  | 1.6 | $160 | 14% |
-| `okonomiyaki` | Okonomiyaki | main | $10 | grill | takoyaki batter, pork belly, eggs |  | 1.4 | $150 | 25% |
+| `katsu_curry` | Katsu curry | main | $11 | fryer | chicken, breadcrumbs, jasmine rice, curry spices |  | 1.6 | $160 | 14% |
+| `okonomiyaki` | Okonomiyaki | main | $9 | grill | takoyaki batter, pork belly, eggs |  | 1.4 | $150 | 25% |
 | `tempura` | Shrimp tempura | side | $8 | fryer | shrimp, breadcrumbs |  | 0.9 | $110 | 18% |
 | `takoyaki` | Takoyaki | side | $6 | grill | takoyaki batter |  | 0.9 | $100 | 18% |
 | `onigiri` | Onigiri | side | $4 | none | jasmine rice, miso |  | plating | $50 | 15% |
@@ -104,7 +104,7 @@ The two first restaurant cuisines get a second round.
 
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
-| `risotto` | Mushroom risotto | main | $12 | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 14% |
+| `risotto` | Mushroom risotto | main | $11 (was $12) | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 15% |
 | `lasagna` | Lasagna | main | $13 | oven | lasagna sheets, taco meat, tomato sauce, mozzarella |  | 2.0 | $200 | 21% |
 | `arancini` | Arancini | side | $6 | fryer | risotto rice, mozzarella | yes | 0.9 | $110 | 25% |
 | `focaccia` | Focaccia | side | $4 | oven | pizza dough | yes | 0.9 | $60 | 20% |
@@ -237,21 +237,41 @@ BalanceSim `city`, `CITYMENU=diner` against `CITYMENU=american`, 3 seeds, 14 day
 - "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
 
 ## Pack 11 balance result
-BalanceSim `city`, `CITYMENU=japanese2` (with the pack) against `CITYMENU=japanese` (without), 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. Both buy the stock pot, noodle boiler and fryer; the pack bot also buys all six new recipes and orders udon noodles. The whole Japanese menu with udon does not fit in 16 places next to all the stand food, so the pack bot switches lemonade and fries off. The last column does the same for plain Japanese.
+BalanceSim `city`, `CITYMENU=japanese2` (with the pack) against `CITYMENU=japanese` (without), both with `NOSTAND=1 FOCUS=1` as in pack 12, so the whole Japanese menu fits in 16 places. 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases.
 
-| Street | Plain Japanese | **With pack 11** | Plain Japanese, lemonade and fries off |
-|---|---|---|---|
-| Park side | $665 | **$727** | $698 |
-| Office block | $702 | **$721** | $676 |
-| Theatre row | $698 | **$756** | $695 |
-| Station square | $639 | **$686** | $672 |
-| Lower-rent block | $629 | **$642** | $610 |
-| Nightlife street | $689 | **$677** | $632 |
-| **Average** | **$670** | **$702** | **$664** |
+| Street | Without pack | With pack, spec prices | Katsu curry $11 | **Katsu curry $11, okonomiyaki $9** |
+|---|---|---|---|---|
+| Park side | $769 | $859 | $855 | **$822** |
+| Office block | $732 | $872 | $893 | **$856** |
+| Theatre row | $774 | $890 | $864 | **$801** |
+| Station square | $760 | $886 | $882 | **$852** |
+| Lower-rent block | $727 | $868 | $840 | **$798** |
+| Nightlife street | $712 | $873 | $848 | **$798** |
+| **Average** | **$746** | **$875 (+17%)** | **$864 (+16%)** | **$821 (+10%)** |
 
-- Goal (at most +15%): met on the first run, +5% against plain Japanese (+6% against the last column). **No price, weight or cooking time was changed.**
-- The new mains sell about as well as karaage (udon, katsu curry and okonomiyaki 11-14% of the Japanese items each), the new sides about 4-5% each, taiyaki 6%.
+- Goal (at most +15%): missed with the spec's prices, met with **katsu curry $12 to $11 and okonomiyaki $10 to $9**.
+- An earlier run showed only +5%, but miso ramen had dropped off the menu there because lemonade cannot be switched off. This table replaces it.
+- With all dishes on, okonomiyaki, karaage and katsu curry sell best (11-12% of the Japanese items each).
 - "Create your own dish" after the new rows: no main is in more than 43% of the 200 best recipes and no extra in more than 28% (limit half).
+
+## Pack 12 balance result
+BalanceSim `city`, `CITYMENU=italian2` / `mexican2` (with the pack) against `CITYMENU=italian` / `mexican` (without), all with `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases.
+
+The full menu with pack 1 and pack 12 does not fit in 16 places next to the stand's food, so **both arms** sell no hot dogs, burgers, fries or lemonade (`NOSTAND=1`; lemonade cannot be switched off, so the bot does not own it). The bot also starts with $7,000 instead of $5,000 (taken back out of the profit): with $5,000 one pack seed on Lower-rent block could not pay its first order and went bankrupt.
+
+| Street | Italian | + pack 12, first ($12 risotto) | **+ pack 12, final ($11)** | Mexican | **+ pack 12** |
+|---|---|---|---|---|---|
+| Park side | $512 | $618 | **$601** | $432 | **$575** |
+| Office block | $538 | $632 | **$616** | $510 | **$565** |
+| Theatre row | $550 | $631 | **$618** | $580 | **$637** |
+| Station square | $575 | $635 | **$601** | $548 | **$642** |
+| Lower-rent block | $487 | $601 | **$589** | $510 | **$580** |
+| Nightlife street | $471 | $583 | **$554** | $523 | **$514** |
+| **Average** | **$522** | **$617 (+18%)** | **$596 (+14%)** | **$517** | **$585 (+13%)** |
+
+- Goal (at most +15% per cuisine): Italian missed on the first run and met after one change, the risotto price from **$12 to $11**. Mexican met on the first run. The margin is small (about 1 to 2 points) and single streets are above 15% (Mexican Park side is +33%).
+- "Create your own dish" after the new rows: no main is in more than 47% of the 200 best recipes and no extra in more than 27% (limit half).
+- Found on the way: the pack 11 run above meant to switch lemonade off, but lemonade cannot be switched off, so one of its Japanese dishes (miso ramen) was off instead. It was run again after this pack; the table above has the new numbers.
 
 ## Guesses to list in PROGRESS
 All prices, weights and factors; which cuisine a dish belongs to (loaded wedges, club sandwich); that desserts go under Café instead of getting their own "Dessert" cuisine, as UNITY-PLAN Part F once had it.

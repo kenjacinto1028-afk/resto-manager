@@ -112,6 +112,7 @@ namespace Cafe.Unity
             face.style.flexShrink = 0;
             face.style.backgroundColor = back;
             face.style.borderTopLeftRadius = face.style.borderTopRightRadius = face.style.borderBottomLeftRadius = face.style.borderBottomRightRadius = size / 2;
+            if (face.childCount > 0 && face[0].ClassListContains("icon")) face[0].style.width = face[0].style.height = size / 2;   // no picture: the icon fills the round
         }
 
         /// <summary>The picture of whoever a story is about.</summary>

@@ -787,9 +787,9 @@ namespace Cafe.Unity
         /// <summary>Step 3.7: what a big machine adds to the menu.</summary>
         private static string BigPitch(string role)
         {
-            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone and Bruschetta with their recipes. Pastries and cakes too.";
-            if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara and Minestrone with their recipes.";
-            if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas and Elote with their recipes.";
+            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone, Bruschetta, Lasagna and Focaccia with their recipes. Pastries and cakes too.";
+            if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara, Minestrone and Mushroom risotto with their recipes.";
+            if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas, Elote and Torta with their recipes.";
             if (role == FurnitureDef.MachineWok) return "Chicken adobo, Pancit, Lumpia and Garlic rice. Lechon kawali, Sisig, Sinigang and Tapsilog with their recipes. Chinese, Korean and Thai wok dishes with theirs.";   // menu packs 2-4, 6
             if (role == FurnitureDef.MachineBamboo) return "Dumplings. Char siu bao and Dim sum basket with their recipes. The Chinese wok dishes need the wok burner.";   // menu pack 3
             if (role == FurnitureDef.MachineKoreanGrill) return "Bibimbap. Tteokbokki, Bulgogi and Korean BBQ with their recipes. Kimchi fried rice and Japchae need the wok burner, Korean fried chicken the fryer.";   // menu pack 4
@@ -801,7 +801,7 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineRotisserie) return "Shawarma, carved in seconds. Falafel needs the fryer.";   // menu pack 8
             if (role == FurnitureDef.MachineBar) return "Chicken wings and Pub fries from the fryer. Fish & chips with its recipe. Beer taps need it too.";   // step 4.8
             if (role == FurnitureDef.MachineTaps) return "Draft beer and Cider. House brew with its recipe. Needs the bar counter.";
-            return "Burrito. Tamales with its recipe.";
+            return "Burrito. Tamales and Pozole with their recipes.";
         }
 
         private static readonly string WalkInPitch = "+" + Balance.Storage.WalkInPortions + " cooler space, fresh food keeps longer";

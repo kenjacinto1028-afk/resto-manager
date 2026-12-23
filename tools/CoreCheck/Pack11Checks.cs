@@ -29,7 +29,7 @@ namespace CoreCheck
         private static void CheckPack11Catalogue()
         {
             string[] names = { "Udon soup", "Katsu curry", "Okonomiyaki", "Shrimp tempura", "Takoyaki", "Onigiri", "Taiyaki" };
-            double[] price = { 10, 12, 10, 8, 6, 4, 4 }, lo = { 3.5, 4, 3.5, 2.5, 2, 1.5, 1.5 }, hi = { 25, 30, 25, 20, 15, 10, 10 }, recipe = { 0, 160, 150, 110, 100, 50, 70 };
+            double[] price = { 10, 11, 9, 8, 6, 4, 4 }, lo = { 3.5, 3.5, 3, 2.5, 2, 1.5, 1.5 }, hi = { 25, 27.5, 22.5, 20, 15, 10, 10 }, recipe = { 0, 160, 150, 110, 100, 50, 70 };
             string[] kind = { "main", "main", "main", "side", "side", "side", "dessert" };
             string[] machine = { "noodle", "fryer", "grill", "fryer", "grill", null, "grill" };
             string[] uses = { "udon_noodles,broth,eggs,bok_choy", "chicken,panko,jasmine_rice,curry_spices", "takoyaki_mix,pork_belly,eggs", "shrimp,panko", "takoyaki_mix", "jasmine_rice,miso", "taiyaki_mix" };
@@ -76,8 +76,8 @@ namespace CoreCheck
             Check("Only the taiyaki (red bean, no meat) suits a vegetarian; none suits a guest who cannot have gluten (onigiri through the miso)", bad == "", bad);
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("131 restaurant items, 93 ingredients, still 19 suppliers and 13 restaurant cuisines",
-                dishes == 131 && Catalog.Ingredients.Length == 93 && Catalog.Suppliers.Length == 19 && Catalog.DishCuisines.Length == 13,
+            Check("139 restaurant items, 97 ingredients, still 19 suppliers and 13 restaurant cuisines",
+                dishes == 139 && Catalog.Ingredients.Length == 97 && Catalog.Suppliers.Length == 19 && Catalog.DishCuisines.Length == 13,
                 dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Udon empties the broth too", Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf, Udon soup", Catalog.UsedByText("broth"));
         }
