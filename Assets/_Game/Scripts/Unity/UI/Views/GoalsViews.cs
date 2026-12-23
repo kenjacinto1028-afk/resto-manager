@@ -14,7 +14,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             StringBuilder sb = new StringBuilder();
-            sb.Append(sim.State.ChaptersCompleted).Append('|');
+            sb.Append(sim.State.ChaptersCompleted).Append('|').Append(_ui.Runner.Generation).Append(sim.Challenge != null).Append(sim.GoalSkipReason("rival5")).Append(sim.GoalSkipReason("franchise3")).Append('|');
             for (int ci = 0; ci < ProgressCatalog.Chapters.Length; ci++)
             {
                 GoalDef[] gs = ProgressCatalog.Chapters[ci].Goals;
@@ -41,6 +41,7 @@ namespace Cafe.Unity
         private static void BuildChapters(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
+            if (sim.Challenge != null) { BuildChallengeGoals(c, root); return; }   // step 7.3: the challenge's own goal
             string title = sim.PlayerTitle;   // step 7.1: titles are for Story   // step 4.2: Street Legend after Chapter 3, Talk of the Town after Chapter 5
             if (title.Length > 0)
             {
@@ -73,7 +74,8 @@ namespace Cafe.Unity
                 for (int i = 0; i < ch.Goals.Length; i++)
                 {
                     GoalDef g = ch.Goals[i];
-                    Func<bool> ok = () => idx < c.Sim.State.ChaptersCompleted || c.Sim.Progress.GoalDone(g.Id);
+                    Func<bool> ok = () => idx < c.Sim.State.ChaptersCompleted || c.Sim.Progress.GoalDone(g.Id) || c.Sim.GoalSkipReason(g.Id) != null;
+                    string skipped = !done && !sim.Progress.GoalDone(g.Id) ? sim.GoalSkipReason(g.Id) : null;
                     Func<double> val = () => ok() ? g.Target : Math.Max(0.0, Math.Min(g.Target, open ? g.Value(c.Sim) : 0.0));
 
                     VisualElement goal = Ui.Col();
@@ -85,7 +87,7 @@ namespace Cafe.Unity
                     VisualElement ring = Ui.El("tick-ring");   // play test 1: a grey tick looked done
                     c.Visible(ring, () => !ok());
                     row.Add(ring);
-                    Label text = Ui.Text(g.Text, "t-wrap");
+                    Label text = Ui.Text(skipped == null ? g.Text : g.Text + " (skipped: " + skipped + ")", "t-wrap");
                     text.style.flexGrow = 1;
                     text.style.flexShrink = 1;
                     text.style.marginLeft = 6;

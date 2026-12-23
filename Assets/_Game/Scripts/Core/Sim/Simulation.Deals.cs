@@ -108,7 +108,7 @@ namespace Cafe.Core
         public double ComboMaxPrice(Combo c) { return DealsState.MaxPrice(ComboTotal(c)); }
 
         /// <summary>The price a guest pays now (the saved price kept inside today's limits, which move with the menu prices).</summary>
-        public double ComboPriceNow(Combo c) { return DealsState.ClampPrice(ComboTotal(c), c.Price); }
+        public double ComboPriceNow(Combo c) { double p = DealsState.ClampPrice(ComboTotal(c), c.Price); return Rules.MaxPrice > 0 ? Math.Min(Rules.MaxPrice, p) : p; }
 
         public double ComboSaving(Combo c) { return DealsState.Saving(ComboTotal(c), ComboPriceNow(c)); }
 

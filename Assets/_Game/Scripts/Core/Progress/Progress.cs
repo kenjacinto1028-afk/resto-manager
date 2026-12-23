@@ -106,6 +106,7 @@ namespace Cafe.Core
         internal void Check(Simulation sim)
         {
             GameState st = sim.State;
+            if (st.Mode.IsChallenge) return;   // step 7.3: the challenge has its own goal; chapter rewards would spoil the score
             // a chapter at a time; finishing one may let the next one's goals count straight away
             for (int guard = 0; guard < ProgressCatalog.Chapters.Length && st.ChaptersCompleted < ProgressCatalog.Chapters.Length; guard++)
             {
@@ -114,7 +115,7 @@ namespace Cafe.Core
                 for (int i = 0; i < c.Goals.Length; i++)
                 {
                     GoalDef g = c.Goals[i];
-                    if (_goalsDone.Contains(g.Id)) continue;
+                    if (_goalsDone.Contains(g.Id) || sim.GoalSkipReason(g.Id) != null) continue;   // a switched-off rule never blocks a chapter
                     if (g.Value(sim) >= g.Target - 1e-9)
                     {
                         _goalsDone.Add(g.Id);

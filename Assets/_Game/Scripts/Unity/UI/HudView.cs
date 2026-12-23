@@ -184,6 +184,16 @@ namespace Cafe.Unity
             return Sim.Mode.Pending != null ? text + " Your rule changes count from tomorrow." : text;
         }
 
+        /// <summary>"Sandbox", or for a challenge "Survive winter · 5 days left · Silver".</summary>
+        private string ModeText()
+        {
+            ChallengeDef d = Sim.Challenge;
+            if (d == null) return Modes.Name(Sim.Mode.Id);
+            string medal = ChallengeDef.MedalName(d.MedalFor(Sim.ChallengeScoreNow()));
+            int left = Sim.ChallengeDaysLeft;
+            return d.Name + " \u00B7 " + (Sim.ChallengeFinished ? "over" : left + (left == 1 ? " day left" : " days left")) + " \u00B7 " + medal;
+        }
+
         private VisualElement BuildChips()
         {
             VisualElement row = Ui.El("top-chips");
@@ -192,7 +202,7 @@ namespace Cafe.Unity
             // step 7.2: a game that is not Story says so; the tooltip lists what differs
             VisualElement mode = Ui.Chip("", "game", "cool");
             _ctx.Visible(mode, () => !Sim.Mode.IsStory);
-            _ctx.Add(() => Ui.SetChipText(mode, Modes.Name(Sim.Mode.Id)));
+            _ctx.Add(() => Ui.SetChipText(mode, ModeText()));
             Tooltip.Add(mode, ModeTip);
             row.Add(mode);
 

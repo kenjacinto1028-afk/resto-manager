@@ -124,7 +124,7 @@ namespace Cafe.Unity
                     () => c.Sim.StepSpecialPrice(id, -1),
                     () => c.Sim.StepSpecialPrice(id, 1),
                     () => c.Sim.Specials.PriceOf(id) > Balance.Specials.MinPrice + 1e-9,
-                    () => c.Sim.Specials.PriceOf(id) < Balance.Specials.MaxPrice - 1e-9,
+                    () => c.Sim.Specials.PriceOf(id) < Balance.Specials.MaxPrice - 1e-9 && c.Sim.PriceUpBlockReason(c.Sim.Specials.PriceOf(id)) == null,
                     "Cheaper", "Pricier"));
                 card.Add(row);
                 Label left = Ui.Text("", "t-small", "t-soft");

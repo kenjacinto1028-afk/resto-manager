@@ -26,6 +26,7 @@ namespace Cafe.Core
         public void StepPrice(string itemId, int steps)
         {
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
+            if (steps > 0 && PriceUpBlockReason(State.Prices.Get(itemId)) != null) return;   // step 7.3
             double before = State.Prices.Get(itemId);
             State.Prices.Step(itemId, steps);
             if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
@@ -45,11 +46,13 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return;
             GameClock c = State.Clock;
             int wanted = Math.Max(Balance.Time.EarliestCloseHour, Math.Min(24, hour));
+            if (Rules.OpenUntil > 0) wanted = Math.Min(wanted, Rules.OpenUntil);   // step 7.3
             c.WantedCloseMinute = wanted * 60;
             if (Phase == DayPhase.Open && !c.Closed)
             {
                 int minClose = Math.Max(Balance.Time.EarliestCloseHour, (int)Math.Floor(c.Hour) + 1);
                 int h = Math.Min(MaxCloseHour, Math.Max(minClose, wanted));
+                if (Rules.OpenUntil > 0) h = Math.Min(h, Rules.OpenUntil);
                 c.CloseMinute = h * 60;
             }
         }
@@ -58,7 +61,7 @@ namespace Cafe.Core
         public void SetOpenHour(int hour)
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Clock.PlannedOpenMinute = Math.Max(0, Math.Min(11, hour)) * 60;
+            State.Clock.PlannedOpenMinute = Math.Max(EarliestOpenHour, Math.Min(LatestOpenHour, hour)) * 60;
         }
 
         // ---------- staff, hiring and the schedule (RULES §10) ----------
@@ -120,6 +123,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (!Contracts.IsType(contract)) return "Unknown contract.";
             if (contract != Contracts.Full && !HrUnlocked) return HrLockedText;   // step 3.5: before that everybody is full-time
+            if (StaffCapReason() != null) return StaffCapReason();   // step 7.3
             if (TeamCount + Contracts.PlaceOf(contract) > TeamMax + 1e-9)
                 return "Team is full (" + TeamMax + "): 1 person per equipment per shift. Plan longer hours, buy equipment or move to a bigger venue for more.";
             return null;
@@ -260,6 +264,7 @@ namespace Cafe.Core
             }
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
+            if (System.Array.IndexOf(Rules.BlockedUpgrades, upgradeId) >= 0) return (Mode.IsSandbox ? "These rules do" : "This challenge does") + " not allow this.";   // step 7.3
             if (!State.Wallet.CanAfford(UpgradeCost(u))) return "Not enough cash.";
             return null;
         }
@@ -274,10 +279,12 @@ namespace Cafe.Core
             HashSet<string> before = SellableSet();   // step 3.7: new dishes may not fit on the menu
             State.Owned.Add(upgradeId);
             if (upgradeId == Catalog.UpSpecial) EnsureSpecial();   // step 5.3: offers at once
+            HashSet<string> foods = FoodsNowOn();   // step 7.3: a new food starts off when the menu is full
             if (upgradeId == Catalog.UpTable) BuyExtraTable();   // step 3.1: a classic table where the second table stood
             else GiveBundle(upgradeId);
             Events.RaiseNotice(u.Name + " bought.");
             FitNewItems(before);
+            FitMenuCap(foods);
             return true;
         }
 
@@ -481,7 +488,7 @@ namespace Cafe.Core
         }
 
         /// <summary>True when "Open tomorrow" is possible (it is midnight and the order is affordable).</summary>
-        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
+        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && !ChallengeFinished && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
 
         // ---------- the bank (RULES §21) ----------
 
@@ -490,6 +497,7 @@ namespace Cafe.Core
             LoanDef d = Catalog.Loan(loanId);
             if (d == null) return "Unknown loan.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (Rules.NoLoans) return RulesSay + " no loans.";   // step 7.3
             if (State.Bank.HasLoan) return "One loan at a time.";
             return State.Bank.LockedReason(d, DaysPlayed, State.UnlockChapters);
         }

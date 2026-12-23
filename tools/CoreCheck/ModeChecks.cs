@@ -17,6 +17,47 @@ namespace CoreCheck
             CheckModeRules();
             CheckModeMoney();
             CheckModeSaves();
+            CheckModeReviewFixes();
+        }
+
+        private static void CheckModeReviewFixes()
+        {
+            // the agency and the inspector follow "all unlocked"
+            Simulation all = ModeGame(new ModeRules { AllUnlocked = true, StartCash = 50000 });
+            Check("modes: all unlocked opens the staffing agency", all.State.ChaptersCompleted == 0 && all.AgencyUnlocked, "");
+            all.State.Wallet.Cash = 50000;
+            ModeDay(all, new BotState());
+            Check("modes: all unlocked brings the inspector", all.State.Inspector.NextDay > 0, all.State.Inspector.NextDay + "");
+            System.Reflection.MethodInfo fits = typeof(Simulation).GetMethod("MomentFits", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Simulation noIns = ModeGame(new ModeRules { AllUnlocked = true, Inspector = false });
+            all.State.Clean.Score = noIns.State.Clean.Score = 10;
+            Check("modes: the inspector tip needs an inspector", (bool)fits.Invoke(all, new object[] { MomentIds.InspectorTip }) && !(bool)fits.Invoke(noIns, new object[] { MomentIds.InspectorTip }), "");
+
+            // staff trouble off: an unhappy or happy person works like anybody else
+            Simulation moody = ModeGame(new ModeRules { StaffMood = false });
+            Employee sad = new Employee { Id = "sad", Name = "Sad", Role = "Cook", Personality = "Cheerful", Cook = 3, Service = 3, Charm = 3, Quirk = "", Wage = 7, Morale = 10 };
+            moody.State.Staff.People.Add(sad);
+            moody.State.Staff.Schedule.ClearAll();
+            moody.State.Staff.AutoFill(9, false);
+            moody.State.Staff.MarkTodayDirty();
+            RunDay(moody, null);
+            Check("modes: with staff trouble off an old bad mood slows nobody", Math.Abs(sad.ServeMult - 1.0) < 1e-9 || Math.Abs(sad.ServeMult - Balance.Staff.TiredFactor) < 1e-9, sad.ServeMult + "");
+            Employee glad = new Employee { Id = "x", Name = "X", Morale = 85, Charm = 3, Quirk = "" };
+            Check("modes: with staff trouble off a happy server adds no charm",
+                Math.Abs(Rating.Raw(5, 4, 1, glad, false, false, new Rng(7), 0, Balance.Rating.PriceHighRatio, false)
+                    - Rating.Raw(5, 4, 1, new Employee { Id = "y", Name = "Y", Morale = 60, Charm = 3, Quirk = "" }, false, false, new Rng(7))) < 1e-9, "");
+
+            // "no bad batch in the first 5 days" counts your days, not the calendar's
+            int early = 0, later = 0;
+            List<KeyValuePair<string, int>> lines = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("bulk_hotdog", 5), new KeyValuePair<string, int>("butcher_burger", 5) };
+            for (uint seed = 1; seed <= 200; seed++)
+            {
+                Simulation w = ModeGame(new ModeRules { StartSeason = 3 }, seed);
+                w.State.Tutorial.On = false;
+                for (int day = 1; day <= 4; day++) if (w.PickBadBatch(lines, w.State.Day + day) != null) early++;
+                if (w.PickBadBatch(lines, w.State.Day + 5) != null) later++;
+            }
+            Check("modes: a later season still has 5 days without a bad batch", early == 0 && later > 0, early + " / " + later);
         }
 
         private static Simulation ModeGame(ModeRules r, uint seed = 71) { return Simulation.NewGame(seed, Modes.Sandbox, r); }

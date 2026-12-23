@@ -771,7 +771,8 @@ namespace Cafe.Unity
                 for (int i = 0; i < ch.Goals.Length; i++)
                 {
                     GoalDef g = ch.Goals[i];
-                    bool ok = done || sim.Progress.GoalDone(g.Id);
+                    string skipped = !done && !sim.Progress.GoalDone(g.Id) ? sim.GoalSkipReason(g.Id) : null;
+                    bool ok = done || sim.Progress.GoalDone(g.Id) || skipped != null;
                     double v = ok ? g.Target : Math.Max(0.0, Math.Min(g.Target, open ? g.Value(sim) : 0.0));
                     string amount = open ? (g.Money ? M(v) + " / " + M(g.Target) : Mathf.FloorToInt((float)v) + " / " + g.Target) : "";
                     LblStyle(x + 10, y, w - 150, (ok ? "[x] " : "[ ] ") + g.Text, ok ? _label : _labelSmall);

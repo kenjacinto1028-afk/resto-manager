@@ -20,11 +20,15 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++) _prices[Catalog.Items[i].Id] = Catalog.Items[i].DefaultPrice;
         }
 
+        /// <summary>Step 7.3: nothing costs more than this (0 = no limit).</summary>
+        internal double Cap;
+        private double Capped(double p) { return Cap > 0 ? Math.Min(Cap, p) : p; }
+
         public double Get(string itemId)
         {
             double p;
-            if (_prices.TryGetValue(itemId, out p)) return p;
-            return Fair(itemId);
+            if (_prices.TryGetValue(itemId, out p)) return Capped(p);
+            return Capped(Fair(itemId));
         }
 
         /// <summary>The "fair" price (= default price) of an item.</summary>
@@ -43,7 +47,7 @@ namespace Cafe.Core
             return Math.Max(d.MinPrice, Math.Min(d.MaxPrice, stepped));
         }
 
-        public void Set(string itemId, double value) { _prices[itemId] = Clamp(itemId, value); }
+        public void Set(string itemId, double value) { _prices[itemId] = Capped(Clamp(itemId, value)); }
 
         /// <summary>Move a price up or down by a number of $0.25 steps.</summary>
         public void Step(string itemId, int steps) { Set(itemId, Get(itemId) + steps * Balance.Menu.PriceStep); }

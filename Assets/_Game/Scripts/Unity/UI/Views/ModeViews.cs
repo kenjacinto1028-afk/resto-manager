@@ -55,9 +55,7 @@ namespace Cafe.Unity
             sandbox.Add(Ui.Btn("Set up", () => c.Root.Windows.Open(SandboxSetup, "start"), "primary"));
 
             VisualElement challenges = ModeCard(row, "Challenges", "Short games with a goal and medals.");
-            Button soon = Ui.Btn("Coming soon", null);
-            soon.SetEnabled(false);
-            challenges.Add(soon);
+            challenges.Add(Ui.Btn("Choose", () => c.Root.Windows.Open(ChallengesWin), "primary"));
 
             root.Add(row);
         }

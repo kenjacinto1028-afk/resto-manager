@@ -14,8 +14,8 @@ namespace Cafe.Core
         public bool HasWalkIn { get { return AtRestaurant && State.Furniture.MachineCount(FurnitureDef.MachineWalkIn) > 0; } }
 
         /// <summary>The stand's cooler and the Second fridge, plus the walk-in (step 3.6).</summary>
-        public int CoolerSize { get { return StandCoolerSize + (HasWalkIn ? Balance.Storage.WalkInPortions : 0); } }
-        private int StandCoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
+        public int CoolerSize { get { return StandCoolerSize + (HasWalkIn ? (int)(Balance.Storage.WalkInPortions * Rules.CoolerFactor) : 0); } }
+        private int StandCoolerSize { get { return (int)((Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0)) * Rules.CoolerFactor); } }
 
         /// <summary>Step 3.6: nights that food arriving now keeps (the walk-in makes it longer).</summary>
         public int FreshNights(string itemId)

@@ -489,7 +489,7 @@ namespace Cafe.Core
                 if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; }
                 else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) extra += Balance.Needs.FoodieLetDownRating;
             }
-            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio);
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio, !_sim.State.Staff.MoodOff);
             int stars = Rating.Stars(raw);
             if (g.Mistake) { stars = (int)Balance.Rating.Min; _sim.InspectorSooner(); }   // step 5B.3: nothing softens this one
             // step 5B.1: "Smooth it over" (before anything uses the number)

@@ -383,6 +383,7 @@ namespace Cafe.Core
             if (e.IsRelative) return "Family. Not going anywhere.";
             if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (Rules.NoPromotions) return RulesSay + " no promotions.";   // step 7.3
             if (State.UnlockChapters < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
             if (titleId == Balance.Growth.TitleManager && !City.HasLease && State.Sites.Parked.Count == 0) return "Needs a restaurant";
             if (e.Title != "") return "Already " + GrowthRules.TitleName(e.Title) + ". Remove the title first.";

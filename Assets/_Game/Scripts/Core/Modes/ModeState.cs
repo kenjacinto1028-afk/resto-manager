@@ -55,6 +55,32 @@ namespace Cafe.Core
         public double Guests = 1.0;
         public bool FreeBuilding;
 
+        // ---------- step 7.3: the extra rules of challenges, all off by default ----------
+
+        /// <summary>Most hired people (temps count), 0 = no limit.</summary>
+        public int MaxStaff;
+        /// <summary>The hours you may be open (0 = as you like).</summary>
+        public int OpenFrom, OpenUntil;
+        /// <summary>Most foods on the menu, 0 = no limit.</summary>
+        public int MaxMenu;
+        /// <summary>Highest price of anything, 0 = no limit.</summary>
+        public double MaxPrice;
+        /// <summary>A loan you start out owing (its money is not given).</summary>
+        public string StartLoan = "";
+        public bool NoLoans, CriticEveryDay, NoPromotions, StandClosed, RivalAtStart;
+        public string StartGrade = "";
+        public double StartClean;
+        /// <summary>The inspector comes every this many days, 0 = as usual.</summary>
+        public int InspectorEvery;
+        // the arrays are never changed in place
+        public string[] StartUpgrades = new string[0];
+        public string[] BlockedUpgrades = new string[0];
+        public string StartTruck = "";
+        /// <summary>The size of the cooler, 0.5 = half.</summary>
+        public double CoolerFactor = 1.0;
+        /// <summary>Days of the game (1 = the first) on which it snows.</summary>
+        public int[] SnowDays = new int[0];
+
         public ModeRules Clone() { return (ModeRules)MemberwiseClone(); }
 
         /// <summary>These rules with the start rules of another set (start rules cannot change during a game).</summary>
@@ -83,6 +109,20 @@ namespace Cafe.Core
                 if (d < gap) { gap = d; best = Balance.Modes.GuestChoices[i]; }
             }
             Guests = best;
+            MaxStaff = Math.Max(0, Math.Min(100, MaxStaff));
+            OpenFrom = Math.Max(0, Math.Min(23, OpenFrom));
+            OpenUntil = OpenUntil <= 0 ? 0 : Math.Max(Math.Max(Balance.Time.EarliestCloseHour, OpenFrom + 1), Math.Min(24, OpenUntil));
+            MaxMenu = Math.Max(0, Math.Min(1000, MaxMenu));
+            MaxPrice = double.IsNaN(MaxPrice) || MaxPrice <= 0 ? 0 : Math.Max(Balance.Modes.LowestMaxPrice, Math.Min(1000, MaxPrice));
+            if (Catalog.Loan(StartLoan) == null) StartLoan = "";
+            if (StartGrade != "A" && StartGrade != "B" && StartGrade != "C") StartGrade = "";
+            StartClean = double.IsNaN(StartClean) ? 0 : Math.Max(0, Math.Min(100, StartClean));
+            InspectorEvery = Math.Max(0, Math.Min(Balance.Inspector.MaxAheadDays, InspectorEvery));
+            if (StartTruck != Balance.Truck.Used && StartTruck != Balance.Truck.New) StartTruck = "";
+            CoolerFactor = double.IsNaN(CoolerFactor) ? 1.0 : Math.Max(0.25, Math.Min(1.0, CoolerFactor));
+            StartUpgrades = StartUpgrades ?? new string[0];
+            BlockedUpgrades = BlockedUpgrades ?? new string[0];
+            SnowDays = SnowDays ?? new int[0];
         }
 
         /// <summary>The values that differ from Story, for the save file.</summary>
@@ -105,6 +145,25 @@ namespace Cafe.Core
             if (!NeedsAndMarket) o["needsAndMarket"] = false;
             if (Guests != d.Guests) o["guests"] = Guests;
             if (FreeBuilding) o["freeBuilding"] = true;
+            if (MaxStaff > 0) o["maxStaff"] = MaxStaff;
+            if (OpenFrom > 0) o["openFrom"] = OpenFrom;
+            if (OpenUntil > 0) o["openUntil"] = OpenUntil;
+            if (MaxMenu > 0) o["maxMenu"] = MaxMenu;
+            if (MaxPrice > 0) o["maxPrice"] = MaxPrice;
+            if (StartLoan.Length > 0) o["startLoan"] = StartLoan;
+            if (NoLoans) o["noLoans"] = true;
+            if (CriticEveryDay) o["criticEveryDay"] = true;
+            if (NoPromotions) o["noPromotions"] = true;
+            if (StandClosed) o["standClosed"] = true;
+            if (RivalAtStart) o["rivalAtStart"] = true;
+            if (StartGrade.Length > 0) o["startGrade"] = StartGrade;
+            if (StartClean > 0) o["startClean"] = StartClean;
+            if (InspectorEvery > 0) o["inspectorEvery"] = InspectorEvery;
+            if (StartUpgrades.Length > 0) o["startUpgrades"] = new JArray(StartUpgrades);
+            if (BlockedUpgrades.Length > 0) o["blockedUpgrades"] = new JArray(BlockedUpgrades);
+            if (StartTruck.Length > 0) o["startTruck"] = StartTruck;
+            if (CoolerFactor != d.CoolerFactor) o["coolerFactor"] = CoolerFactor;
+            if (SnowDays.Length > 0) o["snowDays"] = new JArray(SnowDays);
             return o;
         }
 
@@ -128,10 +187,38 @@ namespace Cafe.Core
             r.NeedsAndMarket = Flag(o, "needsAndMarket", r.NeedsAndMarket);
             r.Guests = Num(o, "guests", r.Guests);
             r.FreeBuilding = Flag(o, "freeBuilding", r.FreeBuilding);
+            r.MaxStaff = Int(o, "maxStaff");
+            r.OpenFrom = Int(o, "openFrom");
+            r.OpenUntil = Int(o, "openUntil");
+            r.MaxMenu = Int(o, "maxMenu");
+            r.MaxPrice = Num(o, "maxPrice", 0);
+            r.StartLoan = Str(o, "startLoan", "");
+            r.NoLoans = Flag(o, "noLoans", false);
+            r.CriticEveryDay = Flag(o, "criticEveryDay", false);
+            r.NoPromotions = Flag(o, "noPromotions", false);
+            r.StandClosed = Flag(o, "standClosed", false);
+            r.RivalAtStart = Flag(o, "rivalAtStart", false);
+            r.StartGrade = Str(o, "startGrade", "");
+            r.StartClean = Num(o, "startClean", 0);
+            r.InspectorEvery = Int(o, "inspectorEvery");
+            r.StartUpgrades = Strings(o, "startUpgrades");
+            r.BlockedUpgrades = Strings(o, "blockedUpgrades");
+            r.StartTruck = Str(o, "startTruck", "");
+            r.CoolerFactor = Num(o, "coolerFactor", 1.0);
+            List<int> snow = new List<int>();
+            if (o["snowDays"] is JArray days) foreach (JToken t in days) if (t.Type == JTokenType.Integer) snow.Add((int)Math.Max(0, Math.Min(10000, (long)t)));
+            r.SnowDays = snow.ToArray();
             r.Fix();
             return r;
         }
 
+        private static int Int(JObject o, string key) { return (int)Math.Max(-1000, Math.Min(1000, Num(o, key, 0))); }
+        private static string[] Strings(JObject o, string key)
+        {
+            List<string> l = new List<string>();
+            if (o[key] is JArray a) foreach (JToken t in a) if (t.Type == JTokenType.String) l.Add((string)t);
+            return l.ToArray();
+        }
         private static bool Flag(JObject o, string key, bool d) { JToken t = o[key]; return t != null && t.Type == JTokenType.Boolean ? (bool)t : d; }
         private static double Num(JObject o, string key, double d) { JToken t = o[key]; return t != null && (t.Type == JTokenType.Integer || t.Type == JTokenType.Float) ? (double)t : d; }
         private static string Str(JObject o, string key, string d) { JToken t = o[key]; return t != null && t.Type == JTokenType.String ? (string)t : d; }
@@ -158,6 +245,25 @@ namespace Cafe.Core
             if (!NeedsAndMarket) l.Add("No guest needs or market prices");
             if (Guests != 1.0) l.Add("Guests x" + Guests.ToString("0.##", CultureInfo.InvariantCulture));
             if (FreeBuilding) l.Add("Free building");
+            if (MaxStaff > 0) l.Add("At most " + MaxStaff + " hired people");
+            if (OpenFrom > 0) l.Add("Open only from " + GameClock.Format(OpenFrom * 60));
+            if (OpenUntil > 0) l.Add("Open only until " + GameClock.Format(OpenUntil * 60));
+            if (MaxMenu > 0) l.Add(MaxMenu == 1 ? "One food on the menu" : "At most " + MaxMenu + " foods on the menu");
+            if (MaxPrice > 0) l.Add("Nothing over " + Simulation.Dollars(MaxPrice));
+            if (StartLoan.Length > 0 && Catalog.Loan(StartLoan) != null) l.Add("The " + Catalog.Loan(StartLoan).Name.ToLowerInvariant() + " is still to pay");
+            if (NoLoans) l.Add("No loans");
+            if (CriticEveryDay) l.Add("A critic every day");
+            if (NoPromotions) l.Add("No promotions");
+            if (StandClosed) l.Add("The stand stays closed");
+            if (RivalAtStart) l.Add("Marco opens on day 1");
+            if (StartGrade.Length > 0) l.Add("Health grade " + StartGrade + " at the start");
+            if (StartClean > 0) l.Add("Cleanliness " + StartClean.ToString("0", CultureInfo.InvariantCulture) + " at the start");
+            if (InspectorEvery > 0) l.Add("The inspector comes every " + InspectorEvery + " days");
+            foreach (string id in StartUpgrades) if (Catalog.Upgrade(id) != null) l.Add("Starts with: " + Catalog.Upgrade(id).Name);
+            foreach (string id in BlockedUpgrades) if (Catalog.Upgrade(id) != null) l.Add("Cannot be bought: " + Catalog.Upgrade(id).Name);
+            if (StartTruck.Length > 0) l.Add("Starts with the " + StartTruck + " food truck and a crew of two");
+            if (CoolerFactor < 1) l.Add(CoolerFactor == 0.5 ? "Half-size cooler" : "Cooler at " + (CoolerFactor * 100).ToString("0", CultureInfo.InvariantCulture) + "%");
+            if (SnowDays.Length > 0) l.Add("Snow on days " + string.Join(", ", SnowDays));
             return l;
         }
     }
@@ -189,6 +295,46 @@ namespace Cafe.Core
         };
     }
 
+    /// <summary>How far a challenge game has come. Saved in the "mode" block.</summary>
+    public sealed class ChallengeRun
+    {
+        public string Id = "";
+        public int Week;               // weekly challenges only
+        public double RatingSum, Wages;
+        public int RatingCount, TruckServed, AStreak;
+        /// <summary>Set at the last midnight (never in a save: saves are mornings).</summary>
+        public bool Finished;
+        public double FinalScore;
+
+        internal JObject Write()
+        {
+            return new JObject { ["id"] = Id, ["week"] = Week, ["ratingSum"] = RatingSum, ["ratingCount"] = RatingCount, ["wages"] = Wages, ["truckServed"] = TruckServed, ["aStreak"] = AStreak };
+        }
+
+        internal static ChallengeRun Read(JObject o)
+        {
+            if (o == null) return null;
+            JToken id = o["id"];
+            ChallengeRun r = new ChallengeRun { Id = id != null && id.Type == JTokenType.String ? (string)id : "" };
+            r.Week = (int)Num(o, "week");
+            if (ChallengeCatalog.Resolve(r.Id, r.Week) == null) return null;
+            r.RatingSum = Num(o, "ratingSum");
+            r.RatingCount = (int)Num(o, "ratingCount");
+            r.Wages = Num(o, "wages");
+            r.TruckServed = (int)Num(o, "truckServed");
+            r.AStreak = (int)Num(o, "aStreak");
+            return r;
+        }
+
+        private static double Num(JObject o, string key)
+        {
+            JToken t = o[key];
+            if (t == null || (t.Type != JTokenType.Integer && t.Type != JTokenType.Float)) return 0;
+            double v = (double)t;
+            return double.IsNaN(v) ? 0 : Math.Max(0, Math.Min(1e9, v));
+        }
+    }
+
     /// <summary>Which mode this game is, and its rules. <c>State.Mode.Rules</c> are the rules in force today.</summary>
     public sealed class ModeState
     {
@@ -198,9 +344,12 @@ namespace Cafe.Core
         public ModeRules Pending;
         /// <summary>The day number the game began on (1 unless a later season was picked).</summary>
         public int FirstDay = 1;
+        /// <summary>The challenge being played (null outside Challenges).</summary>
+        public ChallengeRun Run;
 
         public bool IsStory { get { return Id == Modes.Story; } }
         public bool IsSandbox { get { return Id == Modes.Sandbox; } }
+        public bool IsChallenge { get { return Id == Modes.Challenge; } }
         /// <summary>The rules tomorrow starts with.</summary>
         public ModeRules Upcoming { get { return Pending ?? Rules; } }
 
@@ -208,7 +357,9 @@ namespace Cafe.Core
         internal JToken Write()
         {
             if (IsStory) return null;
-            return new JObject { ["id"] = Id, ["firstDay"] = FirstDay, ["rules"] = Upcoming.Write() };
+            JObject o = new JObject { ["id"] = Id, ["firstDay"] = FirstDay, ["rules"] = Upcoming.Write() };
+            if (Run != null) o["run"] = Run.Write();
+            return o;
         }
 
         internal static ModeState Read(SaveState s, int day)
@@ -220,6 +371,7 @@ namespace Cafe.Core
             m.Rules = ModeRules.Read(o["rules"] as JObject);
             JToken first = o["firstDay"];
             if (first != null && first.Type == JTokenType.Integer) m.FirstDay = (int)Math.Max(1, Math.Min(day, (long)first));
+            if (m.IsChallenge) m.Run = ChallengeRun.Read(o["run"] as JObject);
             return m;
         }
     }

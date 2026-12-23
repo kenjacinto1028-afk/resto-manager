@@ -23,7 +23,7 @@ namespace Cafe.Core
         public static bool IsClassic(string itemId) { return itemId == Catalog.HotDog || itemId == Catalog.Burger || itemId == Catalog.Fries; }
 
         /// <summary>Off the menu right now. A classic item switched off at a restaurant is on again at the stand (the choice is kept for the restaurant).</summary>
-        public bool SwitchedOff(string itemId) { return State.MenuMix.Off.Contains(itemId) && (AtRestaurant || !IsClassic(itemId)); }
+        public bool SwitchedOff(string itemId) { return State.MenuMix.Off.Contains(itemId) && (AtRestaurant || !IsClassic(itemId) || Rules.MaxMenu > 0); }
 
         /// <summary>Step 4.2: is some other food (a classic item or an Italian or Mexican main) still on the menu?</summary>
         private bool OtherFoodOnMenu(string exceptId)
@@ -51,7 +51,9 @@ namespace Cafe.Core
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (!CanSwitchOff(itemId)) return "This item is always on the menu.";
-            if (IsClassic(itemId) && !AtRestaurant) return "Only at a restaurant. The stand always sells its hot dogs, burgers and fries.";   // step 4.2
+            if (on && Rules.MaxMenu > 0 && SwitchedOff(itemId) && !Catalog.Item(itemId).IsDrink && FoodsOnMenu >= Rules.MaxMenu)   // step 7.3
+                return RulesSay + " " + Rules.MaxMenu + (Rules.MaxMenu == 1 ? " food" : " foods") + " on the menu. Take one off first.";
+            if (IsClassic(itemId) && !AtRestaurant && Rules.MaxMenu == 0) return "Only at a restaurant. The stand always sells its hot dogs, burgers and fries.";   // step 4.2
             MenuItemDef fd = Catalog.Item(itemId);
             bool food = IsClassic(itemId) || (fd.Uses != null && fd.Kind == "main" && !fd.TableOnly);
             if (!on && food && OnSale(itemId) && !OtherFoodOnMenu(itemId)) return "Keep at least one food on the menu.";

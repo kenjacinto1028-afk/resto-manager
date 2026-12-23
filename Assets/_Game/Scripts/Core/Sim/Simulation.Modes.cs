@@ -18,26 +18,53 @@ namespace Cafe.Core
         /// <summary>Your title, "" when there is none. Only Story gives titles.</summary>
         public string PlayerTitle { get { return Mode.IsStory ? ProgressCatalog.TitleFor(State.ChaptersCompleted) : ""; } }
 
+        // ---------- goals a switched-off rule makes impossible ----------
+
+        /// <summary>
+        /// "no rivals" or "no inspector" when a sandbox rule makes this goal impossible (it then counts as done for as long as
+        /// the rule is off), else null.
+        /// </summary>
+        public string GoalSkipReason(string goalId)
+        {
+            if (goalId == "rival5") return Rules.Rival ? null : "no rivals";
+            if (goalId != "franchise3" && goalId != "franchisegood") return null;
+            // with no inspector a sticker below A can never be changed, and a franchise needs grade A everywhere
+            if (Rules.Inspector || FranchisesOpen >= Balance.Franchise.GoalCount) return null;
+            bool stuck = State.Inspector.Grade.Length > 0 && State.Inspector.Grade != "A";
+            for (int i = 0; i < State.Sites.Parked.Count; i++)
+            {
+                InspectorSave ins = State.Sites.Parked[i].Room.Inspector;
+                stuck |= ins != null && !string.IsNullOrEmpty(ins.Grade) && ins.Grade != "A";
+            }
+            return stuck ? "no inspector" : null;
+        }
+
         // ---------- a new game ----------
 
         /// <summary>A new game in this mode. Story ignores the rules and is the game it always was.</summary>
         public static Simulation NewGame(uint seed, string modeId, ModeRules rules)
         {
             if (modeId == null || modeId == Modes.Story) return NewGame(seed);
+            return NewModeGame(seed, modeId, rules, null);
+        }
+
+        private static Simulation NewModeGame(uint seed, string modeId, ModeRules rules, ChallengeRun run)
+        {
             Simulation s = new Simulation();
             GameState g = GameState.NewGame(seed);
             s.State = g;
             ModeRules r = (rules ?? new ModeRules()).Clone();
             r.Fix();
-            g.Mode = new ModeState { Id = modeId == Modes.Challenge ? Modes.Challenge : Modes.Sandbox, Rules = r };
+            g.Mode = new ModeState { Id = modeId == Modes.Challenge ? Modes.Challenge : Modes.Sandbox, Rules = r, Run = run };
             g.Day = 1 + r.StartSeason * Calendar.DaysPerSeason;
             g.Mode.FirstDay = g.Day;
             g.Wallet.Cash = r.StartCash;
             g.ApplyRuleFlags();
             s.Stats = new DayStats();   // something for the starting stock to count into; BeginMorning makes today's
             s.StartAtChapter(r.StartChapter);
-            if (r.StartChapter > 0 || r.StartPlace != Balance.City.CornerId) g.Tutorial.On = false;
+            if (run != null || r.StartChapter > 0 || r.StartPlace != Balance.City.CornerId) g.Tutorial.On = false;
             if (r.StartPlace != Balance.City.CornerId) s.StartOnStreet(r.StartPlace);
+            s.StartExtras(r);
             s.ApplyWeatherLock(r, g.Day, ref g.TodayEventId, g.Weather);
             s._pointsSeen = s.PointsEarned;
             s.BeginMorning();
@@ -119,6 +146,7 @@ namespace Cafe.Core
         private void ApplyWeatherLock(ModeRules rules, int day, ref string eventId, Weather weather)
         {
             string w = rules.WeatherLock;
+            if (Array.IndexOf(rules.SnowDays, day - State.Mode.FirstDay + 1) >= 0) w = ModeRules.WeatherSnow;   // step 7.3
             if (w == ModeRules.WeatherOff) return;
             if (Calendar.HolidayOn(day) == null)
             {

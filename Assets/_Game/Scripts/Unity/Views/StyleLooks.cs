@@ -95,6 +95,10 @@ namespace Cafe.Unity
             new Paint("a_fresh", P(0x7FD1AE, 0xF6EFE0), P(0x8CC6E6, 0xF6EFE0), P(0xF7D85C, 0xF6EFE0)),
             new Paint("a_candy", P(0xF29DB8, 0xFFFFFF), P(0xB7A0DC, 0xF7BCD0), P(0xF6B08A, 0xA8E0C4)),
             new Paint("a_night", P(0x2C3A66, 0xE9BE5A), P(0x2C2C31, 0xC93A3E), P(0x6B3A6E, 0x3FA796)),
+            // step 7.3: medal rewards
+            new Paint(StyleCatalog.AwningBronze, P(0xB97A45, 0xF6EFE0)),
+            new Paint(StyleCatalog.AwningSilver, P(0xAEB8C4, 0xFFFFFF)),
+            new Paint(StyleCatalog.AwningGold, P(0xE0B23C, 0xF6EFE0)),
             // food truck: body, trim (factory is the truck's own; these are only the swatch)
             new Paint(StyleCatalog.TruckFactory, P(0x1FC0C9, 0xFFD23F)),
             new Paint("t_retro", P(0xC8394A, 0xF6EFE0), P(0x8FD3B6, 0xF6EFE0), P(0xF4D36A, 0x7A4E32)),

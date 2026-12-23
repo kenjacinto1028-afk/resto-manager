@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Cafe.Core
 {
     /// <summary>
@@ -15,6 +17,7 @@ namespace Cafe.Core
             if (i == null) return "Unknown item.";
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (State.Style.Owns(id)) return "You already own it.";
+            if (i.IsMedal) return i.Description;   // step 7.3: won, not bought
             if (State.UnlockChapters < i.UnlockChapters) return "Unlocks after Chapter " + i.UnlockChapters + ".";
             if (i.Season.HasValue && Calendar.SeasonOf(State.Day) != i.Season.Value) return "Sold in " + Calendar.Name(i.Season.Value).ToLowerInvariant() + " only.";
             if (i.Kind == StyleKinds.Truck && !State.Truck.Owned) return "Needs a food truck.";
@@ -22,6 +25,13 @@ namespace Cafe.Core
             if (i.Kind == StyleKinds.Paint && !OwnsBuilding) return "Needs a building you own.";   // step 5.4b
             if (State.Wallet.Cash < BuildCost(i.Price) && BuildCost(i.Price) > 0) return "You need " + Wallet.Money(BuildCost(i.Price) - State.Wallet.Cash) + " more.";
             return null;
+        }
+
+        /// <summary>Step 7.3: the rewards your medals have earned, in every mode.</summary>
+        public void SetMedalRewards(IEnumerable<string> ids)
+        {
+            State.Style.Medals.Clear();
+            foreach (string id in ids) State.Style.Medals.Add(id);
         }
 
         /// <summary>Pay for an item and keep it for ever. It is not put on.</summary>

@@ -283,9 +283,9 @@ namespace Cafe.Unity
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
             Label hint = Ui.Text("", "t-wrap");
-            c.Text(hint, () => c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
-            c.Class(hint, "t-bad", () => !c.Sim.CanStartNextDay || c.Sim.RescueOpen);
-            c.Class(hint, "t-soft", () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
+            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report tab first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock tab first." : "");
+            c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
+            c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
             hint.style.flexShrink = 1;
             foot.Add(hint);
             foot.Add(Ui.Spacer());
@@ -297,7 +297,11 @@ namespace Cafe.Unity
             Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
             c.Enabled(go, () => c.Sim.CanStartNextDay && !c.Sim.RescueOpen);
             Tooltip.Add(go, () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock tab so you can pay for it."));
+            c.Visible(go, () => !c.Sim.ChallengeFinished);
             foot.Add(go);
+            Button result = Ui.Btn("Show the result", () => FloatingView.ShowResultAgain(), "primary");   // step 7.3
+            c.Visible(result, () => c.Sim.ChallengeFinished);
+            foot.Add(result);
         }
     }
 }

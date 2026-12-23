@@ -28,6 +28,9 @@ namespace Cafe.Core
             Market.RuleOff = !r.NeedsAndMarket;
             Needs.RuleOff = !r.NeedsAndMarket;
             Staff.MoodOff = !r.StaffMood;
+            Prices.Cap = r.MaxPrice;
+            Specials.Cap = r.MaxPrice;
+            Staff.RelativeAnyHour = r.OpenFrom > 0;
         }
         public readonly GameClock Clock = new GameClock();
         public readonly Wallet Wallet = new Wallet();

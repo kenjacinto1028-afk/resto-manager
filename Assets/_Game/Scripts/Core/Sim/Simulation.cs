@@ -415,6 +415,7 @@ namespace Cafe.Core
             TickCozy(dt);
             TickClean(dt);
             _spawnTimer -= dt;
+            if (_spawnTimer <= 0 && StandClosedReason != null) _spawnTimer = 1.0;   // step 7.3: nobody comes to a closed stand
             if (_spawnTimer <= 0)
             {
                 Ai.Spawn();
@@ -446,6 +447,7 @@ namespace Cafe.Core
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
         private void TickRegulars()
         {
+            if (StandClosedReason != null) return;   // step 7.3
             double minute = State.Clock.Minute;
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
@@ -611,6 +613,7 @@ namespace Cafe.Core
             RescueAfterCheck(over);   // step 1.6: Money trouble after the first red night
             if (over) State.Staff.ClearTempBookings();   // step 5.2
 
+            ChallengeMidnight(over);   // step 7.3
             MarketMidnight(over);   // step 5B.2: tonight's supplier prices, after the chapters and before the paper and the order
 
             if (!over)
@@ -648,7 +651,7 @@ namespace Cafe.Core
             RescuePaper();   // step 1.6
             ClipPaper(LastReport);   // step 1.4: cuttings for the scrapbook
             if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
-            Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
+            Phase = over ? DayPhase.GameOver : DayPhase.Midnight;   // (a finished challenge stays at midnight)
             State.PendingOrder.Clear();
             State.PendingTiers.Clear();
             ClearStandingResult();
@@ -780,7 +783,7 @@ namespace Cafe.Core
         /// </summary>
         public bool StartNextDay()
         {
-            if (Phase != DayPhase.Midnight) return false;
+            if (Phase != DayPhase.Midnight || ChallengeFinished) return false;
             double total = OrderTotal();
             if (total > 0 && total > State.Wallet.Cash + 1e-9) return false;
             if (OrderBlockReason() != null) return false;   // step 2.4: the cooler is too small for this order
@@ -823,7 +826,7 @@ namespace Cafe.Core
         private void BeginMorning()
         {
             GameClock clock = State.Clock;
-            int planned = clock.PlannedOpenMinute;
+            int planned = Math.Max(clock.PlannedOpenMinute, Rules.OpenFrom * 60);   // step 7.3
             TruckPlanMorning();   // step 4.1: the truck's crew are off today's grid before the opening time is worked out
             // nobody scheduled at the planned time: the stand opens at the first scheduled hour (RULES §1)
             int open = State.Staff.FirstStaffedHour(planned / 60, HasFryer) * 60;
@@ -832,7 +835,8 @@ namespace Cafe.Core
             int cover = State.Staff.CoverEndHour(open / 60, HasFryer) * 60;
             int want = clock.WantedCloseMinute;
             int close = Math.Max(open + 60, Math.Min(want, cover));
-            if (cover <= open) close = open;
+            if (Rules.OpenUntil > 0) close = Math.Min(close, Rules.OpenUntil * 60);
+            if (cover <= open || close < open) close = open;
             clock.StartDay(open, close);
 
             for (int i = 0; i < GuestList.Count; i++) Events.RaiseGuestRemoved(GuestList[i]);
@@ -864,6 +868,9 @@ namespace Cafe.Core
             if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
             StreetChangesMorning();   // step 4.6
             StreetMorning();   // step 4.4: street rivals and this street's critic
+            DailyCritic();   // step 7.3
+            if (StandClosedReason != null) Events.RaiseNotice(StandClosedReason);
+            FitMenuCap(FoodsNowOn());
             PlanMoments();
             if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
             CozyMorning();

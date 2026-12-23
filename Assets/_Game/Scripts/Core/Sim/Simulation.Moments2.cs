@@ -250,7 +250,7 @@ namespace Cafe.Core
                 case MomentIds.StreetCat: return !Raining;
                 case MomentIds.OfficeOrder:
                     return (!AtRestaurant || HerePlace.Id == Balance.Events2.OfficePlace) && min >= Balance.Moments2.OfficeFromMinute && min < Balance.Moments2.OfficeToMinute;
-                case MomentIds.InspectorTip: return Cleanliness < Balance.Moments2.TipCleanliness && State.ChaptersCompleted >= Balance.Inspector.UnlockChapter;
+                case MomentIds.InspectorTip: return Rules.Inspector && Cleanliness < Balance.Moments2.TipCleanliness && State.UnlockChapters >= Balance.Inspector.UnlockChapter;
                 case MomentIds.RoadSign:
                     return State.TodayEventId == Catalog.EventRoadWorks && State.Spell.Id == Catalog.EventRoadWorks && State.Spell.FromDay == State.Day && !State.Moments2.RoadSign;
                 case MomentIds.Generator: return State.TodayEvent.PowerCut && !_generator && OwnsFryerItem();

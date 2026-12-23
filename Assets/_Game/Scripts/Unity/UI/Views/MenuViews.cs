@@ -247,7 +247,7 @@ namespace Cafe.Unity
                     () => cx.Sim.StepPrice(d.Id, -1),
                     () => cx.Sim.StepPrice(d.Id, 1),
                     () => cx.Sim.State.Prices.Get(d.Id) > d.MinPrice + 1e-9,
-                    () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9,
+                    () => cx.Sim.State.Prices.Get(d.Id) < d.MaxPrice - 1e-9 && cx.Sim.PriceUpBlockReason(cx.Sim.State.Prices.Get(d.Id)) == null,
                     "Cheaper", "Pricier")
             });
             t.Col(new Column<MenuItemDef>("Cost", 70)
