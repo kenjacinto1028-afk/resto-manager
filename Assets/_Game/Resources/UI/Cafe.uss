@@ -323,6 +323,9 @@
 
 .side-card { position: absolute; right: 14px; width: 330px; }
 .guest-card { top: 104px; }
+.guest-body { flex-shrink: 1; flex-grow: 0; margin-bottom: 6px; }   /* step 6.11 */
+.think-row { margin: 1px 0; }
+.think-label { width: 80px; flex-shrink: 0; }
 .card-head > .icon { margin-right: 6px; }
 .tutorial-card { bottom: 96px; background-color: var(--mustard-soft); border-color: #EBD394; }
 .tutorial-mini { bottom: 96px; }

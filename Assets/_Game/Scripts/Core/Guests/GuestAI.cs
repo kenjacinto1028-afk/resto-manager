@@ -270,6 +270,7 @@ namespace Cafe.Core
             string shop = sr != null ? sr.Def.Shop : Rival.ShopName;
             string dish = sr != null ? (sr.SignatureToday ? sr.Signature : null) : (_sim.State.Rival.SignatureToday ? _sim.State.Rival.Signature : null);
             _sim.Stats.WentToRival++;
+            g.WentAcross = true;   // step 6.11: no thoughts about us
             string[] lines = { "Trying " + shop + " today", "Heard " + shop + " is cheaper", "Let's see what the new place is like" };
             _sim.Say(g, dish != null ? "Ooh, " + dish + " across the street!" : Rng.Pick(lines), 2.6);
             if (g.Regular != null) g.Regular.Note = "Went to " + shop;
@@ -465,40 +466,62 @@ namespace Cafe.Core
             if (g.IsKid) return;   // step 5B.3: the kid does not rate
             double ratio = g.FoodFair > 0 ? g.FoodPaid / g.FoodFair : 1.0;
             Regular reg = g.Regular;
+            List<RatingReason> why = new List<RatingReason>();   // step 6.11: one reason for every change below
             double extra = reg == null ? 0.0 : RegularRules.Bonus(reg, g.Waited, g.Server, _sim.FeltRatio(ratio), g.Quality, g.Greeted, g.UsualReady, g.OwnSeat);
-            extra += _sim.PatioRatingBonus(g);   // step 3.1: decor on the patio (guests see it whether they sat or not)
-            if (g.PrivateSeat) extra += Balance.Lot.PrivateRating;   // step 5.4b
-            extra += _sim.CozyRatingBonus();   // tidy tables, tipped musician, sing-along (RULES §9)
-            if (g.Server != null && g.Server.HappyToday) extra += Balance.Cozy.HappyDayRating;   // let them come in late (RULES §15)
+            RatingReason.Add(why, RatingReason.Other, extra, "You know what they like", "Not how they like it");
+            double d = _sim.PatioRatingBonus(g);   // step 3.1: decor on the patio (guests see it whether they sat or not)
+            extra += d;
+            RatingReason.Add(why, RatingReason.Place, d, "Lovely decor", "The decor put them off");
+            if (g.PrivateSeat) { extra += Balance.Lot.PrivateRating; RatingReason.Add(why, RatingReason.Place, Balance.Lot.PrivateRating, "A private room"); }   // step 5.4b
+            extra += _sim.CozyRatingBonus(why);   // tidy tables, tipped musician, sing-along (RULES §9)
+            if (g.Server != null && g.Server.HappyToday) { extra += Balance.Cozy.HappyDayRating; RatingReason.Add(why, RatingReason.Staff, Balance.Cozy.HappyDayRating, "The server is having a good day"); }   // let them come in late (RULES §15)
             string cleanNote;
-            extra += _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
-            if (g.WrongOrder) extra -= 1.0;   // step 2.1: a burned-out person got the order wrong
-            if (g.Quick) extra += Balance.Waiters.QuickServiceRating;   // step 3.4: "Lovely table service"
-            extra += _sim.LabelRatingBonus;   // step 3.7: what you are known as
-            extra += _sim.NewSpecialBonus(g.Order);   // step 5.3
-            if (g.Order != null && g.Order.Dish == Catalog.WagyuBurger) extra += Balance.Import.WagyuRating;   // step 5.2
-            extra += _sim.SpiceRatingBonus(g);   // menu pack 6
-            extra += _sim.Moments2RatingBonus(g);   // step 4.5
-            if (_sim.OwnerHas(OwnerCatalog.Host5)) extra += Balance.Owner.RatingBonus;   // step 5B.1
+            d = _sim.CleanRatingPenalty(g, out cleanNote);   // step 1.3: a dirty stand costs stars
+            extra += d;
+            RatingReason.Add(why, RatingReason.Clean, d, "Nice and clean", cleanNote == null ? "Could be cleaner" : cleanNote.TrimEnd('.'));
+            if (g.WrongOrder) { extra -= 1.0; RatingReason.Add(why, RatingReason.Staff, -1.0, "They got the order wrong"); }   // step 2.1: a burned-out person got the order wrong
+            if (g.Quick) { extra += Balance.Waiters.QuickServiceRating; RatingReason.Add(why, RatingReason.Staff, Balance.Waiters.QuickServiceRating, "Lovely table service"); }   // step 3.4
+            d = _sim.LabelRatingBonus;   // step 3.7: what you are known as
+            extra += d;
+            RatingReason.Add(why, RatingReason.Other, d, "What you are known for", "Menu felt all over the place");
+            d = _sim.NewSpecialBonus(g.Order);   // step 5.3
+            extra += d;
+            RatingReason.Add(why, RatingReason.Food, d, "New chef's special");
+            if (g.Order != null && g.Order.Dish == Catalog.WagyuBurger) { extra += Balance.Import.WagyuRating; RatingReason.Add(why, RatingReason.Food, Balance.Import.WagyuRating, "Wagyu beef"); }   // step 5.2
+            d = _sim.SpiceRatingBonus(g);   // menu pack 6
+            extra += d;
+            RatingReason.Add(why, RatingReason.Food, d, "Loved the heat", "Too spicy");
+            extra += _sim.Moments2RatingBonus(g, why);   // step 4.5
+            if (_sim.OwnerHas(OwnerCatalog.Host5)) { extra += Balance.Owner.RatingBonus; RatingReason.Add(why, RatingReason.Other, Balance.Owner.RatingBonus, "You are a great host"); }   // step 5B.1
             // step 5B.3: a dish that fits pleases; food lovers judge the food and never mind the price
             double highRatio = _sim.PriceHighRatio;
-            if (Needs.IsFood(g.Need)) extra += Balance.Needs.FitRating;
+            if (Needs.IsFood(g.Need)) { extra += Balance.Needs.FitRating; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FitRating, "A dish that suits them"); }
             else if (g.Need == Needs.Foodie)
             {
                 highRatio = double.MaxValue;
-                if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; }
-                else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) extra += Balance.Needs.FoodieLetDownRating;
+                if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieRecommendRating, "A food lover was impressed"); }
+                else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) { extra += Balance.Needs.FoodieLetDownRating; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieLetDownRating, "Expected more from the kitchen"); }
             }
-            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio, !_sim.State.Staff.MoodOff);
+            double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio, !_sim.State.Staff.MoodOff, why);
+            g.RawScore = raw;   // step 6.11
             int stars = Rating.Stars(raw);
-            if (g.Mistake) { stars = (int)Balance.Rating.Min; _sim.InspectorSooner(); }   // step 5B.3: nothing softens this one
+            if (g.Mistake)   // step 5B.3: nothing softens this one
+            {
+                stars = (int)Balance.Rating.Min;
+                _sim.InspectorSooner();
+                why.Clear();   // step 6.11: the only reason that counts
+                RatingReason.Add(why, RatingReason.Food, Balance.Rating.Min - Balance.Rating.Start, Simulation.MistakeText(g.Need));
+            }
             // step 5B.1: "Smooth it over" (before anything uses the number)
             else if (stars <= Balance.Owner.SmoothMaxStars && !g.IsCritic && _sim.Stats.Smoothed < Balance.Owner.SmoothedPerDay && _sim.OwnerHas(OwnerCatalog.Host3))
             {
                 stars++;
                 _sim.Stats.Smoothed++;
+                RatingReason.Add(why, RatingReason.Other, 1.0, RatingReason.SmoothedText);
             }
             g.RatingGiven = stars;
+            g.Why = why;   // step 6.11
+            _sim.Stats.CountStarsLost(why);
             _sim.Stats.Ratings.Add(stars);
             if (stars <= 2 && cleanNote != null) _sim.InspectorSooner();   // step 2.5: a cleanliness complaint brings the inspector sooner
             _sim.Say(g, stars.ToString() + "/5", 2.4);

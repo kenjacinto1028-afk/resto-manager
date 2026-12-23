@@ -67,7 +67,18 @@ namespace Cafe.Unity
             return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         }
 
-        public void Bind(GameRunner runner) { _runner = runner; }
+        /// <summary>Step 6.11: the one that draws the street, and where it has drawn a guest.</summary>
+        public static GuestView Instance { get; private set; }
+
+        public void Bind(GameRunner runner) { _runner = runner; Instance = this; }
+
+        public bool TryGetPosition(int guestId, out Vector3 pos)
+        {
+            Entry e;
+            bool found = _active.TryGetValue(guestId, out e);
+            pos = found ? e.Rig.transform.position : Vector3.zero;
+            return found;
+        }
 
         /// <summary>
         /// How a guest looks: the critic and each regular always look the same (a regular without a model of

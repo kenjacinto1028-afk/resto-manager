@@ -140,17 +140,23 @@ namespace Cafe.Core
         private bool Sunny { get { return !Raining && !Snowing && !State.TodayEvent.Rain; } }
 
         /// <summary>Extra stars: the cat, the lion dance, and for seated guests the awning, heater, speaker and umbrellas.</summary>
-        internal double Moments2RatingBonus(Guest g)
+        internal double Moments2RatingBonus(Guest g, List<RatingReason> why = null)
         {
             double b = 0.0;
-            if (_catFedToday || (State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && Sunny)) b += Balance.Moments2.CatRating;
-            if (_lionDanced) b += Balance.Moments2.LionRating;
+            if (_catFedToday || (State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && Sunny)) b += Because(why, Balance.Moments2.CatRating, "The cat");
+            if (_lionDanced) b += Because(why, Balance.Moments2.LionRating, "The lion dance");
             if (g.SeatIndex < 0) return b;
-            if (ShadeDay && HasPlaced(Catalog.FurnAwning)) b += Balance.Upgrades2.ShadeRating;
-            if (HeaterDay && HasPlaced(Catalog.FurnHeater)) b += Balance.Upgrades2.HeaterRating;
-            if (SpeakerOn) b += Balance.Upgrades2.SpeakerRating;
-            if (_umbrellasOut) b += Balance.Moments2.UmbrellaRating;
+            if (ShadeDay && HasPlaced(Catalog.FurnAwning)) b += Because(why, Balance.Upgrades2.ShadeRating, "Shade under the awning");
+            if (HeaterDay && HasPlaced(Catalog.FurnHeater)) b += Because(why, Balance.Upgrades2.HeaterRating, "Warm by the heater");
+            if (SpeakerOn) b += Because(why, Balance.Upgrades2.SpeakerRating, "Music from the speaker");
+            if (_umbrellasOut) b += Because(why, Balance.Moments2.UmbrellaRating, "An umbrella to sit under");
             return b;
+        }
+
+        private static double Because(List<RatingReason> why, double delta, string text)   // step 6.11
+        {
+            RatingReason.Add(why, RatingReason.Place, delta, text);
+            return delta;
         }
 
         // ---------- midnight ----------

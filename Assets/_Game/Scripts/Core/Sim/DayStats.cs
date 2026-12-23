@@ -30,6 +30,20 @@ namespace Cafe.Core
         public int DeliveryCancelled;    // not picked up by midnight
         public readonly List<DeliveryOrder> DeliveryList = new List<DeliveryOrder>();   // every order taken today
         public int Smoothed;             // step 5B.1: bad ratings lifted by "Smooth it over"
+        /// <summary>Step 6.11: stars lost today by topic (positive numbers); luck is left out.</summary>
+        public readonly Dictionary<string, double> StarsLost = new Dictionary<string, double>();
+
+        internal void CountStarsLost(List<RatingReason> why)
+        {
+            for (int i = 0; i < why.Count; i++)
+            {
+                RatingReason r = why[i];
+                if (r.Delta >= 0 || r.Topic == RatingReason.Luck) continue;
+                double had;
+                StarsLost.TryGetValue(r.Topic, out had);
+                StarsLost[r.Topic] = had - r.Delta;
+            }
+        }
         public int Served;
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
