@@ -68,11 +68,13 @@ namespace Cafe.Unity
             menu.Help = "Menu: set your prices. Cheaper brings more guests, pricier earns more per sale.";
             menu.Subtitle = () => "Price label: " + Sim.PriceLabel;
             menu.Tab("prices", "Prices", BuildPrices, SigPrices);
-            menu.Tab("mydishes", "My dishes", BuildOwnDishes, SigOwnDishes);   // step 6.14
             menu.Tab("knownas", "Known as", BuildKnownAsTab, SigKnownAs);   // step 5.3
             menu.Tab("deals", "Deals", BuildDeals, SigDeals);   // step 2.2
             menu.Tab("delivery", "Delivery", BuildDelivery, SigDelivery);   // step 4.3
             menu.Tab("needs", "Needs", BuildNeeds, SigNeeds);   // step 5B.3
+            PageDef mine = food.Page(Menu, "My dishes");
+            mine.Help = "My dishes: invent your own dish, test cook it and put it on the menu.";
+            mine.Tab("mydishes", "My dishes", BuildOwnDishes, SigOwnDishes);   // step 6.14
             PageDef upg = food.Page(Upgrades, "Recipes");
             upg.Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B).";
             upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
