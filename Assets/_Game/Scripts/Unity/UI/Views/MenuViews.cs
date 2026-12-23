@@ -203,7 +203,7 @@ namespace Cafe.Unity
             root.Add(slots);
 
             DataTable<MenuItemDef> t = new DataTable<MenuItemDef>("menu.prices") { Empty = "Nothing on the menu yet." };
-            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => "fair price " + Ui.Money(d.DefaultPrice) + SpiceNote(c.Sim, d) + SeasonNote(c.Sim, d), Grow = 1.4f });
+            t.Col(new Column<MenuItemDef>("Item") { BoldText = true, SortKey = d => d.Name, Text = d => d.Name, Sub = d => (OwnDishState.IsOwnId(d.Id) ? "own · " : "") + "fair price " + Ui.Money(d.DefaultPrice) + SpiceNote(c.Sim, d) + SeasonNote(c.Sim, d), Grow = 1.4f });
             t.Search = d => d.Name;
             t.Filter("All", d => true);   // step 3.7
             for (int i = 0; i < Catalog.Cuisines.Length; i++)
@@ -216,6 +216,7 @@ namespace Cafe.Unity
                 string need = DietNeeds[i];
                 t.Filter(DietLetters[i], d => !d.IsDrink && Simulation.Fits(d.Id, need));
             }
+            if (c.Sim.OwnDishes.Count > 0) t.Filter("Mine", d => OwnDishState.IsOwnId(d.Id));   // step 6.14
             t.Col(new Column<MenuItemDef>("Diet", 110) { Tip = "Who can eat it. Point at a letter to read it.", Cell = (cx, d) => DietChips(d) });   // step 5B.3
             t.Col(new Column<MenuItemDef>("Cuisine", 82) { SortKey = d => d.Cuisine, Text = d => Catalog.CuisineName(d.Cuisine), Tip = "What kind of food it is. What you sell most decides what people know you for." });
             t.Col(new Column<MenuItemDef>("On menu", 82)

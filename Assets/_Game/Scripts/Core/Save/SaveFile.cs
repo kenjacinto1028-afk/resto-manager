@@ -702,6 +702,8 @@ namespace Cafe.Core
         [JsonProperty("needs", NullValueHandling = NullValueHandling.Ignore)] public NeedsSave Needs;
         /// <summary>Step 6.12: saved room layouts. Null while there is none.</summary>
         [JsonProperty("layouts", NullValueHandling = NullValueHandling.Ignore)] public List<LayoutSave> Layouts;
+        /// <summary>Step 6.14: your own dishes (OwnDishesSave, kept loose so a broken block cannot stop the load). Null while unused.</summary>
+        [JsonProperty("ownDishes", NullValueHandling = NullValueHandling.Ignore)] public Newtonsoft.Json.Linq.JToken OwnDishes;
         /// <summary>Step 6.13: the Trends days (TrendsSave, kept loose so a broken block cannot stop the load). Null while empty.</summary>
         [JsonProperty("trends", NullValueHandling = NullValueHandling.Ignore), JsonConverter(typeof(OneLineJson))] public Newtonsoft.Json.Linq.JToken Trends;
 

@@ -504,6 +504,12 @@ namespace Cafe.Core
                 if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieRecommendRating, "A food lover was impressed"); }
                 else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) { extra += Balance.Needs.FoodieLetDownRating; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieLetDownRating, "Expected more from the kitchen"); }
             }
+            if (g.IsCritic)   // step 6.14: a critic has a view on your own dish
+            {
+                double own = _sim.OwnCriticBonus();
+                extra += own;
+                RatingReason.Add(why, RatingReason.Food, own, "Loved the house invention", "Did not like the house invention");
+            }
             double raw = Rating.Raw(g.Waited, g.Quality, ratio, g.Server, g.SubFrom != null, g.DrinkSub, Rng, extra, highRatio, !_sim.State.Staff.MoodOff, why);
             g.RawScore = raw;   // step 6.11
             int stars = Rating.Stars(raw);
@@ -529,6 +535,7 @@ namespace Cafe.Core
             _sim.Say(g, stars.ToString() + "/5", 2.4);
             _sim.Stats.Comments.Add(new GuestComment { Name = g.Name ?? "A guest", Stars = stars, Text = Feedback.Build(g, stars, ratio, cleanNote, _sim.FoodCourtPenalty > 1.0 && g.Id % Balance.Cuisine.FoodCourtCommentEvery == 0, highRatio) });
             if (reg != null) AfterRegularRating(g, reg, stars);
+            _sim.OwnRated(g, stars);   // step 6.14: after the regular's own words
             if (g.IsCritic && _sim.Critic.State != CriticState.Done) { _sim.Critic.Rating = stars; _sim.Critic.State = CriticState.Done; }
         }
     }

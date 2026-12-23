@@ -72,6 +72,7 @@ namespace Cafe.Core
         /// <summary>Step 5B.3: the kids' plate (an item id) for the kid at a table, or the extra plate of a family at the counter.</summary>
         public string Kids;
         public bool KidsPre;   // it came out of the warmer
+        internal OwnDish OwnMain, OwnKids;   // step 6.14: the own dish behind Dish or Kids
 
         /// <summary>The machines the new dishes are made on, each once (step 3.7).</summary>
         public List<string> DishMachines()
@@ -113,7 +114,7 @@ namespace Cafe.Core
                 if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
                 if (Fries) parts.Add(Herb ? (Dog || Burger ? "herb fries" : "Herb fries") : Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
-                if (Dish != null) parts.Add(Dish == Catalog.Tacos ? DishCount + (DishCount == 1 ? " taco" : " tacos") : Catalog.Item(Dish).Name);
+                if (Dish != null) parts.Add(Dish == Catalog.Tacos ? DishCount + (DishCount == 1 ? " taco" : " tacos") : OwnMain != null ? OwnMain.Name : Catalog.Item(Dish).Name);
                 if (Side != null) parts.Add(Catalog.Item(Side).Name.ToLowerInvariant());
                 if (Dessert != null) parts.Add(Catalog.Item(Dessert).Name.ToLowerInvariant());
                 if (Kids != null) parts.Add(parts.Count == 0 ? "Kids' plate" : "kids' plate");   // step 5B.3

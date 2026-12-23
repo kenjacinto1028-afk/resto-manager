@@ -363,6 +363,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.TriviaLine)) kit.Add(Ui.Text(r.TriviaLine, "t-wrap"));   // step 4.8
             if (!string.IsNullOrEmpty(r.SpiceLine)) kit.Add(Ui.Text(r.SpiceLine, "t-wrap"));   // menu pack 6
             if (!string.IsNullOrEmpty(r.CuisineLine)) kit.Add(Ui.Text(r.CuisineLine, "t-wrap"));
+            foreach (OwnDishDay own in r.OwnDishes) kit.Add(Ui.Text(own.Line, "t-wrap"));   // step 6.14
             if (!string.IsNullOrEmpty(r.NeedsLine))   // step 5B.3
             {
                 Label needs = Ui.Text(r.NeedsLine, "t-wrap");

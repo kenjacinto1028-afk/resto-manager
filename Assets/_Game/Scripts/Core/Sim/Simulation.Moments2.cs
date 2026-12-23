@@ -604,7 +604,7 @@ namespace Cafe.Core
                     case MomentIds.OfficeOrder:
                     {
                         MenuItemDef d = Catalog.Item(m.Subject);
-                        if (index == 2 || d == null) Events.RaiseNotice("The office orders elsewhere.");
+                        if (index == 2 || d == null || (OwnDishState.IsOwnId(d.Id) && State.OwnDishes.Find(d.Id) == null)) Events.RaiseNotice("The office orders elsewhere.");
                         else if (yes) SellToOffice(d, Balance.Moments2.OfficeDiscount);
                         else if (dice.Chance(Balance.Moments2.OfficeFullPriceChance)) SellToOffice(d, 1.0);
                         else Events.RaiseNotice("\"Too steep, sorry.\" They go elsewhere.");

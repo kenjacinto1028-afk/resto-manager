@@ -1699,6 +1699,27 @@ namespace Cafe.Core
             }
         }
 
+        /// <summary>Step 6.14: create your own dish (docs/specs/6.14-own-dish.md).</summary>
+        public static class OwnDish
+        {
+            public static readonly int[] SlotsAt = { 3, 5, 6, 8 };   // chapters done for places 1 to 4
+            public const double TestPrice = 40, AddPrice = 150, ChangePrice = 75;
+            public const int MaxExtras = 3, TestsKept = 20, NameMin = 2, NameMax = 24;
+            // the taste score
+            public const int ScoreBase = 45, PairBonus = 7, MaxPairs = 5, ClashPenalty = 9, FreeRepeats = 2, RepeatPenalty = 6, StyleBonus = 6, HomeBonus = 5, HomeParts = 2, SecretSpread = 6;
+            // quality: (score - 60) / 70 stars, kept between these
+            public const double QualityMiddle = 60, QualityDivisor = 70, QualityMin = -0.5, QualityMax = 0.4;
+            // how often it is picked
+            public const double WeightBase = 0.7, WeightPerScore = 0.7, NewWeight = 1.3;
+            public const int NewDays = 7;
+            // fair price = (3.5 + 2.9 x cost) x (0.9 + score / 500)
+            public const double FairBase = 3.5, FairPerCost = 2.9, FairScoreBase = 0.9, FairScoreDivisor = 500, MinPriceShare = 1.0 / 3.0, MaxPriceShare = 2.5;
+            public const double ExtraCookFactor = 0.1;
+            // being talked about
+            public const double RegularLineChance = 0.25, CriticStars = 0.25;
+            public const int CriticGreat = 80, CriticGood = 70, CriticFair = 45, BigSeller = 500, InventorSold = 100;
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

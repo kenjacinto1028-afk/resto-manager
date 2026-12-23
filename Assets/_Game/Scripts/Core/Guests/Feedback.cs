@@ -52,6 +52,6 @@ namespace Cafe.Core
             return text;
         }
 
-        private static string DishWord(Order o) { return o.Dish == Catalog.Tacos ? "taco plate" : Array.IndexOf(Catalog.ChefSpecials, o.Dish) >= 0 ? "chef's special" : Catalog.Item(o.Dish ?? o.Side ?? o.Dessert).Name.ToLowerInvariant(); }
+        private static string DishWord(Order o) { return o.Dish == Catalog.Tacos ? "taco plate" : Array.IndexOf(Catalog.ChefSpecials, o.Dish) >= 0 ? "chef's special" : o.OwnMain != null ? o.OwnMain.Name : Catalog.Item(o.Dish ?? o.Side ?? o.Dessert).Name.ToLowerInvariant(); }
     }
 }
