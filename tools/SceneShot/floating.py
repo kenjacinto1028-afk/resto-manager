@@ -2,6 +2,7 @@
 Splits every model into its loose pieces, joins the ones that touch (2 cm) and lists each group that never reaches the ground.
 Normal: a person in mid-step, steam, food crumbs. The bought KayKit houses are skipped (their window panes sit free inside)."""
 import bpy,json,sys,os,math,re
+import numpy as np
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
 H=os.path.dirname(os.path.abspath(__file__)); src=open(os.path.join(H,'draw.py')).read()
@@ -9,14 +10,17 @@ D=json.load(open(sys.argv[1]));
 RES=os.path.join(H,'..','..','Assets','_Game','Resources')
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; col=sc.collection
 def sw(v): return Vector((v[0],v[2],v[1]))
-a=src.index('actions = {}'); b=src.index('def put(')
+a=src.index('def load('); b=src.index('def put(')
 exec(src[a:b])
 TOL=.02
 items=[]
 for it in D['items']:
     mw=world(it['m'])
     if 'verts' in it or 'building_' in (it.get('model') or ''): continue
-    ms=[prim(it['model'][1:])] if it['model'].startswith('*') else [m for m,_ in model(it['model'],it.get('clip'))]
+    if 'bones' in it:   # a person, in the pose of this moment (already in the world)
+        names,back,ps=person(it['model']); mw=Matrix(); ms=[]
+        for base,_,v,w in ps: me=base.copy(); pose(it,me,v,w,names,back); ms.append(me)
+    else: ms=[prim(it['model'][1:])] if it['model'].startswith('*') else [m for m,_ in model(it['model'])]
     vs=[];fs=[]
     for me in ms:
         o=len(vs); vs+= [mw@v.co for v in me.vertices]; fs+=[tuple(o+k for k in p.vertices) for p in me.polygons]
@@ -62,7 +66,7 @@ def touch(a,b):
         for v in x['V'][::st]:
             if t.find_nearest(v,TOL)[0] is not None: return True
     return inside(tb,a['V'][0]) or inside(ta,b['V'][0])
-ground=[k for k in range(n) if items[k]['lo'][2]<=.06]
+ground=[k for k in range(n) if items[k]['lo'][2]<=.09]   # a restaurant's floor lies 8 cm up
 for k in ground: g[F(k)]=F(ground[0])
 order=sorted(range(n),key=lambda k:items[k]['lo'][0])
 for x in range(n):
