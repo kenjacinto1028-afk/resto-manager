@@ -1,6 +1,6 @@
 # Art and sound credits
 
-Everything below is **CC0** (public domain) or ours unless the row says otherwise (the font is OFL: free to use and ship, just keep its licence file). We credit anyway.
+Everything below is **CC0** (public domain) or ours unless the row says otherwise (the fonts are OFL: free to use and ship, just keep their licence files; some UI icons are ISC). We credit anyway.
 
 | What | Where in the project | Source | License |
 |---|---|---|---|
@@ -12,7 +12,10 @@ Everything below is **CC0** (public domain) or ours unless the row says otherwis
 | Music: "Families", "Opinions", "Autumn", "City In The Rearview", "Dream Pop" (album *Chill Beats*) | `.../Audio/Music` (re-encoded, loudness-matched) | HoliznaCC0, via OpenGameArt ("Chill Beats Collection") | CC0 |
 | Font: Nunito (Regular 600 and Bold 800, cut from the variable font) | `.../Resources/UI/Fonts` | Vernon Adams, Cyreal, Jacques Le Bailly (Google Fonts) | SIL Open Font License 1.1 (`Nunito-OFL.txt` next to the files): free to use and ship in games |
 | People (27 character models, 12 of them staff uniforms) and uniform pictures | `.../Resources/Art/People` | Made for this project in Blender (`tools/CharacterMaker`), on the KayKit Rig_Medium skeleton | ours |
-| UI icons (42 line icons) | `.../Resources/UI/Icons` | Made for this project (some shapes follow the browser demo's toolbar icons) | ours |
+| The other UI icons (42 line icons) | `.../Resources/UI/Icons` | Made for this project (some shapes follow the browser demo's toolbar icons) | ours |
+| Font: Fredoka (static Medium 500 and SemiBold 600, cut from the variable font) | `.../Resources/UI/Fonts` | The Fredoka Project Authors (Google Fonts) | SIL Open Font License 1.1 (`Fredoka-OFL.txt` next to the files) |
+| UI icons: fork, cup, cake, side, armchair, users, landmark, trophy, package, gear, bulb, timer, alert, userplus, eye, wave, arrowleft, arrowright, building, crate | `.../Resources/UI/Icons` | Lucide (lucide-static), lucide.dev; rendered white with a heavier stroke | ISC (some shapes derived from Feather, MIT) |
+| UI pictures (dishes, objects, portraits) | `.../Resources/UI/Pics` | Rendered for this project (`tools/UiPics`) from the KayKit models and our People models above | as the models: CC0 / ours |
 | Street day/night, rain, grill sizzle, soda pop | `.../Audio/Ambience`, `.../Audio/Sfx` | Made for this project (synthesised, `tools` not needed) | CC0 / ours |
 
 Swapping a sound: replace the file with another one of the **same name** (any .ogg/.wav). The game picks it up by name.
