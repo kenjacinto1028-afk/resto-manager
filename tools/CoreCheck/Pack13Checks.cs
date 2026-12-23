@@ -359,9 +359,9 @@ namespace CoreCheck
 
         private static void CheckPack13OwnDish()
         {
-            Check("Your own dish can use longganisa as a main (stir-fried or grilled) and sweet and sour sauce as an extra",
+            Check("Your own dish can use longganisa as a main (stir-fried or grilled) and sweet and sour sauce (savoury) as an extra",
                 OwnDishCatalog.MainPart("longganisa") != null && OwnDishCatalog.MainPart("longganisa").Tags == "WR"
-                && OwnDishCatalog.ExtraPart("sweet_sour") != null && OwnDishCatalog.ExtraPart("sweet_sour").Tags == "WA", "");
+                && OwnDishCatalog.ExtraPart("sweet_sour") != null && OwnDishCatalog.ExtraPart("sweet_sour").Tags == "U", "");
         }
 
         private static void CheckPack13Save()

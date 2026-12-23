@@ -273,5 +273,23 @@ The full menu with pack 1 and pack 12 does not fit in 16 places next to the stan
 - "Create your own dish" after the new rows: no main is in more than 47% of the 200 best recipes and no extra in more than 27% (limit half).
 - Found on the way: the pack 11 run above meant to switch lemonade off, but lemonade cannot be switched off, so one of its Japanese dishes (miso ramen) was off instead. It was run again after this pack; the table above has the new numbers.
 
+## Pack 13 balance result
+BalanceSim `city`, `CITYMENU=filipino2` / `chinese2` (with the pack) against `CITYMENU=filipino` / `chinese` (without), with the pack 12 settings `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases. Both Filipino arms buy the pizza oven (bibingka's machine) and switch its Italian starters off. Bibingka is winter only and the normal 14 days have no winter, so Filipino was run a second time with `PREDAYS=42` (the 14 days fall in winter).
+
+| Street | Filipino | + pack 13 | Filipino, winter | **+ pack 13, winter** | Chinese | **+ pack 13** |
+|---|---|---|---|---|---|---|
+| Park side | $562 | $585 | $601 | $532 | $754 | $728 |
+| Office block | $588 | $571 | $523 | $497 | $779 | $801 |
+| Theatre row | $599 | $597 | $553 | $530 | $794 | $819 |
+| Station square | $604 | $585 | $602 | $525 | $775 | $788 |
+| Lower-rent block | $576 | $569 | $543 | $576 | $720 | $731 |
+| Nightlife street | $524 | $514 | $544 | $492 | $707 | $764 |
+| **Average** | **$576** | **$570 (-1%)** | **$561** | **$525 (-6%)** | **$755** | **$772 (+2%)** |
+
+- Goal (at most +15% per cuisine): met on the first run. **No price, weight or cooking time was changed.**
+- The pack does not earn much by itself: the longer menu sells about the same number of meals and the extra ingredients cost more (in winter, Filipino loses 6%).
+- All seven dishes were on the menu and sold. Share of the cuisine's items sold: longsilog 6%, kare-kare 8%, ube cake 6%, bibingka 5% (winter run), sweet and sour pork 9%, wonton soup 8%, congee 5%.
+- "Create your own dish": with sweet and sour sauce tagged sweet and sour (W A) as in the table above, white fish was in 59% of the 200 best recipes (limit half; 47% before this pack). The sauce is tagged **savoury (U)** instead: now no main is in more than 45% and no extra in more than 41%.
+
 ## Guesses to list in PROGRESS
 All prices, weights and factors; which cuisine a dish belongs to (loaded wedges, club sandwich); that desserts go under Café instead of getting their own "Dessert" cuisine, as UNITY-PLAN Part F once had it.

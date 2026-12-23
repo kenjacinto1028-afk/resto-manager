@@ -124,7 +124,7 @@ namespace Cafe.Core
             new OwnPart(Catalog.CreamCheese, "Cream cheese", "C"),  // menu pack 9
             new OwnPart(Catalog.Panko, "Breadcrumbs", "", "crumbed"),  // menu pack 11 (only fried)
             new OwnPart(Catalog.Hominy, "Hominy", "W"),  // menu pack 12
-            new OwnPart(Catalog.SweetSourSauce, "Sweet and sour sauce", "WA", "sweet and sour")   // menu pack 13
+            new OwnPart(Catalog.SweetSourSauce, "Sweet and sour sauce", "U", "sweet and sour")   // menu pack 13: savoury; the spec's sweet and sour (WA) put white fish in 59% of the best recipes
         };
 
         public static readonly OwnStyle[] Styles =
