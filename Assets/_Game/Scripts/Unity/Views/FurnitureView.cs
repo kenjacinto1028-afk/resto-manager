@@ -130,6 +130,13 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>Step 6.2: one of our own models at the item's middle, the part made for it in the colour choice (a ghost is one colour all over). False if it is missing.</summary>
+        private static bool Own(string model, Transform t, Color flat, bool ghost, string tint = null)
+        {
+            if (ghost) tint = "#" + ColorUtility.ToHtmlStringRGB(flat);
+            return ArtLibrary.Spawn("Own/" + model, t, Vector3.zero, 0f, Vector3.one, tint, ghost) != null;
+        }
+
         private static void Model(string model, Transform parent, Vector3 pos, float yaw, Vector3 scale, string tint, System.Func<Transform, GameObject> fallback)
         {
             GameObject go = ArtLibrary.Spawn(model, parent, pos, yaw, scale, tint);
@@ -146,7 +153,8 @@ namespace Cafe.Unity
             Transform body = PlaceholderFactory.Group("Body", root, Vector3.zero);
             body.localRotation = Quaternion.Euler(0f, -90f * (rot & 3), 0f);
             string tint = tintOverride ?? TintHex(d, colour);
-            Color flat = tintOverride != null ? ArtLibrary.ParseHex(tintOverride, Color.white) : Swatch(d, colour);
+            bool ghost = tintOverride != null;
+            Color flat = ghost ? ArtLibrary.ParseHex(tintOverride, Color.white) : Swatch(d, colour);
 
             switch (d.Id)
             {
@@ -159,33 +167,40 @@ namespace Cafe.Unity
                     Chairs(d, body, "Restaurant/chair_B", tint, flat);
                     break;
                 case Catalog.FurnTablePicnic:
+                    if (Own("Furniture/picnic_table", body, flat, ghost, tint)) { Chairs(d, body, "Restaurant/chair_stool", tint, flat); break; }
                     Model("Furniture/table_medium", body, Vector3.zero, 0f, Vector3.one, tint, t => PlaceholderFactory.Box("Picnic top", t, new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 0.08f, 1.5f), flat));
                     Chairs(d, body, "Restaurant/chair_stool", tint, flat);
                     break;
                 case Catalog.FurnFineSet:   // step 5.3: a table under a white cloth, two chairs
+                    if (Own("Furniture/fine_table", body, flat, ghost, tint)) { Chairs(d, body, "Restaurant/chair_A", tint, flat); break; }
                     PlaceholderFactory.Cylinder("Cloth", body, new Vector3(0f, 0.5f, 0f), 0.38f, 0.5f, tintOverride != null ? flat : new Color(0.97f, 0.96f, 0.92f));
                     PlaceholderFactory.Cylinder("Cloth top", body, new Vector3(0f, 0.77f, 0f), 0.43f, 0.05f, tintOverride != null ? flat : new Color(0.99f, 0.98f, 0.95f));
                     Chairs(d, body, "Restaurant/chair_A", tint, flat);
                     break;
                 case Catalog.FurnBench:
+                    if (Own("Furniture/bench", body, flat, ghost, tint)) break;
                     Model("City/bench", body, Vector3.zero, 0f, new Vector3(0.8f, 0.8f, 0.8f), tint, t => PlaceholderFactory.Box("Bench seat", t, new Vector3(0f, 0.4f, 0f), new Vector3(1.4f, 0.12f, 0.45f), flat));
                     break;
                 case "plant_pot":
                     Model("Furniture/cactus_small_A", body, Vector3.zero, 0f, Vector3.one, tint, t => { PlaceholderFactory.Cylinder("Pot", t, new Vector3(0f, 0.15f, 0f), 0.18f, 0.3f, flat); PlaceholderFactory.Cylinder("Leaves", t, new Vector3(0f, 0.4f, 0f), 0.14f, 0.3f, new Color(0.4f, 0.7f, 0.4f)); return null; });
                     break;
                 case "planter_box":
+                    if (Own("Furniture/flower_box", body, flat, ghost, tint)) break;
                     Model("City/bush", body, Vector3.zero, 0f, new Vector3(1.1f, 0.4f, 0.6f), tint, t => { PlaceholderFactory.Box("Box", t, new Vector3(0f, 0.2f, 0f), new Vector3(0.9f, 0.4f, 0.4f), flat); PlaceholderFactory.Box("Flowers", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.8f, 0.2f, 0.3f), new Color(0.9f, 0.55f, 0.65f)); return null; });
                     break;
                 case "big_planter":
+                    if (Own("Furniture/big_planter", body, flat, ghost, tint)) break;
                     Model("City/bush", body, Vector3.zero, 0f, new Vector3(1.2f, 0.55f, 1.2f), tint, t => { PlaceholderFactory.Cylinder("Tub", t, new Vector3(0f, 0.25f, 0f), 0.4f, 0.5f, flat); PlaceholderFactory.Cylinder("Bush", t, new Vector3(0f, 0.7f, 0f), 0.35f, 0.5f, new Color(0.4f, 0.7f, 0.4f)); return null; });
                     break;
                 case "street_lamp":
                     Model("City/streetlight", body, Vector3.zero, 0f, new Vector3(0.5f, 0.5f, 0.5f), tint, t => { PlaceholderFactory.Cylinder("Lamp pole", t, new Vector3(0f, 1.0f, 0f), 0.05f, 2.0f, new Color(0.3f, 0.3f, 0.34f)); PlaceholderFactory.Box("Lamp head", t, new Vector3(0f, 2.05f, 0f), new Vector3(0.25f, 0.15f, 0.25f), new Color(1f, 0.92f, 0.6f)); return null; });
                     break;
                 case "string_lights":
+                    if (Own(d.Colors > 1 && colour == 1 ? "Furniture/string_lights_pastel" : "Furniture/string_lights", body, flat, ghost)) break;
                     StringLights(body, flat, d.Colors > 1 && colour == 1);
                     break;
                 case "parasol":
+                    if (Own("Furniture/parasol", body, flat, ghost, tint)) break;
                     Parasol(body, flat);
                     break;
                 case Catalog.FurnAwning:   // step 4.5: the four upgrades, plain coloured shapes (no free model in the KayKit packs)
@@ -255,20 +270,36 @@ namespace Cafe.Unity
                     Rotisserie(body, flat, tintOverride != null);
                     break;
                 case Catalog.FurnRamenBar:   // a long counter on the back half, three stools in front of it
+                    if (Own("Furniture/ramen_counter", body, flat, ghost, tint)) { Chairs(d, body, "Restaurant/chair_stool", tint, flat); break; }
                     PlaceholderFactory.Box("Ramen counter", body, new Vector3(0f, 0.4f, -0.25f), new Vector3(1.9f, 0.8f, 0.3f), new Color(flat.r * 0.8f, flat.g * 0.8f, flat.b * 0.8f));
                     PlaceholderFactory.Box("Ramen counter top", body, new Vector3(0f, 0.83f, -0.22f), new Vector3(1.96f, 0.06f, 0.4f), flat);
                     Chairs(d, body, "Restaurant/chair_stool", tint, flat);
                     break;
                 case Catalog.FurnTill2:   // step 3.4: the second till on the counter, one cell (the first window's till is part of the shell)
+                    if (ArtLibrary.Spawn("Own/Machines/till", body, new Vector3(0f, 0.95f, 0f), 0f, Vector3.one, ghost ? tint : null, ghost) != null) break;
                     PlaceholderFactory.Box("Till body", body, new Vector3(0f, 0.97f, 0f), new Vector3(0.4f, 0.14f, 0.4f), new Color(0.35f, 0.36f, 0.4f));
                     PlaceholderFactory.Box("Till screen", body, new Vector3(0f, 1.12f, -0.08f), new Vector3(0.3f, 0.2f, 0.06f), new Color(0.6f, 0.85f, 0.8f));
                     break;
                 case Catalog.FurnWalkIn:   // step 3.6: a steel box behind the back wall, with its door on the kitchen side
+                    if (Own("Machines/walkin", body, flat, ghost, tint)) break;
                     PlaceholderFactory.Box("Walk-in box", body, new Vector3(0f, 0.8f, -0.15f), new Vector3(2.0f, 1.6f, 1.2f), new Color(0.72f, 0.76f, 0.80f));
                     PlaceholderFactory.Box("Walk-in roof", body, new Vector3(0f, 1.64f, -0.15f), new Vector3(2.08f, 0.08f, 1.28f), new Color(0.55f, 0.58f, 0.62f));
                     PlaceholderFactory.Box("Walk-in door", body, new Vector3(0f, 0.5f, 0.68f), new Vector3(0.75f, 1.0f, 0.05f), new Color(0.82f, 0.85f, 0.88f));
                     PlaceholderFactory.Box("Walk-in handle", body, new Vector3(0.25f, 0.55f, 0.73f), new Vector3(0.05f, 0.25f, 0.05f), new Color(0.25f, 0.25f, 0.28f));
                     break;
+                case Catalog.FurnTableSquare:   // step 6.2: these four had no model of their own
+                    Chairs(d, body, "Restaurant/chair_B", tint, flat);
+                    if (!Own("Furniture/table_square", body, flat, ghost, tint)) RoundTable(body, flat);
+                    break;
+                case Catalog.FurnBooth:
+                    if (Own("Furniture/booth", body, flat, ghost, tint)) break;
+                    goto default;
+                case "floor_lamp":
+                    if (Own("Furniture/floor_lamp", body, flat, ghost)) break;
+                    goto default;
+                case "wall_art":
+                    if (Own("Furniture/wall_art", body, flat, ghost)) break;
+                    goto default;
                 default:
                     PlaceholderFactory.Box(d.Name, body, new Vector3(0f, 0.25f, 0f), new Vector3((float)d.Width(0) * 0.9f, 0.5f, (float)d.Depth(0) * 0.9f), flat);
                     break;
@@ -283,6 +314,7 @@ namespace Cafe.Unity
 
         private static void Grill(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/grill", t, flat, ghost)) return;
             Color steel = new Color(0.30f, 0.31f, 0.34f);
             GameObject stove = ArtLibrary.Spawn("Restaurant/stove_multi", t, new Vector3(0f, 0f, 0f), 0f, new Vector3(0.94f, 0.9f, 0.55f), null);
             if (stove == null)
@@ -297,6 +329,7 @@ namespace Cafe.Unity
 
         private static void Fryer(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/fryer", t, flat, ghost)) return;
             GameObject stove = ArtLibrary.Spawn("Restaurant/stove_single", t, new Vector3(0f, 0f, 0f), 0f, new Vector3(0.62f, 0.9f, 0.5f), null);
             if (stove == null)
             {
@@ -308,6 +341,7 @@ namespace Cafe.Unity
 
         private static void DrinksStation(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/drinks", t, flat, ghost)) return;
             // a small counter with a tap box and a row of cups (plain boxes: no KayKit model is the right size)
             PlaceholderFactory.Box("Drinks counter", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.95f, 0.9f, 0.45f), new Color(0.78f, 0.7f, 0.6f));
             PlaceholderFactory.Box("Drinks top", t, new Vector3(0f, 0.92f, 0f), new Vector3(1.0f, 0.05f, 0.5f), new Color(0.25f, 0.25f, 0.27f));
@@ -318,6 +352,7 @@ namespace Cafe.Unity
 
         private static void Oven(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/oven", t, flat, ghost)) return;
             Color brick = new Color(0.68f, 0.32f, 0.24f);
             PlaceholderFactory.Box("Oven body", t, new Vector3(0f, 0.65f, -0.05f), new Vector3(1.4f, 1.3f, 0.85f), brick);
             PlaceholderFactory.Box("Oven mouth", t, new Vector3(0f, 0.85f, 0.39f), new Vector3(0.7f, 0.35f, 0.04f), new Color(0.15f, 0.08f, 0.06f));
@@ -328,6 +363,7 @@ namespace Cafe.Unity
 
         private static void PastaCooker(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/pasta", t, flat, ghost)) return;
             PlaceholderFactory.Box("Pasta body", t, new Vector3(0f, 0.45f, 0f), new Vector3(0.95f, 0.9f, 0.9f), new Color(0.62f, 0.64f, 0.68f));
             PlaceholderFactory.Cylinder("Pasta pot", t, new Vector3(-0.18f, 1.03f, 0f), 0.22f, 0.26f, new Color(0.78f, 0.8f, 0.83f));
             PlaceholderFactory.Cylinder("Sauce pot", t, new Vector3(0.28f, 0.98f, 0.05f), 0.14f, 0.16f, new Color(0.8f, 0.25f, 0.18f));
@@ -336,6 +372,7 @@ namespace Cafe.Unity
 
         private static void Plancha(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/plancha", t, flat, ghost)) return;
             PlaceholderFactory.Box("Plancha body", t, new Vector3(0f, 0.43f, 0f), new Vector3(1.4f, 0.86f, 0.9f), new Color(0.55f, 0.56f, 0.6f));
             PlaceholderFactory.Box("Plancha top", t, new Vector3(0f, 0.9f, 0f), new Vector3(1.4f, 0.07f, 0.85f), new Color(0.18f, 0.18f, 0.2f));
             for (int i = 0; i < 3; i++) PlaceholderFactory.Cylinder("Tortilla " + i, t, new Vector3(-0.4f + i * 0.4f, 0.95f, 0.05f), 0.14f, 0.02f, new Color(0.93f, 0.8f, 0.52f));
@@ -345,6 +382,7 @@ namespace Cafe.Unity
         /// <summary>Step 5.3: a wide steel stove with four dark rings and an oven door on the front (placeholder).</summary>
         private static void Range(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/range", t, flat, ghost)) return;
             PlaceholderFactory.Box("Range body", t, new Vector3(0f, 0.43f, 0f), new Vector3(1.42f, 0.86f, 0.9f), new Color(0.66f, 0.68f, 0.72f));
             for (int i = 0; i < 4; i++) PlaceholderFactory.Cylinder("Range ring " + i, t, new Vector3(-0.45f + i % 2 * 0.45f, 0.88f, i < 2 ? -0.2f : 0.2f), 0.15f, 0.04f, new Color(0.14f, 0.14f, 0.16f));
             PlaceholderFactory.Box("Oven door", t, new Vector3(-0.2f, 0.38f, 0.46f), new Vector3(0.8f, 0.5f, 0.04f), new Color(0.22f, 0.23f, 0.26f));
@@ -355,6 +393,7 @@ namespace Cafe.Unity
         /// <summary>Step 5.3: a tall dark box with a glass front and bottle tops as red dots (placeholder).</summary>
         private static void WineFridge(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/winefridge", t, flat, ghost)) return;
             PlaceholderFactory.Box("Wine fridge body", t, new Vector3(0f, 0.75f, -0.02f), new Vector3(0.48f, 1.5f, 0.42f), new Color(0.16f, 0.14f, 0.15f));
             PlaceholderFactory.Box("Wine fridge glass", t, new Vector3(0f, 0.78f, 0.2f), new Vector3(0.38f, 1.25f, 0.02f), new Color(0.45f, 0.62f, 0.7f));
             for (int i = 0; i < 8; i++) PlaceholderFactory.Box("Bottle " + i, t, new Vector3(-0.08f + i % 2 * 0.16f, 0.3f + i / 2 * 0.32f, 0.22f), new Vector3(0.07f, 0.07f, 0.02f), new Color(0.65f, 0.1f, 0.16f));
@@ -364,6 +403,7 @@ namespace Cafe.Unity
         /// <summary>Menu pack 2: a dark steel burner with one big wok and a rice cooker (placeholder until the free models in Phase 6).</summary>
         private static void WokBurner(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/wok", t, flat, ghost)) return;
             PlaceholderFactory.Box("Wok body", t, new Vector3(0f, 0.42f, 0f), new Vector3(0.95f, 0.84f, 0.9f), new Color(0.3f, 0.31f, 0.34f));
             PlaceholderFactory.Cylinder("Wok ring", t, new Vector3(-0.15f, 0.88f, 0f), 0.26f, 0.06f, new Color(0.15f, 0.15f, 0.17f));
             PlaceholderFactory.Cylinder("Wok", t, new Vector3(-0.15f, 0.96f, 0f), 0.3f, 0.1f, new Color(0.22f, 0.22f, 0.24f));
@@ -374,6 +414,7 @@ namespace Cafe.Unity
         /// <summary>Menu pack 3: a steel stand with a stack of round bamboo baskets (placeholder until the free models in Phase 6).</summary>
         private static void BambooSteamer(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/bamboo", t, flat, ghost)) return;
             PlaceholderFactory.Box("Bamboo stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), new Color(0.5f, 0.52f, 0.56f));
             Color bamboo = new Color(0.82f, 0.68f, 0.42f);
             for (int i = 0; i < 3; i++)
@@ -386,6 +427,7 @@ namespace Cafe.Unity
         /// <summary>Menu pack 4: a steel stand with a round grill over hot coals and two stone bowls (placeholder until the free models in Phase 6).</summary>
         private static void KoreanGrill(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/kgrill", t, flat, ghost)) return;
             PlaceholderFactory.Box("Korean grill stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), new Color(0.32f, 0.33f, 0.37f));
             PlaceholderFactory.Cylinder("Korean grill coals", t, new Vector3(-0.22f, 0.84f, 0f), 0.2f, 0.07f, new Color(0.9f, 0.35f, 0.15f));
             PlaceholderFactory.Cylinder("Korean grill plate", t, new Vector3(-0.22f, 0.89f, 0f), 0.17f, 0.03f, new Color(0.6f, 0.62f, 0.66f));
@@ -398,6 +440,7 @@ namespace Cafe.Unity
         /// <summary>Menu pack 5: a round clay oven with a glowing opening, beside a steel stand with two curry pots (placeholder until the free models in Phase 6).</summary>
         private static void Tandoor(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/tandoor", t, flat, ghost)) return;
             Color clay = new Color(0.72f, 0.42f, 0.28f);
             PlaceholderFactory.Cylinder("Tandoor base", t, new Vector3(-0.19f, 0.3f, 0f), 0.3f, 0.6f, clay);
             PlaceholderFactory.Cylinder("Tandoor top", t, new Vector3(-0.19f, 0.75f, 0f), 0.24f, 0.3f, clay);
@@ -413,6 +456,7 @@ namespace Cafe.Unity
         /// <summary>Step 4.7: a steel stand with one tall wide pot, pale broth on top and a ladle (placeholder until the free models in Phase 6).</summary>
         private static void StockPot(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/stockpot", t, flat, ghost)) return;
             Color steel = new Color(0.5f, 0.52f, 0.56f);
             PlaceholderFactory.Box("Stock pot stand", t, new Vector3(0f, 0.25f, 0f), new Vector3(0.9f, 0.5f, 0.9f), steel);
             PlaceholderFactory.Cylinder("Stock pot", t, new Vector3(-0.05f, 0.82f, 0f), 0.34f, 0.64f, new Color(0.75f, 0.77f, 0.8f));
@@ -425,6 +469,7 @@ namespace Cafe.Unity
         /// <summary>Menu pack 8: a steel stand with a tall brown cone on a spit and an orange glowing panel behind it (placeholder until the free models in Phase 6).</summary>
         private static void Rotisserie(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/rotisserie", t, flat, ghost)) return;
             Color steel = new Color(0.5f, 0.52f, 0.56f);
             PlaceholderFactory.Box("Rotisserie stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), steel);
             PlaceholderFactory.Box("Rotisserie glow", t, new Vector3(0f, 1.16f, -0.18f), new Vector3(0.5f, 0.68f, 0.06f), new Color(0.95f, 0.45f, 0.12f));
@@ -439,6 +484,7 @@ namespace Cafe.Unity
         /// <summary>Step 4.7: a steel box with a dark water top and three small wire baskets with handles (placeholder until the free models in Phase 6).</summary>
         private static void NoodleBoiler(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/noodle", t, flat, ghost)) return;
             PlaceholderFactory.Box("Noodle boiler body", t, new Vector3(0f, 0.43f, 0f), new Vector3(0.95f, 0.86f, 0.45f), new Color(0.62f, 0.64f, 0.68f));
             PlaceholderFactory.Box("Noodle boiler water", t, new Vector3(0f, 0.87f, 0f), new Vector3(0.86f, 0.02f, 0.36f), new Color(0.2f, 0.28f, 0.34f));
             Color wire = new Color(0.8f, 0.82f, 0.85f);
@@ -454,6 +500,7 @@ namespace Cafe.Unity
         /// <summary>Step 4.8: a dark wood counter with a lighter top, three bottles and a glass (placeholder until the free models in Phase 6).</summary>
         private static void BarCounter(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/bar", t, flat, ghost)) return;
             PlaceholderFactory.Box("Bar body", t, new Vector3(0f, 0.45f, 0f), new Vector3(1.45f, 0.9f, 0.45f), new Color(0.35f, 0.22f, 0.14f));
             PlaceholderFactory.Box("Bar top", t, new Vector3(0f, 0.93f, 0f), new Vector3(1.48f, 0.06f, 0.48f), new Color(0.65f, 0.47f, 0.3f));
             for (int i = 0; i < 3; i++)
@@ -465,6 +512,7 @@ namespace Cafe.Unity
         /// <summary>Step 4.8: a steel box with two kegs below and a brass bar with three coloured tap handles.</summary>
         private static void BeerTaps(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/taps", t, flat, ghost)) return;
             Color steel = new Color(0.62f, 0.64f, 0.68f);
             PlaceholderFactory.Box("Taps body", t, new Vector3(0f, 0.45f, -0.08f), new Vector3(0.95f, 0.9f, 0.3f), steel);
             for (int i = 0; i < 2; i++)
@@ -478,6 +526,7 @@ namespace Cafe.Unity
 
         private static void Steamer(Transform t, Color flat, bool ghost)
         {
+            if (Own("Machines/steamer", t, flat, ghost)) return;
             PlaceholderFactory.Box("Steamer stand", t, new Vector3(0f, 0.4f, 0f), new Vector3(0.95f, 0.8f, 0.45f), new Color(0.5f, 0.52f, 0.56f));
             PlaceholderFactory.Box("Steamer box", t, new Vector3(0f, 0.98f, 0f), new Vector3(0.8f, 0.35f, 0.4f), new Color(0.75f, 0.77f, 0.8f));
             PlaceholderFactory.Box("Steamer lid", t, new Vector3(0f, 1.19f, 0f), new Vector3(0.85f, 0.07f, 0.45f), new Color(0.6f, 0.62f, 0.66f));
@@ -524,6 +573,7 @@ namespace Cafe.Unity
         /// <summary>A striped canopy on two poles, 2.0 x 0.5 m.</summary>
         private static void Awning(Transform t, Color flat, bool ghost)
         {
+            if (Own("Furniture/awning", t, flat, ghost)) return;
             Color pole = ghost ? flat : new Color(0.35f, 0.3f, 0.28f);
             PlaceholderFactory.Cylinder("Awning pole L", t, new Vector3(-0.95f, 1.0f, -0.18f), 0.04f, 2.0f, pole);
             PlaceholderFactory.Cylinder("Awning pole R", t, new Vector3(0.95f, 1.0f, -0.18f), 0.04f, 2.0f, pole);
@@ -537,6 +587,7 @@ namespace Cafe.Unity
 
         private static void Heater(Transform t, Color flat, bool ghost)
         {
+            if (Own("Furniture/patio_heater", t, flat, ghost)) return;
             Color steel = ghost ? flat : new Color(0.62f, 0.64f, 0.68f);
             PlaceholderFactory.Cylinder("Heater base", t, new Vector3(0f, 0.12f, 0f), 0.2f, 0.24f, steel);
             PlaceholderFactory.Cylinder("Heater pole", t, new Vector3(0f, 0.95f, 0f), 0.04f, 1.5f, steel);
@@ -546,6 +597,7 @@ namespace Cafe.Unity
 
         private static void Neon(Transform t, Color flat, bool ghost)
         {
+            if (Own("Furniture/neon_sign", t, flat, ghost)) return;
             Color dark = ghost ? flat : new Color(0.18f, 0.18f, 0.22f), pink = ghost ? flat : new Color(1f, 0.3f, 0.7f), cyan = ghost ? flat : new Color(0.25f, 0.95f, 1f);
             PlaceholderFactory.Cylinder("Neon post", t, new Vector3(0f, 0.6f, 0f), 0.05f, 1.2f, dark);
             PlaceholderFactory.Box("Neon board", t, new Vector3(0f, 1.45f, 0f), new Vector3(0.95f, 0.5f, 0.08f), dark);
@@ -556,6 +608,7 @@ namespace Cafe.Unity
 
         private static void Speaker(Transform t, Color flat, bool ghost)
         {
+            if (Own("Furniture/music_speaker", t, flat, ghost)) return;
             Color cabinet = ghost ? flat : new Color(0.45f, 0.3f, 0.42f), cone = ghost ? flat : new Color(0.12f, 0.12f, 0.14f);
             PlaceholderFactory.Box("Speaker stand", t, new Vector3(0f, 0.25f, 0f), new Vector3(0.1f, 0.5f, 0.1f), cone);
             PlaceholderFactory.Box("Speaker box", t, new Vector3(0f, 0.8f, 0f), new Vector3(0.36f, 0.6f, 0.3f), cabinet);

@@ -126,7 +126,7 @@ namespace Cafe.Unity
         {
             WindowManager w = _ui.Windows;
             bool centred = w.AnyOpen && w.Def(w.OpenId).Centered;
-            Ui.Show(_column, !centred);
+            Ui.Show(_column, !centred && w.Look != "brand");   // step 6.10: the card beside is too wide to share
             _column.EnableInClassList("beside-detail", w.DetailOpen && !centred);
         }
 
@@ -164,7 +164,19 @@ namespace Cafe.Unity
                 row.Add(col);
                 Button go = Ui.Btn(n.Button, () => n.Go(_ui));
                 go.AddToClassList("btn-small");
-                row.Add(go);
+                if (n.Dismiss == null) row.Add(go);
+                else
+                {
+                    // a line that can be closed puts its buttons under the words, so the words keep their width
+                    row.AddToClassList("need-closable");
+                    VisualElement buttons = Ui.Row("need-buttons");
+                    Button no = Ui.Btn("Not now", () => n.Dismiss(_ui), "ghost");
+                    no.AddToClassList("btn-small");
+                    Tooltip.Add(no, "This does not come back. My brand stays in Build, under Style.");
+                    buttons.Add(no);
+                    buttons.Add(go);
+                    row.Add(buttons);
+                }
                 scroll.Add(row);
             }
             card.Add(scroll);
@@ -624,7 +636,7 @@ namespace Cafe.Unity
                 SlotInfo s = slots[i];
                 VisualElement row = Ui.Row("kv");
                 row.Add(Ui.Bold(Ui.Text(GameRunner.SlotTitle(s.Name))));
-                Label lab = Ui.Text(s.Exists ? s.Label : "Empty", "t-soft", "t-small");
+                Label lab = Ui.Text(s.Exists ? (s.BrandName.Length > 0 ? s.BrandName + " \u00b7 " : "") + s.Label : "Empty", "t-soft", "t-small", "t-wrap");
                 lab.style.marginLeft = 10;
                 lab.AddToClassList("grow");
                 row.Add(lab);

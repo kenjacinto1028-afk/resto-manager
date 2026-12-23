@@ -137,6 +137,26 @@ namespace Cafe.Unity
             if (Sim != null && Sim.SetRules(rules)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
 
+        /// <summary>Step 6.10: your brand changes at once and is kept in the autosave (the save takes it even mid-day).</summary>
+        public bool UseBrand(BrandState draft)
+        {
+            if (Sim == null || !Sim.UseBrand(draft)) return false;
+            Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+            return true;
+        }
+
+        public void SetBrandUse(string place, bool on)
+        {
+            if (Sim != null && Sim.SetBrandUse(place, on)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+        }
+
+        public void CloseBrandInvite()
+        {
+            if (Sim == null || !Sim.BrandInviteOpen) return;
+            Sim.CloseBrandInvite();
+            Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+        }
+
         public bool LoadSlot(string slot)
         {
             Simulation s = Saves.Load(slot);

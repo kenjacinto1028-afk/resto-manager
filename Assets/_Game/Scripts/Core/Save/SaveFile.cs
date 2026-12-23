@@ -48,6 +48,19 @@ namespace Cafe.Core
         [JsonProperty("nights")] public int Nights = 1;
     }
 
+    /// <summary>Step 6.10: your brand. "off" lists only the places switched off.</summary>
+    public sealed class BrandSave
+    {
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("shape")] public string Shape;
+        [JsonProperty("picture")] public string Picture;
+        [JsonProperty("letters")] public string Letters;
+        [JsonProperty("main")] public string Main;
+        [JsonProperty("second")] public string Second;
+        [JsonProperty("board")] public string Board;
+        [JsonProperty("off", NullValueHandling = NullValueHandling.Ignore)] public List<string> Off;
+    }
+
     /// <summary>The bank block (RULES §21).</summary>
     public sealed class BankSave
     {
@@ -694,6 +707,10 @@ namespace Cafe.Core
 
         /// <summary>Step 5.5: brand and franchises. Null without any.</summary>
         [JsonProperty("franchise", NullValueHandling = NullValueHandling.Ignore)] public FranchiseSave Franchise;
+        /// <summary>Step 6.10: your own brand. Null without one.</summary>
+        [JsonProperty("brand", NullValueHandling = NullValueHandling.Ignore)] public BrandSave Brand;
+        /// <summary>Step 6.10: the day 2 invitation was opened or closed without making a brand. Missing otherwise.</summary>
+        [JsonProperty("brandInviteClosed", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool BrandInviteClosed;
         /// <summary>Step 5B.1: the owner's skills. Null without any.</summary>
         [JsonProperty("owner", NullValueHandling = NullValueHandling.Ignore)] public OwnerSave Owner;
         /// <summary>Step 5B.2: the supplier market. Null until prices start to move.</summary>

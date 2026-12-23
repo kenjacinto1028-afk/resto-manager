@@ -22,6 +22,10 @@ namespace Cafe.Unity.UI
         public Func<string> Signature;
         /// <summary>Optional: the tab is hidden while this is false.</summary>
         public Func<bool> Available;
+        /// <summary>Optional: the window and the card beside it get the class "look-..." while this tab is open (their own size).</summary>
+        public string Look;
+        /// <summary>Optional: more words Find anything knows the tab by.</summary>
+        public string Words;
         public PageDef Owner;
 
         public string Page { get { return Owner.Id; } }
@@ -179,6 +183,9 @@ namespace Cafe.Unity.UI
         public WindowDef Def(string id) { WindowDef d; return _defs.TryGetValue(id, out d) ? d : null; }
         public string OpenId { get { return _open != null ? _open.Id : null; } }
         public string TabId { get { return _tab != null ? _tab.Id : null; } }
+        /// <summary>The open tab's <see cref="TabDef.Look"/>, or null.</summary>
+        public string Look { get { return _tab != null ? _tab.Look : null; } }
+        private string _look;
         public bool AnyOpen { get { return _open != null; } }
         public bool CanBack { get { return _index > 0; } }
         public bool CanForward { get { return _index >= 0 && _index < _history.Count - 1; } }
@@ -542,6 +549,9 @@ namespace Cafe.Unity.UI
         private void BuildBody(bool fresh)
         {
             if (_body == null) return;
+            if (_look != null) _window.RemoveFromClassList("look-" + _look);
+            _look = Look;
+            if (_look != null) _window.AddToClassList("look-" + _look);
             Vector2 keep = _body.scrollOffset;
             string detailKey = _detailKey;
             Action<UiCtx, VisualElement> detailBuild = _detailBuild;
@@ -618,6 +628,7 @@ namespace Cafe.Unity.UI
             _detailBuild = build;
             _detailAlive = alive;
             _detail = Ui.Col("card", "detail");
+            if (Look != null) _detail.AddToClassList("look-" + Look);
             Button close = Ui.IconBtn("close", HideDetail, "Close this card");
             close.AddToClassList("detail-close");
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
