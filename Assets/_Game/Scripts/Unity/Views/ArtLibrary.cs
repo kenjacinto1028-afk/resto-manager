@@ -146,6 +146,7 @@ namespace Cafe.Unity
         /// <summary>Step 6.4: how strongly our lamps, fires and screens shine, and the windows of the houses (0 = off, 1 = night). Cheap when nothing changed.</summary>
         public static void SetNight(float lamps, float windows)
         {
+            BrandArt.SetNight(lamps);   // step 6.10: light box menu boards
             if (Mathf.Abs(lamps - _glow) > 0.01f) { _glow = lamps; Shine("OwnGlow", OwnPalette, new Color(lamps, lamps, lamps)); }
             if (Mathf.Abs(windows - _windows) > 0.01f) { _windows = windows; Shine("CityNight", CityGlow, new Color(windows, windows * 0.92f, windows * 0.8f)); }
         }

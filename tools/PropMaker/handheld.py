@@ -183,6 +183,30 @@ def paper_bag():
     return p
 
 
+def brand_cup():
+    """6.10: a take-away cup, 0.32 tall with the straw. The sleeve (radius 0.075, from 0.065 to 0.17) takes the main colour; BrandArt bends
+    the logo onto its front. Origin under the middle."""
+    p = P(); W = 0xF4EFE6
+    p.lathe(0, 0, 0, [(0, 0), (.054, 0), (.057, .008), (.072, .2), (.075, .21), (0, .21)], CREAM, n=28)
+    p.cyl(0, 0, .065, .075, .106, W, n=28, bev=.004, tint=True)                       # sleeve
+    p.cyl(0, 0, .205, .081, .02, WHITE, n=28, bev=.006)                               # lid
+    p.cyl(0, 0, .222, .072, .022, WHITE, r2=.058, n=28, bev=.008)
+    p.cyl(.025, 0, .236, .008, .086, W, n=8, bev=.002, rot=(0, .22, 0), tint=True)    # straw
+    return p
+
+
+def brand_bag():
+    """6.10: a paper take-away bag, 0.32 tall with its handles. Cream with a band and handles in the main colour; the flat front (y = -0.075)
+    takes the logo. Origin under the middle."""
+    p = P(); W = 0xF4EFE6
+    p.box(0, 0, 0, .23, .15, .24, CREAM, bev=.012)
+    p.box(0, 0, .022, .233, .153, .034, W, bev=.002, tint=True)                       # band
+    p.box(0, 0, .228, .236, .156, .04, W, bev=.008, tint=True)                        # folded-over top
+    for y in (-.035, .035):
+        p.tube([(-.055, y, .26), (-.047, y, .295), (-.022, y, .312), (.022, y, .312), (.047, y, .295), (.055, y, .26)], .008, W, m=8, tint=True)
+    return p
+
+
 def tablet():
     """Lies flat, centred like the box it replaces."""
     p = P()
@@ -350,5 +374,5 @@ def trophy():
 
 
 MODELS = {f.__name__: f for f in (
-    umbrella, umbrella_small, clipboard, phone, pigeon, cards, fries_hand, tray, courier_bag, paper_bag, tablet, till_receipt,
+    umbrella, umbrella_small, clipboard, phone, pigeon, cards, fries_hand, tray, courier_bag, paper_bag, brand_cup, brand_bag, tablet, till_receipt,
     mug_dev, sign_tunde, easel_pip, spatula_sal, lantern_nina, puddle, scrap_a, scrap_b, trophy)}
