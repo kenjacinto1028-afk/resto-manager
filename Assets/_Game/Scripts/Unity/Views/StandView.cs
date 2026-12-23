@@ -39,6 +39,8 @@ namespace Cafe.Unity
         private CharacterRig _cookRig;
         private CharacterRig _marcoRig;
         private float _cookYaw;
+        private string _leadId = "";                 // step 6.15: who the lead looks like ("" = your relative)
+        private bool _helperThere;                   // a counter helper is drawn (StandCrewView), so the lead waits by the grill
         private readonly List<Renderer[]>[] _dressDots = { new List<Renderer[]>(), new List<Renderer[]>(), new List<Renderer[]>() };
         private static readonly Color DotFresh = new Color(0.545f, 0.765f, 0.290f);   // #8BC34A
         private static readonly Color DotOld = new Color(0.941f, 0.627f, 0.251f);     // #F0A040
@@ -142,9 +144,10 @@ namespace Cafe.Unity
             if (sim.AtRestaurant) return;   // step 3.3: no stand cook at a restaurant
 
             // the cook: grill (Working_A, facing the grill) while cooking, otherwise at the window facing the street
+            // (step 6.15: they wait by the grill when a helper has the window)
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
-            Vector3 target = cooking ? GrillSpot : window;
+            Vector3 target = cooking || _helperThere ? GrillSpot : window;
             Vector3 cur = _cookRig.transform.position;
             Vector3 next = Vector3.MoveTowards(cur, target, CookSpeed * Time.deltaTime);
             bool moving = Vector3.Distance(next, target) > 0.02f;
@@ -381,12 +384,21 @@ namespace Cafe.Unity
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
             if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
+            // step 6.15: whoever leads the shift; nobody while everyone scheduled is still on the way
+            bool open = sim.Phase == DayPhase.Open && !sim.AtRestaurant;
+            Crew crew = open ? sim.CurrentCrew() : null;
+            Employee lead = crew != null ? crew.Lead : null;
+            _helperThere = crew != null && crew.Helper != null && !sim.Clock.FastForward;
             GameObject cookGo = _dressing != null ? (_cookRig != null ? _cookRig.gameObject : null) : _cook;
-            if (cookGo != null && cookGo.activeSelf == sim.AtRestaurant) cookGo.SetActive(!sim.AtRestaurant);
-            if (_cookRig != null && _styleVersion != StyleView.Version)   // step 4.7b: the cook's uniform
+            bool cookShown = !sim.AtRestaurant && (!open || lead != null);
+            if (cookGo != null && cookGo.activeSelf != cookShown) cookGo.SetActive(cookShown);
+            string leadId = lead == null || lead.IsRelative ? "" : lead.Id;
+            if (_cookRig != null && (_styleVersion != StyleView.Version || _leadId != leadId))   // step 4.7b: the cook's uniform
             {
                 _styleVersion = StyleView.Version;
-                _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(CharacterLook.Cook(), StyleCrews.Cook));
+                _leadId = leadId;
+                CharacterLook look = leadId == "" ? CharacterLook.Cook() : CharacterLook.ForStaff(lead);
+                _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(look, StyleCrews.Cook));
             }
             if (_dressing != null) { UpdateDressed(sim); return; }
 

@@ -175,6 +175,10 @@ namespace CoreCheck
             CheckHr();
 
             Console.WriteLine();
+            Console.WriteLine("=== Hours draft and applicants (step 6.15) ===");
+            CheckHoursDraft();
+
+            Console.WriteLine();
             Console.WriteLine("=== Walk-in cooler, Cash & Carry and standing orders (step 3.6) ===");
             CheckCooler36();
 
