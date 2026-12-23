@@ -236,5 +236,22 @@ BalanceSim `city`, `CITYMENU=diner` against `CITYMENU=american`, 3 seeds, 14 day
 - The diner mains sell about evenly (16-20% of the pack's items each), corn dog and mac and cheese about 10%, root beer float 7%.
 - "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
 
+## Pack 11 balance result
+BalanceSim `city`, `CITYMENU=japanese2` (with the pack) against `CITYMENU=japanese` (without), 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. Both buy the stock pot, noodle boiler and fryer; the pack bot also buys all six new recipes and orders udon noodles. The whole Japanese menu with udon does not fit in 16 places next to all the stand food, so the pack bot switches lemonade and fries off. The last column does the same for plain Japanese.
+
+| Street | Plain Japanese | **With pack 11** | Plain Japanese, lemonade and fries off |
+|---|---|---|---|
+| Park side | $665 | **$727** | $698 |
+| Office block | $702 | **$721** | $676 |
+| Theatre row | $698 | **$756** | $695 |
+| Station square | $639 | **$686** | $672 |
+| Lower-rent block | $629 | **$642** | $610 |
+| Nightlife street | $689 | **$677** | $632 |
+| **Average** | **$670** | **$702** | **$664** |
+
+- Goal (at most +15%): met on the first run, +5% against plain Japanese (+6% against the last column). **No price, weight or cooking time was changed.**
+- The new mains sell about as well as karaage (udon, katsu curry and okonomiyaki 11-14% of the Japanese items each), the new sides about 4-5% each, taiyaki 6%.
+- "Create your own dish" after the new rows: no main is in more than 43% of the 200 best recipes and no extra in more than 28% (limit half).
+
 ## Guesses to list in PROGRESS
 All prices, weights and factors; which cuisine a dish belongs to (loaded wedges, club sandwich); that desserts go under Café instead of getting their own "Dessert" cuisine, as UNITY-PLAN Part F once had it.
