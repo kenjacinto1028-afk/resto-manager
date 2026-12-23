@@ -44,7 +44,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **6.11 check in Unity (Kenneth):** click a guest, then **Follow** on their card (or **G**). The camera glides after them until they leave; the card shows what they think of the price, wait, food and cleanliness, and after they rate, why they gave those stars. Moving the camera, closing the card or Esc stops it (turning and tilting do not). Tell me if the camera feels too fast or slow, or if the card touches the tutorial card.
 - **6.12 check in Unity (Kenneth):** press **B**. Click a table: its bar has **Copy**. Press **Select several** (or hold Shift) and click items or drag a box, then Move, Copy or Sell them together; Ctrl+Z takes it all back in one go. In the **Layouts** tab save the room, change something, press **Use** and look at the price, the ghosts and what is skipped before you confirm. Then try it in a second restaurant.
 - **6.13 check in Unity (Kenneth):** the new **Trends** button in the bottom bar (chart icon). It fills after each midnight; tips need 3 days. Check the three tabs, the 7 days / Season / Year and place filters, the tip buttons, and **See trends** in the day report. Old saves start empty.
-- **6.10 Your own brand (design ready, 2026-12-23):** name, logo, two colours, menu board, shown on sign, awning, uniforms, truck, cups and bags. Free and looks only (our choice). Guide: `docs/specs/6.10-own-brand.md`. Pictures: project files, `own-brand/`. Not built yet: Sonnet builds it after the Toy Box screens.
+- **6.10 check in Unity (Kenneth):** branch `claude/project-thread-7c8ocj`. Open **Build > Style > My brand**. Type a name, pick a shape, a picture and colours, press **Use this brand**. Look at the sign, awning, uniforms, truck, menu board and take-away bags, by day and in the evening. Switch one place off in "3. Where it shows" and see the old look come back. Tell me if the live picture is black, too dark or stays the same, if a chest badge floats or sinks in, if anything reads mirrored, or if typing a name triggers a game key.
 - **0.1 check in Unity (Kenneth):** follow docs/UNITY-SETUP.md, press Play, send any red Console errors. PRs 1-8 are all still untested in real Unity.
 - **0.4b check in Unity (Kenneth):** on Play, the new windows should appear (top bar, bottom dock). If they don't, press F12 for the old panel and send the first red Console line.
 - **0.4c check in Unity (Kenneth):** people should be our new toy-style characters, upright and animating.
@@ -110,6 +110,20 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Moved keys:** roof R to X, follow / find F to G, turn furniture in the Shop R to T. All hints and the Controls page say so.
 - **At any angle:** the houses behind you hide when they would block the view, restaurant walls stand around you when you are inside, no rain falls indoors, clicking people and furniture goes by what you see. The edge of the world fades into the sky.
 - **Tested:** all CoreCheck groups, type check, drawn previews with the real lens (`tools/SceneShot`, new zoom and tilt options). Not opened in real Unity. The fade at the horizon may be missing in an exported game (fine when you press Play).
+## 2026-12-23 · One version: own brand joined with the play test 2 fixes
+- Everything from pull request 74 (better movement, free camera, light, hiring and restock screens) plus your own brand. 3,979 checks pass. Not seen in real Unity yet.
+- Guests who take food away hold your cup (an order with a drink) or your bag (food only) in the hand; couriers hold your bag.
+- The brand's live picture puts the new evening light aside for a moment and brings it back.
+
+## 2026-12-23 · Step 6.10 Your own brand (branch `claude/project-thread-7c8ocj`, on top of 6.8 and the new world look)
+- **New screen:** Build > Style > My brand. Name (18 characters), logo (6 shapes, 40 pictures, up to 3 letters), 12 main and 12 second colours, 6 ready-made pairs, 4 menu boards, six on/off switches, a live picture, Surprise me and Undo. Free, any time, looks only.
+- **Where it shows:** sign over the door, stand roof board, street sign, awning, uniforms with a chest badge, food truck, take-away cups and bags, couriers' bags of your own deliveries, a menu board with your first four dishes and prices, save cards, franchise card, newspaper.
+- **Rules:** with no brand the game looks and saves as before. Putting on a bought awning, uniform or truck paint switches the brand off there and says so. Trying on always shows the item.
+- **Joined in the same branch:** Toy Box screens, own dishes and the new world look. Own dishes show the right model and picture.
+- **"Packages with Errors" popup:** the project now names its Unity version, which should stop Unity adding In-App Purchasing. This is a guess until a fresh copy is opened.
+- **Changed from the design:** the logo in the world is a cut shape instead of a see-through picture, and names are drawn into a picture, so they do not shine through walls.
+- **Not seen in real Unity yet.** Not done: logos on the map pins and scrapbook pages. 118 rare accented letters show without their accent.
+- Built by Sonnet, reviewed by Haiku, joined by Opus.
 
 ## 2026-12-23 · Step 6.8 New look for every screen, "Toy Box" (branch `claude/project-thread-gz21r8`, on top of 6.14)
 - **Eight windows** replace the long row of buttons: Food, Stock, Team, Build, Guests, Town, Money, Goals. Each has the same top: back and forward, where you are, title, tabs, then smaller tabs.

@@ -261,6 +261,7 @@ namespace Cafe.Unity
             {
                 Material m = MaterialFor(item);
                 if (m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", item.Texture);
+                Lightboxes.RemoveAll(x => x == null);
                 if (!Lightboxes.Contains(m)) Lightboxes.Add(m);
                 Shine(m);
             }
