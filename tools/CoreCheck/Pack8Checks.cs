@@ -72,9 +72,9 @@ namespace CoreCheck
 
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("153 restaurant items, 104 ingredients, 19 suppliers", dishes == 153 && Catalog.Ingredients.Length == 104 && Catalog.Suppliers.Length == 19, dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
+            Check("173 restaurant items, 117 ingredients, 24 suppliers", dishes == 173 && Catalog.Ingredients.Length == 117 && Catalog.Suppliers.Length == 24, dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Middle Eastern comes after Chef, before Caf\u00e9 (menu pack 9); Nightlife street and Station square like it",
-                Catalog.Cuisines.Length == 14 && Catalog.Cuisines[13] == Catalog.Mideast && Catalog.DishCuisines[Catalog.DishCuisines.Length - 2] == Catalog.Mideast && Catalog.CuisineName(Catalog.Mideast) == "Middle Eastern"
+                Catalog.Cuisines.Length == 15 && Catalog.Cuisines[13] == Catalog.Mideast && Catalog.DishCuisines[Catalog.DishCuisines.Length - 3] == Catalog.Mideast && Catalog.CuisineName(Catalog.Mideast) == "Middle Eastern"
                 && Array.IndexOf(Catalog.Place("nightlife").Fans, Catalog.Mideast) >= 0 && Array.IndexOf(Catalog.Place("station").Fans, Catalog.Mideast) >= 0, "");
         }
 

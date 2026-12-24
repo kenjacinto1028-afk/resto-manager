@@ -44,6 +44,7 @@ namespace Cafe.Core
             if (regular == null) _sim.TryMakeCritic(g);
             if (regular == null && !g.IsCritic) g.Need = _sim.RollNeed(g.Id);   // step 5B.3: own dice
             if (_sim.OwnerHas(OwnerCatalog.Host1)) g.PatienceLeft *= Balance.Owner.PatienceFactor;   // step 5B.1
+            g.PatienceLeft *= _sim.CityPatience;   // step 9.4
             g.MaxPatience = g.PatienceLeft;
             _sim.MaybeUmbrella(g);
             g.State = GuestState.Walking;
@@ -512,6 +513,8 @@ namespace Cafe.Core
                 if (g.Quality >= Balance.Needs.FoodieRecommendQuality - 1e-9) { extra += Balance.Needs.FoodieRecommendRating; _sim.Stats.HappyFoodies++; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieRecommendRating, "A food lover was impressed"); }
                 else if (g.Quality < Balance.Needs.FoodieGoodQuality - 1e-9) { extra += Balance.Needs.FoodieLetDownRating; RatingReason.Add(why, RatingReason.Food, Balance.Needs.FoodieLetDownRating, "Expected more from the kitchen"); }
             }
+            double fast = _sim.CityFastRating(g);   // step 9.4
+            if (fast > 0) { extra += fast; RatingReason.Add(why, RatingReason.Wait, fast, "On the table in no time"); }
             if (g.IsCritic)   // step 6.14: a critic has a view on your own dish
             {
                 double own = _sim.OwnCriticBonus();

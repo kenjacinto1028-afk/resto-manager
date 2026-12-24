@@ -30,6 +30,8 @@ namespace Cafe.Core
         public string AlsoNeeds;     // step 4.7: a second machine role it cannot do without (ramen: the stock pot); cooking and walking use Machine only
         public string[] Uses;        // ingredient ids, one portion each; null = the item's own stock
         public string Kind = "main"; // "main", "side", "dessert", "drink"
+        public string City;          // step 9.3: the city it comes from (null = home): yours while that city is open
+        public double CityCook;      // step 9.3: cook factor of a city dish
     }
 
     /// <summary>Step 3.7: an ingredient of Italian or Mexican dishes. Not on the menu; its stock lives in the Inventory keyed by id.</summary>
@@ -71,6 +73,7 @@ namespace Cafe.Core
         public string Delivers;        // short words for the toast: "brioche buns"
         public string Blurb;
         public bool NeedsRestaurant;   // step 3.6: only delivers while you are at a rented restaurant
+        public string City;            // step 9.2: delivers once this city is open (null = home)
         public string NeedsUpgrade;    // step 4.8: null, or an upgrade you must own too (the Brewery: the alcohol licence)
     }
 
@@ -171,6 +174,7 @@ namespace Cafe.Core
         public bool PowerCut;                       // step 4.5: nothing made on the fryer can be sold
         public double CuisineBoost = 1.0;           // step 4.5: this cuisine is wanted more...
         public string CuisineBoostId;               // ...this one
+        public string City;                         // step 9.2: only swapped in there (null = everywhere)
     }
 
     /// <summary>
@@ -198,6 +202,10 @@ namespace Cafe.Core
         public int MapX, MapY;           // cell on the city map grid
         /// <summary>Step 4.6: chapters that must be done before you can rent here.</summary>
         public int UnlockChapters = Balance.City.ChaptersNeeded;
+        /// <summary>Step 9.2: the city it lies in.</summary>
+        public string City = Balance.World.Home;
+        /// <summary>Step 9.1: the price of the lot (the older streets have theirs in Balance.Lot.Price).</summary>
+        public double Lot;
 
         /// <summary>"the Office block", but "Station square" and "Theatre row" (names that take no "the").</summary>
         public string TheName { get { return NoThe ? Name : "the " + Name; } }
@@ -205,6 +213,8 @@ namespace Cafe.Core
 
         /// <summary>Step 4.6: a copy to put a street change on (the catalogue row is never edited).</summary>
         public PlaceDef Copy() { return (PlaceDef)MemberwiseClone(); }
+        /// <summary>Step 9.1: the row this day's copy was made from.</summary>
+        internal PlaceDef Of;
 
         public bool IsCorner { get { return Id == Balance.City.CornerId; } }
         /// <summary>Prepaid first week of the $2,000.</summary>
@@ -272,10 +282,11 @@ namespace Cafe.Core
         public const string Vietnamese = "vietnamese";        // menu pack 7
         public const string Chef = "chef";                    // step 5.3
         public const string Mideast = "mideast";              // menu pack 8
-        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
-        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen", "Middle Eastern" };
+        public const string Local = "local";   // step 9.3: dishes of a city that belong to no other cuisine
+        public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast, Local };
+        public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen", "Middle Eastern", "Local specialities" };
         /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
-        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast, Cafe };   // menu pack 9: Caf\u00e9 food, after all others
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast, Cafe, Local };   // menu pack 9: Caf\u00e9 food, after all others
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -718,7 +729,7 @@ namespace Cafe.Core
         /// <summary>Step 6.14: from now on hand out this game's own dishes (none for a game without them).</summary>
         internal static void BindOwn(OwnDishState own) { _own = own; }
 
-        public static readonly MenuItemDef[] BuiltInItems =
+        public static readonly MenuItemDef[] BuiltInItems = PlaceData.After(new[]
         {
             new MenuItemDef { Id = HotDog,   Name = "Hot dog",      DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 12.0, IsDrink = false, RequiresUpgrade = null,      RushLabel = "hot dogs", Cuisine = American, Has = FoodFlags.Meat | FoodFlags.Gluten },
             new MenuItemDef { Id = Soda,     Name = "Soda",         DefaultPrice = 2.0, MinPrice = 0.5, MaxPrice = 8.0,  IsDrink = true,  RequiresUpgrade = null,      RushLabel = "sodas", Kind = "drink" },
@@ -905,10 +916,10 @@ namespace Cafe.Core
             new MenuItemDef { Id = DuckConfit, Name = "Duck confit", DefaultPrice = Balance.Pack14.DuckPrice, MinPrice = Balance.Pack14.DuckMin, MaxPrice = Balance.Pack14.DuckMax, IsDrink = false, RequiresUpgrade = UpDuckConfit, RushLabel = "duck confit", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Duck, Vegetables, Cream } },
             new MenuItemDef { Id = BeefWellington, Name = "Beef Wellington", DefaultPrice = Balance.Pack14.WellingtonPrice, MinPrice = Balance.Pack14.WellingtonMin, MaxPrice = Balance.Pack14.WellingtonMax, IsDrink = false, RequiresUpgrade = UpWellington, RushLabel = "beef Wellington", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { PuffBeef, Vegetables } },
             new MenuItemDef { Id = Fondant, Name = "Chocolate fondant", DefaultPrice = Balance.Pack14.FondantPrice, MinPrice = Balance.Pack14.FondantMin, MaxPrice = Balance.Pack14.FondantMax, IsDrink = false, RequiresUpgrade = UpFondant, RushLabel = "chocolate fondant", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { CakeMix, Eggs, Cream } }
-        };
+        }, CityGoods.Items());
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
-        public static readonly SupplierDef[] Suppliers =
+        public static readonly SupplierDef[] Suppliers = PlaceData.After(new[]
         {
             new SupplierDef { Id = "bulk",    Name = "Bulk Foods Co.",  UnlockChapters = 0, Delivers = "wholesale food",              Blurb = "Big packs, low prices." },
             new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat, with steaks, whole chickens and sausages for a restaurant." },
@@ -929,7 +940,7 @@ namespace Cafe.Core
             new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true },   // step 4.8
             new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, wine, cocktails and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
             new SupplierDef { Id = SupMedit, Name = "Mediterranean importer", UnlockChapters = 3, Delivers = "Middle Eastern groceries", Blurb = "Flatbread, chickpea mix, tahini, lamb and sweets for the vertical rotisserie, grill and fryer.", NeedsRestaurant = true }   // menu pack 8
-        };
+        }, CityGoods.Suppliers());
 
         /// <summary>Extras: ingredients that lift the quality of the food they go on while they are in stock.</summary>
         public static readonly ExtraDef[] Extras =
@@ -939,7 +950,7 @@ namespace Cafe.Core
         };
 
         /// <summary>Step 3.7: what the Italian and Mexican dishes are made of (one portion of each per dish).</summary>
-        public static readonly IngredientDef[] Ingredients =
+        public static readonly IngredientDef[] Ingredients = PlaceData.After(new[]
         {
             new IngredientDef { Id = Dough, Name = "Pizza dough", PluralName = "pizza dough", Group = "C", Has = FoodFlags.Gluten },
             new IngredientDef { Id = Mozzarella, Name = "Mozzarella", PluralName = "mozzarella", Group = "E", Has = FoodFlags.Dairy },
@@ -1060,10 +1071,10 @@ namespace Cafe.Core
             new IngredientDef { Id = Sausages, Name = "Butcher sausages", PluralName = "butcher sausages", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten },
             new IngredientDef { Id = MashPotatoes, Name = "Mashing potatoes", PluralName = "mashing potatoes", Group = "F" },
             new IngredientDef { Id = PuffBeef, Name = "Beef fillet in pastry", PluralName = "beef fillets in pastry", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Dairy }
-        };
+        }, CityGoods.Ingredients());
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
-        public static readonly ProductDef[] Products =
+        public static readonly ProductDef[] Products = PlaceData.After(new[]
         {
             new ProductDef { Id = "bulk_hotdog", Short = "hot dogs",     ItemId = HotDog,   Name = "Wholesale hot-dog pack", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 24, PackPrice = 30, Quality = 3 },
             new ProductDef { Id = "butcher_hotdog", Short = "hot dogs",  ItemId = HotDog,   Name = "Butcher's hot-dog pack", Supplier = "Local butcher", SupplierId = "butcher", Portions = 8,  PackPrice = 18, Quality = 5 },
@@ -1242,7 +1253,7 @@ namespace Cafe.Core
             new ProductDef { Id = "farm_mash", Short = "mashing potatoes", ItemId = MashPotatoes, Name = "Mashing potatoes", Supplier = "Farm stand", SupplierId = "farm", Portions = Balance.Pack14.MashPortions, PackPrice = Balance.Pack14.MashPack, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "import_cocktails", Short = "cocktails", ItemId = Cocktail, Name = "Cocktail mixers and spirits", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.CocktailPortions, PackPrice = Balance.Pack14.CocktailPack, Quality = Balance.Import.Quality, RestaurantOnly = true },
             new ProductDef { Id = "import_wellington", Short = "beef fillets in pastry", ItemId = PuffBeef, Name = "Beef fillet in pastry", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.PuffBeefPortions, PackPrice = Balance.Pack14.PuffBeefPack, Quality = Balance.Import.Quality, RestaurantOnly = true }
-        };
+        }, CityGoods.Products());
 
         /// <summary>RULES §4 rush deliveries.</summary>
         public static readonly RushDef[] Rush =
@@ -1513,7 +1524,7 @@ namespace Cafe.Core
         /// than the spec's first guess (1.35 / 1.15 / 1.35 / 1.25): the service line, not the street, limits how many people you can serve, so the BalanceSim
         /// player (tools/BalanceSim city) only beat the stand after rent with these (see PROGRESS).
         /// </summary>
-        public static readonly PlaceDef[] Neighbourhoods =
+        public static readonly PlaceDef[] Neighbourhoods = PlaceData.After(new[]
         {
             CornerStreet,
             new PlaceDef { Id = "office", Fans = new[] { American, Cafe, Chinese, Japanese, Vietnamese }, Name = "Office block", RentPerNight = 90, Traffic = 2.4, Lunch = 1.8, Evening = 0.6, Late = 0.3, Night = 0.05, AfterBars = 0.05, Commute = 1.4, Weekend = 0.4, PriceSense = 0.8, Crowd = "Huge lunch, empty at night", GoodFor = "Fast food, many cooks at noon", MapX = 0, MapY = 0 },
@@ -1523,7 +1534,7 @@ namespace Cafe.Core
             // step 4.6: two streets that open with Chapter 5
             new PlaceDef { Id = "station", NoThe = true, UnlockChapters = 4, Fans = new[] { American, Cafe, Filipino, Thai, Vietnamese, Mideast }, Name = "Station square", RentPerNight = 70, Traffic = 2.4, Lunch = 0.9, Evening = 1.3, Late = 0.5, Night = 0.15, AfterBars = 0.2, Commute = 2.2, Weekend = 0.7, PriceSense = 1.0, Crowd = "Morning and evening rush, quiet weekends", GoodFor = "Early opening, coffee, food to go", MapX = 1, MapY = 1 },
             new PlaceDef { Id = "theatre", NoThe = true, UnlockChapters = 4, Fans = new[] { Italian, Chinese, Korean, Chef }, Name = "Theatre row", RentPerNight = 90, Traffic = 2.4, Lunch = 0.7, Evening = 1.7, Late = 1.1, Night = 0.15, AfterBars = 0.5, Commute = 0.3, Weekend = 1.4, PriceSense = 0.75, Crowd = "Evenings before and after the show", GoodFor = "Dinner, tables, higher prices", MapX = 3, MapY = 1 }
-        };
+        }, PlaceData.Streets);   // step 9.1
 
         /// <summary>A neighbourhood by its id, or null.</summary>
         // ---------- step 4.4: rivals and critics per street ----------
@@ -1531,7 +1542,7 @@ namespace Cafe.Core
         public const string RivalBigBun = "bigbun", RivalTina = "tina", RivalAurelie = "aurelie", RivalQuickTrack = "quicktrack", RivalVelvet = "velvet";
         public const string CriticFestival = "crit_fest";
 
-        public static readonly RivalDef[] StreetRivals =
+        public static readonly RivalDef[] StreetRivals = PlaceData.After(new[]
         {
             new RivalDef
             {
@@ -1582,9 +1593,9 @@ namespace Cafe.Core
                 AnnounceHeadline = "A bistro opens on Theatre row",
                 AnnounceText = "The Velvet Fork serves its first dinner tomorrow. \"Curtain up at eight, dessert by seven,\" says Laurent."
             }
-        };
+        }, PlaceData.Rivals);   // step 9.1
 
-        public static readonly CriticDef[] Critics =
+        public static readonly CriticDef[] Critics = PlaceData.After(new[]
         {
             new CriticDef { Id = "crit_office", Name = "Grace Lin", Outlet = "The Daily Bite", Column = "Lunch Hour", Street = "office", FromMinute = 11 * 60 },
             new CriticDef { Id = "crit_lowrent", Name = "Benny Lark", Outlet = "the \"Cheap Eats\" guide", Column = "Cheap Eats", Street = "lowrent", FromMinute = 11 * 60 },
@@ -1593,7 +1604,7 @@ namespace Cafe.Core
             new CriticDef { Id = CriticFestival, Name = "Juno Park", Outlet = "Festival Fare", Column = "Festival Fare", Street = "", FromMinute = 0 },
             new CriticDef { Id = "crit_station", Name = "Omar Haddad", Outlet = "The Daily Bite", Column = "Platform Bites", Street = "station", FromMinute = 8 * 60 },
             new CriticDef { Id = "crit_theatre", Name = "Celeste Dupont", Outlet = "the \"Second Act\" magazine", Column = "Second Act", Street = "theatre", FromMinute = 17 * 60 }
-        };
+        }, PlaceData.Critics);   // step 9.1
 
         public static CriticDef Critic(string id)
         {
@@ -1604,6 +1615,8 @@ namespace Cafe.Core
         public static CriticDef StreetCritic(string street)
         {
             for (int i = 0; i < Critics.Length; i++) if (Critics[i].Street == street) return Critics[i];
+            PlaceDef p = Place(street);   // step 9.2: a city's critic visits every street there
+            for (int i = 0; p != null && i < Critics.Length; i++) if (Critics[i].City != null && Critics[i].City == p.City) return Critics[i];
             return null;
         }
 
@@ -1669,6 +1682,7 @@ namespace Cafe.Core
             { AguaFresca, "F" },     // menu pack 12
             { HouseWine, "H" },    // step 5.3
             { Cocktail, "H" },     // menu pack 14
+            { CityGoods.AlpineChocolate, "H" }, { CityGoods.FlatWhite, "H" },   // step 9.4
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8
         };
@@ -2004,7 +2018,7 @@ namespace Cafe.Core
             for (int i = 0; i < Events.Length; i++) if (Events[i].Id == id) return Events[i];
             if (id == EventSnow) return SnowDay;
             for (int i = 0; i < Holidays.Length; i++) if (Holidays[i].Id == id) return Holidays[i];
-            return NewEvent(id) ?? Events[0];
+            return NewEvent(id) ?? World.Event(id) ?? Events[0];   // step 9.2
         }
 
         /// <summary>True when this item or product is sold in this season (all-year ones always).</summary>

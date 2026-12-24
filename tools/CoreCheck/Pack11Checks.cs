@@ -76,8 +76,8 @@ namespace CoreCheck
             Check("Only the taiyaki (red bean, no meat) suits a vegetarian; none suits a guest who cannot have gluten (onigiri through the miso)", bad == "", bad);
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("153 restaurant items, 104 ingredients, still 19 suppliers and 13 restaurant cuisines",
-                dishes == 153 && Catalog.Ingredients.Length == 104 && Catalog.Suppliers.Length == 19 && Catalog.DishCuisines.Length == 13,
+            Check("173 restaurant items, 117 ingredients, still 24 suppliers and 14 restaurant cuisines",
+                dishes == 173 && Catalog.Ingredients.Length == 117 && Catalog.Suppliers.Length == 24 && Catalog.DishCuisines.Length == 14,
                 dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Udon empties the broth too", Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf, Udon soup", Catalog.UsedByText("broth"));
         }

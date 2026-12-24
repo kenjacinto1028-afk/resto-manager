@@ -57,15 +57,15 @@ namespace Cafe.Core
     {
         public const string RoadDugUp = "road_dug_up";
 
-        private static readonly string[] Rented = { "office", "lowrent", "nightlife", "park", "station", "theatre" };
+        private static readonly string[] Rented = { "office", "lowrent", "nightlife", "park", "station", "theatre", "oldtown", "campus", "quay", "stadium", "suburbs" };   // step 9.1: new streets go to the end
 
         /// <summary>Good ones first; never reorder (the dice pick by position).</summary>
         public static readonly ChangeDef[] Defs =
         {
             new ChangeDef { Id = "new_office", Name = "New office", Good = true, Lunch = 1.3, Effect = "Lunch crowd x1.3", Text = "A new office is moving in and its people will want lunch.", Streets = new[] { "office", "lowrent", "station", "theatre" } },
-            new ChangeDef { Id = "park_reopens", Name = "Park reopens", Good = true, Weekend = 1.2, Effect = "Weekends x1.2", Text = "The little park nearby is opening its gates again.", Streets = new[] { "park", "lowrent", "theatre" } },
+            new ChangeDef { Id = "park_reopens", Name = "Park reopens", Good = true, Weekend = 1.2, Effect = "Weekends x1.2", Text = "The little park nearby is opening its gates again.", Streets = new[] { "park", "lowrent", "theatre", "suburbs" } },
             new ChangeDef { Id = "tram_stop", Name = "New tram stop", Good = true, Traffic = 1.1, Effect = "All walkers x1.1", Text = "Trams will stop right around the corner.", Streets = Rented },
-            new ChangeDef { Id = "new_cinema", Name = "New cinema", Good = true, Evening = 1.25, Late = 1.25, Effect = "Evening and late x1.25", Text = "A cinema is opening its doors.", Streets = new[] { "nightlife", "park", "office", "theatre" } },
+            new ChangeDef { Id = "new_cinema", Name = "New cinema", Good = true, Evening = 1.25, Late = 1.25, Effect = "Evening and late x1.25", Text = "A cinema is opening its doors.", Streets = new[] { "nightlife", "park", "office", "theatre", "oldtown", "suburbs" } },
             new ChangeDef { Id = "bar_closes", Name = "Bar closes", Late = 0.7, Night = 0.7, AfterBars = 0.7, Effect = "Late night x0.7", Text = "A popular bar is shutting its doors for now.", Streets = new[] { "nightlife", "lowrent" } },
             new ChangeDef { Id = "office_moves", Name = "Office moves out", Lunch = 0.8, Effect = "Lunch crowd x0.8", Text = "A big office is moving across town.", Streets = new[] { "office", "station" } },
             new ChangeDef { Id = "playground_shut", Name = "Playground shut for repairs", Weekend = 0.85, MaxSeasons = 1, Effect = "Weekends x0.85", Text = "The playground is closed for repairs.", Streets = new[] { "park" } },

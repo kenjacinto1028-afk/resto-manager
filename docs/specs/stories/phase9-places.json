@@ -1,0 +1,2439 @@
+{
+ "version": 1,
+ "streets": [
+  {
+   "id": "oldtown",
+   "city": "home",
+   "name": "Old town",
+   "noThe": true,
+   "chapters": 5,
+   "rent": 110,
+   "priceSense": 0.75,
+   "fans": [
+    "italian",
+    "cafe",
+    "japanese",
+    "chef"
+   ],
+   "map": [
+    3,
+    0
+   ],
+   "crowd": "Tourists and long lunches",
+   "goodFor": "Tables, dessert, higher prices",
+   "lot": 32000,
+   "traffic": 2.35,
+   "lunch": 1.2,
+   "evening": 1.3,
+   "late": 0.7,
+   "night": 0.1,
+   "afterBars": 0.2,
+   "commute": 0.2,
+   "weekend": 1.25
+  },
+  {
+   "id": "campus",
+   "city": "home",
+   "name": "University quarter",
+   "chapters": 5,
+   "rent": 55,
+   "priceSense": 1.45,
+   "fans": [
+    "american",
+    "mexican",
+    "korean",
+    "chinese"
+   ],
+   "map": [
+    0,
+    2
+   ],
+   "crowd": "Students, late nights, gone in the holidays",
+   "goodFor": "Cheap and fast, late hours, delivery",
+   "lot": 23000,
+   "traffic": 1.95,
+   "lunch": 1.1,
+   "evening": 1.0,
+   "late": 1.7,
+   "night": 0.6,
+   "afterBars": 1.0,
+   "commute": 0.6,
+   "weekend": 0.7
+  },
+  {
+   "id": "quay",
+   "city": "home",
+   "name": "Harbour market",
+   "chapters": 6,
+   "rent": 80,
+   "priceSense": 1.0,
+   "fans": [
+    "cafe",
+    "filipino",
+    "vietnamese",
+    "mideast"
+   ],
+   "map": [
+    1,
+    2
+   ],
+   "crowd": "Up before dawn, market days are packed",
+   "goodFor": "Early hours, coffee, seafood",
+   "lot": 26000,
+   "traffic": 1.7,
+   "lunch": 1.2,
+   "evening": 0.6,
+   "late": 0.2,
+   "night": 0.3,
+   "afterBars": 0.05,
+   "commute": 2.4,
+   "weekend": 1.1
+  },
+  {
+   "id": "stadium",
+   "city": "home",
+   "name": "Stadium district",
+   "chapters": 6,
+   "rent": 70,
+   "priceSense": 0.95,
+   "fans": [
+    "american",
+    "pub",
+    "mexican"
+   ],
+   "map": [
+    2,
+    2
+   ],
+   "crowd": "Quiet, then four times as many on match day",
+   "goodFor": "A big kitchen and staff on call",
+   "lot": 24000,
+   "traffic": 1.15,
+   "lunch": 0.9,
+   "evening": 1.1,
+   "late": 0.6,
+   "night": 0.1,
+   "afterBars": 0.2,
+   "commute": 0.5,
+   "weekend": 1.0
+  },
+  {
+   "id": "suburbs",
+   "city": "home",
+   "name": "Suburb mall",
+   "chapters": 6,
+   "rent": 90,
+   "priceSense": 1.1,
+   "fans": [
+    "american",
+    "italian",
+    "indian",
+    "cafe"
+   ],
+   "map": [
+    3,
+    2
+   ],
+   "crowd": "Families all day, busier at weekends",
+   "goodFor": "Combos, kids, dessert",
+   "lot": 28000,
+   "traffic": 2.15,
+   "lunch": 1.1,
+   "evening": 1.2,
+   "late": 0.4,
+   "night": 0.05,
+   "afterBars": 0.05,
+   "commute": 0.4,
+   "weekend": 1.3
+  },
+  {
+   "id": "boardwalk",
+   "city": "portsol",
+   "name": "The Boardwalk",
+   "noThe": true,
+   "rent": 120,
+   "priceSense": 0.85,
+   "fans": [
+    "mexican",
+    "cafe",
+    "american"
+   ],
+   "map": [
+    0,
+    0
+   ],
+   "crowd": "Holidaymakers in swimwear",
+   "goodFor": "Cold drinks, food to go",
+   "lot": 34000,
+   "traffic": 2.0,
+   "lunch": 1.1,
+   "evening": 1.3,
+   "late": 1.2,
+   "night": 0.2,
+   "afterBars": 0.5,
+   "commute": 0.2,
+   "weekend": 1.2
+  },
+  {
+   "id": "oldport",
+   "city": "portsol",
+   "name": "Old port",
+   "rent": 85,
+   "priceSense": 1.0,
+   "fans": [
+    "mexican",
+    "vietnamese",
+    "italian"
+   ],
+   "map": [
+    1,
+    0
+   ],
+   "crowd": "Fishing families and quiet evenings",
+   "goodFor": "Seafood, tables",
+   "lot": 28000,
+   "traffic": 1.7,
+   "lunch": 1.0,
+   "evening": 1.4,
+   "late": 0.6,
+   "night": 0.1,
+   "afterBars": 0.2,
+   "commute": 0.8,
+   "weekend": 1.1
+  },
+  {
+   "id": "neon",
+   "city": "kirabashi",
+   "name": "Neon alley",
+   "rent": 170,
+   "priceSense": 0.9,
+   "fans": [
+    "japanese",
+    "korean",
+    "pub"
+   ],
+   "map": [
+    0,
+    0
+   ],
+   "crowd": "Night people until three",
+   "goodFor": "Late hours, quick plates",
+   "lot": 40000,
+   "traffic": 2.5,
+   "lunch": 0.8,
+   "evening": 1.4,
+   "late": 2.0,
+   "night": 0.9,
+   "afterBars": 1.8,
+   "commute": 0.3,
+   "weekend": 1.2
+  },
+  {
+   "id": "towers",
+   "city": "kirabashi",
+   "name": "The Towers",
+   "noThe": true,
+   "rent": 180,
+   "priceSense": 0.8,
+   "fans": [
+    "japanese",
+    "chinese",
+    "cafe"
+   ],
+   "map": [
+    1,
+    0
+   ],
+   "crowd": "A thousand lunches in one hour",
+   "goodFor": "Speed",
+   "lot": 42000,
+   "traffic": 2.7,
+   "lunch": 1.7,
+   "evening": 1.2,
+   "late": 0.9,
+   "night": 0.2,
+   "afterBars": 0.3,
+   "commute": 1.8,
+   "weekend": 0.4
+  },
+  {
+   "id": "lift",
+   "city": "alpenhof",
+   "name": "Lift station",
+   "rent": 130,
+   "priceSense": 0.8,
+   "fans": [
+    "american",
+    "cafe",
+    "pub"
+   ],
+   "map": [
+    0,
+    0
+   ],
+   "crowd": "Skiers with cold hands",
+   "goodFor": "Hot drinks, big plates",
+   "lot": 33000,
+   "traffic": 1.9,
+   "lunch": 1.3,
+   "evening": 1.4,
+   "late": 0.6,
+   "night": 0.1,
+   "afterBars": 0.2,
+   "commute": 0.9,
+   "weekend": 1.5
+  },
+  {
+   "id": "village",
+   "city": "alpenhof",
+   "name": "Village square",
+   "rent": 80,
+   "priceSense": 1.05,
+   "fans": [
+    "cafe",
+    "italian",
+    "chef"
+   ],
+   "map": [
+    1,
+    0
+   ],
+   "crowd": "Villagers all year round",
+   "goodFor": "Regulars, long dinners",
+   "lot": 26000,
+   "traffic": 1.6,
+   "lunch": 0.9,
+   "evening": 1.5,
+   "late": 0.7,
+   "night": 0.1,
+   "afterBars": 0.2,
+   "commute": 0.3,
+   "weekend": 1.3
+  },
+  {
+   "id": "piazza",
+   "city": "bellacosta",
+   "name": "Piazza Grande",
+   "noThe": true,
+   "rent": 160,
+   "priceSense": 0.8,
+   "fans": [
+    "italian",
+    "chef",
+    "cafe"
+   ],
+   "map": [
+    0,
+    0
+   ],
+   "crowd": "The whole town, twice a day",
+   "goodFor": "Long lunches, late dinners",
+   "lot": 40000,
+   "traffic": 2.4,
+   "lunch": 1.3,
+   "evening": 1.8,
+   "late": 1.4,
+   "night": 0.1,
+   "afterBars": 0.3,
+   "commute": 0.2,
+   "weekend": 1.3
+  },
+  {
+   "id": "marina",
+   "city": "bellacosta",
+   "name": "The Marina",
+   "noThe": true,
+   "rent": 125,
+   "priceSense": 0.7,
+   "fans": [
+    "italian",
+    "japanese",
+    "chef"
+   ],
+   "map": [
+    1,
+    0
+   ],
+   "crowd": "Yachts and people looking at yachts",
+   "goodFor": "Fine dining, high prices",
+   "lot": 36000,
+   "traffic": 2.0,
+   "lunch": 1.0,
+   "evening": 1.7,
+   "late": 1.3,
+   "night": 0.1,
+   "afterBars": 0.4,
+   "commute": 0.3,
+   "weekend": 1.3
+  },
+  {
+   "id": "central",
+   "city": "rivermouth",
+   "name": "Central station",
+   "rent": 230,
+   "priceSense": 0.9,
+   "fans": [
+    "cafe",
+    "american",
+    "indian"
+   ],
+   "map": [
+    0,
+    0
+   ],
+   "crowd": "Everyone, in a hurry, in the rain",
+   "goodFor": "Coffee, breakfast, food to go",
+   "lot": 50000,
+   "traffic": 3.0,
+   "lunch": 1.5,
+   "evening": 1.2,
+   "late": 0.5,
+   "night": 0.2,
+   "afterBars": 0.3,
+   "commute": 2.4,
+   "weekend": 0.6
+  },
+  {
+   "id": "riverside",
+   "city": "rivermouth",
+   "name": "Riverside",
+   "noThe": true,
+   "rent": 170,
+   "priceSense": 0.9,
+   "fans": [
+    "cafe",
+    "pub",
+    "thai",
+    "indian"
+   ],
+   "map": [
+    1,
+    0
+   ],
+   "crowd": "Bookshops, barges and umbrellas",
+   "goodFor": "Tables, coffee, cosy rooms",
+   "lot": 42000,
+   "traffic": 2.3,
+   "lunch": 1.0,
+   "evening": 1.4,
+   "late": 0.9,
+   "night": 0.1,
+   "afterBars": 0.3,
+   "commute": 0.6,
+   "weekend": 1.4
+  }
+ ],
+ "rivals": [
+  {
+   "street": "oldtown",
+   "id": "goldengate",
+   "shop": "The Golden Gate Inn",
+   "owner": "Bastian",
+   "style": "Tourist inn: a menu in nine languages",
+   "item": "spaghetti",
+   "level": [
+    1.25,
+    1.1,
+    1.45
+   ],
+   "home": 3.4,
+   "peak": [
+    "12:00",
+    "15:00",
+    1.5
+   ],
+   "dishes": [
+    "Tourist platter",
+    "Historic schnitzel",
+    "Knight's soup",
+    "Souvenir sundae"
+   ],
+   "headline": "An inn reopens in the Old town",
+   "text": "The Golden Gate Inn welcomes guests from tomorrow. \"Our menu has nine languages and one soup,\" says Bastian.",
+   "premium": true
+  },
+  {
+   "street": "campus",
+   "id": "noodlebox",
+   "shop": "Noodle Box 24",
+   "owner": "Kim & Kim",
+   "style": "Student noodles: huge and cheap",
+   "item": "shoyu_ramen",
+   "level": [
+    0.75,
+    0.65,
+    0.9
+   ],
+   "home": 3.6,
+   "peak": [
+    "21:00",
+    "24:00",
+    1.6
+   ],
+   "dishes": [
+    "Exam bowl",
+    "Double egg box",
+    "Broke Tuesday",
+    "Midnight noodles"
+   ],
+   "headline": "Noodles all night by the university",
+   "text": "Noodle Box 24 opens tomorrow. \"If you can finish it, you can pass anything,\" say the Kim twins.",
+   "fast": true
+  },
+  {
+   "street": "quay",
+   "id": "saltandco",
+   "shop": "Salt & Co.",
+   "owner": "Marlow",
+   "style": "Fish counter: from the boat to the bun",
+   "item": "fries",
+   "level": [
+    1.0,
+    0.85,
+    1.15
+   ],
+   "home": 3.9,
+   "peak": [
+    "06:00",
+    "10:00",
+    1.6
+   ],
+   "dishes": [
+    "Skipper's roll",
+    "Smoked mackerel bun",
+    "Chowder cup",
+    "Crab fries"
+   ],
+   "headline": "A fish counter opens at the harbour",
+   "text": "Salt & Co. serves from tomorrow, straight off the boat. \"If it was swimming on Sunday, it isn't fresh,\" says Marlow."
+  },
+  {
+   "street": "stadium",
+   "id": "extratime",
+   "shop": "Extra Time",
+   "owner": "Gaz",
+   "style": "Sports bar with eleven screens",
+   "item": "burger",
+   "level": [
+    1.05,
+    0.9,
+    1.2
+   ],
+   "home": 3.7,
+   "peak": [
+    "16:00",
+    "20:00",
+    1.3
+   ],
+   "dishes": [
+    "Penalty wings",
+    "Hat-trick burger",
+    "Half-time nachos",
+    "The Red Card"
+   ],
+   "headline": "Eleven screens for the stadium",
+   "text": "Extra Time kicks off tomorrow. \"Eleven screens, one for every player,\" says Gaz."
+  },
+  {
+   "street": "suburbs",
+   "id": "funfork",
+   "shop": "Fun Fork",
+   "owner": "Brenda",
+   "style": "Family chain: a toy with every meal",
+   "item": "burger",
+   "level": [
+    0.9,
+    0.8,
+    1.05
+   ],
+   "home": 3.5,
+   "peak": "weekend 1.4",
+   "dishes": [
+    "Dino nuggets",
+    "Rainbow pasta",
+    "Volcano sundae",
+    "Mini burger box"
+   ],
+   "headline": "A family chain comes to the mall",
+   "text": "Fun Fork opens tomorrow. \"Every meal comes with a toy,\" says manager Brenda. \"Some come with two.\"",
+   "fast": true
+  },
+  {
+   "street": "boardwalk",
+   "id": "wavebar",
+   "shop": "The Wave Bar",
+   "owner": "Coco",
+   "style": "Beach bar: music and coconuts",
+   "item": "lemonade",
+   "level": [
+    1.15,
+    1.0,
+    1.35
+   ],
+   "home": 3.8,
+   "peak": [
+    "13:00",
+    "17:00",
+    1.4
+   ],
+   "dishes": [
+    "Coconut shrimp",
+    "Beach fries",
+    "Sunset bowl",
+    "Frozen mango"
+   ],
+   "headline": "Port Sol: your neighbour is The Wave Bar",
+   "text": "Beach bar: music and coconuts. \"Play it loud, serve it cold,\" says Coco."
+  },
+  {
+   "street": "oldport",
+   "id": "casamar",
+   "shop": "Casa Mar",
+   "owner": "Dona Pilar",
+   "style": "Family fish house since 1931",
+   "item": "tacos",
+   "level": [
+    1.1,
+    0.95,
+    1.25
+   ],
+   "home": 4.3,
+   "peak": [
+    "19:00",
+    "22:00",
+    1.4
+   ],
+   "dishes": [
+    "Grilled sardines",
+    "Fisherman's stew",
+    "Salt cod",
+    "Clams in wine"
+   ],
+   "headline": "Port Sol: your neighbour is Casa Mar",
+   "text": "Family fish house since 1931. \"We were here before the harbour wall,\" says Dona Pilar."
+  },
+  {
+   "street": "neon",
+   "id": "robobowl",
+   "shop": "Robo Bowl",
+   "owner": "Unit 7",
+   "style": "No staff at all: a robot kitchen",
+   "item": "shoyu_ramen",
+   "level": [
+    0.85,
+    0.75,
+    0.95
+   ],
+   "home": 3.5,
+   "peak": [
+    "22:00",
+    "24:00",
+    1.5
+   ],
+   "dishes": [
+    "Bowl 01",
+    "Bowl 02",
+    "Bowl 02 (spicy)",
+    "Bowl 404"
+   ],
+   "headline": "Kirabashi: your neighbour is Robo Bowl",
+   "text": "No staff at all: a robot kitchen. \"WELCOME HUMAN. EAT,\" says Unit 7.",
+   "fast": true
+  },
+  {
+   "street": "towers",
+   "id": "ichiban",
+   "shop": "Ichi-go",
+   "owner": "Master Oda",
+   "style": "Eight stools and forty years of practice",
+   "item": "shoyu_ramen",
+   "level": [
+    1.4,
+    1.2,
+    1.6
+   ],
+   "home": 4.5,
+   "peak": [
+    "12:00",
+    "13:30",
+    1.4
+   ],
+   "dishes": [
+    "The bowl",
+    "The other bowl",
+    "Today's fish",
+    "Silence and rice"
+   ],
+   "headline": "Kirabashi: your neighbour is Ichi-go",
+   "text": "Eight stools and forty years of practice. \"Eight stools. Please be on time,\" says Master Oda.",
+   "premium": true
+  },
+  {
+   "street": "lift",
+   "id": "apresski",
+   "shop": "Hütte 1900",
+   "owner": "Hansi",
+   "style": "Ski hut with loud accordion",
+   "item": "cocoa",
+   "level": [
+    1.2,
+    1.05,
+    1.4
+   ],
+   "home": 3.8,
+   "peak": [
+    "15:00",
+    "18:00",
+    1.6
+   ],
+   "dishes": [
+    "Hut dumplings",
+    "Cheese toast XXL",
+    "Apple strudel",
+    "Sausage wheel"
+   ],
+   "headline": "Alpenhof: your neighbour is Hütte 1900",
+   "text": "Ski hut with loud accordion. \"One more song!,\" says Hansi."
+  },
+  {
+   "street": "village",
+   "id": "zumhirsch",
+   "shop": "Zum Hirsch",
+   "owner": "The Baumann family",
+   "style": "The village inn, always was",
+   "item": "burger",
+   "level": [
+    1.0,
+    0.9,
+    1.1
+   ],
+   "home": 4.1,
+   "peak": "weekend 1.3",
+   "dishes": [
+    "Venison stew",
+    "Noodles with cheese",
+    "Trout",
+    "Plum cake"
+   ],
+   "headline": "Alpenhof: your neighbour is Zum Hirsch",
+   "text": "The village inn, always was. \"We never closed, so we cannot open,\" says The Baumann family."
+  },
+  {
+   "street": "piazza",
+   "id": "dagigi",
+   "shop": "Da Gigi",
+   "owner": "Gigi",
+   "style": "Trattoria with nine cousins",
+   "item": "spaghetti",
+   "level": [
+    1.05,
+    0.95,
+    1.2
+   ],
+   "home": 4.4,
+   "peak": [
+    "13:00",
+    "15:00",
+    1.4
+   ],
+   "dishes": [
+    "Nonna's ragù",
+    "Sunday gnocchi",
+    "Fried courgette flowers",
+    "Tiramisù Gigi"
+   ],
+   "headline": "Bellacosta: your neighbour is Da Gigi",
+   "text": "Trattoria with nine cousins. \"My cousins are cooking. All nine,\" says Gigi."
+  },
+  {
+   "street": "marina",
+   "id": "ostro",
+   "shop": "Ostro",
+   "owner": "Chef Valentina Ricci",
+   "style": "White tablecloths, tiny portions",
+   "item": "spaghetti",
+   "level": [
+    1.6,
+    1.4,
+    1.8
+   ],
+   "home": 4.3,
+   "peak": [
+    "20:00",
+    "23:00",
+    1.5
+   ],
+   "dishes": [
+    "One perfect prawn",
+    "Sea foam",
+    "Risotto with nothing",
+    "The bill"
+   ],
+   "headline": "Bellacosta: your neighbour is Ostro",
+   "text": "White tablecloths, tiny portions. \"You will not be full. You will be moved,\" says Chef Valentina Ricci.",
+   "premium": true
+  },
+  {
+   "street": "central",
+   "id": "quickquid",
+   "shop": "Dash",
+   "owner": "Head office",
+   "style": "Coffee chain: one on every corner",
+   "item": "coffee",
+   "level": [
+    0.95,
+    0.85,
+    1.05
+   ],
+   "home": 3.4,
+   "peak": [
+    "07:00",
+    "09:30",
+    1.6
+   ],
+   "dishes": [
+    "Dash bagel",
+    "Rush pot",
+    "Meal deal",
+    "Yesterday's muffin"
+   ],
+   "headline": "Rivermouth: your neighbour is Dash",
+   "text": "Coffee chain: one on every corner. \"You will never be more than forty metres from us,\" says Head office.",
+   "fast": true
+  },
+  {
+   "street": "riverside",
+   "id": "teaandlead",
+   "shop": "Tea & Letters",
+   "owner": "Professor Finch",
+   "style": "Tea room in a bookshop",
+   "item": "coffee",
+   "level": [
+    1.2,
+    1.05,
+    1.35
+   ],
+   "home": 4.2,
+   "peak": [
+    "15:00",
+    "17:30",
+    1.5
+   ],
+   "dishes": [
+    "Cucumber sandwiches",
+    "Plot-twist pie",
+    "Lemon drizzle",
+    "Footnote biscuits"
+   ],
+   "headline": "Rivermouth: your neighbour is Tea & Letters",
+   "text": "Tea room in a bookshop. \"Please turn pages quietly,\" says Professor Finch."
+  }
+ ],
+ "critics": [
+  {
+   "id": "crit_oldtown",
+   "name": "Florian Weiss",
+   "outlet": "the \"Slow Fork\" guide",
+   "column": "Slow Fork",
+   "street": "oldtown",
+   "From": "12:00"
+  },
+  {
+   "id": "crit_campus",
+   "name": "Bex Tanaka",
+   "outlet": "\"The Dorm\" radio",
+   "column": "Broke & Hungry",
+   "street": "campus",
+   "From": "19:00"
+  },
+  {
+   "id": "crit_quay",
+   "name": "Ottoline Marsh",
+   "outlet": "The Daily Bite",
+   "column": "First Light",
+   "street": "quay",
+   "From": "07:00"
+  },
+  {
+   "id": "crit_stadium",
+   "name": "Des Fallon",
+   "outlet": "the \"Terrace\" podcast",
+   "column": "Half-time",
+   "street": "stadium",
+   "From": "12:00"
+  },
+  {
+   "id": "crit_suburbs",
+   "name": "Marguerite Bloom",
+   "outlet": "\"Family Table\"",
+   "column": "Kids Eat Too",
+   "street": "suburbs",
+   "From": "11:00"
+  },
+  {
+   "id": "crit_portsol",
+   "name": "Salvador Reis",
+   "outlet": "the \"Salt & Sun\" magazine",
+   "column": "Salt & Sun",
+   "city": "portsol",
+   "From": "12:00"
+  },
+  {
+   "id": "crit_kirabashi",
+   "name": "Ayame Kuro",
+   "outlet": "\"Tasting Lanterns\"",
+   "column": "Tasting Lanterns",
+   "city": "kirabashi",
+   "From": "18:00"
+  },
+  {
+   "id": "crit_alpenhof",
+   "name": "Konrad Eis",
+   "outlet": "the \"Summit\" guide",
+   "column": "Above the Clouds",
+   "city": "alpenhof",
+   "From": "12:00"
+  },
+  {
+   "id": "crit_bellacosta",
+   "name": "Contessa Fiore",
+   "outlet": "\"La Forchetta\"",
+   "column": "La Forchetta",
+   "city": "bellacosta",
+   "From": "13:00"
+  },
+  {
+   "id": "crit_rivermouth",
+   "name": "Sir Alistair Crumb",
+   "outlet": "The Rivermouth Times",
+   "column": "Crumb's Corner",
+   "city": "rivermouth",
+   "From": "08:00"
+  }
+ ],
+ "regulars": [
+  {
+   "street": "oldtown",
+   "id": "agnes",
+   "name": "Agnes Pell",
+   "blurb": "Tour guide with a red umbrella",
+   "arrives": "11:40",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "focaccia",
+    "hotdog"
+   ],
+   "drinks": [
+    "lemonade",
+    "coffee"
+   ],
+   "hello": [
+    "Follow the umbrella!",
+    "Twenty-six today. I counted.",
+    "I've lost a Belgian."
+   ],
+   "wish": "a table for a whole tour group",
+   "story": [
+    "Agnes has told the story of the old gate four thousand times.",
+    "Every time she adds one small lie. She won't say which.",
+    "The museum put one of her lies on the official sign."
+   ]
+  },
+  {
+   "street": "oldtown",
+   "id": "cyril",
+   "name": "Cyril Moss",
+   "blurb": "Repairs watches older than he is",
+   "arrives": "13:10",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "risotto",
+    "quiche",
+    "burger"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "You're two minutes slow.",
+    "Listen. That tick is from 1911.",
+    "Good hands, your cook."
+   ],
+   "wish": "a clock that's right",
+   "story": [
+    "Cyril's shop has a hundred clocks. No two agree.",
+    "He's repairing a watch that belonged to nobody. It came in the post.",
+    "It ticks. He wears it, in case somebody recognises it."
+   ]
+  },
+  {
+   "street": "oldtown",
+   "id": "nadia",
+   "name": "Nadia Osei",
+   "blurb": "Runs the small hotel on the square",
+   "arrives": "09:50",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "croissant",
+    "quiche",
+    "hotdog"
+   ],
+   "drinks": [
+    "coffee",
+    "matcha_latte"
+   ],
+   "hello": [
+    "Full house again!",
+    "Room six wants breakfast.",
+    "You're on my recommendations list."
+   ],
+   "wish": "breakfast for my guests",
+   "story": [
+    "Nadia bought the hotel with nine rooms and one working tap.",
+    "All nine taps work now. She turned them all on, to celebrate.",
+    "She put your name on the room keys. 'If lost, return for dinner.'"
+   ]
+  },
+  {
+   "street": "oldtown",
+   "id": "pavel",
+   "name": "Pavel Horn",
+   "blurb": "Draws tourists for ten dollars",
+   "arrives": "15:20",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "fries",
+    "hotdog",
+    "focaccia"
+   ],
+   "drinks": [
+    "soda",
+    "lemonade"
+   ],
+   "hello": [
+    "Big nose, that's my speciality.",
+    "Hold still a second.",
+    "Ten dollars, five for you."
+   ],
+   "wish": "a chair for my customers",
+   "story": [
+    "Pavel draws everyone with an enormous nose. They pay anyway.",
+    "Somebody asked for a normal portrait. He was awake all night.",
+    "He drew your whole team. The noses are magnificent."
+   ]
+  },
+  {
+   "street": "oldtown",
+   "id": "sister_jo",
+   "name": "Sister Jo",
+   "blurb": "Rings the bells at the old church",
+   "arrives": "12:20",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "minestrone",
+    "fries"
+   ],
+   "drinks": [
+    "jasmine_tea",
+    "lemonade"
+   ],
+   "hello": [
+    "Was I in time today?",
+    "Bless this soup.",
+    "Forty-one steps up, for one bell."
+   ],
+   "wish": "a soup of the day",
+   "story": [
+    "Sister Jo rings the noon bell by hand. Her watch runs fast.",
+    "The whole old town eats lunch four minutes early because of her.",
+    "She got a new watch. Nobody wants her to wear it."
+   ]
+  },
+  {
+   "street": "campus",
+   "id": "theo_w",
+   "name": "Teddy Wu",
+   "blurb": "Eleventh year of a four-year degree",
+   "arrives": "14:30",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "hotdog",
+    "fries",
+    "shoyu_ramen"
+   ],
+   "drinks": [
+    "soda",
+    "coffee"
+   ],
+   "hello": [
+    "Technically I'm a student.",
+    "Is there a student price?",
+    "One more year."
+   ],
+   "wish": "a loyalty card for students",
+   "story": [
+    "Teddy has changed subject six times. He's really enjoying it.",
+    "He helped three friends finish their theses. His own is a title.",
+    "He finished. It's about lunch lines. You're the first footnote."
+   ]
+  },
+  {
+   "street": "campus",
+   "id": "prof_lind",
+   "name": "Professor Lind",
+   "blurb": "Physicist who forgets to eat",
+   "arrives": "13:40",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "burger",
+    "udon",
+    "quiche"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Is it lunch or dinner?",
+    "I had an idea in your queue!",
+    "Have I paid? I always wonder."
+   ],
+   "wish": "napkins you can write on",
+   "story": [
+    "The professor writes formulas on your napkins and leaves them behind.",
+    "Somebody collected them. It's half a theory.",
+    "It's published. Under 'materials': eleven napkins."
+   ]
+  },
+  {
+   "street": "campus",
+   "id": "sunny",
+   "name": "Sunny Aguilar",
+   "blurb": "Plays drums, studies silence",
+   "arrives": "21:30",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "burrito",
+    "tacos",
+    "fries"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "Can't hear you, drums!",
+    "Rehearsal in five!",
+    "Loudest thing on the menu, please."
+   ],
+   "wish": "something to eat with one hand",
+   "story": [
+    "Sunny is writing a paper on silence. Between band practice.",
+    "The library banned the drumsticks. Then the humming.",
+    "First concert. In the middle: one whole silent minute. For the paper."
+   ]
+  },
+  {
+   "street": "campus",
+   "id": "imani",
+   "name": "Imani Brooks",
+   "blurb": "Runs the night helpline for students",
+   "arrives": "22:40",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "bibimbap",
+    "adobo",
+    "hotdog"
+   ],
+   "drinks": [
+    "barley_tea",
+    "cocoa"
+   ],
+   "hello": [
+    "Quiet night, so far.",
+    "I just need ten minutes.",
+    "You're still open. Good."
+   ],
+   "wish": "soup after ten at night",
+   "story": [
+    "Imani answers the phone when students can't sleep.",
+    "Most of them only want someone to say good night to.",
+    "She gives some of them your address. 'Go and eat something warm.'"
+   ]
+  },
+  {
+   "street": "campus",
+   "id": "otis",
+   "name": "Otis Grey",
+   "blurb": "Library caretaker with a hundred keys",
+   "arrives": "08:40",
+   "cares": "chat",
+   "seat": "togo",
+   "dishes": [
+    "cheese_bagel",
+    "hotdog"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Careful, wet floor. Oh, wrong floor.",
+    "I know where every book sleeps.",
+    "Early bird, you too?"
+   ],
+   "wish": "coffee before the students wake up",
+   "story": [
+    "Otis has the key to every door on campus but one.",
+    "Nobody knows what's behind it. He's asked for 20 years.",
+    "He found the key, in an old book. Behind the door: a broom."
+   ]
+  },
+  {
+   "street": "quay",
+   "id": "big_ama",
+   "name": "Big Ama",
+   "blurb": "Sells fish louder than anyone",
+   "arrives": "07:20",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "longsilog",
+    "hotdog"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "FRESH! Oh, sorry. Hello.",
+    "What's hot and fast?",
+    "Don't tell me yours is fresher."
+   ],
+   "wish": "something before sunrise",
+   "story": [
+    "Ama's voice carries to the lighthouse. They checked.",
+    "She lost it one week. The market was terribly quiet. Nobody liked it.",
+    "It's back. Louder. The whole quay applauded."
+   ]
+  },
+  {
+   "street": "quay",
+   "id": "nils",
+   "name": "Nils Berg",
+   "blurb": "Fisherman with one good joke",
+   "arrives": "08:10",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "congee",
+    "burger"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "What did the sea say? Nothing. It waved.",
+    "Good catch today.",
+    "Wind's turning."
+   ],
+   "wish": "a table out of the wind",
+   "story": [
+    "Nils has told the same joke since 1987.",
+    "His granddaughter told him a new one. He's thinking about it.",
+    "He told it. People laughed. He's gone back to the old one."
+   ]
+  },
+  {
+   "street": "quay",
+   "id": "fatou",
+   "name": "Fatou Ndiaye",
+   "blurb": "Harbour pilot who steers the giants in",
+   "arrives": "10:40",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "shawarma",
+    "falafel_wrap",
+    "kare_kare",
+    "burger"
+   ],
+   "drinks": [
+    "mint_tea",
+    "coffee"
+   ],
+   "hello": [
+    "Four hundred metres long, that one.",
+    "Small boat, big ship, same coffee.",
+    "Steady as she goes."
+   ],
+   "wish": "something from far away",
+   "story": [
+    "Fatou climbs onto moving ships by a rope ladder. In winter too.",
+    "One captain gave her a flag from every port he knows.",
+    "Two hundred flags. She's hung one over your door, for a day."
+   ]
+  },
+  {
+   "street": "quay",
+   "id": "mo_ice",
+   "name": "Mo Farrow",
+   "blurb": "Drives the ice cart",
+   "arrives": "09:15",
+   "cares": "price",
+   "seat": "togo",
+   "dishes": [
+    "fries",
+    "hotdog"
+   ],
+   "drinks": [
+    "soda",
+    "lemonade"
+   ],
+   "hello": [
+    "Mind your toes.",
+    "Ice waits for nobody.",
+    "Got anything warm?"
+   ],
+   "wish": "a price for early workers",
+   "story": [
+    "Mo has never once been warm at work.",
+    "He's learning to swim. In the heated pool. He stays for hours.",
+    "He won a race. He says it's because the others weren't as cold."
+   ]
+  },
+  {
+   "street": "quay",
+   "id": "greta",
+   "name": "Greta Holm",
+   "blurb": "Paints names on boats",
+   "arrives": "12:50",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "risotto",
+    "fried_rice",
+    "fries"
+   ],
+   "drinks": [
+    "lemonade",
+    "jasmine_tea"
+   ],
+   "hello": [
+    "Another 'Marie'. Always 'Marie'.",
+    "I've got blue on my elbow.",
+    "What would you call a boat?"
+   ],
+   "wish": "a steady table",
+   "story": [
+    "Greta has painted 311 names. She has no boat.",
+    "Somebody left her an old one, with no name.",
+    "She's called it 'Lunch'. You know why."
+   ]
+  },
+  {
+   "street": "stadium",
+   "id": "big_ron",
+   "name": "Big Ron",
+   "blurb": "Hasn't missed a home match in 40 years",
+   "arrives": "12:30",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "hotdog",
+    "burger",
+    "bangers_mash"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "We'll win this one!",
+    "We were robbed.",
+    "Lucky scarf. Don't touch it."
+   ],
+   "wish": "a screen for the away games",
+   "story": [
+    "Ron's scarf hasn't been washed since the cup final.",
+    "They lost nine in a row. Somebody secretly washed the scarf.",
+    "They won! He knows it was you. He's not angry. He's not."
+   ]
+  },
+  {
+   "street": "stadium",
+   "id": "tess",
+   "name": "Tess Rowe",
+   "blurb": "Mows the pitch in perfect stripes",
+   "arrives": "07:50",
+   "cares": "quality",
+   "seat": "togo",
+   "dishes": [
+    "hotdog",
+    "breakfast_plate"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Nobody walks on the grass.",
+    "Did you see the stripes?",
+    "Rain tonight. Good."
+   ],
+   "wish": "a proper breakfast",
+   "story": [
+    "Tess can tell you the age of every blade of grass.",
+    "A fox lives behind the north goal. She's never told anyone but you.",
+    "On the last day of the season, the fox ran across the pitch. Best cheer of the year."
+   ]
+  },
+  {
+   "street": "stadium",
+   "id": "dimitri",
+   "name": "Dimitri",
+   "blurb": "Ticket seller, knows every excuse",
+   "arrives": "10:20",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "fries",
+    "hotdog"
+   ],
+   "drinks": [
+    "soda",
+    "coffee"
+   ],
+   "hello": [
+    "Sold out. Except for you.",
+    "My grandmother's ill too, apparently.",
+    "Row Z, very fresh air."
+   ],
+   "wish": "a snack I can eat behind glass",
+   "story": [
+    "Dimitri has heard every excuse for free tickets. He writes them down.",
+    "His favourite: 'I'm the ball.'",
+    "He let that one in. Every home match, row Z."
+   ]
+  },
+  {
+   "street": "stadium",
+   "id": "coach_bell",
+   "name": "Coach Bell",
+   "blurb": "Trains the under-tens, whispers never",
+   "arrives": "16:40",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "spaghetti",
+    "fries",
+    "hotdog"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "SORRY. Sorry. Good afternoon.",
+    "Eleven hungry kids behind me.",
+    "Nil-seven. But what a nil!"
+   ],
+   "wish": "a price for a whole team",
+   "story": [
+    "The coach's team has never scored a goal.",
+    "They scored! At the wrong end. The celebration was enormous.",
+    "They scored at the right end. Final score: one-nine. The parade went past your door."
+   ]
+  },
+  {
+   "street": "stadium",
+   "id": "vera",
+   "name": "Vera Stone",
+   "blurb": "Sings the anthem before every match",
+   "arrives": "18:30",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "carbonara",
+    "minestrone"
+   ],
+   "drinks": [
+    "jasmine_tea",
+    "lemonade"
+   ],
+   "hello": [
+    "Nothing with chilli before a match.",
+    "La la... no. Again.",
+    "High note at seven."
+   ],
+   "wish": "tea with honey",
+   "story": [
+    "Vera has sung to forty thousand people. She's shy in shops.",
+    "One day the microphone failed. Forty thousand people sang for her.",
+    "She still can't talk about it. She orders tea and hums."
+   ]
+  },
+  {
+   "street": "suburbs",
+   "id": "the_kapoors",
+   "name": "The Kapoors",
+   "blurb": "Three generations and one car",
+   "arrives": "12:15",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "butter_chicken",
+    "pancakes",
+    "burger"
+   ],
+   "drinks": [
+    "mango_lassi",
+    "soda"
+   ],
+   "hello": [
+    "Table for nine, please!",
+    "Grandpa's parking. Still.",
+    "Who had the fries?"
+   ],
+   "wish": "a children's menu",
+   "story": [
+    "The Kapoors take one car to the mall. It has five seats.",
+    "Grandpa finally let someone else park. He watched with his hands over his eyes.",
+    "They bought a second car. It's lonely, they say. They still squeeze."
+   ]
+  },
+  {
+   "street": "suburbs",
+   "id": "dot",
+   "name": "Dot Winters",
+   "blurb": "Walks the mall every morning, twenty laps",
+   "arrives": "09:10",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "scone",
+    "quiche",
+    "hotdog"
+   ],
+   "drinks": [
+    "coffee",
+    "cocoa"
+   ],
+   "hello": [
+    "Lap eleven!",
+    "My doctor says walk. Didn't say where.",
+    "You're my water stop."
+   ],
+   "wish": "a bench by the door",
+   "story": [
+    "Dot is 84 and does twenty laps before the shops open.",
+    "There are now fifteen of them. They have shirts.",
+    "The security guard, who used to say 'no running', does the last lap with them."
+   ]
+  },
+  {
+   "street": "suburbs",
+   "id": "carl",
+   "name": "Carl Dunning",
+   "blurb": "Sells mattresses, always tired",
+   "arrives": "14:00",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "club_sandwich",
+    "hotdog"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "I'm lying down in my head.",
+    "Big sale. It's always a big sale.",
+    "Coffee. Just coffee."
+   ],
+   "wish": "the strongest coffee you have",
+   "story": [
+    "Carl sells beds all day and sleeps badly.",
+    "He tried every mattress in the shop. Officially. For work.",
+    "Number nineteen. He slept through a sale. Best day of his life."
+   ]
+  },
+  {
+   "street": "suburbs",
+   "id": "misha",
+   "name": "Misha and Lou",
+   "blurb": "Best friends, aged thirteen, one phone",
+   "arrives": "16:10",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "fries",
+    "mochi"
+   ],
+   "drinks": [
+    "soda",
+    "horchata"
+   ],
+   "hello": [
+    "We have four dollars. Together.",
+    "Can we just sit?",
+    "He's paying. No, she is."
+   ],
+   "wish": "a table where nobody minds us",
+   "story": [
+    "Misha and Lou share fries, a phone and one pair of headphones.",
+    "Lou moves to another school. They come anyway, every Tuesday.",
+    "They opened a shop for a school project. It sells table space. To each other."
+   ]
+  },
+  {
+   "street": "suburbs",
+   "id": "santa_ed",
+   "name": "Ed Marsh",
+   "blurb": "The mall's Father Christmas. All year in his heart",
+   "arrives": "11:10",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "churros",
+    "burger"
+   ],
+   "drinks": [
+    "cocoa",
+    "coffee"
+   ],
+   "hello": [
+    "Ho... sorry. Habit.",
+    "What would you like this year?",
+    "My knees! Two hundred children."
+   ],
+   "wish": "cookies on the counter",
+   "story": [
+    "Ed plays Father Christmas for five weeks. He grows the beard for eleven months.",
+    "A little girl asked for nothing. She only wanted to know if he was happy.",
+    "He was. He is. He told you before he told anyone."
+   ]
+  },
+  {
+   "street": "boardwalk",
+   "id": "lola_p",
+   "name": "Lola Pires",
+   "blurb": "Lifeguard with a very loud whistle",
+   "arrives": "11:50",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "port_fish_tacos",
+    "hotdog"
+   ],
+   "drinks": [
+    "lemonade",
+    "soda"
+   ],
+   "hello": [
+    "Flags are green!",
+    "No running by the... oh, hi.",
+    "Salt in everything."
+   ],
+   "wish": "ice in everything",
+   "story": [
+    "Lola has pulled 61 people out of the sea. And a horse.",
+    "The horse came back. With its owner, to say thank you.",
+    "It's called Sixty-two."
+   ]
+  },
+  {
+   "street": "boardwalk",
+   "id": "old_tide",
+   "name": "Old Tide",
+   "blurb": "Rents deckchairs and opinions",
+   "arrives": "13:20",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "fries",
+    "ceviche"
+   ],
+   "drinks": [
+    "soda",
+    "lemonade"
+   ],
+   "hello": [
+    "Three dollars, five in the shade.",
+    "Weather's changing. My ear says so.",
+    "Tourists!"
+   ],
+   "wish": "shade",
+   "story": [
+    "Old Tide knows tomorrow's weather by his left ear.",
+    "The weather station asked to borrow him.",
+    "They're right more often now. He gets a free deckchair. It was his already."
+   ]
+  },
+  {
+   "street": "boardwalk",
+   "id": "remi",
+   "name": "Remi Fontaine",
+   "blurb": "Builds castles out of sand, for a living",
+   "arrives": "16:30",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "shaved_ice",
+    "paella"
+   ],
+   "drinks": [
+    "lemonade"
+   ],
+   "hello": [
+    "High tide at nine.",
+    "It's art until nine o'clock.",
+    "Don't lean on the tower."
+   ],
+   "wish": "a view of the beach",
+   "story": [
+    "Every evening the sea takes Remi's castle. Every morning there's a new one.",
+    "One stayed up overnight. Remi couldn't sleep for worry.",
+    "He kicked it down himself. 'Now I can start.'"
+   ]
+  },
+  {
+   "street": "oldport",
+   "id": "mariana",
+   "name": "Mariana Sol",
+   "blurb": "Third generation on the same boat",
+   "arrives": "09:30",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "paella",
+    "ceviche"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Caught it myself.",
+    "Granny's boat, my engine.",
+    "Smell that? Tuna."
+   ],
+   "wish": "a dish with today's catch",
+   "story": [
+    "Mariana's boat is older than the harbour wall.",
+    "The engine died in a storm. The boat came home by itself, she swears.",
+    "She's teaching her niece. The boat likes her, she says."
+   ]
+  },
+  {
+   "street": "oldport",
+   "id": "teo_r",
+   "name": "Téo Ramos",
+   "blurb": "Mends nets and broken hearts",
+   "arrives": "12:40",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "port_fish_tacos",
+    "fries"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "Sit down. Who was it?",
+    "Every hole can be closed.",
+    "One more knot."
+   ],
+   "wish": "a quiet corner",
+   "story": [
+    "People bring Téo nets. Then they stay and talk.",
+    "He's never told his own story. You asked. He tied four knots.",
+    "She's coming back on Friday's boat. He's bought a shirt."
+   ]
+  },
+  {
+   "street": "oldport",
+   "id": "pip_k",
+   "name": "Captain Kit",
+   "blurb": "Aged nine, commands a rowing boat",
+   "arrives": "15:10",
+   "cares": "price",
+   "seat": "togo",
+   "dishes": [
+    "shaved_ice",
+    "hotdog"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "Permission to come aboard?",
+    "I need provisions.",
+    "My crew is a crab."
+   ],
+   "wish": "food for a long voyage",
+   "story": [
+    "Captain Kit has discovered eleven islands. They're all the same island.",
+    "Kit's crab has retired. There was a ceremony.",
+    "Kit has named an island after you. It's under water twice a day."
+   ]
+  },
+  {
+   "street": "neon",
+   "id": "yuki_a",
+   "name": "Yuki Arai",
+   "blurb": "Fixes neon signs in the rain",
+   "arrives": "20:40",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "shoyu_ramen",
+    "yakitori"
+   ],
+   "drinks": [
+    "barley_tea"
+   ],
+   "hello": [
+    "Letter K is out again.",
+    "Don't touch that. Really.",
+    "Every sign hums differently."
+   ],
+   "wish": "a sign that hums in tune",
+   "story": [
+    "Yuki can tell every sign in the street by its hum.",
+    "One night they all failed. Yuki was the only one who knew it could be so dark.",
+    "The street hums one chord now. Listen. That was Yuki."
+   ]
+  },
+  {
+   "street": "neon",
+   "id": "taro_m",
+   "name": "Taro Mori",
+   "blurb": "Game designer, hasn't seen the sun since Monday",
+   "arrives": "23:20",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "katsu_curry",
+    "udon"
+   ],
+   "drinks": [
+    "soda",
+    "coffee"
+   ],
+   "hello": [
+    "What day is it?",
+    "Just one more bug.",
+    "I dreamt of your curry."
+   ],
+   "wish": "something for night people",
+   "story": [
+    "Taro's game has a tiny shop in it. It's always open.",
+    "Two million people have played it. They all ask about the shop.",
+    "You can order in the game now. It looks like you. You never close."
+   ]
+  },
+  {
+   "street": "neon",
+   "id": "miss_echo",
+   "name": "Miss Echo",
+   "blurb": "Karaoke champion of three districts",
+   "arrives": "22:10",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "okonomiyaki",
+    "takoyaki"
+   ],
+   "drinks": [
+    "barley_tea"
+   ],
+   "hello": [
+    "La! Good evening.",
+    "Tonight I sing for revenge.",
+    "Honey in the tea, please."
+   ],
+   "wish": "a small stage",
+   "story": [
+    "Miss Echo has won 46 trophies. She lives in one room. It's mostly trophies.",
+    "She lost to a boy of nine. She cried, then she taught him.",
+    "He won. She held up the sign with his name on it. The wrong way round."
+   ]
+  },
+  {
+   "street": "towers",
+   "id": "mr_abe",
+   "name": "Mr. Abe",
+   "blurb": "Bows to the lift, and to you",
+   "arrives": "12:05",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "nigiri",
+    "onigiri"
+   ],
+   "drinks": [
+    "barley_tea"
+   ],
+   "hello": [
+    "Exactly on time.",
+    "Seven minutes, if you please.",
+    "The lift was kind today."
+   ],
+   "wish": "order before I ask",
+   "story": [
+    "Mr. Abe has eaten the same lunch for 31 years.",
+    "Today he ordered something else. The whole line went quiet.",
+    "He liked it. He has written to his mother."
+   ]
+  },
+  {
+   "street": "towers",
+   "id": "rin_s",
+   "name": "Rin Sato",
+   "blurb": "Window cleaner on the 70th floor",
+   "arrives": "15:30",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "gyoza",
+    "chirashi"
+   ],
+   "drinks": [
+    "barley_tea",
+    "soda"
+   ],
+   "hello": [
+    "I can see your roof from up there.",
+    "Birds are rude at that height.",
+    "Down is the best part."
+   ],
+   "wish": "a table with a view, please not too high",
+   "story": [
+    "Rin waves at everyone in the offices. Nobody waves back.",
+    "One day somebody held up a paper: 'HELLO'.",
+    "Now there's a paper in every window of the 41st floor. Rin goes slowly there."
+   ]
+  },
+  {
+   "street": "towers",
+   "id": "haru_n",
+   "name": "Haru Nakano",
+   "blurb": "New here, gets lost every day",
+   "arrives": "18:40",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "shoyu_ramen",
+    "tuna_roll"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "Is this the north exit?",
+    "I found you again!",
+    "The map's upside down."
+   ],
+   "wish": "a map on the wall",
+   "story": [
+    "Haru moved here from a village with one street.",
+    "Haru draws a little map for every place that was kind.",
+    "There are 60 now. You're in the middle of all of them."
+   ]
+  },
+  {
+   "street": "lift",
+   "id": "bruno_k",
+   "name": "Bruno Kessler",
+   "blurb": "Has run the ski lift for 30 winters",
+   "arrives": "10:10",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "rosti",
+    "raclette"
+   ],
+   "drinks": [
+    "alpine_chocolate",
+    "coffee"
+   ],
+   "hello": [
+    "Bend your knees!",
+    "Up is easy.",
+    "Fresh snow. Smell it."
+   ],
+   "wish": "a warm bench",
+   "story": [
+    "Bruno has sent a million people up the mountain. He can't ski.",
+    "You're the only one who knows. And the lift.",
+    "He tried it, by night, on the children's slope. He fell eleven times, laughing."
+   ]
+  },
+  {
+   "street": "lift",
+   "id": "annika",
+   "name": "Annika Frost",
+   "blurb": "Mountain rescue, always half ready",
+   "arrives": "13:30",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "breakfast_plate",
+    "raclette",
+    "hotdog"
+   ],
+   "drinks": [
+    "alpine_chocolate"
+   ],
+   "hello": [
+    "If it beeps, I run.",
+    "One boot on, one boot off.",
+    "Quiet mountain. Touch wood."
+   ],
+   "wish": "food that keeps warm in a bag",
+   "story": [
+    "Annika's rescue dog is afraid of the snow. He goes anyway.",
+    "One night they were out for nine hours. They found all four.",
+    "The dog got a medal. He ate the ribbon."
+   ]
+  },
+  {
+   "street": "lift",
+   "id": "jonas_v",
+   "name": "Jonas Vale",
+   "blurb": "Ski racer with his leg in plaster",
+   "arrives": "14:50",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "fondue",
+    "rosti"
+   ],
+   "drinks": [
+    "alpine_chocolate"
+   ],
+   "hello": [
+    "Don't ask about the leg.",
+    "All right. It was a cow.",
+    "Six more weeks."
+   ],
+   "wish": "a stool for my foot",
+   "story": [
+    "Jonas was going to the championships. Then came the cow.",
+    "He's coaching the village kids, from a chair, with a megaphone.",
+    "He could race again. He'd rather keep the megaphone."
+   ]
+  },
+  {
+   "street": "village",
+   "id": "frau_lenz",
+   "name": "Frau Lenz",
+   "blurb": "Rings the bell when snow is coming",
+   "arrives": "09:20",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "rosti",
+    "quiche"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Bell or no bell today?",
+    "Close the door, it's coming in!",
+    "Seventy winters. That one's a big one."
+   ],
+   "wish": "a proper winter soup",
+   "story": [
+    "Frau Lenz rings the village bell before every big snow. She's never been wrong.",
+    "She rang it in July. Everybody laughed. It snowed.",
+    "She's teaching the bell to her grandson. 'First, listen to your knees.'"
+   ]
+  },
+  {
+   "street": "village",
+   "id": "otto_b",
+   "name": "Otto Brand",
+   "blurb": "Makes cheese and speaks to cows",
+   "arrives": "16:00",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "fondue",
+    "raclette"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Greta gave forty litres!",
+    "That's my cheese. I can tell.",
+    "Cows know everything."
+   ],
+   "wish": "my cheese on the menu",
+   "story": [
+    "Otto has 22 cows. He knows all their birthdays.",
+    "He played them the accordion. They gave more milk. Or less crying.",
+    "The cheese won a prize. Greta wore the medal."
+   ]
+  },
+  {
+   "street": "village",
+   "id": "lily_h",
+   "name": "Lily Haas",
+   "blurb": "Delivers post on skis",
+   "arrives": "11:20",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "toastie",
+    "hotdog"
+   ],
+   "drinks": [
+    "alpine_chocolate"
+   ],
+   "hello": [
+    "Letter for you. And for him. And for her.",
+    "Downhill's the quick half.",
+    "Snowed in again!"
+   ],
+   "wish": "something hot at the halfway point",
+   "story": [
+    "Lily delivers to 41 houses. The last one's three hours away.",
+    "An old man lives there. He writes himself letters, so that she comes.",
+    "Now the whole village writes to him. Her bag's never been so heavy."
+   ]
+  },
+  {
+   "street": "piazza",
+   "id": "donna_ida",
+   "name": "Donna Ida",
+   "blurb": "Judges every plate from her balcony",
+   "arrives": "13:15",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "orecchiette",
+    "parmigiana"
+   ],
+   "drinks": [
+    "lemonade"
+   ],
+   "hello": [
+    "I smelled it from upstairs.",
+    "Too much garlic. No. Exactly enough.",
+    "My mother made it with less."
+   ],
+   "wish": "the sauce my mother made",
+   "story": [
+    "Donna Ida lowers a basket on a string. You put lunch in it.",
+    "One day there was something in the basket for you: her recipe. Half of it.",
+    "The other half came down on her ninetieth birthday. 'Now I can relax.'"
+   ]
+  },
+  {
+   "street": "piazza",
+   "id": "enzo_f",
+   "name": "Enzo Fabbri",
+   "blurb": "Barber who sings everybody's secrets",
+   "arrives": "17:50",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "margherita",
+    "caprese"
+   ],
+   "drinks": [
+    "lemonade"
+   ],
+   "hello": [
+    "A little off the top?",
+    "Have you heard? No? Sit!",
+    "I say nothing. Listen:"
+   ],
+   "wish": "a newspaper on the counter",
+   "story": [
+    "Enzo knows everything about everyone. He sings it, so nobody can be sure.",
+    "He sang about you. It was very kind and mostly wrong.",
+    "He lost his voice for a week. The town found out how much it talks."
+   ]
+  },
+  {
+   "street": "piazza",
+   "id": "chiara_b",
+   "name": "Chiara Bell",
+   "blurb": "Restores the paintings in the church",
+   "arrives": "15:40",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "granita",
+    "focaccia"
+   ],
+   "drinks": [
+    "lemonade"
+   ],
+   "hello": [
+    "I've cleaned one angel. One.",
+    "Two years for this ceiling.",
+    "There's gold on my nose, isn't there?"
+   ],
+   "wish": "a cold drink I can take up the ladder",
+   "story": [
+    "Chiara cleans a ceiling with cotton buds. It's a big ceiling.",
+    "Under the dirt she found a painted man eating a bowl of pasta.",
+    "Nobody knows who he is. He has your apron on. She swears she didn't."
+   ]
+  },
+  {
+   "street": "marina",
+   "id": "capt_leo",
+   "name": "Leo Marchetti",
+   "blurb": "Waiter on a yacht that never leaves",
+   "arrives": "19:20",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "caprese",
+    "arancini"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "They want olives. Again.",
+    "We sail tomorrow! We don't.",
+    "Quick, before they ring."
+   ],
+   "wish": "olives, lots of them",
+   "story": [
+    "The yacht hasn't left the harbour in six years.",
+    "The owner told Leo why. He gets seasick.",
+    "They sailed! Round the harbour, once, very slowly. Leo served olives."
+   ]
+  },
+  {
+   "street": "marina",
+   "id": "rosalba",
+   "name": "Rosalba Conti",
+   "blurb": "Makes sails and wedding dresses",
+   "arrives": "16:45",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "orecchiette",
+    "risotto"
+   ],
+   "drinks": [
+    "lemonade",
+    "coffee"
+   ],
+   "hello": [
+    "Same cloth, same knots.",
+    "This one's for Saturday.",
+    "Hold this corner, please."
+   ],
+   "wish": "a big table to spread cloth on",
+   "story": [
+    "Rosalba sews sails in the morning and dresses in the afternoon.",
+    "A bride got married in a sail, once. The wind took the hat.",
+    "She made one for herself. White, with a reef in it. She isn't saying which kind."
+   ]
+  },
+  {
+   "street": "marina",
+   "id": "nico_v",
+   "name": "Nico and the band",
+   "blurb": "Four musicians, three chairs",
+   "arrives": "21:10",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "margherita",
+    "fries"
+   ],
+   "drinks": [
+    "soda"
+   ],
+   "hello": [
+    "We play for pizza.",
+    "Pietro's standing today.",
+    "Any requests? Not that one."
+   ],
+   "wish": "one more chair",
+   "story": [
+    "Nico's band has four members and three chairs. They take turns.",
+    "A stranger gave them a fourth chair. It felt wrong, somehow.",
+    "It's yours now. It stands by the wall. Nobody sits on it."
+   ]
+  },
+  {
+   "street": "central",
+   "id": "ines_w",
+   "name": "Imogen West",
+   "blurb": "Reads the news to the whole country",
+   "arrives": "07:15",
+   "cares": "fast",
+   "seat": "togo",
+   "dishes": [
+    "scone",
+    "breakfast_plate"
+   ],
+   "drinks": [
+    "flat_white"
+   ],
+   "hello": [
+    "Good morning, I'm Imogen... sorry. Habit.",
+    "Live in nine minutes.",
+    "Is there egg on my collar?"
+   ],
+   "wish": "breakfast before the news",
+   "story": [
+    "Eight million people hear Imogen's voice at breakfast. Hers is always cold.",
+    "She laughed on air. For a whole minute. It was the word 'turnip'.",
+    "Eight million people sent her turnips. You make the soup."
+   ]
+  },
+  {
+   "street": "central",
+   "id": "mr_plum",
+   "name": "Mr. Plum",
+   "blurb": "Lost property office, keeper of umbrellas",
+   "arrives": "10:30",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "toastie",
+    "quiche"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Did you lose something?",
+    "Nine hundred umbrellas.",
+    "A tuba came in today."
+   ],
+   "wish": "an umbrella stand",
+   "story": [
+    "Mr. Plum has a glass eye, a tuba and a wedding cake. None of them are his.",
+    "Somebody came for the tuba. After eleven years. They played it on the spot.",
+    "It's quiet now. He's taken up the tuba. He bought his own."
+   ]
+  },
+  {
+   "street": "central",
+   "id": "asha_d",
+   "name": "Asha Dean",
+   "blurb": "Minister's secretary, runs the country really",
+   "arrives": "12:55",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "risotto",
+    "club_sandwich"
+   ],
+   "drinks": [
+    "flat_white"
+   ],
+   "hello": [
+    "The Minister doesn't exist until two.",
+    "Ten calls, one sandwich.",
+    "You didn't hear this."
+   ],
+   "wish": "a corner nobody can overhear",
+   "story": [
+    "Asha has worked for seven ministers. She trained all of them.",
+    "The eighth asked where the paperclips are. She gave him the wrong drawer.",
+    "They've asked her to be the ninth. She's asked for your advice, and a scone."
+   ]
+  },
+  {
+   "street": "riverside",
+   "id": "walt_r",
+   "name": "Barge Wally",
+   "blurb": "Lives on the river, moors where it smells good",
+   "arrives": "18:20",
+   "cares": "price",
+   "seat": "sits",
+   "dishes": [
+    "fish_chips",
+    "toastie",
+    "fries"
+   ],
+   "drinks": [
+    "coffee"
+   ],
+   "hello": [
+    "Moored right outside!",
+    "Rain on a tin roof, best music there is.",
+    "Mind the duck."
+   ],
+   "wish": "somewhere to dry my socks",
+   "story": [
+    "Wally's barge goes six kilometres an hour. He says that's rushing.",
+    "A duck moved in. She laid eleven eggs in his hat.",
+    "Twelve of them went down the river on Sunday. Wally in front, without a hat."
+   ]
+  },
+  {
+   "street": "riverside",
+   "id": "bridget",
+   "name": "Bridget Malone",
+   "blurb": "Umbrella maker, delighted by rain",
+   "arrives": "14:20",
+   "cares": "quality",
+   "seat": "sits",
+   "dishes": [
+    "scone",
+    "quiche"
+   ],
+   "drinks": [
+    "flat_white"
+   ],
+   "hello": [
+    "Lovely weather!",
+    "Listen to it come down.",
+    "Sunshine again. Terrible."
+   ],
+   "wish": "a place to dry forty umbrellas",
+   "story": [
+    "Bridget makes umbrellas by hand. It rains half the year. Life is good.",
+    "It didn't rain for three weeks. She made a parasol, crying.",
+    "The parasol won a prize. It was used once, in the rain."
+   ]
+  },
+  {
+   "street": "riverside",
+   "id": "sam_ink",
+   "name": "Sam Inkwell",
+   "blurb": "Writes novels at table nine. One is finished",
+   "arrives": "11:30",
+   "cares": "chat",
+   "seat": "sits",
+   "dishes": [
+    "cheese_bagel",
+    "toastie"
+   ],
+   "drinks": [
+    "flat_white",
+    "coffee"
+   ],
+   "hello": [
+    "One coffee. Four hours.",
+    "Chapter two. Again.",
+    "Do you have a word for 'sad but warm'?"
+   ],
+   "wish": "a socket next to the table",
+   "story": [
+    "Sam's been on chapter two for three years.",
+    "It went well today. Sam ordered a second coffee.",
+    "The book's out. Chapter three takes place at table nine."
+   ]
+  }
+ ]
+}

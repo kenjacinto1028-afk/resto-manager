@@ -115,7 +115,7 @@ namespace Cafe.Unity
             ChoiceCard(root, "Start at chapter", Ui.Segmented(c, chapters, i => _setup.StartChapter == i, i => _setup.StartChapter = i, true),
                 "Chapters before it count as done, without their rewards. From Chapter " + Balance.Modes.KitchenFromChapter + " you start with the fryer, burgers and lemonade.");
 
-            PlaceDef[] places = Catalog.Neighbourhoods;
+            PlaceDef[] places = System.Array.FindAll(Catalog.Neighbourhoods, p => p.City == Balance.World.Home);   // step 9.2: a game always starts at home
             string[] names = new string[places.Length];
             for (int i = 0; i < names.Length; i++) names[i] = places[i].Name;
             ChoiceCard(root, "Start on", Ui.Segmented(c, names, i => _setup.StartPlace == places[i].Id, i => _setup.StartPlace = places[i].Id, true),

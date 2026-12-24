@@ -149,17 +149,18 @@ namespace Cafe.Core
         // ---------- suppliers (step 1.1) ----------
 
         /// <summary>Is this supplier open? Later ones open when enough chapters are completed.</summary>
-        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.UnlockChapters) && !NoRestaurantFor(supplierId) && !NeedsLicence(supplierId); }
+        public bool SupplierUnlocked(string supplierId) { return State.SupplierOpen(supplierId) && !NoRestaurantFor(supplierId) && !NeedsLicence(supplierId); }
         private bool NeedsLicence(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsUpgrade != null && !Owns(d.NeedsUpgrade); }   // step 4.8
         private bool NoRestaurantFor(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsRestaurant && !AtRestaurant; }   // step 3.6
 
         /// <summary>Why a supplier is closed ("Unlocks at: Chapter 2 done"), or null when it is open.</summary>
-        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.UnlockChapters) ?? (NeedsLicence(supplierId) ? "Needs the alcohol licence" : null); }
+        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.UnlockChapters) ?? (!State.SupplierOpen(supplierId) ? "Unlocks when you open " + World.Name(Catalog.Supplier(supplierId).City) : null) ?? (NeedsLicence(supplierId) ? "Needs the alcohol licence" : null); }
 
         /// <summary>Step 4.8: why a purchase that needs this closed supplier is refused.</summary>
         private string SupplierNeedText(string supplierId)
         {
             SupplierDef d = Catalog.Supplier(supplierId);
+            if (!CityOpen(d.City)) return "Open " + World.Name(d.City) + " first.";   // step 9.2
             return Catalog.SupplierUnlocked(supplierId, State.UnlockChapters) && NeedsLicence(supplierId) ? "Needs the alcohol licence." : "Needs the " + d.Name + " (Chapter " + d.UnlockChapters + " done).";
         }
 
@@ -169,6 +170,7 @@ namespace Cafe.Core
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
             if (OwnDishState.IsOwnId(itemId) && State.OwnDishes.Find(itemId) == null) return false;   // step 6.14: a removed dish
+            if (d.City != null && !CityOpen(d.City)) return false;   // step 9.2
             if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
             if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
             if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
@@ -251,6 +253,8 @@ namespace Cafe.Core
             f *= Rules.Guests;   // step 7.2
             if (!AtRestaurant && (MarcoDeal == "closed" || MarcoDeal == "fight")) f *= Balance.Stories.CornerShowWalkers;   // step 8.4
             f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
+            f *= MatchWalkerMultiplier();   // step 9.1
+            f *= CityWalkers;   // step 9.4
             f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
             if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
             return f;
@@ -567,6 +571,7 @@ namespace Cafe.Core
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
+            WorldMidnight();   // step 9.2: half pay on the road, and the goals (a reward counts before the bankrupt check)
             StaffMoneyMidnight();
             TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
             PetMidnight();   // step 8.8
@@ -584,7 +589,7 @@ namespace Cafe.Core
                 double k;
                 if (!State.Known.TryGetValue(id, out k)) k = Balance.Known.Start;
                 if (served >= Balance.Known.GuestsNeededToGrow) k = Math.Min(Balance.Known.Max, k + Balance.Known.Gain);
-                else k = Math.Max(Balance.Known.Min, k - Balance.Known.Fade);
+                else if (!CityForgives(Catalog.Bands[i])) k = Math.Max(Balance.Known.Min, k - Balance.Known.Fade);   // step 9.4
                 State.Known[id] = k;
             }
 
@@ -638,6 +643,7 @@ namespace Cafe.Core
                 ApplyWeatherLock(Mode.Upcoming, State.Day + 1, ref State.NextEventId, State.NextWeather);   // step 7.2
                 PlanTomorrowWeather();
                 ApplyWeatherLock(Mode.Upcoming, State.Day + 1, ref State.NextEventId, State.NextWeather);
+                CityWeather(true);   // step 9.2
             }
 
             LastReport = BuildReport(over);
@@ -826,6 +832,7 @@ namespace Cafe.Core
             if (any) State.Tutorial.Note(Tutorial.FlagRestock);
             State.Day++;
             State.Sites.MovedTonight = false;   // step 5.1
+            TravelMorning();   // step 9.2
             CityMorning();   // step 3.2: move into the restaurant, or back to the stand
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);

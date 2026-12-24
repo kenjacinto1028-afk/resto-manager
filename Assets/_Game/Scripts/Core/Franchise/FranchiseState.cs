@@ -43,9 +43,9 @@ namespace Cafe.Core
         public static readonly FranchiseSpot[] Spots =
         {
             new FranchiseSpot { Id = "airport", Name = "Airport", Where = "at the airport", Factor = Balance.Franchise.AirportFactor },
-            new FranchiseSpot { Id = "harbour", Name = "Harbour", Where = "at the harbour", Factor = Balance.Franchise.HarbourFactor },
-            new FranchiseSpot { Id = "university", Name = "University", Where = "at the university", Factor = Balance.Franchise.UniversityFactor },
-            new FranchiseSpot { Id = "mall", Name = "Shopping mall", Where = "at the shopping mall", Factor = Balance.Franchise.MallFactor },
+            new FranchiseSpot { Id = "harbour", Name = "Ferry terminal", Where = "at the ferry terminal", Factor = Balance.Franchise.HarbourFactor },
+            new FranchiseSpot { Id = "university", Name = "College hall", Where = "at the college hall", Factor = Balance.Franchise.UniversityFactor },
+            new FranchiseSpot { Id = "mall", Name = "Outlet centre", Where = "at the outlet centre", Factor = Balance.Franchise.MallFactor },
             new FranchiseSpot { Id = "nexttown", Name = "Next town", Where = "in the next town", Factor = Balance.Franchise.NextTownFactor }
         };
 

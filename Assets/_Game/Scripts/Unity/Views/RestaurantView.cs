@@ -76,6 +76,22 @@ namespace Cafe.Unity
                 case "park": return new Color(0.42f, 0.64f, 0.4f);
                 case "station": return new Color(0.36f, 0.58f, 0.62f);
                 case "theatre": return new Color(0.64f, 0.3f, 0.36f);
+                // step 9.1, and the cities of 9.3 and 9.4
+                case "oldtown": return CharacterLook.Hex(0xD8B27A);
+                case "campus": return CharacterLook.Hex(0xB5584A);
+                case "quay": return CharacterLook.Hex(0x4C8FA8);
+                case "stadium": return CharacterLook.Hex(0x6FA35B);
+                case "suburbs": return CharacterLook.Hex(0xA48AC2);
+                case "boardwalk": return CharacterLook.Hex(0xF2C879);
+                case "oldport": return CharacterLook.Hex(0xE0A85A);
+                case "neon": return CharacterLook.Hex(0x7A5BD0);
+                case "towers": return CharacterLook.Hex(0x5C6FB8);
+                case "lift": return CharacterLook.Hex(0xCFE3EE);
+                case "village": return CharacterLook.Hex(0xA9C3B4);
+                case "piazza": return CharacterLook.Hex(0xE2A07C);
+                case "marina": return CharacterLook.Hex(0xD9B98A);
+                case "central": return CharacterLook.Hex(0x7F93A3);
+                case "riverside": return CharacterLook.Hex(0x8FA58C);
                 default: return new Color(0.7f, 0.7f, 0.7f);
             }
         }

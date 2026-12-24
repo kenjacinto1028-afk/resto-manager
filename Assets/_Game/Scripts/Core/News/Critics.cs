@@ -9,7 +9,8 @@ namespace Cafe.Core
         public string Id, Name;
         public string Outlet;            // "The Daily Bite", "the \"Cheap Eats\" guide": who they write for
         public string Column;            // the name of their column
-        public string Street;            // "" = truck events
+        public string Street;            // "" = truck events (or a city's critic)
+        public string City;              // step 9.2: set for a critic who visits every street of a city
         public int FromMinute;           // street critics: the first passerby after this
     }
 

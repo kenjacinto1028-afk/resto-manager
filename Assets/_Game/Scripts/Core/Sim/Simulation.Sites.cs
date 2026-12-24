@@ -39,7 +39,7 @@ namespace Cafe.Core
         /// <summary>How many restaurants you may rent at once.</summary>
         public int MaxSites
         {
-            get { return State.UnlockChapters >= Balance.Sites.ThirdChapters ? Balance.Sites.MaxThird : State.UnlockChapters >= Balance.Sites.UnlockChapters ? Balance.Sites.MaxSecond : 1; }
+            get { return (State.UnlockChapters >= Balance.Sites.ThirdChapters ? Balance.Sites.MaxThird : State.UnlockChapters >= Balance.Sites.UnlockChapters ? Balance.Sites.MaxSecond : 1) + CitiesOpen; }
         }
 
         /// <summary>The restaurants you rent but are not in, in the order their leases were signed.</summary>
@@ -75,7 +75,7 @@ namespace Cafe.Core
             for (int i = 0; i < State.Staff.People.Count; i++)
             {
                 Employee e = State.Staff.People[i];
-                if (e.SiteId == id && (id.Length > 0 || !(e.AtStand || e.OnTruck))) l.Add(e);
+                if (e.SiteId == id && !e.Travelling && (id.Length > 0 || !(e.AtStand || e.OnTruck))) l.Add(e);
             }
             return l;
         }
@@ -85,7 +85,7 @@ namespace Cafe.Core
         {
             string id = SiteIdOf(place);
             for (int i = 0; i < State.Staff.People.Count; i++)
-                if (State.Staff.People[i].SiteId == id && State.Staff.People[i].Title == Balance.Growth.TitleManager) return State.Staff.People[i];
+                if (State.Staff.People[i].SiteId == id && !State.Staff.People[i].Travelling && State.Staff.People[i].Title == Balance.Growth.TitleManager) return State.Staff.People[i];
             return null;
         }
 
@@ -130,13 +130,13 @@ namespace Cafe.Core
         }
 
         /// <summary>Sales and food of a day without you: the average day, times today's factor, the crew, the manager and the away share.</summary>
-        private void EstimateDay(List<SiteDay> h, double factor, double crew, int need, bool manager, double swing, out double sales, out double food)
+        private void EstimateDay(List<SiteDay> h, double factor, double crew, int need, bool manager, double swing, double share, out double sales, out double food)
         {
             double bases = 0, total = 0, cost = 0;
             for (int i = 0; i < h.Count; i++) { bases += h[i].Sales / h[i].Factor; total += h[i].Sales; cost += h[i].Cost; }
             double b = h.Count == 0 ? 0 : bases / h.Count;
             double staffing = crew <= 0 ? 0.0 : Math.Min(1.0, crew / need);
-            sales = Math.Round(b * factor * staffing * (manager ? 1.0 : Balance.Sites.NoManagerFactor) * Balance.Sites.AwayShare * swing, 2);
+            sales = Math.Round(b * factor * staffing * (manager ? 1.0 : Balance.Sites.NoManagerFactor) * share * swing, 2);
             food = total <= 0 ? 0.0 : Math.Round(sales * cost / total, 2);
         }
 
@@ -178,7 +178,7 @@ namespace Cafe.Core
             if (!r.Known || crew.Count == 0) r.Wages = 0;
             else
             {
-                EstimateDay(h, 1.0, r.Crew, r.CrewNeed, m != null, 1.0, out r.Sales, out r.Food);
+                EstimateDay(h, StreetDayFactor(id, false), r.Crew, r.CrewNeed, m != null, 1.0, AwayShareOf(id), out r.Sales, out r.Food);
                 r.Rating = Math.Max(1.0, AverageRatingOf(h) - (m != null ? 0.0 : Balance.Sites.NoManagerStars));
             }
             r.Net = r.Sales - r.Food - r.Wages - r.Rent;
@@ -265,6 +265,7 @@ namespace Cafe.Core
         {
             if (CancelPlanReason() != null) return false;
             for (int i = 0; i < State.Staff.People.Count; i++) State.Staff.People[i].MovesTo = "";
+            RefundTrips();   // step 9.2
             SiteBook b = State.Sites;
             if (b.SwitchTo.Length > 0) { b.SwitchTo = ""; b.Coming.Clear(); }   // the people coming along belong to the swap
             Events.RaiseNotice("Plan called off.");
@@ -282,12 +283,14 @@ namespace Cafe.Core
             if (p.Id == City.Rented || State.Sites.Find(p.Id) != null || p.Id == State.Sites.NewLease) return "You already have a restaurant on this street.";
             if (SiteCount >= MaxSites)
                 return MaxSites < Balance.Sites.MaxThird ? "You can run " + MaxSites + " restaurants. Finish Chapter " + Balance.Sites.ThirdChapters + " for a third." : "You can run " + MaxSites + " restaurants.";
+            string closed = ClosedCityReason(p);   // step 9.2
+            if (closed != null) return closed;
             int more = Balance.Sites.MinHistoryDays - State.Sites.Active.Count;
             if (more > 0) return "Run your restaurant here for " + more + (more == 1 ? " more day" : " more days") + " first, so your team knows how.";
             if (State.Sites.Moving) return MovingTonightText;
             if (!City.AtRestaurant) return MovingTomorrowText;
             if (State.Sites.MovedTonight) return MovedTonightText;
-            return ComingReason(coming, "");
+            return ComingReason(coming, "") ?? TripReason(TripCost(p.Id, coming));
         }
 
         /// <summary>Why these people cannot come along to a place ("" = a new restaurant).</summary>
@@ -298,6 +301,7 @@ namespace Cafe.Core
                 Employee e = State.Staff.Find(coming[i]);
                 if (e == null) return "Unknown person.";
                 if (e.IsTemp) return TempOnlyText;   // step 5.2
+                if (e.Travelling) return e.Name + " is on the road.";   // step 9.2
                 if (GoesWithYou(e)) continue;
                 if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";
                 if (e.Title != Balance.Growth.TitleManager || target.Length == 0) continue;
@@ -311,6 +315,7 @@ namespace Cafe.Core
         private void SignSecondLease(PlaceDef p, IList<string> coming, double lotPaid = 0)
         {
             SiteBook b = State.Sites;
+            Spend(TripCost(p.Id, coming));   // step 9.2: with the lease, so it cannot be called off
             b.NewLotPaid = lotPaid;   // step 5.4
             b.NewLease = p.Id;
             b.NewLeaseDay = State.Day;
@@ -325,7 +330,7 @@ namespace Cafe.Core
             for (int i = 0; coming != null && i < coming.Count; i++)
             {
                 Employee e = State.Staff.Find(coming[i]);
-                if (e != null && !e.IsTemp && !GoesWithYou(e) && !State.Sites.Coming.Contains(e.Id)) State.Sites.Coming.Add(e.Id);
+                if (e != null && !e.IsTemp && !e.Travelling && !GoesWithYou(e) && !State.Sites.Coming.Contains(e.Id)) State.Sites.Coming.Add(e.Id);
             }
         }
 
@@ -337,13 +342,14 @@ namespace Cafe.Core
             if (State.Sites.Find(place) == null) return NoSiteText;
             if (State.Sites.Moving) return MovingTonightText;
             if (Phase == DayPhase.Midnight && State.Sites.MovedTonight) return MovedTonightText;
-            return ComingReason(coming, place);
+            return ComingReason(coming, place) ?? TripReason(TripCost(place, coming));
         }
 
         /// <summary>Go to a parked place: at midnight at once, during the day at the end of tonight.</summary>
         public bool SwitchTo(string place, IList<string> coming = null)
         {
             if (SwitchReason(place, coming) != null) return false;
+            PayTrip(TripCost(place, coming));   // step 9.2
             State.Sites.SwitchTo = place;
             SetComing(coming);
             if (Phase == DayPhase.Midnight) { ApplyPlannedMove(); RefillOrder(); }
@@ -373,6 +379,7 @@ namespace Cafe.Core
             double lotPaid = b.NewLotPaid;   // step 5.4
             List<string> coming = new List<string>(b.Coming);
             b.ClearPlan();
+            LeaveTruckBehind(lease.Length > 0 ? lease : to);   // step 9.2
             Site target = to.Length > 0 ? b.Find(to) : null;
             if (lease.Length > 0)
             {
@@ -386,6 +393,7 @@ namespace Cafe.Core
             }
             else return;
             b.MovedTonight = true;
+            CityWeather(false);   // step 9.2: another sky tomorrow
         }
 
         /// <summary>The order was for the old place: start it again with the new place's standing lines.</summary>
@@ -425,6 +433,7 @@ namespace Cafe.Core
             State.ParkActive(s);
             foreach (Employee e in PeopleAt(""))
                 if (!e.IsTemp && !GoesWithYou(e) && (coming == null || !coming.Contains(e.Id))) e.SiteId = s.Place;
+            foreach (Employee e in State.Staff.People) if (e.Travelling && e.SiteId.Length == 0) e.SiteId = s.Place;   // step 9.2: they arrive where they were sent
             b.Add(s);
         }
 
@@ -450,6 +459,7 @@ namespace Cafe.Core
             SiteRoomSave fresh = new SiteRoomSave { MenuOff = t.MenuOff, Prep = t.Prep, OpenMin = t.OpenMin, CloseWantMin = t.CloseWantMin };
             if (t.Specials != null) { fresh.Specials.On = t.Specials.On; fresh.Specials.DogPrice = t.Specials.DogPrice; fresh.Specials.FriesPrice = t.Specials.FriesPrice; }
             for (int i = 0; i < Catalog.Bands.Length; i++) fresh.Known[Catalog.Bands[i].Id] = Balance.Known.Start;
+            if (p.City != Balance.World.Home) fresh.RepHistory.Add(CityStartRating);   // step 9.2
             State.LoadRoom(fresh);
             State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned, lotPaid > 0 ? FloorPlan.Starter() : null);
             if ((leftOwn && lotPaid <= 0) || State.Owner.LastResetDay > 0) FitNewItems(new HashSet<string>());   // step 5B.1: a menu from before "Start again" must fit too   // step 5.4: the menu copied from your own building must fit
@@ -545,7 +555,12 @@ namespace Cafe.Core
             there.Load(t);
             MoveDryGoods(there, State.Stock);
             State.Sites.Parked.Remove(s);
-            for (int i = 0; i < State.Staff.People.Count; i++) if (State.Staff.People[i].SiteId == place) State.Staff.People[i].SiteId = "";
+            for (int i = 0; i < State.Staff.People.Count; i++)
+                if (State.Staff.People[i].SiteId == place)
+                {
+                    State.Staff.People[i].SiteId = "";
+                    if (World.CityOf(place) != CityHere) State.Staff.People[i].TravelUntil = State.Day + 1 + Balance.World.StaffDays;   // step 9.2
+                }
             SyncStand();
             Events.RaiseNotice((s.LotPaid > 0 ? "You sold your building in " + PlaceNow(place).TheName : "The lease in " + PlaceNow(place).TheName + " is over") + ". You get " + Dollars(money) + " back.");
             NoticeNoHours();
@@ -573,6 +588,7 @@ namespace Cafe.Core
             State.Wallet.Add(deposit + furniture + lot);
             State.Ledger.Property -= lot;
             State.Sites.MovedTonight = true;
+            CityWeather(false);   // step 9.2 (shortcut: this trip is free, or you could be stuck in a place you gave up)
             RefillOrder();
             Events.RaiseNotice((owned ? "You sold your building in " + old + ". You get " + Dollars(lot) + " back" : "The lease in " + old + " is over. You get " + Dollars(deposit) + " back") + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ".");
             return true;
@@ -593,6 +609,7 @@ namespace Cafe.Core
             if (e.OnTruck) return e.Name + " is on the truck today.";
             if (Truck.Owned && Truck.Crew.Contains(e.Id)) return e.Name + " is in the truck crew.";
             if (e.MovesTo.Length > 0) return e.Name + " already moves tonight.";
+            if (e.Travelling) return e.Name + " is on the road.";   // step 9.2
             string id = SiteIdOf(place);
             if (e.SiteId == id) return e.Name + " is already there.";
             if (e.Title == Balance.Growth.TitleManager)
@@ -602,7 +619,7 @@ namespace Cafe.Core
                     if (o == e || o.Title != Balance.Growth.TitleManager || (id.Length == 0 && GoesWithYou(o))) continue;   // one who runs the stand is not in the way
                     if ((o.MovesTo.Length > 0 ? SiteIdOf(o.MovesTo) : o.SiteId) == id) return o.Name + " is already the manager here.";
                 }
-            return null;
+            return TripReason(StaffTripCost(e, place));   // step 9.2
         }
 
         /// <summary>Move a person: at midnight at once, during the day at the end of tonight.</summary>
@@ -611,9 +628,11 @@ namespace Cafe.Core
             if (MoveReason(empId, place) != null) return false;
             Employee e = State.Staff.Find(empId);
             string to = IsHere(place) ? City.Rented : place;
-            if (Phase == DayPhase.Midnight) MoveNow(e, to);
+            double trip = StaffTripCost(e, place);   // step 9.2
+            if (Phase == DayPhase.Midnight) { Spend(trip); MoveNow(e, to); }
             else
             {
+                PayTrip(trip);
                 e.MovesTo = to;
                 Events.RaiseNotice(e.Name + " moves to " + Catalog.PlaceName(to) + " tonight.");
             }
@@ -624,6 +643,7 @@ namespace Cafe.Core
         {
             string id = SiteIdOf(place);
             if (e.SiteId == id) return;
+            if (World.CityOf(place) != World.CityOf(e.SiteId.Length > 0 ? e.SiteId : City.Rented)) e.TravelUntil = State.Day + 1 + Balance.World.StaffDays;   // step 9.2
             if (e.SiteId.Length == 0) State.Staff.Schedule.Remove(e.Id);
             e.SiteId = id;
             SyncStand();
@@ -661,14 +681,14 @@ namespace Cafe.Core
             State.Sites.Record(new SiteDay
             {
                 Sales = Math.Max(0.0, State.Ledger.Sales - State.Ledger.AppFees), Cost = Math.Max(0.0, State.Ledger.StockUsedCost), Hours = minutes / 60.0,
-                Rating = Stats.Ratings.Count > 0 ? Stats.AverageRating : 0.0, Factor = DayFactor(State.TodayEvent.GuestMultiplier)
+                Rating = Stats.Ratings.Count > 0 ? Stats.AverageRating : 0.0, Factor = DayFactor(State.TodayEvent.GuestMultiplier) * StreetDayFactor(City.Rented, true)   // step 9.1
             });
         }
 
         /// <summary>Weekend x event x rain or snow.</summary>
         private double DayFactor(double eventMultiplier)
         {
-            bool bad = State.TodayEvent.Rain || State.TodayEvent.Snow || State.Weather.AnyRainToday;
+            bool bad = State.TodayEvent.City == null && (State.TodayEvent.Rain || State.TodayEvent.Snow || State.Weather.AnyRainToday);   // step 9.2: a city event says it all in its multiplier
             double f = (Demand.IsWeekend(State.Day) ? Balance.Sites.WeekendFactor : 1.0) * eventMultiplier * (bad ? Balance.Sites.RainFactor : 1.0);
             return f > 0 ? f : 1.0;
         }
@@ -706,10 +726,9 @@ namespace Cafe.Core
             {
                 double crew = 0;
                 for (int i = 0; i < working.Count; i++) if (working[i] != onTeam) crew += ShareOfADay(working[i]);
-                // road works only dig up the street you are on
-                double factor = DayFactor(State.TodayEventId == Catalog.EventRoadWorks ? 1.0 : State.TodayEvent.GuestMultiplier);
+                double factor = SiteDayFactor(s.Place);   // step 9.2 (road works only dig up the street you are on)
                 double sales, food;
-                EstimateDay(s.History, factor, crew, CrewNeed(s.Place), manager != null, SiteSwing(s.Place), out sales, out food);
+                EstimateDay(s.History, factor, crew, CrewNeed(s.Place), manager != null, SiteSwing(s.Place), AwayShareOf(s.Place), out sales, out food);
                 row.Sales = sales;
                 row.FromCredit = Math.Min(food, s.FoodCredit);
                 s.FoodCredit -= row.FromCredit;
@@ -749,7 +768,7 @@ namespace Cafe.Core
             }
             else if (s.NightsRented >= Balance.City.RentFromNight)
             {
-                row.Rent = RentNow(PlaceNow(s.Place).RentPerNight);   // step 5B.1
+                row.Rent = RentNow(PlaceNow(s.Place).RentPerNight) * CityRentFactor(s);   // step 5B.1
                 State.Wallet.Spend(row.Rent);
                 l.SiteRent += row.Rent;
             }

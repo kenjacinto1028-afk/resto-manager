@@ -41,7 +41,7 @@ namespace Cafe.Core
         /// Can this item be sold today? You must own it, seasonal items only in their season, and it must not be
         /// switched off the menu. Hot dog and soda always; everything else after its upgrade (or machine).
         /// </summary>
-        public bool Sellable(string itemId) { return OnSale(itemId) && !PowerOff(itemId); }   // step 4.5: not while the power is cut
+        public bool Sellable(string itemId) { return OnSale(itemId) && !PowerOff(itemId) && SushiReason(itemId) == null; }   // step 4.5: not while the power is cut
 
         /// <summary>On the menu and in season (a power cut does not change what is on the menu).</summary>
         private bool OnSale(string itemId)

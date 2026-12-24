@@ -131,6 +131,7 @@ namespace Cafe.Core
             State.Ledger.FranchiseSigned += Balance.Franchise.SignPrice;
             Franchise f = new Franchise { Spot = spot, OpensDay = State.Day + Balance.Franchise.OpenAfterDays };
             State.Franchise.Add(f);
+            if (State.World.Open.Count > 0) State.World.Tickets++;   // step 9.2
             Events.RaiseNotice("Franchise signed: " + f.Name + ". You get " + Dollars(Balance.Franchise.SignPrice) + ". It opens on day " + f.OpensDay + ".");
             return true;
         }

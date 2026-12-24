@@ -336,6 +336,7 @@ namespace Cafe.Core
             if (!OwnsItem(itemId)) return "Not on your menu yet.";
             if (RushSecondsLeft(itemId) >= 0) return "A delivery of this is already on its way.";
             if (!State.Wallet.CanAfford(d.Price) || State.Wallet.Cash < 0) return "Not enough cash.";
+            if (PassClosedTonight) return "The pass is closed today.";   // step 9.4
             return RushCoolerReason(d);   // step 2.4
         }
 
@@ -446,7 +447,7 @@ namespace Cafe.Core
         {
             ProductDef p = Catalog.Product(productId);
             if (p == null || Phase != DayPhase.Midnight || !CanOrderProduct(p)) return;
-            packs = Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));
+            packs = PassReason(p.SupplierId) != null ? 0 : Math.Max(0, Math.Min(Balance.Stock.MaxPacksPerProduct, packs));   // step 9.4: nothing crosses a closed pass
             if (packs > PacksOrdered(productId) && UsesCooler(p.ItemId))   // step 2.4: the cooler is full, so a bigger jump keeps only the packs that fit
             {
                 int room = CoolerSize - CoolerAfterDelivery();

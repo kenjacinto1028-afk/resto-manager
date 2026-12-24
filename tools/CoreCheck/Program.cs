@@ -163,6 +163,16 @@ namespace CoreCheck
             CheckPetStories();
             CheckPetNoBlock();
             CheckPetSave();
+            CheckHomeStreets();   // step 9.1
+            CheckStreetRhythm();
+            CheckRhythmEstimate();
+            CheckWorldOpen();
+            CheckWorldTravel();
+            CheckWorldWeather();
+            CheckWorldEstimate();
+            CheckWorldRules();
+            CheckWorldDishes();
+            CheckWorldGoals();
 
             Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");

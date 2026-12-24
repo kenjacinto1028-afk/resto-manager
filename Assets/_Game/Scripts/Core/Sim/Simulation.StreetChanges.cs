@@ -17,7 +17,7 @@ namespace Cafe.Core
             PlaceDef p = Catalog.Place(id);
             if (p == null) return null;
             StreetChange c = State.StreetChanges.All.Count == 0 ? null : State.StreetChanges.Running(p.Id, State.Day);
-            return c == null ? p : c.Place(p.Id == City.Here && State.TodayEventId == Catalog.EventRoadWorks);
+            return OnThisDay(c == null ? p : c.Place(p.Id == City.Here && State.TodayEventId == Catalog.EventRoadWorks));   // step 9.1
         }
 
         /// <summary>Rent with this change: it follows a week's walkers, at most 15% up or down, in $5 steps.</summary>
@@ -57,7 +57,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Neighbourhoods.Length; i++)
                 {
                     PlaceDef p = Catalog.Neighbourhoods[i];
-                    if (!p.IsCorner && State.StreetChanges.Free(p.Id, from, int.MaxValue)) free.Add(p.Id);
+                    if (!p.IsCorner && p.City == Balance.World.Home && (i < Balance.Places.OldStreets || p.UnlockChapters <= State.UnlockChapters) && State.StreetChanges.Free(p.Id, from, int.MaxValue)) free.Add(p.Id);
                 }
                 if (free.Count == 0) return;
                 string street = rng.Pick(free);

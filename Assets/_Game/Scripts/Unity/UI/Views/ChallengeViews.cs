@@ -111,7 +111,7 @@ namespace Cafe.Unity
             root.Add(Ui.Lead(d.Text));
             if (d.PickPlace)
             {
-                PlaceDef[] streets = Array.FindAll(Catalog.Neighbourhoods, p => !p.IsCorner);
+                PlaceDef[] streets = Array.FindAll(Catalog.Neighbourhoods, p => !p.IsCorner && Array.IndexOf(Catalog.Neighbourhoods, p) < Balance.Places.OldStreets);   // step 9.1: the score tables know these six
                 string[] names = new string[streets.Length];
                 for (int i = 0; i < names.Length; i++) names[i] = streets[i].Name;
                 root.Add(Ui.Segmented(c, names, i => _chPlace == streets[i].Id, i => _chPlace = streets[i].Id, true));

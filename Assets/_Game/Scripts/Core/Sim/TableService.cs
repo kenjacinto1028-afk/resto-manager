@@ -197,7 +197,7 @@ namespace Cafe.Core
             return n;
         }
 
-        private int RollGroupSize() { return GroupSizeFor(State.Rng.NextDouble()); }
+        private int RollGroupSize() { return GroupSizeFor(GroupDie(State.Rng.NextDouble())); }
 
         /// <summary>The group size (1 to 4) for a random number from 0 to 1 (50% alone, 30% two, 12% three, 8% four).</summary>
         public static int GroupSizeFor(double r)
@@ -312,14 +312,14 @@ namespace Cafe.Core
                         int uid;
                         // nobody is seated while no waiter is there to serve (the shift ended or the waiter is late): the group waits at the door
                         if (_waiters.Count > 0 && _dining != null && FindTable(grp.Size, out uid, seats)) { SeatGroup(grp, uid, seats); break; }
-                        if (_now - grp.DoorAt >= Balance.Waiters.DoorPatienceSeconds) NoTable(grp);
+                        if (_now - grp.DoorAt >= CityPatience * Balance.Waiters.DoorPatienceSeconds) NoTable(grp);
                         break;
                     }
                     case GroupState.WaitOrder:
-                        if (!grp.Taken && _now - grp.SeatedAt >= Balance.Waiters.TablePatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Taking)) GaveUp(grp);
+                        if (!grp.Taken && _now - grp.SeatedAt >= CityPatience * Balance.Waiters.TablePatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Taking)) GaveUp(grp);
                         break;
                     case GroupState.Cooking:
-                        if (_now - grp.OrderedAt >= Balance.Waiters.FoodPatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Serving)) GaveUp(grp);
+                        if (_now - grp.OrderedAt >= CityPatience * Balance.Waiters.FoodPatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Serving)) GaveUp(grp);
                         break;
                 }
             }

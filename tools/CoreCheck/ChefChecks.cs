@@ -150,8 +150,8 @@ namespace CoreCheck
                 price(Catalog.SoupDay) == 8 && Catalog.Item(Catalog.SoupDay).MinPrice == 3 && Catalog.Item(Catalog.SoupDay).MaxPrice == 18
                 && price(Catalog.RoastChicken) == 18 && price(Catalog.SteakFrites) == 24 && price(Catalog.HouseWine) == 9 && price(Catalog.CremeBrulee) == 8
                 && Catalog.ChefSpecials.Length == 5 && Catalog.ChefSpecials.All(x => price(x) == 26 && Catalog.Item(x).MinPrice == 10 && Catalog.Item(x).MaxPrice == 56), "");
-            Check("Chef is followed only by Middle Eastern and Caf\u00e9 (menu packs 8 and 9); its food is for tables only with a party of 1 (Korean BBQ 2); the fine set is $320, cozy 3, 2 seats",
-                Catalog.Cuisines[Catalog.Cuisines.Length - 2] == Catalog.Chef && Catalog.DishCuisines[Catalog.DishCuisines.Length - 3] == Catalog.Chef
+            Check("Chef is followed only by Middle Eastern, Caf\u00e9 and Local (menu packs 8 and 9, step 9.3); its food is for tables only with a party of 1 (Korean BBQ 2); the fine set is $320, cozy 3, 2 seats",
+                Catalog.Cuisines[Catalog.Cuisines.Length - 3] == Catalog.Chef && Catalog.DishCuisines[Catalog.DishCuisines.Length - 4] == Catalog.Chef
                 && Catalog.Items.Where(d => d.Cuisine == Catalog.Chef && !d.IsDrink).All(d => d.TableOnly && d.MinGroup == 1 && d.RestaurantOnly && d.Machine == "range")
                 && Catalog.Item(Catalog.KoreanBbq).MinGroup == 2
                 && Catalog.FurnitureItem("fine_set").Price == 320 && Catalog.FurnitureItem("fine_set").Cozy == 3 && Catalog.FurnitureItem("fine_set").Seats == 2 && !Catalog.FurnitureItem("fine_set").SoldAt("stand"), "");

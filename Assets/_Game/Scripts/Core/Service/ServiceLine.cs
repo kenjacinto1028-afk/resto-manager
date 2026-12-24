@@ -252,7 +252,7 @@ namespace Cafe.Core
                 case Catalog.SpecialShortRib: case Catalog.SpecialHerbChicken: case Catalog.SpecialPoivre:
                 case Catalog.SpecialRisotto: case Catalog.SpecialFish: return Balance.Chef.SpecialFactor;
                 case Catalog.CremeBrulee: return Balance.Chef.BruleeFactor;
-                default: return OwnDishState.IsOwnId(itemId) ? Catalog.OwnCookFactor(itemId) : 0.0;   // step 6.14: your own dishes read their recipe
+                default: { MenuItemDef d = Catalog.Item(itemId); return OwnDishState.IsOwnId(itemId) ? Catalog.OwnCookFactor(itemId) : d == null ? 0.0 : d.CityCook; }   // step 6.14: your own dishes read their recipe
             }
         }
 
@@ -752,7 +752,7 @@ namespace Cafe.Core
                 else if (cuisine == Catalog.American && od.Dish != null && od.Dish != Catalog.WagyuBurger && _sim.Sellable(Catalog.RootBeerFloat) && stock.Qty(Catalog.RootBeerFloat) > 0 && rng.Chance(Balance.Cuisine.RootBeerChance)) fancy = Catalog.RootBeerFloat;   // menu pack 10
                 else if (reg == null && !comboSoda) fancy = PickNewDrink(pub || chimaek || cuisine == Catalog.Chef ? null : alc, cuisine == Catalog.Cafe);   // coffee, iced coffee, cocoa: only rolls dice for drinks you own
                 if (fancy != null) pref = fancy;
-                else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Demand.LemonadeChance(_sim.GuestPrice(Catalog.Soda), _sim.GuestPrice(Catalog.Lemonade), _sim.TodayEvent, _sim.Season))) pref = Catalog.Lemonade;
+                else if (reg == null && !comboSoda && _sim.HasLemonade && rng.Chance(Math.Min(Balance.Guests.LemonadeCap, Demand.LemonadeChance(_sim.GuestPrice(Catalog.Soda), _sim.GuestPrice(Catalog.Lemonade), _sim.TodayEvent, _sim.Season) * _sim.CityDrinkFactor(Catalog.Lemonade)))) pref = Catalog.Lemonade;
                 // step 5.2: a soda drinker may take the craft one, and always when soda is out (own die, only while it can be sold)
                 if (pref == Catalog.Soda && !f.IsKid && f.Regular == null && combo == null && _sim.CraftSodaLeft()
                     && (stock.Qty(Catalog.Soda) <= 0 || _sim.RollCraftSoda(f.Id))) pref = Catalog.CraftSoda;
@@ -844,7 +844,7 @@ namespace Cafe.Core
             List<string> ids = new List<string>();
             List<double> w = new List<double>();
             double total = 0;
-            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian, Catalog.Japanese, Catalog.Pub, Catalog.Thai, Catalog.Vietnamese, Catalog.Chef, Catalog.Mideast, Catalog.Cafe };   // menu packs 2-9, steps 4.7, 4.8 and 5.3: new cuisines last, so without them the die is the same
+            string[] all = { Catalog.American, Catalog.Italian, Catalog.Mexican, Catalog.Filipino, Catalog.Chinese, Catalog.Korean, Catalog.Indian, Catalog.Japanese, Catalog.Pub, Catalog.Thai, Catalog.Vietnamese, Catalog.Chef, Catalog.Mideast, Catalog.Cafe, Catalog.Local };   // menu packs 2-9, steps 4.7, 4.8 and 5.3: new cuisines last, so without them the die is the same
             for (int i = 0; i < all.Length; i++)
             {
                 if (all[i] == Catalog.Chef && f.Group == null) continue;   // step 5.3: table service only
@@ -918,7 +918,9 @@ namespace Cafe.Core
         {
             List<MenuItemDef> l = _sim.AvailableDishes(cuisine, kind);
             if (Needs.IsFood(f.Need)) l.RemoveAll(d => !Simulation.Fits(d.Id, f.Need));   // step 5B.3
+            if (cuisine != Catalog.Local) l.AddRange(_sim.CityExtras(kind, f.Need));   // step 9.3: in its own city everybody has the shaved ice
             if (l.Count == 0) return null;
+            chance = kind == "dessert" ? _sim.CityDessertChance(chance) : chance;
             // menu pack 11: on a delivery or at breakfast onigiri counts double. Its own share of the pick grows, so the other sides
             // are wanted as often as before. Same dice.
             bool busy = f.Delivery || Demand.CraveIndex(_sim.State.Clock.Hour) == 0;
@@ -939,6 +941,7 @@ namespace Cafe.Core
                 if (congeeTime && l[i].Id == Catalog.Congee) x *= Balance.Cuisine.CongeeWeight;
                 plain += x;
                 if (busy && l[i].Id == Catalog.Onigiri) x *= Balance.Cuisine.OnigiriBusyWeight;
+                x *= _sim.CityFrozenWeight(l[i].Id);   // step 9.3
                 w.Add(x); total += x;
             }
             if (!_sim.State.Rng.Chance(total > plain ? chance * total / plain : chance)) return null;
@@ -1000,6 +1003,8 @@ namespace Cafe.Core
             if (_sim.Sellable(Catalog.MatchaLatte) && rng.Chance(Balance.Cuisine.MatchaAnyChance)) return Catalog.MatchaLatte;   // menu pack 9
             if (_sim.Sellable(Catalog.RootBeerFloat) && rng.Chance(Balance.Cuisine.RootBeerAnyChance)) return Catalog.RootBeerFloat;   // menu pack 10
             if (_sim.Sellable(Catalog.AguaFresca) && rng.Chance(Balance.Cuisine.AguaFrescaAnyChance * AguaFrescaSeason)) return Catalog.AguaFresca;   // menu pack 12
+            string own = _sim.CityDrink();   // step 9.4
+            if (own != null && rng.Chance(Balance.World.CityDrinkChance * _sim.CityDrinkFactor(own))) return own;
             if (alc != null)   // step 4.8: any other order, more often in the evening
             {
                 string a = PickAlcohol(alc, _sim.State.Clock.Hour >= Balance.Cuisine.AlcoholEveningHour ? Balance.Cuisine.AlcoholEveningChance : Balance.Cuisine.AlcoholAnyChance);
@@ -1011,6 +1016,8 @@ namespace Cafe.Core
                 if (!_sim.OwnsItem(ids[i])) continue;
                 double c = Demand.NewDrinkChance(ids[i], _sim.State.Clock.Hour, _sim.GuestPrice(ids[i]), _sim.TodayEvent, _sim.Raining, _sim.Season);
                 if (cafe && ids[i] == Catalog.Coffee) c = Math.Min(Balance.Cuisine.CafeCoffeeCap, c * Balance.Cuisine.CafeCoffeeFactor);   // menu pack 9
+                double here = _sim.CityDrinkFactor(ids[i]);   // steps 9.3 and 9.4
+                if (here != 1.0) c = Math.Min(Balance.Drinks.ChanceCap, c * here);
                 if (rng.Chance(c)) return ids[i];
             }
             return null;
