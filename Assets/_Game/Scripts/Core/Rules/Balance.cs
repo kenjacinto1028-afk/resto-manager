@@ -868,7 +868,7 @@ namespace Cafe.Core
         {
             public const string Home = "home";
             public const int UnlockChapters = 7;
-            public static readonly double[] Prices = { 20000.0, 30000.0, 40000.0, 55000.0, 70000.0 };   // by how many you have open
+            public static readonly double[] Prices = { 50000.0, 50000.0, 55000.0, 60000.0, 70000.0 };   // by how many you have open (step 9.5: 20 to 70 thousand gave cities too fast)
             public const double YourTrip = 150.0, StaffTrip = 60.0;
             public const int StaffDays = 3;                 // days on the way
             public const double TravelPay = 0.5;            // of a day's wage while on the way

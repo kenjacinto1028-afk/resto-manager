@@ -49,18 +49,18 @@ namespace CoreCheck
             s.State.ChaptersCompleted = 6;
             string early = s.OpenCityReason("portsol");
             s.State.ChaptersCompleted = 7;
-            Check("9.2: after Chapter 7, Port Sol first, $20,000", early == "Finish Chapter 7 first." && s.OpenCityReason("kirabashi") == "Port Sol comes first." && s.CityPrice == 20000 && s.OpenCityReason("portsol") == null, early);
+            Check("9.2: after Chapter 7, Port Sol first, $50,000", early == "Finish Chapter 7 first." && s.OpenCityReason("kirabashi") == "Port Sol comes first." && s.CityPrice == 50000 && s.OpenCityReason("portsol") == null, early);
             Check("9.2: its streets are shut until then", s.CityRentReason("boardwalk") == "Open Port Sol on the world map first." && s.BuyLotReason("oldport") == "Open Port Sol on the world map first." && !s.SupplierUnlocked("sup_portsol"), s.CityRentReason("boardwalk"));
             int max = s.MaxSites;
             double cash = s.Cash;
-            s.State.Wallet.Cash = 19999;
+            s.State.Wallet.Cash = 49999;
             bool poor = !s.OpenCity("portsol");
             s.State.Wallet.Cash = cash;
             bool ok = s.OpenCity("portsol");
             Check("9.2: opening pays once, adds a place and its supplier, and the next one needs a ticket",
-                poor && ok && Near(cash - s.Cash, 20000, 1e-6) && s.MaxSites == max + 1 && s.SupplierUnlocked("sup_portsol") && s.CityRentReason("boardwalk") == null && s.CityPrice == 30000 && s.OpenCityReason("alpenhof").StartsWith("You need a city ticket"), s.OpenCityReason("alpenhof"));
+                poor && ok && Near(cash - s.Cash, 50000, 1e-6) && s.MaxSites == max + 1 && s.SupplierUnlocked("sup_portsol") && s.CityRentReason("boardwalk") == null && s.CityPrice == 50000 && s.OpenCityReason("alpenhof").StartsWith("You need a city ticket"), s.OpenCityReason("alpenhof"));
             s.State.World.Tickets = 1;
-            Check("9.2: a ticket opens the city you choose", s.OpenCity("alpenhof") && s.CityTickets == 0 && s.CityPrice == 40000 && !s.CityOpen("bellacosta"), "");
+            Check("9.2: a ticket opens the city you choose", s.OpenCity("alpenhof") && s.CityTickets == 0 && s.CityPrice == 55000 && !s.CityOpen("bellacosta"), "");
             Simulation f = WoSim(9202, "portsol");
             f.State.Franchise.Items.AddRange(new[] { "hotdog", "burger", "fries", "soda" });
             f.State.ChaptersCompleted = 8; f.State.Owned.Add(Catalog.UpFryer);

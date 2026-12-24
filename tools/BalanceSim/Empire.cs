@@ -16,8 +16,13 @@ namespace BalanceSim
     /// </summary>
     internal static partial class Program
     {
-        private static int EmpireMain(int seeds, int days)
+        private static bool _worldBot;   // step 9.5: the same player goes on to the five cities
+
+        private static int EmpireMain(int seeds, int days, bool world = false)
         {
+            _worldBot = world;
+            string cityPrices = Environment.GetEnvironmentVariable("CITYPRICES");   // step 9.5: try other prices, in thousands: 60,45,50,55,60
+            if (cityPrices != null) { string[] c = cityPrices.Split(','); for (int i = 0; i < c.Length; i++) Balance.World.Prices[i] = 1000.0 * int.Parse(c[i]); }
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             // the same player as CITYLAYOUT=full with WALKIN=1, without having to say so (set before any game starts)
@@ -35,6 +40,7 @@ namespace BalanceSim
             Console.WriteLine("Empire: " + seeds + " seeds, " + days + " days, menu " + Menu + ", no money given.");
             foreach (EmpireGame g in games) Console.Write(g.Out.ToString());
             EmpireSummary(games);
+            if (world) WorldSummary(games);
             return 0;
         }
 
@@ -64,6 +70,27 @@ namespace BalanceSim
             Console.WriteLine("cash growth in the last 60 days, in days of profit: " + Spread(games.Select(g => g.GrowthInDays()), n));
         }
 
+        private static void WorldSummary(EmpireGame[] games)
+        {
+            int n = games.Length;
+            for (int i = 0; i < 5; i++)
+            {
+                int k = i;
+                Console.WriteLine("city " + (k + 1) + " opened, days after chapter 7: " + Spread(games.Where(g => g.CityDays.Count > k).Select(g => (double)(g.CityDays[k] - g.ChapterDay[7])), n)
+                    + "; goals done " + Spread(games.Where(g => g.CityDone.Count > k).Select(g => (double)(g.CityDone[k] - g.ChapterDay[7])), n));
+            }
+            Console.WriteLine("target: the first 10-20 days after chapter 7, the fifth 80-160 days after the first");
+            Console.WriteLine("by street, days there yourself: guests, profit, stars | days run by staff: profit");
+            foreach (PlaceDef p in Catalog.Neighbourhoods)
+            {
+                List<EmpireRow> here = games.SelectMany(g => g.Rows).Where(r => r.Here == p.Id).ToList();
+                List<double> away = games.SelectMany(g => g.Rows).SelectMany(r => r.Away).Where(a => a.Key == p.Id).Select(a => a.Value).ToList();
+                if (here.Count + away.Count == 0) continue;
+                Console.WriteLine("  " + p.Id.PadRight(11) + here.Count.ToString().PadLeft(5) + (here.Count == 0 ? "" : Num(here.Average(r => r.Served)).PadLeft(7) + Num(here.Average(r => r.Active)).PadLeft(8) + here.Average(r => r.Rating).ToString("0.00").PadLeft(7)).PadLeft(22)
+                    + " |" + away.Count.ToString().PadLeft(6) + (away.Count == 0 ? "" : Num(away.Average()).PadLeft(8)));
+            }
+        }
+
         private static string Shares(IEnumerable<IEnumerable<EmpireRow>> sets)
         {
             double a = 0, p = 0, f = 0, v = 0;
@@ -78,6 +105,8 @@ namespace BalanceSim
         {
             public int Day, Served;
             public double Cash, Active, Parked, Fees, Visits, OneTime, Rating;
+            public string Here;
+            public List<KeyValuePair<string, double>> Away;
             public double Operating { get { return Active + Parked + Fees - Visits; } }
         }
 
@@ -150,6 +179,43 @@ namespace BalanceSim
                 GrowManager();
                 Expand();
                 Franchises();
+                if (_worldBot) Cities();
+            }
+
+            // ---------- step 9.5: the five cities ----------
+
+            public readonly List<int> CityDays = new List<int>(), CityDone = new List<int>();
+
+            /// <summary>Opens the next city as soon as it can pay with $10,000 to spare, rents its cheaper street, and stays until its goals are done.</summary>
+            private void Cities()
+            {
+                if (Chapters < Balance.World.UnlockChapters || ThirdDay == 0 || _third != null || _sim.State.Sites.Moving) return;
+                while (CityDone.Count < _sim.State.World.Finished) { CityDone.Add(_day); Say("city goals done (" + _sim.CityHere + ")"); }
+                foreach (CityDef c in World.Cities)
+                    if (_sim.OpenCityReason(c.Id) == null && Cash >= _sim.CityPrice + 10000)
+                    {
+                        double price = _sim.CityPrice;
+                        _sim.OpenCity(c.Id); CityDays.Add(_day);
+                        Say("opened " + c.Name + " (" + Num(price) + ", cash after " + Num(Cash) + ")");
+                        break;
+                    }
+                CityDef here = World.City(_sim.CityHere);
+                if (here != null && _day % 20 == 0)
+                {
+                    CityProgress p = _sim.CityProgress(here.Id);
+                    Say("goals in " + here.Id + ": served " + p.Served + ", rating " + p.Average.ToString("0.00") + " over " + p.Ratings.Count + " days, local dishes " + p.Local);
+                    foreach (SiteRow w in _sim.LastReport.Sites) Say("  " + w.Place + ": sales " + Num(w.Sales) + ", food " + Num(w.Food) + ", wages " + Num(w.Wages) + ", rent " + Num(w.Rent) + ", rating " + w.Rating.ToString("0.0") + " " + w.Note + ", crew needed " + _sim.CrewNeed(w.Place));
+                }
+                if (here != null && !_sim.CityProgress(here.Id).Done) return;
+                CityDef next = World.Cities.FirstOrDefault(c => _sim.CityOpen(c.Id) && !_sim.CityProgress(c.Id).Done);
+                if (next == null || Cash < 8000 || _sim.ManagerOf("") == null || _sim.SiteDaysKnown("") < Balance.Sites.MinHistoryDays) return;
+                string street = World.Streets(next.Id).OrderBy(p => p.RentPerNight).First().Id;
+                List<string> coming = Surplus();
+                if (coming.Count < 6 && _waited < 5) { _waited++; return; }
+                _waited = 0;
+                string old = _sim.City.Rented, why = _sim.CityRentReason(street, false, null, coming);
+                if (why != null) { Say(street + " refused: " + why); return; }
+                if (_sim.RentRestaurant(street, false, null, coming)) Say("opened a place in " + street + ", " + coming.Count + " people come along, " + old + " runs by itself");
             }
 
             private bool WantMore()
@@ -255,6 +321,13 @@ namespace BalanceSim
                 if (Recipes().Length == 0 || !_sim.Owns(Recipes()[Recipes().Length - 1])) return;
                 bool specialise = Chapters == 3 && !_sim.State.MenuMix.KnownForSomething && _day > _movedDay + 6;
                 if (specialise) foreach (string id in new[] { Catalog.HotDog, Catalog.Burger, Catalog.Fries }) if (!_sim.SwitchedOff(id) && _sim.SetOnMenu(id, false)) Say("took " + id + " off the menu (to get known for something)");
+                if (_worldBot)   // a full menu: the dishes of this city take the place of the ones that sold least
+                    foreach (MenuItemDef m in Catalog.Items.Where(x => x.City != null && _sim.InCity(x.City) && _sim.OwnsItem(x.Id) && _sim.SwitchedOff(x.Id)).ToList())
+                    {
+                        MenuItemDef least = Catalog.Items.Where(x => x.City == null && x.Cuisine != null && _sim.Sellable(x.Id)).OrderBy(x => { int n; _sim.LastReport.SoldByItem.TryGetValue(x.Id, out n); return n; }).FirstOrDefault();
+                        if (least != null) _sim.SetOnMenu(least.Id, false);
+                        _sim.SetOnMenu(m.Id, true);
+                    }
                 foreach (MenuItemDef m in Catalog.Items) if (_sim.OwnsItem(m.Id) && !Catalog.DishCuisines.All(c => c != m.Cuisine) && _sim.SwitchedOff(m.Id) && !Simulation.IsClassic(m.Id)) _sim.SetOnMenu(m.Id, true);
             }
 
@@ -290,6 +363,7 @@ namespace BalanceSim
             {
                 if (Chapters < 4 || _sim.ManagerOf("") != null) return false;
                 if (Chapters < Balance.Sites.ThirdChapters) return _sim.SiteCount < 2;
+                if (_worldBot && ThirdDay > 0 && _third == null && Chapters >= Balance.World.UnlockChapters) return _sim.SiteCount < _sim.MaxSites || _sim.CitiesOpen < World.Cities.Length;
                 return _sim.SiteCount == 2 && _sim.OwnsHere;
             }
 
@@ -422,7 +496,7 @@ namespace BalanceSim
                 double hours = Demanded().Sum(x => x.Value.Count);
                 int need = (int)Math.Round(hours / 8.0 * _slack);   // a little slack for the resting days
                 // about to open another place: hire ahead, so some can come along and it does not start empty-handed
-                bool expanding = Cash > 6000 && ((_sim.SiteCount == 1 && Chapters >= 4) || (_sim.SiteCount == 2 && Chapters >= Balance.Sites.ThirdChapters && _sim.OwnsHere));
+                bool expanding = Cash > 6000 && ((_worldBot && ThirdDay > 0 && _third == null && _sim.SiteCount < _sim.MaxSites) || (_sim.SiteCount == 1 && Chapters >= 4) || (_sim.SiteCount == 2 && Chapters >= Balance.Sites.ThirdChapters && _sim.OwnsHere));
                 return Math.Min(need + (expanding ? 6 : 0), _sim.TeamMax);
             }
 
@@ -547,6 +621,8 @@ namespace BalanceSim
                     foreach (Dictionary<string, int> d in past) if (d.TryGetValue(m.Id, out n)) most = Math.Max(most, n);
                     foreach (string ing in m.Uses ?? new[] { m.Id }) { int u; use.TryGetValue(ing, out u); use[ing] = u + Math.Max(most, 8); }
                 }
+                foreach (MenuItemDef m in Catalog.Items)   // step 9.5: the first groceries of the city you are in
+                    if (_worldBot && m.City != null && _sim.InCity(m.City)) foreach (string ing in m.Uses ?? new[] { m.Id }) if (!use.ContainsKey(ing)) use[ing] = 12;
                 Dictionary<string, int> need = new Dictionary<string, int>();
                 int coolerNeed = 0;
                 foreach (KeyValuePair<string, int> kv in use)
@@ -581,7 +657,9 @@ namespace BalanceSim
                 if (item == Catalog.Burger) return "butcher_burger";
                 if (item == Catalog.Lemonade) return "farm_lemons";
                 string p;
-                return IngredientProduct.TryGetValue(item, out p) ? p : null;
+                if (IngredientProduct.TryGetValue(item, out p)) return p;
+                ProductDef q = _worldBot ? Catalog.Products.FirstOrDefault(x => x.ItemId == item) : null;
+                return q == null ? null : q.Id;
             }
 
             // ---------- numbers ----------
@@ -592,6 +670,7 @@ namespace BalanceSim
                 foreach (SiteRow row in r.Sites) { parked += row.Net - row.FromCredit; if (row.Owned) ownedUpkeep += row.Rent; }
                 EmpireRow x = new EmpireRow
                 {
+                    Here = _sim.City.Here, Away = r.Sites.Select(s => new KeyValuePair<string, double>(s.Place, s.Net)).ToList(),
                     Day = _day, Served = r.Served, Cash = Cash, Rating = r.AverageRating, Parked = parked, Fees = r.FranchiseFees,
                     Visits = _visitsToday(), OneTime = r.AdsAndEquipment + r.Property + r.FranchiseSigned,
                     Active = r.Sales - r.AppFees - r.StockUsedAtCost - r.SpoiledCost - r.Wages - r.Rent - (r.Upkeep - ownedUpkeep)
