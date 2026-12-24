@@ -92,7 +92,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Where it shows:** sign over the door, stand roof board, street sign, awning, uniforms with a chest badge, food truck, take-away cups and bags, couriers' bags of your own deliveries, a menu board with your first four dishes and prices, save cards, franchise card, newspaper.
 - **Rules:** with no brand the game looks and saves as before. Putting on a bought awning, uniform or truck paint switches the brand off there and says so. Trying on always shows the item.
 - **Joined in the same branch:** Toy Box screens, own dishes and the new world look. Own dishes show the right model and picture.
-- **"Packages with Errors" popup:** the project now names its Unity version, which should stop Unity adding In-App Purchasing. This is a guess until a fresh copy is opened.
+- **"Packages with Errors" popup:** the project now names its Unity version, which stopped the popup in a fresh copy. Unity then no longer adds its default packages either, so the two the game needs for photos and logos (image conversion, screen capture) are now in `Packages/manifest.json`.
 - **Changed from the design:** the logo in the world is a cut shape instead of a see-through picture, and names are drawn into a picture, so they do not shine through walls.
 - **Not seen in real Unity yet.** Not done: logos on the map pins and scrapbook pages. 118 rare accented letters show without their accent.
 - Built by Sonnet, reviewed by Haiku, joined by Opus.
