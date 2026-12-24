@@ -78,8 +78,8 @@ namespace CoreCheck
                 && !Simulation.Fits("affogato", "dairy") && !Simulation.Fits("affogato", "vegan"), "");
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("139 restaurant items, 97 ingredients, still 19 suppliers and 13 restaurant cuisines",
-                dishes == 139 && Catalog.Ingredients.Length == 97 && Catalog.Suppliers.Length == 19 && Catalog.DishCuisines.Length == 13,
+            Check("153 restaurant items, 104 ingredients, still 19 suppliers and 13 restaurant cuisines",
+                dishes == 153 && Catalog.Ingredients.Length == 104 && Catalog.Suppliers.Length == 19 && Catalog.DishCuisines.Length == 13,
                 dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Focaccia shares the pizza dough", Catalog.UsedByText("dough").Contains("Focaccia"), Catalog.UsedByText("dough"));
         }

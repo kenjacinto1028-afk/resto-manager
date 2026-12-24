@@ -41,6 +41,22 @@ def clips():
         for a in set(bpy.data.actions) - old: a.use_fake_user = True; actions.setdefault(a.name.split('|')[1] if '|' in a.name else a.name, a)
         for o in set(bpy.data.objects) - keep: bpy.data.objects.remove(o)
 
+# step 6.10: how the chest bone has moved from its rest pose, in the model's own space as `model` leaves it
+chests = {}
+def chest(path, clip):
+    if (path, clip) not in chests:
+        clips(); old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(RES, path + '.fbx')); new = [o for o in bpy.data.objects if o not in old]
+        arm = [o for o in new if o.type == 'ARMATURE'][0]; a = actions.get(clip)
+        if a:
+            arm.animation_data_create(); arm.animation_data.action = a
+            if getattr(a, 'slots', None): arm.animation_data.action_slot = a.slots[0]
+            sc.frame_set(int((a.frame_range[0] + a.frame_range[1]) * .4))
+        bpy.context.view_layer.update()
+        T = Matrix(((-1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))) @ arm.matrix_world
+        chests[path, clip] = T @ arm.pose.bones['chest'].matrix @ arm.data.bones['chest'].matrix_local.inverted() @ T.inverted()
+        for o in new: bpy.data.objects.remove(o)
+    return chests[path, clip]
+
 models = {}
 def model(path, clip):
     if (path, clip) in models: return models[path, clip]
@@ -81,6 +97,9 @@ def put(me, mw, ms, shadow=True):
 for it in D['items']:
     ms = it['mats']; mw = world(it['m'])
     if not ms: continue
+    if 'pose' in it and it['pose']['clip']:
+        p = it['pose']; rig = world(p['rig']); scale = Matrix.Scale(.8, 4)   # the characters' pack scale
+        mw = rig @ scale @ chest(p['model'], p['clip']) @ scale.inverted() @ rig.inverted() @ mw
     if 'verts' in it:
         me = bpy.data.meshes.new('q'); t = it['tris']; me.from_pydata([sw(v) for v in it['verts']], [], [(t[i], t[i + 2], t[i + 1]) for i in range(0, len(t), 3)]); me.update()
         if 'uv' in it and it['uv']:

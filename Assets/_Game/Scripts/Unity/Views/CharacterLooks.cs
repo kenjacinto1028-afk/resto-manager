@@ -20,6 +20,10 @@ namespace Cafe.Unity
         public Color Hat = Hex(0xD9544F);
         public Color Apron = Hex(0x8FB7D9);
         public Color Accent = Hex(0xE07A5F);
+        /// <summary>Step 6.10: the brand whose logo is worn on the chest, or null.</summary>
+        public BrandState Badge;
+
+        public CharacterLook Copy() { return (CharacterLook)MemberwiseClone(); }
 
         public static Color Hex(int rgb)
         {

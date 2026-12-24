@@ -9,3 +9,5 @@ Scenes: `stand`, `stand-rain`, `stand-styled`, `resto`, `resto-styled`, `own` (o
 
 It shows places, sizes, colours and roughly the light. It does **not** prove that Unity imports the files, and movement, shadow edges, text and speed can differ there.
 Needs `pip install bpy` and the .NET 8 SDK.
+
+Own brand (step 6.10): add `-brand` to a scene (`resto-brand`, `stand-brand`, `own-brand`, `truck-farmers-brand`), or use `stage0`..`stage3` for the Brand screen's own stage (shop, truck, team, cup and bag). Environment: `BRAND=ember|whisker|wide`, `OFF=sign,truck,...` (places switched off), `UNIFORM=u_diner:0`, `EXTRAS=x_neon,x_lights`, `SIGN=1`, `CLOSED=1`, `WAIT=togo|courier` (run on until someone takes food away).

@@ -274,7 +274,14 @@ namespace Cafe.Core
             CookOffState s = State.CookOff;
             Employee cook = State.Staff.Find(s.Cook);
             MenuItemDef dish = Catalog.Item(s.Dish);
-            if (cook == null || dish == null) { _cookTaken = false; return; }
+            if (cook == null || dish == null)
+            {
+                _cookTaken = false;   // let go during the day
+                Receive(s.Fee);
+                s.ClearEntry();
+                Events.RaiseNotice("Cook-off entry withdrawn: your cook has left. Fee back.");
+                return;
+            }
             _cookTaken = false;
             CookOffView v = new CookOffView
             {
@@ -369,7 +376,8 @@ namespace Cafe.Core
             v.Text = null;
             v.Prize = Award(v, cook);
 
-            CookOffRow other = v.Tables.Find(r => !r.You && r.Place == (v.Place == 1 ? 2 : 1));
+            CookOffRow other = v.Tables[1];   // the best of the others
+            foreach (CookOffRow r in v.Tables) if (!r.You && r.Place < other.Place) other = r;
             s.History.Add(new CookOffResult { Day = State.Day, Place = v.Place, Theme = s.Theme, Dish = v.DishId, DishName = v.Dish, Cook = v.Cook, Other = other.Name, OtherDish = other.Dish });
             while (s.History.Count > Balance.CookOff.HistoryKept) s.History.RemoveAt(0);
             s.ClearContest();

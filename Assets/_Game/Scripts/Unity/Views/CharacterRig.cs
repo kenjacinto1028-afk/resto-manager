@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -37,6 +38,11 @@ namespace Cafe.Unity
         private readonly List<string> _partNames = new List<string>();
         private Animator _animator;
         private bool _hasModel;
+        private Transform _chest;                                    // step 6.10
+        private Vector3 _chestPos;
+        private Quaternion _chestRot;
+        private float _chestScale = 1f;
+        private GameObject _badge;
 
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
@@ -87,6 +93,14 @@ namespace Cafe.Unity
                     for (int k = 0; k < mats.Length; k++) mats[k] = PartMaterial(k < src.Length && src[k] != null ? src[k].name : "Top");
                     rs[i].sharedMaterials = mats;
                     rs[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+                // step 6.10: where the chest bone is before any animation has moved it: the badge is placed from this
+                _chest = FindBone(model.transform, "chest");
+                if (_chest != null)
+                {
+                    _chestPos = transform.InverseTransformPoint(_chest.position);
+                    _chestRot = Quaternion.Inverse(transform.rotation) * _chest.rotation;
+                    _chestScale = _chest.lossyScale.y / transform.lossyScale.y;
                 }
                 SetLook(look);
             }
@@ -157,6 +171,44 @@ namespace Cafe.Unity
             return go;
         }
 
+        private static Transform FindBone(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                Transform found = FindBone(t.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        /// <summary>Step 6.10: the logo badge on the chest bone, so it moves with the body. Null takes it off.</summary>
+        private void Wear(BrandState brand)
+        {
+            if (_badge != null) { _badge.SetActive(false); Destroy(_badge); _badge = null; }
+            if (brand == null || _chest == null) return;
+            Vector3 at;
+            float depth;
+            BrandArt.BadgeSpot(Model, out at, out depth);
+            _badge = BrandArt.SpawnLogo(brand, transform, at, Quaternion.identity, BrandArt.BadgeSize, "Brand badge", depth);
+            Quaternion back = Quaternion.Inverse(_chestRot);
+            _badge.transform.SetParent(_chest, false);
+            _badge.transform.localPosition = back * (at - _chestPos) / _chestScale;
+            _badge.transform.localRotation = back;
+            _badge.transform.localScale = Vector3.one / _chestScale;
+        }
+
+        /// <summary>Stands in one frame of a clip at once, without the playing graph: for a picture taken in the same moment.</summary>
+        public void Still(string clip)
+        {
+            AnimationClip ac;
+            if (!_hasModel || _animator == null) return;
+            LoadClips();
+            if (!_clips.TryGetValue(clip, out ac)) return;
+            ac.SampleAnimation(_animator.gameObject, ac.length * 0.4f);
+            Current = clip;
+        }
+
         /// <summary>One material per part name ("Skin", "Hair"...), shared by every renderer of this character.</summary>
         private Material PartMaterial(string rawName)
         {
@@ -193,6 +245,7 @@ namespace Cafe.Unity
                 Color c;
                 if (look.TryColorFor(_partNames[i], out c)) PlaceholderFactory.ApplyColor(_parts[i], c);
             }
+            Wear(look.Badge);
         }
 
         /// <summary>Change the outfit (top) colour.</summary>

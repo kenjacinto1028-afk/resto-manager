@@ -18,7 +18,7 @@ namespace BalanceSim
     /// </summary>
     internal static partial class Program
     {
-        private const int PreDays = 24;     // days played once per seed; every arm starts from the morning of day 25
+        private static readonly int PreDays = int.Parse(Environment.GetEnvironmentVariable("PREDAYS") ?? "24");     // days played once per seed; every arm starts from the morning of day 25
         private const int PlayDays = 14;    // days counted after signing (the signing is at midnight of day 25)
         private static readonly int[][] AllWindows = { new[] { 7, 18 }, new[] { 9, 18 }, new[] { 9, 21 }, new[] { 9, 24 }, new[] { 7, 24 }, new[] { 11, 24 } };
         private static readonly int[][] Windows = Environment.GetEnvironmentVariable("CITYWINDOWS") == null ? AllWindows : AllWindows.Where(w => w[0] + "-" + w[1] == Environment.GetEnvironmentVariable("CITYWINDOWS")).ToArray();

@@ -236,6 +236,13 @@ namespace CoreCheck
                 CNextDay(s);
                 Check("8.7: entry withdrawn when " + names[i] + " (fee back)", !s.CookOff.Entered && s.State.Ledger.Extra >= 40 - 1e-9, (s.Cash - cash).ToString());
             }
+            Simulation fired = CkAnnounced(87205);
+            fired.EnterCookOff("emp1", Catalog.HotDog);
+            CkToDay(fired, fired.CookOff.Day);
+            bool letGo = fired.CookOff.Entered && fired.LetGo("emp1");
+            CookOffView none = CkDay(fired);
+            Check("8.7: let the cook go on the day itself: no contest, fee back", letGo && none == null && !fired.CookOff.Entered && fired.LastReport.ExtraIncome >= 40 - 1e-9, fired.LastReport.ExtraIncome.ToString());
+
             Simulation only = CkAnnounced(87210);
             only.State.Staff.Schedule.ClearAll();
             SfShift(only, only.State.Staff.Find("emp1"), 0, 9, 23);
