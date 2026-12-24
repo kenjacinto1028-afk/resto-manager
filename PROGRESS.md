@@ -18,6 +18,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **Fresh copy did not compile in real Unity: two missing Unity parts added** (`imageconversion` for saving and loading pictures, `screencapture` for photo mode) in `Packages/manifest.json`. `dotnet build tools/UnityTypeCheck` now fails if a part is missing. Waiting for the retest in real Unity.
 - **9.1b people and furniture fixed (after Kenneth's screenshot), check in Unity (Kenneth):** branch `claude/project-thread-gyrnyw`, which now also holds your own brand (6.10).
   1. **Sitting:** guests sit on the seat, legs over the front edge, on every chair, stool, bench and booth. They stop in front of a chair and hop on and off instead of walking through it. Chairs are a little less deep; benches and booths a little lower. Children get a cushion (made, but no child came by in the test films, so not seen yet).
   2. **Room for everybody:** friends and people waiting at the door stand next to each other, walkers pass each other left and right, waiters step around seated guests, cooks wait at their own machine with their elbows in.
