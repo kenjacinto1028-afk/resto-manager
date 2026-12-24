@@ -113,6 +113,7 @@ namespace Cafe.Core
         public int NeedsSupplierLevel;   // menu pack 1: 0 = any; 1 Regular, 2 Valued, 3 Partner at NeedsSupplier
         public bool Hidden;          // step 3.1: not listed in the Shop (the id still works for old saves)
         public int UnlockChapters;   // step 4.8: 0 = none; else restaurant only, once this many chapters are done
+        public bool NeedsRestaurant; // menu pack 9: its supplier serves the stand too, so the recipe says this itself
     }
 
     /// <summary>A spoilage group (step 2.4): how many nights food keeps in the fridge, and whether it takes cooler space.</summary>
@@ -274,7 +275,7 @@ namespace Cafe.Core
         public static readonly string[] Cuisines = { American, Cafe, Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
         public static readonly string[] CuisineNames = { "American", "Caf\u00e9", "Italian", "Mexican", "Filipino", "Chinese", "Korean", "Indian", "Japanese", "Pub", "Thai", "Vietnamese", "Chef's kitchen", "Middle Eastern" };
         /// <summary>Menu pack 2: the restaurant cuisines (dishes made from ingredients on a big machine), in the order guests weigh them after American.</summary>
-        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast };
+        public static readonly string[] DishCuisines = { Italian, Mexican, Filipino, Chinese, Korean, Indian, Japanese, Pub, Thai, Vietnamese, Chef, Mideast, Cafe };   // menu pack 9: Caf\u00e9 food, after all others
 
         public const string Margherita = "margherita";
         public const string PepperoniPizza = "pepperoni_pizza";
@@ -382,6 +383,56 @@ namespace Cafe.Core
         public const string Baklava = "baklava";
         public const string Knafeh = "knafeh";
         public const string MintTea = "mint_tea";
+        // menu pack 9 (Caf\u00e9 and bakery)
+        public const string Quiche = "quiche";
+        public const string ClubSandwich = "club_sandwich";
+        public const string CheeseBagel = "cheese_bagel";
+        public const string Croissant = "croissant";
+        public const string Cheesecake = "cheesecake";
+        public const string Brownie = "brownie";
+        public const string BananaBread = "banana_bread";
+        public const string MatchaLatte = "matcha_latte";
+        // menu pack 10 (American diner)
+        public const string FriedChicken = "fried_chicken";
+        public const string BbqRibs = "bbq_ribs";
+        public const string Cheesesteak = "cheesesteak";
+        public const string Pancakes = "pancakes";
+        public const string CornDog = "corn_dog";
+        public const string MacCheese = "mac_cheese";
+        public const string RootBeerFloat = "root_beer_float";
+        // menu pack 11 (Japanese home cooking)
+        public const string Udon = "udon";
+        public const string KatsuCurry = "katsu_curry";
+        public const string Okonomiyaki = "okonomiyaki";
+        public const string Tempura = "tempura";
+        public const string Takoyaki = "takoyaki";
+        public const string Onigiri = "onigiri";
+        public const string Taiyaki = "taiyaki";
+        // menu pack 12 (Italian and Mexican, part 2)
+        public const string Risotto = "risotto";
+        public const string Lasagna = "lasagna";
+        public const string Arancini = "arancini";
+        public const string Focaccia = "focaccia";
+        public const string Affogato = "affogato";
+        public const string Pozole = "pozole";
+        public const string Tortas = "tortas";
+        public const string AguaFresca = "agua_fresca";
+        // menu pack 13 (Filipino and Chinese, part 2)
+        public const string Longsilog = "longsilog";
+        public const string KareKare = "kare_kare";
+        public const string UbeCake = "ube_cake";
+        public const string Bibingka = "bibingka";
+        public const string SweetSourPork = "sweet_sour_pork";
+        public const string WontonSoup = "wonton_soup";
+        public const string Congee = "congee";
+        // menu pack 14 (Pub and Chef, part 2)
+        public const string BangersMash = "bangers_mash";
+        public const string BeefPie = "beef_pie";
+        public const string LoadedWedges = "loaded_wedges";
+        public const string Cocktail = "cocktail";
+        public const string DuckConfit = "duck_confit";
+        public const string BeefWellington = "beef_wellington";
+        public const string Fondant = "chocolate_fondant";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -475,6 +526,28 @@ namespace Cafe.Core
         public const string ZaatarCheese = "zaatar_cheese";
         public const string BaklavaBox = "baklava_box";
         public const string KnafehMix = "knafeh_mix";
+        public const string ButterPastry = "butter_pastry";  // menu pack 9
+        public const string BagelDough = "bagel_dough";
+        public const string CakeMix = "cake_mix";
+        public const string CreamCheese = "cream_cheese";
+        public const string Ribs = "ribs";                   // menu pack 10
+        public const string Macaroni = "macaroni";
+        public const string BatterMix = "batter_mix";
+        public const string UdonNoodles = "udon_noodles";     // menu pack 11
+        public const string Panko = "panko";
+        public const string TakoyakiMix = "takoyaki_mix";
+        public const string TaiyakiMix = "taiyaki_mix";
+        public const string LasagnaSheets = "lasagna_sheets";   // menu pack 12
+        public const string Arborio = "arborio";
+        public const string Gelato = "gelato";
+        public const string Hominy = "hominy";
+        public const string Sausages = "sausages";   // menu pack 14 (not the hot dogs, nor the butcher's moment)
+        public const string MashPotatoes = "potatoes_mash";
+        public const string PuffBeef = "puff_beef";
+        public const string Longganisa = "longganisa";   // menu pack 13
+        public const string BibingkaMix = "bibingka_mix";
+        public const string UbeCakeBox = "ube_cake_box";
+        public const string SweetSourSauce = "sweet_sour";
 
         public const string SupDeli = "deli";
         public const string SupMercado = "mercado";
@@ -561,6 +634,49 @@ namespace Cafe.Core
         public const string UpBaklava = "baklava_recipe";
         public const string UpKnafeh = "knafeh_recipe";
         public const string UpMintTea = "mint_tea_recipe";
+        public const string UpQuiche = "quiche_recipe";       // menu pack 9
+        public const string UpClubSandwich = "club_sandwich_recipe";
+        public const string UpCheeseBagel = "cheese_bagel_recipe";
+        public const string UpCroissant = "croissant_recipe";
+        public const string UpCheesecake = "cheesecake_recipe";
+        public const string UpBrownie = "brownie_recipe";
+        public const string UpBananaBread = "banana_bread_recipe";
+        public const string UpMatchaLatte = "matcha_latte_recipe";
+        public const string UpFriedChicken = "fried_chicken_recipe";   // menu pack 10
+        public const string UpBbqRibs = "bbq_ribs_recipe";
+        public const string UpCheesesteak = "cheesesteak_recipe";
+        public const string UpPancakes = "pancakes_recipe";
+        public const string UpCornDog = "corn_dog_recipe";
+        public const string UpMacCheese = "mac_cheese_recipe";
+        public const string UpRootBeerFloat = "root_beer_float_recipe";
+        public const string UpKatsuCurry = "katsu_curry_recipe";   // menu pack 11 (udon comes with the machines)
+        public const string UpOkonomiyaki = "okonomiyaki_recipe";
+        public const string UpTempura = "tempura_recipe";
+        public const string UpTakoyaki = "takoyaki_recipe";
+        public const string UpOnigiri = "onigiri_recipe";
+        public const string UpTaiyaki = "taiyaki_recipe";
+        public const string UpRisotto = "risotto_recipe";       // menu pack 12
+        public const string UpLasagna = "lasagna_recipe";
+        public const string UpArancini = "arancini_recipe";
+        public const string UpFocaccia = "focaccia_recipe";
+        public const string UpAffogato = "affogato_recipe";
+        public const string UpPozole = "pozole_recipe";
+        public const string UpTortas = "tortas_recipe";
+        public const string UpAguaFresca = "agua_fresca_recipe";
+        public const string UpLongsilog = "longsilog_recipe";   // menu pack 13
+        public const string UpKareKare = "kare_kare_recipe";
+        public const string UpUbeCake = "ube_cake_recipe";
+        public const string UpBibingka = "bibingka_recipe";
+        public const string UpSweetSourPork = "sweet_sour_pork_recipe";
+        public const string UpWontonSoup = "wonton_soup_recipe";
+        public const string UpCongee = "congee_recipe";
+        public const string UpBangersMash = "bangers_mash_recipe";   // menu pack 14
+        public const string UpBeefPie = "beef_pie_recipe";
+        public const string UpLoadedWedges = "loaded_wedges_recipe";
+        public const string UpCocktail = "cocktail_recipe";
+        public const string UpDuckConfit = "duck_confit_recipe";
+        public const string UpWellington = "beef_wellington_recipe";
+        public const string UpFondant = "chocolate_fondant_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -734,30 +850,80 @@ namespace Cafe.Core
             new MenuItemDef { Id = MixedGrill, Name = "Mixed grill", DefaultPrice = 13.0, MinPrice = 5.0, MaxPrice = 34.0, IsDrink = false, RequiresUpgrade = UpMixedGrill, RushLabel = "mixed grill", Cuisine = Mideast, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Lamb, Chicken, Flatbread } },
             new MenuItemDef { Id = Baklava, Name = "Baklava", DefaultPrice = 4.0, MinPrice = 1.0, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBaklava, RushLabel = "baklava", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Uses = new[] { BaklavaBox } },
             new MenuItemDef { Id = Knafeh, Name = "Knafeh", DefaultPrice = 5.0, MinPrice = 2.0, MaxPrice = 14.0, IsDrink = false, RequiresUpgrade = UpKnafeh, RushLabel = "knafeh", Cuisine = Mideast, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { KnafehMix } },
-            new MenuItemDef { Id = MintTea, Name = "Mint tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMintTea, RushLabel = "mint tea", Cuisine = Mideast, Kind = "drink", RestaurantOnly = true }
+            new MenuItemDef { Id = MintTea, Name = "Mint tea", DefaultPrice = 3.0, MinPrice = 0.5, MaxPrice = 8.0, IsDrink = true, RequiresUpgrade = UpMintTea, RushLabel = "mint tea", Cuisine = Mideast, Kind = "drink", RestaurantOnly = true },
+            // menu pack 9: Caf\u00e9 and bakery (docs/specs/packs-9-14-more-dishes.md). All are recipes; the pizza oven does the baking.
+            new MenuItemDef { Id = Quiche, Name = "Quiche", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpQuiche, RushLabel = "quiche", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { ButterPastry, Eggs, Cream, Vegetables }, Vegetarian = true },
+            new MenuItemDef { Id = ClubSandwich, Name = "Club sandwich", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpClubSandwich, RushLabel = "club sandwiches", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Baguette, Chicken, Pancetta } },
+            new MenuItemDef { Id = CheeseBagel, Name = "Cream cheese bagel", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpCheeseBagel, RushLabel = "bagels", Cuisine = Cafe, Kind = "main", RestaurantOnly = true, Uses = new[] { BagelDough, CreamCheese }, Vegetarian = true },
+            new MenuItemDef { Id = Croissant, Name = "Croissant", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCroissant, RushLabel = "croissants", Cuisine = Cafe, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { ButterPastry }, Vegetarian = true },
+            new MenuItemDef { Id = Cheesecake, Name = "Cheesecake", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpCheesecake, RushLabel = "cheesecake", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Uses = new[] { CreamCheese, CakeMix, Eggs } },
+            new MenuItemDef { Id = Brownie, Name = "Brownie", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBrownie, RushLabel = "brownies", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix, Eggs } },
+            new MenuItemDef { Id = BananaBread, Name = "Banana bread", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBananaBread, RushLabel = "banana bread", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix } },
+            new MenuItemDef { Id = MatchaLatte, Name = "Matcha latte", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpMatchaLatte, RushLabel = "matcha latte", Cuisine = Cafe, Kind = "drink", RestaurantOnly = true },
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md). Corn dog takes a hot dog from the stand's own stock.
+            new MenuItemDef { Id = FriedChicken, Name = "Fried chicken", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpFriedChicken, RushLabel = "fried chicken", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, BatterMix, Vegetables } },
+            new MenuItemDef { Id = BbqRibs, Name = "BBQ ribs", DefaultPrice = 14.0, MinPrice = 4.5, MaxPrice = 35.0, IsDrink = false, RequiresUpgrade = UpBbqRibs, RushLabel = "BBQ ribs", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Ribs, Corn, TomatoSauce } },
+            new MenuItemDef { Id = Cheesesteak, Name = "Philly cheesesteak", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCheesesteak, RushLabel = "cheesesteaks", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TacoMeat, Mozzarella, Baguette } },
+            new MenuItemDef { Id = Pancakes, Name = "Pancakes", DefaultPrice = 7.0, MinPrice = 2.5, MaxPrice = 17.5, IsDrink = false, RequiresUpgrade = UpPancakes, RushLabel = "pancakes", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { BatterMix, Eggs, Cream }, Vegetarian = true },
+            new MenuItemDef { Id = CornDog, Name = "Corn dog", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpCornDog, RushLabel = "corn dogs", Cuisine = American, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { HotDog, BatterMix }, Adds = FoodFlags.Meat | FoodFlags.Gluten },
+            new MenuItemDef { Id = MacCheese, Name = "Mac and cheese", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpMacCheese, RushLabel = "mac and cheese", Cuisine = American, Kind = "side", RestaurantOnly = true, Uses = new[] { Macaroni, Cream, Mozzarella }, Vegetarian = true },
+            new MenuItemDef { Id = RootBeerFloat, Name = "Root beer float", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpRootBeerFloat, RushLabel = "root beer and ice cream", Cuisine = American, Kind = "drink", RestaurantOnly = true },
+            // menu pack 11: Japanese home cooking. Udon comes with the noodle boiler and stock pot; the rest are recipes.
+            new MenuItemDef { Id = Udon, Name = "Udon soup", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = null, RushLabel = "udon soup", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineNoodle, AlsoNeeds = FurnitureDef.MachineStockPot, Uses = new[] { UdonNoodles, Broth, Eggs, BokChoy } },
+            new MenuItemDef { Id = KatsuCurry, Name = "Katsu curry", DefaultPrice = 11.0, MinPrice = 3.5, MaxPrice = 27.5, IsDrink = false, RequiresUpgrade = UpKatsuCurry, RushLabel = "katsu curry", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, Panko, JasmineRice, CurrySpices } },
+            new MenuItemDef { Id = Okonomiyaki, Name = "Okonomiyaki", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpOkonomiyaki, RushLabel = "okonomiyaki", Cuisine = Japanese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TakoyakiMix, PorkBelly, Eggs } },
+            new MenuItemDef { Id = Tempura, Name = "Shrimp tempura", DefaultPrice = 8.0, MinPrice = 2.5, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpTempura, RushLabel = "tempura", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Shrimp, Panko } },
+            new MenuItemDef { Id = Takoyaki, Name = "Takoyaki", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpTakoyaki, RushLabel = "takoyaki", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TakoyakiMix } },
+            new MenuItemDef { Id = Onigiri, Name = "Onigiri", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpOnigiri, RushLabel = "onigiri", Cuisine = Japanese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Miso } },
+            new MenuItemDef { Id = Taiyaki, Name = "Taiyaki", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpTaiyaki, RushLabel = "taiyaki", Cuisine = Japanese, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TaiyakiMix } },
+            // menu pack 12: Italian and Mexican, part 2. All from a recipe.
+            new MenuItemDef { Id = Risotto, Name = "Mushroom risotto", DefaultPrice = 11.0, MinPrice = 3.5, MaxPrice = 27.5, IsDrink = false, RequiresUpgrade = UpRisotto, RushLabel = "mushroom risotto", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePasta, Uses = new[] { Arborio, Cream, Vegetables }, Vegetarian = true },
+            new MenuItemDef { Id = Lasagna, Name = "Lasagna", DefaultPrice = 13.0, MinPrice = 4.5, MaxPrice = 32.5, IsDrink = false, RequiresUpgrade = UpLasagna, RushLabel = "lasagna", Cuisine = Italian, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { LasagnaSheets, TacoMeat, TomatoSauce, Mozzarella } },
+            new MenuItemDef { Id = Arancini, Name = "Arancini", DefaultPrice = 6.0, MinPrice = 2.0, MaxPrice = 15.0, IsDrink = false, RequiresUpgrade = UpArancini, RushLabel = "arancini", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Arborio, Mozzarella }, Vegetarian = true },
+            new MenuItemDef { Id = Focaccia, Name = "Focaccia", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpFocaccia, RushLabel = "focaccia", Cuisine = Italian, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { Dough }, Vegetarian = true },
+            new MenuItemDef { Id = Affogato, Name = "Affogato", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpAffogato, RushLabel = "gelato", Cuisine = Italian, Kind = "dessert", RestaurantOnly = true, Uses = new[] { Gelato } },
+            new MenuItemDef { Id = Pozole, Name = "Pozole", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpPozole, RushLabel = "pozole", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineSteamer, Uses = new[] { Hominy, PorkBelly, Tortillas } },
+            new MenuItemDef { Id = Tortas, Name = "Torta", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpTortas, RushLabel = "tortas", Cuisine = Mexican, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachinePlancha, Uses = new[] { Baguette, TacoMeat, Avocados } },
+            new MenuItemDef { Id = AguaFresca, Name = "Agua fresca", DefaultPrice = 3.0, MinPrice = 1.0, MaxPrice = 7.5, IsDrink = true, RequiresUpgrade = UpAguaFresca, RushLabel = "agua fresca", Cuisine = Mexican, Kind = "drink", RestaurantOnly = true },
+            // menu pack 13: Filipino and Chinese, part 2. All from a recipe; bibingka is winter only.
+            new MenuItemDef { Id = Longsilog, Name = "Longsilog", DefaultPrice = 8.0, MinPrice = 2.5, MaxPrice = 20.0, IsDrink = false, RequiresUpgrade = UpLongsilog, RushLabel = "longsilog", Cuisine = Filipino, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { Longganisa, JasmineRice, Eggs } },
+            new MenuItemDef { Id = KareKare, Name = "Kare-kare", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpKareKare, RushLabel = "kare-kare", Cuisine = Filipino, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { StewingBeef, PeanutSauce, BokChoy, JasmineRice } },
+            new MenuItemDef { Id = UbeCake, Name = "Ube cake", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = false, RequiresUpgrade = UpUbeCake, RushLabel = "ube cake", Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Uses = new[] { UbeCakeBox } },
+            new MenuItemDef { Id = Bibingka, Name = "Bibingka", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBibingka, RushLabel = "bibingka", Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { BibingkaMix, CoconutMilk }, OnlyIn = Season.Winter },
+            new MenuItemDef { Id = SweetSourPork, Name = "Sweet and sour pork", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpSweetSourPork, RushLabel = "sweet and sour pork", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly, SweetSourSauce, JasmineRice } },
+            new MenuItemDef { Id = WontonSoup, Name = "Wonton soup", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpWontonSoup, RushLabel = "wonton soup", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineBamboo, Uses = new[] { WontonWrappers, PorkBelly, BokChoy } },
+            new MenuItemDef { Id = Congee, Name = "Congee", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCongee, RushLabel = "congee", Cuisine = Chinese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Eggs } },
+            // menu pack 14: Pub and Chef, part 2. All from a recipe; the Chef dishes are for guests at a table.
+            new MenuItemDef { Id = BangersMash, Name = "Bangers and mash", DefaultPrice = Balance.Pack14.BangersPrice, MinPrice = Balance.Pack14.BangersMin, MaxPrice = Balance.Pack14.BangersMax, IsDrink = false, RequiresUpgrade = UpBangersMash, RushLabel = "bangers and mash", Cuisine = Pub, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { Sausages, MashPotatoes } },
+            new MenuItemDef { Id = BeefPie, Name = "Beef and ale pie", DefaultPrice = Balance.Pack14.PiePrice, MinPrice = Balance.Pack14.PieMin, MaxPrice = Balance.Pack14.PieMax, IsDrink = false, RequiresUpgrade = UpBeefPie, RushLabel = "beef and ale pie", Cuisine = Pub, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { StewingBeef, ButterPastry, Vegetables } },
+            new MenuItemDef { Id = LoadedWedges, Name = "Loaded wedges", DefaultPrice = Balance.Pack14.WedgesPrice, MinPrice = Balance.Pack14.WedgesMin, MaxPrice = Balance.Pack14.WedgesMax, IsDrink = false, RequiresUpgrade = UpLoadedWedges, RushLabel = "loaded wedges", Cuisine = Pub, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { MashPotatoes, Pancetta, Mozzarella } },
+            new MenuItemDef { Id = Cocktail, Name = "Cocktail", DefaultPrice = Balance.Pack14.CocktailPrice, MinPrice = Balance.Pack14.CocktailMin, MaxPrice = Balance.Pack14.CocktailMax, IsDrink = true, RequiresUpgrade = UpCocktail, RushLabel = "cocktails", Cuisine = Pub, Kind = "drink", RestaurantOnly = true, Machine = FurnitureDef.MachineBar, Alcohol = true },
+            new MenuItemDef { Id = DuckConfit, Name = "Duck confit", DefaultPrice = Balance.Pack14.DuckPrice, MinPrice = Balance.Pack14.DuckMin, MaxPrice = Balance.Pack14.DuckMax, IsDrink = false, RequiresUpgrade = UpDuckConfit, RushLabel = "duck confit", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Duck, Vegetables, Cream } },
+            new MenuItemDef { Id = BeefWellington, Name = "Beef Wellington", DefaultPrice = Balance.Pack14.WellingtonPrice, MinPrice = Balance.Pack14.WellingtonMin, MaxPrice = Balance.Pack14.WellingtonMax, IsDrink = false, RequiresUpgrade = UpWellington, RushLabel = "beef Wellington", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { PuffBeef, Vegetables } },
+            new MenuItemDef { Id = Fondant, Name = "Chocolate fondant", DefaultPrice = Balance.Pack14.FondantPrice, MinPrice = Balance.Pack14.FondantMin, MaxPrice = Balance.Pack14.FondantMax, IsDrink = false, RequiresUpgrade = UpFondant, RushLabel = "chocolate fondant", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { CakeMix, Eggs, Cream } }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
         public static readonly SupplierDef[] Suppliers =
         {
             new SupplierDef { Id = "bulk",    Name = "Bulk Foods Co.",  UnlockChapters = 0, Delivers = "wholesale food",              Blurb = "Big packs, low prices." },
-            new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat, with steaks and whole chickens for a restaurant." },
+            new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat, with steaks, whole chickens and sausages for a restaurant." },
             new SupplierDef { Id = "corner",  Name = "Corner store",    UnlockChapters = 0, Delivers = "6-packs of soda",             Blurb = "Small packs, better soda." },
-            new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties, and vegetables for a restaurant." },
+            new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties, and vegetables and mashing potatoes for a restaurant." },
             new SupplierDef { Id = "bakery",  Name = "Rosa's Bakery",   UnlockChapters = 1, Delivers = "brioche buns",                Blurb = "Brioche buns make every hot dog and burger better." },
             new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
             new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
             new SupplierDef { Id = SupMarket, Name = "Seasonal market", UnlockChapters = 4, Delivers = "summer berries and autumn pumpkins", Blurb = "What's in season: berries in summer, pumpkins in autumn." },
             new SupplierDef { Id = Balance.CashCarry.Supplier, Name = "Cash & Carry", UnlockChapters = 0, Delivers = "wholesale packs", Blurb = "Huge packs at the lowest prices. Standard quality only.", NeedsRestaurant = true },   // step 3.6
-            new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces and pasta for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
-            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice and beans for the plancha and steamer.", NeedsRestaurant = true },
-            new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles and wrappers for the wok burner.", NeedsRestaurant = true },   // menu pack 2
-            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck and bao buns for the wok burner and bamboo steamer. Ramen noodles, miso, gyoza and mochi for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
+            new SupplierDef { Id = SupDeli,    Name = "Italian deli", UnlockChapters = 3, Delivers = "Italian groceries", Blurb = "Dough, mozzarella, sauces, pasta, lasagna sheets, risotto rice and gelato for the pizza oven and pasta cooker.", NeedsRestaurant = true },   // step 3.7
+            new SupplierDef { Id = SupMercado, Name = "Mercado",      UnlockChapters = 3, Delivers = "Mexican groceries", Blurb = "Tortillas, meat, avocados, rice, beans and hominy for the plancha and steamer.", NeedsRestaurant = true },
+            new SupplierDef { Id = SupSariSari, Name = "Sari-sari grocer", UnlockChapters = 3, Delivers = "Filipino groceries", Blurb = "Chicken, pork belly, rice, noodles, wrappers, longganisa and cakes for the wok burner and more.", NeedsRestaurant = true },   // menu pack 2
+            new SupplierDef { Id = SupAsian, Name = "Asian grocer", UnlockChapters = 3, Delivers = "Chinese, Japanese, Thai and Vietnamese groceries", Blurb = "Noodles, wrappers, tofu, duck, bao buns and sweet and sour sauce for the wok burner and bamboo steamer. Ramen noodles, udon, miso, gyoza, mochi, breadcrumbs and takoyaki and taiyaki batter for Japanese food. Rice noodles, shrimp, curry paste, coconut milk and fruit for Thai food. Rice paper, herbs, pancake batter and coffee for Vietnamese food.", NeedsRestaurant = true },   // menu pack 3
             new SupplierDef { Id = SupKorean, Name = "Korean market", UnlockChapters = 3, Delivers = "Korean groceries", Blurb = "Kimchi, marinated beef, rice cakes and gochujang for the Korean grill, wok burner and fryer.", NeedsRestaurant = true },   // menu pack 4
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
             new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true },   // step 4.8
-            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, house wine and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
+            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, wine, cocktails and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
             new SupplierDef { Id = SupMedit, Name = "Mediterranean importer", UnlockChapters = 3, Delivers = "Middle Eastern groceries", Blurb = "Flatbread, chickpea mix, tahini, lamb and sweets for the vertical rotisserie, grill and fryer.", NeedsRestaurant = true }   // menu pack 8
         };
 
@@ -861,7 +1027,35 @@ namespace Cafe.Core
             new IngredientDef { Id = Lamb, Name = "Lamb", PluralName = "lamb", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = ZaatarCheese, Name = "Cheese and za'atar", PluralName = "cheese and za'atar", Group = "E", Has = FoodFlags.Dairy },
             new IngredientDef { Id = BaklavaBox, Name = "Baklava box", PluralName = "baklava", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Gluten },
-            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Gluten }
+            new IngredientDef { Id = KnafehMix, Name = "Knafeh mix", PluralName = "knafeh mix", Group = "E", Has = FoodFlags.Dairy | FoodFlags.Gluten },
+            // menu pack 9
+            new IngredientDef { Id = ButterPastry, Name = "Butter pastry (frozen)", PluralName = "butter pastry", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Dairy },
+            new IngredientDef { Id = BagelDough, Name = "Bagels", PluralName = "bagels", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = CakeMix, Name = "Cake and brownie mix", PluralName = "cake and brownie mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy },
+            new IngredientDef { Id = CreamCheese, Name = "Cream cheese", PluralName = "cream cheese", Group = "E", Has = FoodFlags.Dairy },
+            // menu pack 10
+            new IngredientDef { Id = Ribs, Name = "Pork ribs", PluralName = "pork ribs", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = Macaroni, Name = "Macaroni", PluralName = "macaroni", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = BatterMix, Name = "Pancake and batter mix", PluralName = "batter mix", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg | FoodFlags.Dairy },
+            // menu pack 11: the takoyaki batter has octopus in it (Meat means meat or fish)
+            new IngredientDef { Id = UdonNoodles, Name = "Udon noodles", PluralName = "udon noodles", Group = "C", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = Panko, Name = "Breadcrumbs", PluralName = "breadcrumbs", Group = "H", Has = FoodFlags.Gluten },
+            new IngredientDef { Id = TakoyakiMix, Name = "Takoyaki batter with octopus", PluralName = "takoyaki batter", Group = "G", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Egg },
+            new IngredientDef { Id = TaiyakiMix, Name = "Taiyaki batter with red bean", PluralName = "taiyaki batter", Group = "G", Has = FoodFlags.Gluten | FoodFlags.Egg },
+            // menu pack 12
+            new IngredientDef { Id = LasagnaSheets, Name = "Lasagna sheets", PluralName = "lasagna sheets", Group = "H", Has = FoodFlags.Gluten | FoodFlags.Egg },
+            new IngredientDef { Id = Arborio, Name = "Risotto rice", PluralName = "risotto rice", Group = "H" },
+            new IngredientDef { Id = Gelato, Name = "Gelato tub", PluralName = "gelato", Group = "G", Has = FoodFlags.Dairy | FoodFlags.Egg },
+            new IngredientDef { Id = Hominy, Name = "Hominy corn", PluralName = "hominy", Group = "H" },
+            // menu pack 13
+            new IngredientDef { Id = Longganisa, Name = "Longganisa sausages", PluralName = "longganisa", Group = "D", Has = FoodFlags.Meat },
+            new IngredientDef { Id = BibingkaMix, Name = "Bibingka mix", PluralName = "bibingka mix", Group = "H", Has = FoodFlags.Egg | FoodFlags.Dairy },
+            new IngredientDef { Id = UbeCakeBox, Name = "Ube cake", PluralName = "ube cake", Group = "E", Has = FoodFlags.Gluten | FoodFlags.Dairy | FoodFlags.Egg },
+            new IngredientDef { Id = SweetSourSauce, Name = "Sweet and sour sauce", PluralName = "sweet and sour sauce", Group = "G" },
+            // menu pack 14
+            new IngredientDef { Id = Sausages, Name = "Butcher sausages", PluralName = "butcher sausages", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten },
+            new IngredientDef { Id = MashPotatoes, Name = "Mashing potatoes", PluralName = "mashing potatoes", Group = "F" },
+            new IngredientDef { Id = PuffBeef, Name = "Beef fillet in pastry", PluralName = "beef fillets in pastry", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Dairy }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1010,7 +1204,39 @@ namespace Cafe.Core
             new ProductDef { Id = "medit_baklava", Short = "baklava", ItemId = BaklavaBox, Name = "Baklava box", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
             new ProductDef { Id = "medit_knafeh", Short = "knafeh mix", ItemId = KnafehMix, Name = "Knafeh mix", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 12, PackPrice = 14, Quality = 4 },
             new ProductDef { Id = "medit_chicken", Short = "chicken thighs", ItemId = Chicken, Name = "Chicken thighs", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 20, PackPrice = 16, Quality = 4 },
-            new ProductDef { Id = "medit_mint_tea", Short = "mint tea", ItemId = MintTea, Name = "Fresh mint tea blend", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 }
+            new ProductDef { Id = "medit_mint_tea", Short = "mint tea", ItemId = MintTea, Name = "Fresh mint tea blend", Supplier = "Mediterranean importer", SupplierId = SupMedit, Portions = 30, PackPrice = 9, Quality = 4 },
+            // menu pack 9: from the bakery, dairy and roaster you already have
+            new ProductDef { Id = "bakery_pastry", Short = "butter pastry", ItemId = ButterPastry, Name = "Butter pastry (frozen)", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 30, PackPrice = 15, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "bakery_bagels", Short = "bagels", ItemId = BagelDough, Name = "Bagels", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 24, PackPrice = 12, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "bakery_cake_mix", Short = "cake mix", ItemId = CakeMix, Name = "Cake and brownie mix", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 30, PackPrice = 18, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "dairy_cream_cheese", Short = "cream cheese", ItemId = CreamCheese, Name = "Cream cheese", Supplier = "Dairy co-op", SupplierId = "dairy", Portions = 24, PackPrice = 14, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "roaster_matcha", Short = "matcha", ItemId = MatchaLatte, Name = "Matcha", Supplier = "Coffee roaster", SupplierId = "roaster", Portions = 25, PackPrice = 18, Quality = 4, RestaurantOnly = true },
+            // menu pack 10: from the butcher, Bulk Foods and the corner store
+            new ProductDef { Id = "butcher_ribs", Short = "pork ribs", ItemId = Ribs, Name = "Pork ribs", Supplier = "Local butcher", SupplierId = "butcher", Portions = 16, PackPrice = 34, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = "bulk_macaroni", Short = "macaroni", ItemId = Macaroni, Name = "Macaroni", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 12, Quality = 3, RestaurantOnly = true },
+            new ProductDef { Id = "bulk_batter", Short = "batter mix", ItemId = BatterMix, Name = "Pancake and batter mix", Supplier = "Bulk Foods Co.", SupplierId = "bulk", Portions = 40, PackPrice = 10, Quality = 3, RestaurantOnly = true },
+            new ProductDef { Id = "corner_root_beer", Short = "root beer", ItemId = RootBeerFloat, Name = "Root beer and ice cream", Supplier = "Corner store", SupplierId = "corner", Portions = 20, PackPrice = 18, Quality = 4, RestaurantOnly = true },
+            // menu pack 11: Japanese home cooking from the Asian grocer
+            new ProductDef { Id = "asian_udon", Short = "udon noodles", ItemId = UdonNoodles, Name = "Udon noodles", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "asian_panko", Short = "breadcrumbs", ItemId = Panko, Name = "Breadcrumbs", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 40, PackPrice = 10, Quality = 4 },
+            new ProductDef { Id = "asian_takoyaki", Short = "takoyaki batter", ItemId = TakoyakiMix, Name = "Takoyaki batter with octopus", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 20, PackPrice = 22, Quality = 4 },
+            new ProductDef { Id = "asian_taiyaki", Short = "taiyaki batter", ItemId = TaiyakiMix, Name = "Taiyaki batter with red bean", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 24, PackPrice = 18, Quality = 4 },
+            // menu pack 12
+            new ProductDef { Id = "deli_lasagna", Short = "lasagna sheets", ItemId = LasagnaSheets, Name = "Lasagna sheets", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "deli_arborio", Short = "risotto rice", ItemId = Arborio, Name = "Risotto rice", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 30, PackPrice = 18, Quality = 4 },
+            new ProductDef { Id = "deli_gelato", Short = "gelato", ItemId = Gelato, Name = "Gelato tub", Supplier = "Italian deli", SupplierId = SupDeli, Portions = 24, PackPrice = 20, Quality = 4 },
+            new ProductDef { Id = "mercado_hominy", Short = "hominy", ItemId = Hominy, Name = "Hominy corn", Supplier = "Mercado", SupplierId = SupMercado, Portions = 30, PackPrice = 12, Quality = 4 },
+            new ProductDef { Id = "mercado_agua", Short = "agua fresca", ItemId = AguaFresca, Name = "Agua fresca", Supplier = "Mercado", SupplierId = SupMercado, Portions = 24, PackPrice = 12, Quality = 4, RestaurantOnly = true },
+            // menu pack 13
+            new ProductDef { Id = "sarisari_longganisa", Short = "longganisa", ItemId = Longganisa, Name = "Longganisa sausages", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 20, Quality = 4 },
+            new ProductDef { Id = "sarisari_bibingka", Short = "bibingka mix", ItemId = BibingkaMix, Name = "Bibingka mix", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 24, PackPrice = 16, Quality = 4, OnlyIn = Season.Winter },
+            new ProductDef { Id = "sarisari_ube_cake", Short = "ube cake", ItemId = UbeCakeBox, Name = "Ube cake", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 12, PackPrice = 16, Quality = 4 },
+            new ProductDef { Id = "asian_sweet_sour", Short = "sweet and sour sauce", ItemId = SweetSourSauce, Name = "Sweet and sour sauce", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 10, Quality = 4 },
+            // menu pack 14
+            new ProductDef { Id = "butcher_sausages", Short = "butcher sausages", ItemId = Sausages, Name = "Butcher sausages", Supplier = "Local butcher", SupplierId = "butcher", Portions = Balance.Pack14.SausagePortions, PackPrice = Balance.Pack14.SausagePack, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = "farm_mash", Short = "mashing potatoes", ItemId = MashPotatoes, Name = "Mashing potatoes", Supplier = "Farm stand", SupplierId = "farm", Portions = Balance.Pack14.MashPortions, PackPrice = Balance.Pack14.MashPack, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "import_cocktails", Short = "cocktails", ItemId = Cocktail, Name = "Cocktail mixers and spirits", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.CocktailPortions, PackPrice = Balance.Pack14.CocktailPack, Quality = Balance.Import.Quality, RestaurantOnly = true },
+            new ProductDef { Id = "import_wellington", Short = "beef fillets in pastry", ItemId = PuffBeef, Name = "Beef fillet in pastry", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.PuffBeefPortions, PackPrice = Balance.Pack14.PuffBeefPack, Quality = Balance.Import.Quality, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1137,7 +1363,56 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpMixedGrill, Name = "Mixed grill recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Middle Eastern. The Mediterranean importer's family recipe: lamb and chicken from the grill, $15.", NeedsSupplier = SupMedit, NeedsSupplierLevel = 1 },
             new UpgradeDef { Id = UpBaklava, Name = "Baklava recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Middle Eastern dessert: layered nut pastry in syrup, $4. No machine needed.", NeedsSupplier = SupMedit },
             new UpgradeDef { Id = UpKnafeh, Name = "Knafeh recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Middle Eastern dessert: warm cheese pastry in syrup from the grill, $6.", NeedsSupplier = SupMedit },
-            new UpgradeDef { Id = UpMintTea, Name = "Mint tea recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Middle Eastern drink, $3. No machine needed.", NeedsSupplier = SupMedit }
+            new UpgradeDef { Id = UpMintTea, Name = "Mint tea recipe", Where = "Recipes", Price = 40, IsRecipe = true, Description = "Middle Eastern drink, $3. No machine needed.", NeedsSupplier = SupMedit },
+            // menu pack 9: Caf\u00e9 and bakery (restaurant only; their suppliers also serve the stand)
+            new UpgradeDef { Id = UpQuiche, Name = "Quiche recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Caf\u00e9, vegetarian. Egg and vegetable tart from the pizza oven, $9.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpClubSandwich, Name = "Club sandwich recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Caf\u00e9. Chicken and pancetta in a toasted baguette from the grill, $9.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheeseBagel, Name = "Cream cheese bagel recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9, vegetarian. A bagel with cream cheese, $6. No machine needed.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCroissant, Name = "Croissant recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 side, vegetarian. Butter croissants from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheesecake, Name = "Cheesecake recipe", Where = "Recipes", Price = 90, IsRecipe = true, Description = "Caf\u00e9 dessert, $6. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBrownie, Name = "Brownie recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert: chocolate brownies from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBananaBread, Name = "Banana bread recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpMatchaLatte, Name = "Matcha latte recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 drink, $5. No machine needed.", NeedsSupplier = "roaster", NeedsRestaurant = true },
+            // menu pack 10: American diner (restaurant only; several of their suppliers also serve the stand)
+            new UpgradeDef { Id = UpFriedChicken, Name = "Fried chicken recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Diner main: crispy chicken with slaw from the fryer, $9.", NeedsSupplier = "butcher", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBbqRibs, Name = "BBQ ribs recipe", Where = "Recipes", Price = 220, IsRecipe = true, Description = "Diner main: pork ribs and corn from the grill, $14.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCheesesteak, Name = "Philly cheesesteak recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Diner main: beef and melted cheese in a baguette from the grill, $10.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpPancakes, Name = "Pancakes recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Diner main, vegetarian. A stack from the grill, $7. Wanted more until 11:00.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCornDog, Name = "Corn dog recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side: one of your hot dogs, battered and fried, $5.", NeedsSupplier = "bulk", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpMacCheese, Name = "Mac and cheese recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Diner side, vegetarian, $5. No machine needed.", NeedsSupplier = "dairy", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpRootBeerFloat, Name = "Root beer float recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Diner drink, $5. No machine needed.", NeedsSupplier = "corner", NeedsRestaurant = true },
+            // menu pack 11: Japanese home cooking
+            new UpgradeDef { Id = UpKatsuCurry, Name = "Katsu curry recipe", Where = "Recipes", Price = 160, IsRecipe = true, Description = "Japanese. A crumbed chicken cutlet with curry and rice from the fryer, $11.", NeedsSupplier = SupAsian, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpOkonomiyaki, Name = "Okonomiyaki recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Japanese. A savoury pancake with pork from the grill, $9.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTempura, Name = "Shrimp tempura recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Japanese side. Crisp fried shrimp from the fryer, $8.", NeedsSupplier = SupAsian, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpTakoyaki, Name = "Takoyaki recipe", Where = "Recipes", Price = 100, IsRecipe = true, Description = "Japanese side. Octopus balls from the grill, $6.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpOnigiri, Name = "Onigiri recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Japanese side. Rice balls with miso, $4. No machine needed. Popular with delivery and at breakfast.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTaiyaki, Name = "Taiyaki recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Japanese dessert: fish shaped cakes with red bean from the grill, $4.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            // menu pack 12: Italian and Mexican, part 2
+            new UpgradeDef { Id = UpRisotto, Name = "Mushroom risotto recipe", Where = "Recipes", Price = 160, IsRecipe = true, Description = "Italian, vegetarian. Creamy rice and vegetables from the pasta cooker, $11.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpLasagna, Name = "Lasagna recipe", Where = "Recipes", Price = 200, IsRecipe = true, Description = "Italian. Layers of pasta, meat, tomato and mozzarella from the pizza oven, $13.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpArancini, Name = "Arancini recipe", Where = "Recipes", Price = 110, IsRecipe = true, Description = "Italian side, vegetarian. Fried rice balls with mozzarella from the fryer, $6.", NeedsSupplier = SupDeli, NeedsRestaurant = true, NeedsUpgrade = UpFryer },
+            new UpgradeDef { Id = UpFocaccia, Name = "Focaccia recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Italian side, vegetarian. Flat bread from the pizza oven, $4. Uses pizza dough.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpAffogato, Name = "Affogato recipe", Where = "Recipes", Price = 70, IsRecipe = true, Description = "Italian dessert: gelato with espresso, $5. No machine needed. Popular from 11:00 to 16:00.", NeedsSupplier = SupDeli, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpPozole, Name = "Pozole recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Mexican. Hominy and pork soup with tortillas from the steamer, $10.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpTortas, Name = "Torta recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Mexican. A meat and avocado sandwich from the plancha, $9.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpAguaFresca, Name = "Agua fresca recipe", Where = "Recipes", Price = 50, IsRecipe = true, Description = "Mexican drink, $3. No machine needed. Popular in summer.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
+            // menu pack 13: Filipino and Chinese, part 2
+            new UpgradeDef { Id = UpLongsilog, Name = "Longsilog recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Filipino. Longganisa with garlic rice and egg, from the wok burner, $8. Brings extra guests from 06:00 to 10:00; fewer want it later.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpKareKare, Name = "Kare-kare recipe", Where = "Recipes", Price = 180, IsRecipe = true, Description = "Filipino. Beef and bok choy in peanut sauce with rice, from the wok burner, $12.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpUbeCake, Name = "Ube cake recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Filipino dessert: purple yam cake, $5. No machine needed.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBibingka, Name = "Bibingka recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Winter only. A Filipino Christmas rice cake from the pizza oven, $4. Most wanted on the winter holidays.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpSweetSourPork, Name = "Sweet and sour pork recipe", Where = "Recipes", Price = 130, IsRecipe = true, Description = "Chinese. Pork in sweet and sour sauce with rice, from the wok burner, $10.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpWontonSoup, Name = "Wonton soup recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Chinese. Pork wontons and bok choy in broth, from the bamboo steamer, $9.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCongee, Name = "Congee recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Chinese side: rice porridge with egg, $4. No machine needed. Popular at breakfast and in the rain.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            // menu pack 14: Pub and Chef, part 2
+            new UpgradeDef { Id = UpBangersMash, Name = "Bangers and mash recipe", Where = "Recipes", Price = Balance.Pack14.BangersRecipe, IsRecipe = true, Description = "Pub. Butcher sausages and mash from the grill, $10. Needs the bar counter.", NeedsSupplier = "butcher", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBeefPie, Name = "Beef and ale pie recipe", Where = "Recipes", Price = Balance.Pack14.PieRecipe, IsRecipe = true, Description = "Pub. A beef and ale pie from the pizza oven, $12. Needs the bar counter.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpLoadedWedges, Name = "Loaded wedges recipe", Where = "Recipes", Price = Balance.Pack14.WedgesRecipe, IsRecipe = true, Description = "Pub side: wedges with pancetta and mozzarella from the fryer, $6. Needs the bar counter.", NeedsSupplier = "farm", NeedsUpgrade = UpFryer, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCocktail, Name = "Cocktail recipe", Where = "Recipes", Price = Balance.Pack14.CocktailRecipe, IsRecipe = true, Description = "Pub drink, $9, from the bar counter. Alcohol: from 12:00, most popular from 20:00.", NeedsSupplier = SupImport, NeedsUpgrade = UpLicence, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpDuckConfit, Name = "Duck confit recipe", Where = "Recipes", Price = Balance.Pack14.DuckRecipe, IsRecipe = true, Description = "Chef's kitchen. Duck with vegetables and cream from the range, $22. Guests at a table only.", NeedsSupplier = SupAsian, UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpWellington, Name = "Beef Wellington recipe", Where = "Recipes", Price = Balance.Pack14.WellingtonRecipe, IsRecipe = true, Description = "Chef's kitchen. Beef fillet in pastry from the range, $36. Guests at a table only.", NeedsSupplier = SupImport, UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpFondant, Name = "Chocolate fondant recipe", Where = "Recipes", Price = Balance.Pack14.FondantRecipe, IsRecipe = true, Description = "Chef's kitchen dessert, warm from the range, $9. Guests at a table only.", NeedsSupplier = "bakery", UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1383,7 +1658,11 @@ namespace Cafe.Core
             { ThaiIcedTea, "H" },  // menu pack 6
             { VietCoffee, "H" },   // menu pack 7
             { MintTea, "H" },      // menu pack 8
+            { MatchaLatte, "H" },  // menu pack 9
+            { RootBeerFloat, "G" },  // menu pack 10
+            { AguaFresca, "F" },     // menu pack 12
             { HouseWine, "H" },    // step 5.3
+            { Cocktail, "H" },     // menu pack 14
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8
         };

@@ -244,6 +244,30 @@ namespace CoreCheck
             CheckPack8();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 9: Caf\u00e9 and bakery ===");
+            CheckPack9();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 10: American diner ===");
+            CheckPack10();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 11: Japanese home cooking ===");
+            CheckPack11();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 12: Italian and Mexican, part 2 ===");
+            CheckPack12();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 13: Filipino and Chinese, part 2 ===");
+            CheckPack13();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 14: Pub and Chef, part 2 ===");
+            CheckPack14();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 
