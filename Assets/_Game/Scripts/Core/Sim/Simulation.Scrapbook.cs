@@ -81,7 +81,7 @@ namespace Cafe.Core
 
         private static bool IsClipSection(string section)
         {
-            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review";
+            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review" || section == "Cook-off";
         }
 
         /// <summary>Midnight: keep the listed stories of tonight's paper, plus a holiday clipping.</summary>

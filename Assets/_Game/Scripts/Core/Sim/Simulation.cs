@@ -446,7 +446,7 @@ namespace Cafe.Core
                 Ai.Update(GuestList[i], dt);
             }
             FlushRemovals();
-            if (_storyLook) { _storyLook = false; TickStories(); }   // step 8.1: after the line has moved
+            if (_storyLook) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
         }
 
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
@@ -568,6 +568,7 @@ namespace Cafe.Core
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
             StaffMoneyMidnight();
             TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
+            CookOffMidnight();   // step 8.7: before the bankrupt check (a prize counts) and the paper
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -898,6 +899,7 @@ namespace Cafe.Core
             Moments2Morning();   // step 4.5
             CleanMorning();
             StoryMorning();   // step 8.1: after the regulars' plan, before the save snapshot
+            CookOffTidy();   // step 8.7
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
             EnsureSpecial();   // step 5.3: a restaurant without this week's offers gets them (before the save snapshot)
             State.Wallet.OpenBooks();
@@ -911,6 +913,7 @@ namespace Cafe.Core
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
             TruckLeaveMorning();   // step 4.1: fees and loading happen after the snapshot, so a loaded morning sends it out again
+            CookOffDayStart();   // step 8.7: the same for the cook-off portion
             if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));
             if (Holiday != null) Events.RaiseNotice("Today is " + Holiday.HolidayName + "! " + Holiday.Text);
             if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");

@@ -1799,6 +1799,34 @@ namespace Cafe.Core
             public const double SmallRivalShare = 0.03;
         }
 
+        public static class CookOff
+        {
+            // step 8.7, docs/specs/8.7-cook-offs.md
+            public const int UnlockChapters = 3;                 // chapters done
+            public const int DayOfSeason = 6;                    // the contest
+            public const int AnnounceDayOfSeason = 1;            // that night's paper, 4 days before (read on day 2)
+            public const int LeaveHour = 14, BackHour = 17;      // the cook is away, then the jury
+            public const int Fee = 40;                           // x the story size factor: 40 / 120 / 320
+            public const int CookPoints = 8, QualityPoints = 6, FullFit = 12, HalfFit = 5, Die = 6;
+            public const int Safe = 2, BigWin = 7, BigLoss = 3, Listen = 4, ListenMorale = 70;
+            public const int Borrow = 2, ChangePlanWin = 4, ChangePlanLoss = 2, SkillNeeded = 4;
+            public const int ServeNow = 1, TellStory = 4, LendSalt = 1;
+            public const double LendPull = 1.03;
+            public const int LendDays = 3;
+            public const double OwnQualityScore = 25.0;          // an own dish: 1 + score / 25, at most 5
+            public const double RivalSwing = 8.0;                // normal, around the rival's strength
+            public const int RivalPerWin = 2, RivalWinsMost = 8, WinsLookBack = 4;
+            public const double FirstPrize = 6.0, SecondPrize = 2.5, ThirdPrize = 1.0;   // x the fee
+            public const double FirstPull = 1.12, SecondPull = 1.06;
+            public const int FirstPullDays = 5, SecondPullDays = 3;
+            public const int FirstMorale = 15, SecondMorale = 8, ThirdMorale = 5, LostMorale = 3;
+            public const double FirstXp = 8.0;                   // cooking hours for the winner
+            public const double MedalWeight = 1.1;               // the winning dish is wanted more...
+            public const int MedalDays = 14;
+            public const int LuxuryMain = 18, FineMain = 13, StreetMain = 10;   // prices for the themes
+            public const int HistoryKept = 200;
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

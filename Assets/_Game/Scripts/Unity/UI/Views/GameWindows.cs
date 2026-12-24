@@ -151,6 +151,7 @@ namespace Cafe.Unity
             chapters.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
             chapters.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
             chapters.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
+            chapters.Tab("cookoff", "Cook-off", BuildCookOffTab, SigCookOffTab).Available = () => Sim.CookOffsOn;   // step 8.7
             wm.Register(goals);
 
             WindowDef game = new WindowDef { Id = Game, Title = "Paused", Icon = "game", Centered = true, InDock = false, Wide = true, Help = "Save and load, sound volume, and the controls." };

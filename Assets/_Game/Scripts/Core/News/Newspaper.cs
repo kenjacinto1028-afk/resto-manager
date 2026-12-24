@@ -159,6 +159,7 @@ namespace Cafe.Core
             }
 
             sim.AddOwnDishStories(r, paper);   // step 6.14
+            sim.AddCookOffStories(paper);   // step 8.7
 
             // a new supplier opens the day its chapter is completed (derived: chapters done today, nothing extra is saved)
             if (r.ChaptersDone.Count > 0)

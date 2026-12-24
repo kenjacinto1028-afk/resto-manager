@@ -150,6 +150,11 @@ namespace CoreCheck
             CheckTruckDay();
             CheckNanaStew();
             CheckTownStories();
+            CheckCookOffOdds();   // step 8.7
+            CheckCookOffThemes();
+            CheckCookOffFlow();
+            CheckCookOffWithdrawn();
+            CheckCookOffOff();
 
             Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");

@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>The window side sets this while a window or a tool is open: no card comes up then.</summary>
         public bool StoryHold;
         /// <summary>Something is waiting for an answer: a manager moment or a story card.</summary>
-        public bool Asking { get { return PendingMoment != null || StoryCardNow != null; } }
+        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null; } }
 
         public bool StoriesOn { get { return !State.Mode.IsChallenge && Rules.Stories; } }
         /// <summary>Sandbox "Fast stories": no waiting, no hearts, no visits.</summary>
@@ -130,12 +130,19 @@ namespace Cafe.Core
                 for (int i = 0; i < _storyNews.Count; i++) Events.RaiseNotice(_storyNews[i]);
                 _storyNews.Clear();
             }
-            if (StoryCardNow != null || PendingMoment != null || StoryHold) return;
-            if (QueueList.Count >= Balance.Stories.BusyLine) return;
-            for (int i = 0; i < QueueList.Count; i++) if (QueueList[i].Waited > Balance.Stories.MaxWaitSeconds) return;
+            if (StoryCardNow != null || PendingMoment != null || CookOffNow != null || StoryHold) return;
+            if (!QuietNow()) return;
             Employee one, two;
             StoryCard c = StoryCardReady(out one, out two);
             if (c != null) OpenStory(c, one, two);
+        }
+
+        /// <summary>A short line and nobody waiting long: a good moment to ask you something.</summary>
+        private bool QuietNow()
+        {
+            if (QueueList.Count >= Balance.Stories.BusyLine) return false;
+            for (int i = 0; i < QueueList.Count; i++) if (QueueList[i].Waited > Balance.Stories.MaxWaitSeconds) return false;
+            return true;
         }
 
         /// <summary>The card that would come up at a quiet moment now, or null.</summary>
