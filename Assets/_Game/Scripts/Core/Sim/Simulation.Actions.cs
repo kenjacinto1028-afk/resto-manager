@@ -144,6 +144,13 @@ namespace Cafe.Core
             return true;
         }
 
+        /// <summary>Take an applicant off the list for good (step 6.18).</summary>
+        public bool DismissApplicant(string applicantId)
+        {
+            if (Phase == DayPhase.GameOver) return false;
+            return State.Staff.Applicants.RemoveAll(a => a.Id == applicantId) > 0;
+        }
+
         /// <summary>Why this person cannot be let go, or null when they can.</summary>
         public string LetGoBlockReason(string empId)
         {
@@ -218,13 +225,14 @@ namespace Cafe.Core
         public void AutoFillSchedule()
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Staff.AutoFill(State.Clock.PlannedOpenMinute / 60, HasFryer);
+            State.Staff.AutoFill(LiveOpenHour, HasFryer, LiveCloseHour);
             AfterScheduleChange();
         }
 
         /// <summary>
         /// You can only be open while someone is scheduled: if a change to the grid leaves today's
         /// closing time beyond the staffed hours, the stand closes at the end of the current hour.
+        /// Shifts added later move closing back up towards the time you asked for (step 6.18).
         /// </summary>
         private void AfterScheduleChange()
         {
@@ -234,6 +242,10 @@ namespace Cafe.Core
             int minClose = ((int)Math.Floor(c.Minute / 60.0) + 1) * 60;
             int limit = Math.Max(cover, minClose);
             if (c.CloseMinute > limit) c.CloseMinute = limit;
+            // the inspector's closing sets Closed, which returned above
+            int asked = Math.Min(cover, c.WantedCloseMinute);
+            if (Rules.OpenUntil > 0) asked = Math.Min(asked, Rules.OpenUntil * 60);
+            if (asked > c.Minute && asked > c.CloseMinute) c.CloseMinute = asked;
         }
 
         // ---------- upgrades and recipes (RULES §5) ----------

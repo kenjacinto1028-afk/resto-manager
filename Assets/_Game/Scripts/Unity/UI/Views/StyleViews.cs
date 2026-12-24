@@ -311,8 +311,8 @@ namespace Cafe.Unity
 
         private static void StyleAction(UiCtx c, VisualElement box, StyleItem i, string tab)
         {
-            Button buy = Ui.Btn("", () => c.Sim.BuyStyle(i.Id), "primary");
-            c.BtnText(buy, () => "Buy " + Simulation.Dollars(c.Sim.BuildCost(i.Price)));
+            Button buy = ConfirmBtn(c, "Buy", "Pay " + Simulation.Dollars(c.Sim.BuildCost(i.Price)) + "?", "primary", () => c.Sim.BuyStyle(i.Id), null, null,
+                () => "Buy " + Simulation.Dollars(c.Sim.BuildCost(i.Price)));
             Tooltip.Add(buy, "Pay once and keep it.");
             VisualElement buyWrap = Ui.Why(c, buy, () => c.Sim.Style.Owns(i.Id) ? null : c.Sim.StyleBlockReason(i.Id));
             c.Visible(buyWrap, () => !i.IsMedal && !c.Sim.Style.Owns(i.Id));

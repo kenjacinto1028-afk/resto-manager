@@ -1,8 +1,9 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEngine; using Cafe.Core; using Newtonsoft.Json.Linq;
 namespace Cafe.Unity
 {
-    public sealed class GameRunner : MonoBehaviour { public Simulation Sim; public int Generation = 1; public bool Paused; public double SpeedMultiplier => 1; public int SpeedIndex = 1; public void AddToast(string s) { } }
+    public sealed class GameRunner : MonoBehaviour { public Simulation Sim; public int Generation = 1; public bool Paused; public double SpeedMultiplier = 1; public int SpeedIndex = 1; public void AddToast(string s) { } }
     public sealed class ShopMode : MonoBehaviour { public static bool Active; }
+    public sealed class PictureLook : MonoBehaviour { public static float Night, Golden; public void Set(float n, float g) { Night = n; Golden = g; } }   // draw.py paints the finishing touch
     public static class GameWindows { public const string StyleWin = "style"; }
     public sealed class UiRoot { public static UiRoot Instance; public Win Windows = new Win(); public static void MarkDirty() { } public static bool PointerOverUi => false; public sealed class Win { public bool IsOpen(string s) => false; public string TabId = ""; } }
 }
@@ -11,7 +12,7 @@ namespace Cafe.Unity
 {
     public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
-    /// <summary>dotnet run -- scene hour out.json [yaw]   scene = stand, resto, night, own, truck, rain, brand, brand-props...</summary>
+    /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ] [--film seconds] [--fps 15] [--speed 1] [--cache folder]   scene = stand, resto, cafe, own, truck, rain... With --film, out is a folder.</summary>
     internal static partial class Program
     {
         public static Vector3 Look = new Vector3(3.5f, 0f, 0f); public static float Zoom = 7.5f;
@@ -54,9 +55,11 @@ namespace Cafe.Unity
 
         private static Simulation Game(string scene)
         {
+            if (scene == "stand-fresh") return Simulation.NewGame(71);   // the first day of a Story game: nothing bought yet
             string place = scene.StartsWith("stand") || scene.StartsWith("truck") ? Balance.City.CornerId : scene.StartsWith("rival-") ? scene.Substring(6) : "office";   // rival-park, rival-station...
             ModeRules rules = new ModeRules { StartCash = 90000, StartChapter = 8, StartPlace = place, UnlimitedMoney = true, AllUnlocked = true, FreeBuilding = true, Guests = 3, StartSeason = 1, WeatherLock = scene.EndsWith("rain") ? ModeRules.WeatherRain : ModeRules.WeatherSunny };
             Simulation s = Simulation.NewGame(71, Modes.Sandbox, rules);
+            if (scene.StartsWith("cafe")) s.State.Mode.Rules.Guests = 0.3;   // a quiet day (below the sandbox's own lowest choice): a short line, tables easy to see
             foreach (string id in new[] { Catalog.HotDog, Catalog.Fries, Catalog.Soda, Catalog.Lemonade, Catalog.Burger }) s.State.Stock.Receive(id, 400, 4.0, 100);
             if (scene.StartsWith("truck"))   // truck-farmers, truck-night, truck-festival, truck-stadium
             {
@@ -82,16 +85,21 @@ namespace Cafe.Unity
                 foreach (string st in new[] { Stations.Counter, Stations.Grill, Stations.Fryer, Stations.Waiter1, Stations.Waiter2 }) Hire(s, "p" + s.State.Staff.People.Count, st);
                 foreach (string r in new[] { "oven", "pasta", "wok", "range", "bar", "noodle" }) if (s.BuyMachineCopy(r) == 0) Console.WriteLine("no " + r + ": " + s.CopyBlockReason(r));
                 Console.WriteLine("walk-in " + s.BuyWalkIn());
+                if (scene == "cafe-seats") { Put(s, "booth", 9.5, -4.75); Put(s, "table_bistro", 10.5, -2.0); Put(s, "table_square", 9.0, 0.5); Put(s, "bench", 5.25, 0.25); Put(s, "bench", 5.25, 1.25); return s; }   // the seats the other cafe has not
                 Put(s, "booth", 9.5, -4.75); Put(s, "table_square", 5.0, -4.5); Put(s, "table_square", 7.25, -1.5); Put(s, "fine_set", 10.5, -1.75); Put(s, "fine_set", 10.5, 0.5); Put(s, "table_classic", 5.0, -1.75); Put(s, "ramen_bar", 6.0, 0.75);
                 Put(s, "floor_lamp", 3.75, -5.75); Put(s, "wall_art", 11.0, -5.75); Put(s, "plant_pot", 11.75, 1.75); Put(s, "big_planter", 7.0, -5.5);
             }
+            if (scene == "stand-marco") s.State.Rival.Active = true;
             if (scene.StartsWith("resto-pet"))   // step 8.8: resto-pet (a dog) or resto-petcat, with the basket
             {
                 s.GetPet(scene.EndsWith("cat") ? PetBook.Cat : PetBook.Dog); s.NamePet("Waffle", 0);
                 Put(s, Catalog.FurnPetBasket, 8.25, -3.25);
             }
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
+            if (scene == "stand-seats") { Console.WriteLine("area " + s.Area.X0 + " " + s.Area.Z0); foreach (PlacedItem q in new List<PlacedItem>(s.Furniture)) { Console.WriteLine(q.Id + " " + q.X + " " + q.Z + " " + s.Sell(q.Uid)); } Put(s, "table_picnic", 7.5, 0.0); Put(s, "bench", 5.0, 1.75); Put(s, "table_bistro", 4.75, -1.0); return s; }
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
+            if (scene == "stand-crew" && ViewToggles.RoofOn) ViewToggles.ToggleRoof();   // to see the people
+            if (scene == "stand-crew") foreach (string st in new[] { Stations.Grill, Stations.Counter, Stations.Fryer }) Hire(s, "p" + s.State.Staff.People.Count, st);   // step 6.18
             return s;
         }
 
@@ -106,7 +114,11 @@ namespace Cafe.Unity
 
         private static void Main(string[] a)
         {
+            float film = 0f; int fps = 15; double speed = 1; string cache = Path.Combine(Path.GetTempPath(), "sceneshot"); List<string> rest = new List<string>();
+            for (int i = 0; i < a.Length; i++) { if (a[i] == "--film") film = float.Parse(a[++i]); else if (a[i] == "--fps") fps = int.Parse(a[++i]); else if (a[i] == "--speed") speed = double.Parse(a[++i]); else if (a[i] == "--cache") cache = a[++i]; else rest.Add(a[i]); }
+            a = rest.ToArray();
             string scene = a[0]; double hour = double.Parse(a[1]); Resources.Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Resources"));
+            Skeleton.Cache = Path.Combine(Path.GetFullPath(cache), "bones.json"); ReadClips(Path.GetFullPath(cache));
             if (scene.StartsWith("brand")) { BrandScene(scene, hour, a[2]); return; }
             if (scene.StartsWith("stage")) { Stage(scene[5] - '0', a[2]); return; }
             bool branded = scene.EndsWith("-brand"); if (branded) scene = scene.Substring(0, scene.Length - 6);
@@ -116,12 +128,16 @@ namespace Cafe.Unity
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
             DishArt.OwnRecipe = id => { OwnDish d = sim.FindOwnDish(id); return d == null ? null : d.Recipe; };   // as in Bootstrap
-            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>(); cam.transform.rotation = Quaternion.Euler(30f, a.Length > 3 ? float.Parse(a[3]) : 225f, 0f);
+            GameObject cam = new GameObject("Camera"); Camera.main = cam.AddComponent<Camera>(); IsoCameraRig rig = cam.AddComponent<IsoCameraRig>();
+            float yaw = Arg(a, 3, 225f), pitch = Arg(a, 5, 30f);   // then: zoom pitch x z of the middle
+            Zoom = Arg(a, 4, Zoom); Look = new Vector3(Arg(a, 6, Look.x), 0f, Arg(a, 7, Look.z));
+            Aim(cam, yaw, pitch);
             Light sun = new GameObject("Sun").AddComponent<Light>();
-            if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
+            if (scene == "furniture") { AllFurniture(world.transform); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.7f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
             Add<StreetView>(world).Build(dressing);
-            StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build();
+            StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build(); Add<StandCrewView>(world).Bind(runner);
             Add<StyleView>(world).Bind(runner, stand, dressing); Add<GuestView>(world).Bind(runner);
             TrafficView traffic = Add<TrafficView>(world); traffic.Bind(runner); traffic.Build();
             CleanView clean = Add<CleanView>(world); clean.Bind(runner); clean.Build();
@@ -132,23 +148,30 @@ namespace Cafe.Unity
             Add<DayNightLight>(world).Bind(runner, sun, Camera.main, dressing.StreetlightHeads);
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
-            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
-            string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo (somebody eats standing) or courier (one carries your food)
+            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
+            string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo, togo-bag (food only) or togo-cup (with a drink) or courier (one carries your food)
             if (wait != null)
             {
                 if (wait == "courier") Console.WriteLine("delivery " + sim.SetDeliveryOn(true));
                 Func<string> found = () =>
                 {
                     if (wait == "courier") { foreach (Courier c in sim.Couriers) if (c.Visible && c.Carrying && c.Moving) return "courier at " + c.Pos.X.ToString("0.0") + " " + c.Pos.Z.ToString("0.0"); }
-                    else foreach (Guest g in sim.Guests) if (g.State == GuestState.EatingStanding) return "standing guest at " + g.Pos.X.ToString("0.0") + " " + g.Pos.Z.ToString("0.0");
+                    else foreach (Guest g in sim.Guests)
+                    {
+                        if (g.State != GuestState.EatingStanding) continue;
+                        List<string> ids = new List<string>(); g.DishIds(ids);
+                        if (ids.Count == 0 || wait == "togo-cup" && !ids.Exists(DishArt.IsDrink) || wait == "togo-bag" && ids.Exists(DishArt.IsDrink)) continue;
+                        return "standing guest at " + g.Pos.X.ToString("0.0") + " " + g.Pos.Z.ToString("0.0");
+                    }
                     return null;
                 };
                 for (int n = 0; n < 100000 && found() == null; n++) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); if (n % 10 == 0) Frame(root); }
                 for (int n = 0; n < 8 && wait == "courier"; n++) { sim.Advance(0.05); Frame(root); }
                 Console.WriteLine(found() ?? "nobody to show for " + wait);
             }
-            if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); }
-            for (int i = 0; i < 40; i++) Frame(root);
+            if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); Aim(cam, yaw, pitch); }
+            if (film <= 0f) for (int i = 0; i < 40; i++) Frame(root);
+            else { runner.SpeedMultiplier = speed; Time.deltaTime = Time.unscaledDeltaTime = 1f / 30f; for (int i = 0; i < 90; i++) Step(sim, root, speed); }   // settle at film pace first
             if (scene.StartsWith("resto-pet"))   // beside a seated guest, walking east, so its feet, facing and size can be judged
             {
                 Guest near = sim.Guests.FirstOrDefault(g => g.State == GuestState.WaitingForTable || g.State == GuestState.Queued) ?? sim.Guests.FirstOrDefault(g => g.Pos.X > 4 && g.Pos.Z < 2);
@@ -158,7 +181,47 @@ namespace Cafe.Unity
                 Console.WriteLine("pet at " + sim.PetBody.Pos.X + " " + sim.PetBody.Pos.Z + " " + sim.PetBody.Pose);
             }
             Console.WriteLine("truck today: " + (sim.TruckToday == null ? "none" : sim.TruckToday.Event.Id + " finished " + sim.TruckToday.Finished) + ", day " + sim.Day); Console.WriteLine($"{scene} at {sim.Clock.Hour:0.00}, guests {sim.Guests.Count}, frames {frames}");
-            Write(a[2], cam);
+            if (film <= 0f) { Write(a[2], cam); return; }
+            Directory.CreateDirectory(a[2]); foreach (string old in Directory.GetFiles(a[2], "frame_*.json")) File.Delete(old);
+            Verbose = false; int shots = Mathf.RoundToInt(film * fps), done = 0;
+            for (int n = 0; n < shots; n++)
+            {
+                for (int due = n * 30 / fps; done < due; done++) Step(sim, root, speed);   // the game runs at 30 steps a second whatever the film's rate
+                Write(Path.Combine(a[2], $"frame_{n:0000}.json"), cam);
+            }
+            Console.WriteLine($"film: {shots} frames at {fps} a second in {a[2]}");
+        }
+
+        /// <summary>DISHES=quiche,corn_dog,... : everybody in a film has one of these dishes, to look at new ones on the tables and in the hands (pictures only).</summary>
+        private static readonly string[] Dishes = (Environment.GetEnvironmentVariable("DISHES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        private static void Serve(Simulation sim)
+        {
+            if (Environment.GetEnvironmentVariable("KIDS") != null) foreach (Guest g in sim.Guests) if (g.Id % 2 == 0) g.IsKid = true;   // every second guest is a child
+            if (Dishes.Length == 0) return;
+            foreach (Guest g in sim.Guests)
+                if (g.Order != null) { g.Order.Dish = Dishes[g.Id % Dishes.Length]; g.Order.Burger = g.Order.Dog = g.Order.Fries = false; g.Order.Side = g.Order.Kids = g.Order.Dessert = null; }
+        }
+
+        private static void Step(Simulation sim, GameObject root, double speed) { Serve(sim); if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(Time.deltaTime * speed); Frame(root); }
+
+        /// <summary>bones.py writes the clips out of the FBX files (it returns at once if they have not changed).</summary>
+        private static void ReadClips(string folder)
+        {
+            System.Diagnostics.ProcessStartInfo run = new System.Diagnostics.ProcessStartInfo("python3") { RedirectStandardOutput = true };
+            run.ArgumentList.Add(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../bones.py"))); run.ArgumentList.Add(folder);
+            using System.Diagnostics.Process p = System.Diagnostics.Process.Start(run); string said = p.StandardOutput.ReadToEnd(); p.WaitForExit();
+            foreach (string line in said.Split('\n')) if (line.StartsWith("bones:")) Console.WriteLine(line);
+            if (p.ExitCode != 0) throw new Exception("bones.py failed: " + said);
+        }
+
+        private static float Arg(string[] a, int i, float otherwise) => a.Length > i ? float.Parse(a[i], System.Globalization.CultureInfo.InvariantCulture) : otherwise;
+
+        /// <summary>Put the camera where the game's rig would (step 6.15), so the views that look at it see the same.</summary>
+        private static void Aim(GameObject cam, float yaw, float pitch)
+        {
+            Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+            cam.transform.rotation = rot;
+            cam.transform.position = Look + Vector3.up * (float)CameraLens.LookHeight(Zoom) - rot * Vector3.forward * (float)CameraLens.Distance(Zoom);
         }
 
         /// <summary>The four dishes a player can make, in a row, each with the model and picture the game would pick.</summary>
@@ -178,17 +241,35 @@ namespace Cafe.Unity
             }
         }
 
+        private static readonly JArray Names = new JArray();
+
+        /// <summary>Everything the Build screen sells, in rows of eight, 2.5 m apart.</summary>
+        private static void AllFurniture(Transform world)
+        {
+            int n = 0;
+            foreach (FurnitureDef d in Catalog.Furniture.Concat(Catalog.Machines).Concat(Catalog.BigMachines).Concat(new[] { Catalog.MachineFor(FurnitureDef.MachineTill), Catalog.MachineFor(FurnitureDef.MachineWalkIn) }).Distinct())
+            {
+                Transform t = FurnitureView.Build(d, 0, 0, null, world); t.position = new Vector3(n % 8 * 2.5f, 0f, n / 8 * 2.5f); Console.WriteLine(n % 8 + "," + n / 8 + " " + d.Id + " " + d.Name); Names.Add(d.Id); n++;
+            }
+        }
+
         private static T Add<T>(GameObject world) where T : MonoBehaviour, new() { GameObject g = new GameObject(typeof(T).Name); g.transform.SetParent(world.transform, false); return g.AddComponent<T>(); }
 
+        private static bool Verbose = true;
         private static readonly HashSet<object> Started = new HashSet<object>();
         private static void Frame(GameObject root)
         {
             Time.time += Time.deltaTime; Time.unscaledTime = Time.time; Time.frameCount++;
             MonoBehaviour[] all = root.GetComponentsInChildren<MonoBehaviour>();
-            foreach (string m in new[] { "Update", "LateUpdate" }) foreach (MonoBehaviour b in all) if (b.isActiveAndEnabled) { if (Started.Add(b)) GameObject.Call(b, "Start"); GameObject.Call(b, m); }
+            foreach (string m in new[] { "Update", "LateUpdate" })
+            {
+                foreach (MonoBehaviour b in all) if (b.isActiveAndEnabled) { if (Started.Add(b)) GameObject.Call(b, "Start"); GameObject.Call(b, m); }
+                if (m == "Update") UnityEngine.Playables.PlayableGraph.RunAll(Time.deltaTime);   // where Unity animates
+            }
         }
 
         private static JArray V(Vector3 v) => new JArray(Math.Round(v.x, 4), Math.Round(v.y, 4), Math.Round(v.z, 4));
+        private static JArray M(Transform t) { Vector3 p = t.position; return new JArray(V(p - WriteAt), V(t.TransformPoint(Vector3.right) - p), V(t.TransformPoint(Vector3.up) - p), V(t.TransformPoint(Vector3.forward) - p)); }
         private static JArray C(Color c) => new JArray(Math.Round(c.r, 4), Math.Round(c.g, 4), Math.Round(c.b, 4), Math.Round(c.a, 3));
 
         private static void Write(string file, GameObject cam)
@@ -205,30 +286,24 @@ namespace Cafe.Unity
             foreach (GameObject g in GameObject.All.ToArray())
             {
                 if (!g.activeInHierarchy) continue;
-                Transform t = g.transform; Vector3 p = t.position; JArray m = new JArray(V(p - WriteAt), V(t.TransformPoint(Vector3.right) - p), V(t.TransformPoint(Vector3.up) - p), V(t.TransformPoint(Vector3.forward) - p));
+                Transform t = g.transform; JArray m = M(t);
                 Renderer r = g.GetComponent<Renderer>(); MeshFilter f = g.GetComponent<MeshFilter>();
                 if (r != null && r.enabled && (g.Model != null || f != null && f.sharedMesh != null))
                 {
-                    JObject o = new JObject { ["name"] = g.name, ["m"] = m, ["shadow"] = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off };
+                    JObject o = new JObject { ["id"] = g.Id, ["name"] = g.name, ["m"] = m, ["shadow"] = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off };
                     if (f != null && f.sharedMesh != null) { Mesh q = f.sharedMesh; o["verts"] = new JArray(q.vertices.Select(V)); o["tris"] = new JArray(q.triangles); if (q.uv != null) o["uv"] = new JArray(q.uv.Select(u => new JArray(u.x, u.y))); } else o["model"] = g.Model;
                     o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
                     CharacterRig who = g.transform.parent?.GetComponent<CharacterRig>(); if (who != null) o["clip"] = who.Current;
-                    // step 6.10: what hangs on a chest bone follows the pose: draw.py moves it as the clip moves that bone
-                    for (Transform bone = g.transform.parent; bone != null; bone = bone.parent)
-                        if (bone.gameObject.name == "chest")
-                        {
-                            Transform rig = bone.parent.parent; Vector3 at = rig.position - WriteAt;
-                            o["pose"] = new JObject { ["rig"] = new JArray(V(at), V(rig.TransformPoint(Vector3.right) - rig.position), V(rig.TransformPoint(Vector3.up) - rig.position), V(rig.TransformPoint(Vector3.forward) - rig.position)),
-                                ["clip"] = rig.GetComponent<CharacterRig>().Current, ["model"] = bone.parent.gameObject.Model };
-                            break;
-                        }
+                    if (g.Bones != null) o["bones"] = new JObject(g.Bones.Select((b, i) => new JProperty(Skeleton.Names[i], M(b))));
                     items.Add(o);
                 }
                 Light l = g.GetComponent<Light>(); if (l != null && l.enabled) lights.Add(new JObject { ["type"] = l.type.ToString(), ["c"] = C(l.color), ["power"] = l.intensity, ["range"] = l.range, ["m"] = m, ["dir"] = V(t.forward), ["shadow"] = l.shadows != LightShadows.None ? l.shadowStrength : 0 });
                 TextMesh w = g.GetComponent<TextMesh>(); if (w != null) texts.Add(new JObject { ["text"] = w.text, ["c"] = C(w.color), ["size"] = w.characterSize * (w.fontSize == 0 ? 13 : w.fontSize) * 0.1f, ["m"] = m });
             }
-            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
-            File.WriteAllText(file, all.ToString(Newtonsoft.Json.Formatting.None)); Console.WriteLine(items.Count + " objects");
+            JObject all = new JObject { ["items"] = items, ["lights"] = lights, ["texts"] = texts, ["sky"] = C(RenderSettings.ambientSkyColor), ["side"] = C(RenderSettings.ambientEquatorColor), ["ground"] = C(RenderSettings.ambientGroundColor), ["back"] = C(Camera.main.backgroundColor), ["look"] = V(Look), ["zoom"] = Zoom, ["names"] = Names.Count > 0 ? Names : null, ["night"] = PictureLook.Night, ["golden"] = PictureLook.Golden, ["fov"] = CameraLens.Fov(Zoom), ["dist"] = CameraLens.Distance(Zoom), ["lookY"] = CameraLens.LookHeight(Zoom), ["fwd"] = V(cam.transform.forward), ["up"] = V(cam.transform.up) };
+            // step 6.10: the stage's own camera: flat (orthographic), and without the finishing touch the game's camera has
+            if (Camera.main.orthographic) { all["ortho"] = Camera.main.orthographicSize; all.Remove("night"); all.Remove("golden"); }
+            File.WriteAllText(file, all.ToString(Newtonsoft.Json.Formatting.None)); if (Verbose) Console.WriteLine(items.Count + " objects");
         }
     }
 }

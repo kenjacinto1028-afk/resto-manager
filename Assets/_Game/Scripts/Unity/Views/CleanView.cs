@@ -80,7 +80,7 @@ namespace Cafe.Unity
                 if (_puddles[i].gameObject.activeSelf != on) _puddles[i].gameObject.SetActive(on);
                 if (!on) continue;
                 Vec2 seat = sim.Seats[i];
-                _puddles[i].position = new Vector3((float)seat.X + 0.3f, 0.015f, (float)seat.Z - 0.3f);
+                _puddles[i].position = new Vector3((float)seat.X + 0.3f, 0.015f + RestaurantView.FloorAt(sim, seat.X, seat.Z), (float)seat.Z - 0.3f);
                 float s = _puddleSize[i];
                 if (_ownPuddles) { _puddles[i].localScale = new Vector3(s, 1f, s); continue; }
                 _puddles[i].localScale = new Vector3(0.84f * s, 0.01f, 0.84f * s);

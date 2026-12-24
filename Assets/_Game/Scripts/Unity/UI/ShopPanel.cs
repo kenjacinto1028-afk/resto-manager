@@ -55,6 +55,7 @@ namespace Cafe.Unity
         private string _layoutName = "";
         private readonly Button _selCopy;
         private readonly VisualElement _sortLayouts, _planRow;
+        private readonly VisualElement _buyRow;   // step 6.18: confirm what you bought
         private readonly Dictionary<int, LayoutPlan> _previews = new Dictionary<int, LayoutPlan>();
         private int _stamp;
 
@@ -99,7 +100,8 @@ namespace Cafe.Unity
             several.style.marginRight = 10;
             Tooltip.Add(several, "Each click adds or takes away an item, and dragging a box on the ground selects what it touches. Holding Shift does the same.");
             head.Add(several);
-            Button done = Ui.Btn("Done", () => { if (BM != null) BM.Exit(); }, "primary", "check");
+            Button done = Ui.Btn("Done", () => { if (BM != null) BM.TryExit(); }, "primary", "check");
+            _ctx.Class(done, "btn-primary", () => Sim == null || Sim.ShopPending == 0);   // step 6.18: then "Confirm purchases" is the main button
             Tooltip.Add(done, () => Sim != null && Sim.Phase == DayPhase.Midnight ? "Leave the Shop and go back to the day report (B or Esc)." : "Leave the Shop and carry on with the day (B or Esc).");
             head.Add(done);
             _panel.Add(head);
@@ -150,6 +152,8 @@ namespace Cafe.Unity
             cancel.style.marginLeft = 6;
             _planRow.Add(cancel);
             _panel.Add(_planRow);
+            _buyRow = BuildBuyRow();
+            _panel.Add(_buyRow);
 
             _scroll = new ScrollView(ScrollViewMode.Horizontal);
             _scroll.AddToClassList("build-scroll");
@@ -172,7 +176,7 @@ namespace Cafe.Unity
             foreach (Button b in new[] { _selMove, _selCopy, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
             Tooltip.Add(_selMove, () => Several ? Sim.GroupMoveReason(BM.Selected, 0, 0) ?? "Pick them all up and put them somewhere else." : ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
             Tooltip.Add(_selCopy, () => Sim == null || BM == null ? "" : "Buy the same again for " + Wallet.Money(Sim.GroupPrice(BM.Selected)) + ": a copy follows the mouse, every click buys one more.");
-            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (R)."));
+            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (T)."));
             Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) + "."));
             Tooltip.Add(_selSell, () => Several ? Sim.GroupSellReason(BM.Selected) ?? "Sell them all back for part of their price." : ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);
@@ -181,6 +185,65 @@ namespace Cafe.Unity
             _cursorLabel.pickingMode = PickingMode.Ignore;
             layer.Add(_cursorLabel);
             _ctx.Refresh();
+        }
+
+        // ------------------------------------------------------------------ step 6.18: confirm purchases
+
+        /// <summary>The equipment picked and still for sale, or null.</summary>
+        private UpgradeDef Picked
+        {
+            get { return Sim == null || BM == null || BM.PickedUpgrade == null || Sim.Owns(BM.PickedUpgrade) ? null : Catalog.Upgrade(BM.PickedUpgrade); }
+        }
+
+        private string BuyText()
+        {
+            if (Sim == null || BM == null) return "";
+            UpgradeDef u = Picked;
+            if (u != null) return u.Name + ", " + Wallet.Money(Sim.UpgradeCost(u)) + ". This cannot be undone.";
+            int n = Sim.ShopPending;
+            double cost = Sim.ShopPendingCost;
+            string text = n + (n == 1 ? " change" : " changes") + (cost < -1e-9 ? ", you get " + Wallet.Money(-cost) + " back" : ", " + Wallet.Money(cost) + " in total");
+            return BM.PendingWarn ? text + ". Confirm or cancel first." : text;
+        }
+
+        private VisualElement BuildBuyRow()
+        {
+            VisualElement row = Ui.Row("build-plan", "build-buy");
+            Label text = Ui.BoldText("", "t-small", "t-wrap", "build-plan-text");
+            _ctx.Text(text, BuyText);
+            row.Add(text);
+            Button confirm = Ui.Btn("Confirm purchases", () =>
+            {
+                if (Sim == null || BM == null) return;
+                UpgradeDef u = Picked;
+                if (u != null) { Sim.BuyUpgrade(u.Id); BM.PickedUpgrade = null; }
+                else Sim.ConfirmPending();
+                BM.PendingWarn = false;
+                UiRoot.MarkDirty();
+            }, "primary", "check");
+            _ctx.BtnText(confirm, () => Picked != null ? "Confirm purchase" : "Confirm purchases");
+            _ctx.Enabled(confirm, () => Picked == null || Sim.BuyBlockReason(Picked.Id) == null);
+            row.Add(confirm);
+            Button cancel = Ui.Btn("Cancel all", () =>
+            {
+                if (Sim == null || BM == null) return;
+                if (Picked != null) BM.PickedUpgrade = null;
+                else
+                {
+                    BM.CancelHold();
+                    BM.Select(0);
+                    BM.ClosePlan();
+                    string r = Sim.CancelPending();
+                    if (r != null) _ui.Runner.AddToast(r);
+                    BM.PendingWarn = false;
+                }
+                UiRoot.MarkDirty();
+            });
+            _ctx.BtnText(cancel, () => Picked != null ? "Cancel" : "Cancel all");
+            cancel.style.marginLeft = 6;
+            row.Add(cancel);
+            _ctx.Class(row, "warn", () => BM != null && BM.PendingWarn && Picked == null);
+            return row;
         }
 
         private bool Several { get { return Sim != null && BM != null && BM.Selected.Count > 1; } }
@@ -226,6 +289,16 @@ namespace Cafe.Unity
             sw.style.backgroundColor = colour;
             if (icon != null) { VisualElement i = Ui.Icon(icon, "icon-big"); sw.Add(i); }
             return sw;
+        }
+
+        /// <summary>The picture of a thing you can place (Resources/UI/Pics/item_id, made with tools/SceneShot), or the coloured bar if there is none.</summary>
+        private static VisualElement ItemPicture(FurnitureDef def, Color colour, string icon = null)
+        {
+            Texture2D t = def == null ? null : Resources.Load<Texture2D>("UI/Pics/item_" + def.Id);
+            if (t == null) return Swatch(colour, icon);
+            VisualElement e = Ui.El("build-item");
+            e.style.backgroundImage = new StyleBackground(t);
+            return e;
         }
 
         /// <summary>The bottom line of a card: what you can do with it, or why not.</summary>
@@ -303,23 +376,24 @@ namespace Cafe.Unity
             {
                 if (Sim == null) return;
                 if (Sim.Owns(d.Id)) SetState(status, "Owned", false, true);
-                else { string r = Sim.BuyBlockReason(d.Id); SetState(status, r ?? "Click to buy", r != null); }
+                else { string r = Sim.BuyBlockReason(d.Id); SetState(status, r ?? (BM != null && BM.PickedUpgrade == d.Id ? "Confirm above" : "Click to buy"), r != null); }
             });
             card.clicked += () =>
             {
                 Ui.Click();
-                if (Sim != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else Sim.BuyUpgrade(d.Id); }
+                if (Sim != null && BM != null && !Sim.Owns(d.Id)) { string r = Sim.BuyBlockReason(d.Id); if (r != null) _ui.Runner.AddToast(r); else BM.PickedUpgrade = d.Id; }   // step 6.18: the bar asks first
                 UiRoot.MarkDirty();
             };
             _ctx.Class(card, "poor", () => Sim != null && !Sim.Owns(d.Id) && Sim.BuyBlockReason(d.Id) != null);
             _ctx.Class(card, "owned", () => Sim != null && Sim.Owns(d.Id));
+            _ctx.Class(card, "on", () => BM != null && BM.PickedUpgrade == d.Id);
             Tooltip.Add(card, () => d.Name + ": " + Wallet.Money(Sim != null ? Sim.UpgradeCost(d) : d.Price) + ". " + d.Description + (Sim != null && Sim.Owns(d.Id) ? " You own this." : ""));
             return card;
         }
 
         private VisualElement MakeCard(FurnitureDef def)
         {
-            Button card = ShopCard(Swatch(FurnitureView.Swatch(def, 0)));
+            Button card = ShopCard(ItemPicture(def, FurnitureView.Swatch(def, 0)));
             CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
             Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(def.Price)), "t"));
             _ctx.Text(price, () => Wallet.Money(Cost(def.Price)));
@@ -703,6 +777,7 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.BigMachines.Length; i++) _cards.Add(MakeCopyCard(Catalog.BigMachines[i].Machine, Catalog.BigMachines[i].Name));   // step 3.7
 
             ScrollView right = new ScrollView(ScrollViewMode.Vertical);   // play test 1: it can be taller than the panel
+            right.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             right.AddToClassList("build-table");
             right.style.marginLeft = 8;
             right.style.width = 660;
@@ -735,7 +810,7 @@ namespace Cafe.Unity
         private VisualElement MakeMachineCard(string role)
         {
             FurnitureDef def = Catalog.MachineFor(role);
-            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            Button card = ShopCard(ItemPicture(def, new Color(0.62f, 0.66f, 0.70f), "kitchen"));
             CardAdd(card, Ui.BoldText(def.Name, "t", "t-wrap"));
             CardAdd(card, Ui.Text("Comes with the kitchen", "t-small", "t-soft", "t-wrap"));
             Label status = State(card);
@@ -757,7 +832,7 @@ namespace Cafe.Unity
         /// <summary>Step 3.4: the Second till / grill / fryer cards. Clicking buys it and puts it at the best free spot; the reason it cannot be bought is shown greyed.</summary>
         private VisualElement MakeCopyCard(string role, string title)
         {
-            Button card = ShopCard(Swatch(new Color(0.62f, 0.66f, 0.70f), "kitchen"));
+            Button card = ShopCard(ItemPicture(Catalog.MachineFor(role), new Color(0.62f, 0.66f, 0.70f), "kitchen"));
             CardAdd(card, Ui.BoldText(title, "t", "t-wrap"));
             Label price = CardAdd(card, Ui.BoldText(Wallet.Money(Cost(Catalog.CopyPrice(role))), "t"));
             _kctx.Text(price, () => Wallet.Money(Cost(Catalog.CopyPrice(role))));
@@ -852,6 +927,9 @@ namespace Cafe.Unity
             Ui.Show(_sortLayouts, layouts);
             if (!layouts) { BM.ClosePlan(); _renaming = -1; }
             Ui.Show(_planRow, BM.PlanIndex >= 0);
+            if (_tab != 0) BM.PickedUpgrade = null;
+            if (Sim.ShopPending == 0) BM.PendingWarn = false;
+            Ui.Show(_buyRow, Picked != null || Sim.ShopPending > 0);
             int stamp = layouts ? BM.Stamp(Sim) : 0;
             if (stamp != _stamp) { _stamp = stamp; _previews.Clear(); }
             Ui.Show(_sortEquip, equip);

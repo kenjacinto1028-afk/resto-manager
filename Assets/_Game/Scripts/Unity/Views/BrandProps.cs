@@ -10,6 +10,20 @@ namespace Cafe.Unity
     /// </summary>
     internal static class BrandProps
     {
+        /// <summary>Step 6.10: your bag as a thing for the hand (grip "Bag": the handles where the paper bag has them). Null without the model.</summary>
+        public static GameObject HandBag(BrandState b, Transform parent) { return InHand("Bag", parent, p => BrandArt.SpawnBag(b, p, new Vector3(0f, -0.128f, 0f), 0.27f)); }
+
+        /// <summary>Your cup for the hand (grip "Snack").</summary>
+        public static GameObject HandCup(BrandState b, Transform parent) { return InHand("Cup", parent, p => BrandArt.SpawnCup(b, p, new Vector3(0f, -0.07f, 0f), 0.2f)); }
+
+        private static GameObject InHand(string name, Transform parent, System.Func<Transform, GameObject> spawn)
+        {
+            Transform g = PlaceholderFactory.Group("Brand " + name, parent, Vector3.zero);
+            if (spawn(g) != null) return g.gameObject;
+            Object.Destroy(g.gameObject);
+            return null;
+        }
+
         /// <summary>The restaurant's sign: a cream name plate in a main-colour frame with the round logo at its left end. pos = middle of its back.</summary>
         public static GameObject ShopSign(BrandState b, Transform parent, Vector3 pos)
         {

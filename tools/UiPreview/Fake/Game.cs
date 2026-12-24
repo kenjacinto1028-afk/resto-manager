@@ -120,7 +120,7 @@ namespace Cafe.Unity
         public static ShopMode Instance { get; } = new ShopMode();
         public static bool Active { get; set; }
         public bool CanEnter { get { return true; } }
-        public string Hint = "Pick a card, then click the floor. R turns, right click or Esc lets go.";
+        public string Hint = "Pick a card, then click the floor. T turns, right click or Esc lets go.";
         public bool HintBad, BuildOpen, Several, CursorOnGround;
         public FloorTool? Tool;
         public WallTool? WallToolInHand;
@@ -132,13 +132,29 @@ namespace Cafe.Unity
         public bool Moving;
         public int SelectedUid { get { return Selected.Count == 1 ? Selected[0] : 0; } }
         public IList<int> Selected { get; } = new List<int>();
+        public string PickedUpgrade;
+        public bool PendingWarn;
         public int PlanIndex = -1;
         public LayoutPlan Plan;
         public void Enter() { Active = true; }
         public void EnterBuild() { Active = true; }
         public void Exit() { Active = false; }
         public void Toggle() { Active = !Active; }
-        public void BeginPlace(FurnitureDef d, int colour) { HoldDef = d; }
+        public void TryExit()
+        {
+            if (UiRoot.Instance.Sim.ShopPending > 0) PendingWarn = true; else Exit();
+        }
+        public void CancelHold() { HoldDef = null; }
+        // the preview has no mouse: picking a card buys one at the first free spot, so the bar can be seen
+        public void BeginPlace(FurnitureDef d, int colour)
+        {
+            HoldDef = d;
+            Simulation sim = UiRoot.Instance.Sim;
+            if (!sim.InShop && !sim.EnterShop()) return;
+            for (double x = -8; x <= 12; x += 0.5)
+                for (double z = -8; z <= 8; z += 0.5)
+                    if (sim.Place(d.Id, x, z, 0) != 0) { HoldDef = null; return; }
+        }
         public void BeginMove(int uid) { Moving = true; }
         public void BeginGroupMove() { }
         public void BeginCopy() { }
@@ -167,5 +183,6 @@ namespace Cafe.Unity
         public void SetLook(CharacterLook l) { }
         public static CharacterRig Create(string name, Transform parent, CharacterLook look) { return null; }
         public void Play(string anim, bool loop, float fade) { }
+        public void TakeOver(CharacterRig old) { }
     }
 }

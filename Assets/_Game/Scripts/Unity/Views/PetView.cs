@@ -9,7 +9,7 @@ namespace Cafe.Unity
     /// </summary>
     public sealed class PetView : MonoBehaviour
     {
-        private const float FloorY = 0.08f, ChairY = 0.5f, BasketY = 0.1f;
+        private const float FloorY = 0.08f, ChairY = 0.40f, BasketY = 0.1f;
 
         private GameRunner _runner;
         private int _generation = -1;
@@ -17,7 +17,7 @@ namespace Cafe.Unity
         private Transform _root, _body, _head, _tail;
         private readonly Transform[] _legs = new Transform[4];   // front left and right, back left and right
         private Vector3 _hip;
-        private float _yaw, _walk;
+        private float _yaw, _walk, _y = FloorY;
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
@@ -78,7 +78,8 @@ namespace Cafe.Unity
             }
             float want = Mathf.Atan2((float)pet.Heading.X, (float)pet.Heading.Z) * Mathf.Rad2Deg;
             _yaw = Mathf.LerpAngle(_yaw, want, Mathf.Clamp01(Time.deltaTime * 8f));
-            _root.localPosition = new Vector3((float)pet.Pos.X, y, (float)pet.Pos.Z);
+            _y = Mathf.MoveTowards(_y, y, Time.deltaTime * 2.5f);   // onto a chair and off again in a moment
+            _root.localPosition = new Vector3((float)pet.Pos.X, _y, (float)pet.Pos.Z);
             _root.localRotation = Quaternion.Euler(0f, _yaw, 0f);
 
             // angles in radians, a positive one tips the nose (or swings a foot back) down; see tools/PropMaker/pets.py

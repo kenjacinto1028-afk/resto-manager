@@ -170,8 +170,8 @@ namespace Cafe.Unity
             root.Add(Ui.Text(RecipeNeeds(u), "t-small", "t-wrap"));
 
             VisualElement foot = OwnFoot(root);
-            Button buy = Ui.Btn("Buy", () => c.Sim.BuyUpgrade(u.Id), "primary");
-            c.BtnText(buy, () => "Buy for " + Ui.Money(c.Sim.UpgradeCost(u)));
+            Button buy = ConfirmBtn(c, "Buy", "Pay " + Ui.Money(c.Sim.UpgradeCost(u)) + "?", "primary", () => c.Sim.BuyUpgrade(u.Id), null, null,
+                () => "Buy for " + Ui.Money(c.Sim.UpgradeCost(u)));
             VisualElement why = Ui.Why(c, buy, () => c.Sim.BuyBlockReason(u.Id));
             c.Visible(why, () => !c.Sim.Owns(u.Id));
             foot.Add(why);

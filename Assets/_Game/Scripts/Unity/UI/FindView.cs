@@ -178,7 +178,7 @@ namespace Cafe.Unity
 
             if (ShopMode.Instance != null && ShopMode.Instance.CanEnter) Add("The Shop", "Build, key B", Icon("shop"), () => ShopMode.Instance.Enter());
             if (!night && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) Add("Photo mode", "Guests, key P", Icon("camera"), () => PhotoMode.Instance.Enter());
-            Add("Roof", ViewToggles.RoofOn ? "Hide it, key R" : "Show it, key R", Icon("roof"), ViewToggles.ToggleRoof);
+            Add("Roof", ViewToggles.RoofOn ? "Hide it, key X" : "Show it, key X", Icon("roof"), ViewToggles.ToggleRoof);
             Add("Walls", ViewToggles.WallsOn ? "Hide them, key V" : "Show them, key V", Icon("wall"), ViewToggles.ToggleWalls);
             if (!night) Add("Pause menu", "Save, sound, controls", Icon("gear"), () => w.Open(GameWindows.Game));
 

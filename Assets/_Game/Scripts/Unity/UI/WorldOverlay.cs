@@ -46,6 +46,9 @@ namespace Cafe.Unity
             int b = 0, t = 0;
             if (open)
             {
+                // step 6.15: close up the labels come down, so they stay with the body on screen
+                float near = Mathf.InverseLerp(20f, 60f, _cam.fieldOfView);
+                float bubbleHigh = Mathf.Lerp(2.0f, 1.6f, near), tagHigh = Mathf.Lerp(2.7f, 1.8f, near);
                 IReadOnlyList<Guest> guests = sim.Guests;
                 for (int i = 0; i < guests.Count; i++)
                 {
@@ -53,7 +56,7 @@ namespace Cafe.Unity
                     if (!string.IsNullOrEmpty(g.Bubble) && b < MaxBubbles)
                     {
                         Vector2 p;
-                        if (ToPanel(new Vector3((float)g.Pos.X, 2.0f, (float)g.Pos.Z), out p))
+                        if (ToPanel(new Vector3((float)g.Pos.X, bubbleHigh, (float)g.Pos.Z), out p))
                         {
                             Label l = BubbleAt(b++);
                             if (l.text != g.Bubble) l.text = g.Bubble;
@@ -63,7 +66,7 @@ namespace Cafe.Unity
                     if (g.IsRegular || g.IsCritic || g.IsInspector)
                     {
                         Vector2 p;
-                        if (ToPanel(new Vector3((float)g.Pos.X, 2.7f, (float)g.Pos.Z), out p))
+                        if (ToPanel(new Vector3((float)g.Pos.X, tagHigh, (float)g.Pos.Z), out p))
                         {
                             Tag tag = TagAt(t++);
                             tag.GuestId = g.Id;
@@ -142,7 +145,7 @@ namespace Cafe.Unity
                 Place(_doorChip, p, true);
             }
             else Ui.Show(_doorChip, false);
-            if (open && sim.ClosedByInspector && ToPanel(new Vector3(0.3f, 1.9f, 2.4f), out p)) Place(_closed, p, false);
+            if (open && sim.ClosedByInspector && (!sim.AtRestaurant || ViewToggles.WallsOn) && ToPanel(sim.AtRestaurant ? new Vector3((float)(Balance.Lot.DoorGapX0 + Balance.Lot.DoorGapX1) * 0.5f, 1.75f, 3.1f) : new Vector3(0f, 1.65f, 2.8f), out p)) Place(_closed, p, false);
             else Ui.Show(_closed, false);
         }
 
@@ -203,23 +206,25 @@ namespace Cafe.Unity
             return _tags[i];
         }
 
-        /// <summary>The guest nearest to a click (within about 40 reference pixels of their body), or -1.</summary>
+        /// <summary>The guest clicked (step 6.15: on their body, else within about 40 reference pixels of it), or -1.</summary>
         public static int PickGuest(Simulation sim, Vector2 guiPos)
         {
             Camera cam = Camera.main;
             if (cam == null) return -1;
             IReadOnlyList<Guest> guests = sim.Guests;
-            int best = -1;
-            float bestD = 40f * Mathf.Max(0.6f, Screen.height / 900f);
+            List<CameraLens.Body> bodies = new List<CameraLens.Body>();
+            List<int> ids = new List<int>();
             for (int i = 0; i < guests.Count; i++)
             {
                 Guest g = guests[i];
-                Vector3 sp = cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 0.9f, (float)g.Pos.Z));
-                if (sp.z <= 0f) continue;
-                float d = Vector2.Distance(guiPos, new Vector2(sp.x, Screen.height - sp.y));
-                if (d < bestD) { bestD = d; best = g.Id; }
+                Vector3 feet = cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 0.1f, (float)g.Pos.Z));
+                Vector3 head = cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 1.7f, (float)g.Pos.Z));
+                if (feet.z <= 0f || head.z <= 0f) continue;
+                bodies.Add(new CameraLens.Body(feet.x, Screen.height - feet.y, head.x, Screen.height - head.y, (feet.z + head.z) * 0.5f));
+                ids.Add(g.Id);
             }
-            return best;
+            int hit = CameraLens.BodyHit(guiPos.x, guiPos.y, bodies, 40f * Mathf.Max(0.6f, Screen.height / 900f));
+            return hit < 0 ? -1 : ids[hit];
         }
     }
 }

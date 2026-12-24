@@ -110,7 +110,7 @@ namespace Cafe.Unity
             {
                 Label cost = Ui.Text("Costs " + Plural(d.Cost, "point", "points"), "t-small", "t-soft", "grow");
                 foot.Add(cost);
-                Button b = Ui.Btn("Learn", () => { c.Sim.LearnSkill(id); UiRoot.MarkDirty(); });
+                Button b = ConfirmBtn(c, "Learn", "Use " + Plural(d.Cost, "point", "points") + "?", "", () => { c.Sim.LearnSkill(id); UiRoot.MarkDirty(); });
                 b.AddToClassList("btn-small");
                 c.Visible(b, () => c.Sim.SkillBlockReason(id) == null);
                 foot.Add(b);
@@ -131,7 +131,7 @@ namespace Cafe.Unity
             root.Add(Ui.Big3(c, ("Path", () => path >= 0 ? OwnerCatalog.PathNames[path] : ""), ("Cost", () => d.Cost.ToString()), ("Free", () => c.Sim.PointsFree.ToString())));
             if (id == OwnerCatalog.Chef4 && sim.OwnsHere) root.Add(Ui.Text("Your own building has no limit already.", "t-small", "t-soft", "t-wrap"));
             if (!sim.OwnerHas(id))
-                root.Add(Ui.Why(c, Ui.Btn("Learn", () => { c.Sim.LearnSkill(id); UiRoot.MarkDirty(); }, "primary"), () => c.Sim.SkillBlockReason(id)));
+                root.Add(Ui.Why(c, ConfirmBtn(c, "Learn", "Use " + Plural(d.Cost, "point", "points") + "?", "primary", () => { c.Sim.LearnSkill(id); UiRoot.MarkDirty(); }), () => c.Sim.SkillBlockReason(id)));
             else
             {
                 root.Add(Ui.Chip("Learned", "check", "good"));

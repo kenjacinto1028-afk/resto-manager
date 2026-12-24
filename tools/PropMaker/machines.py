@@ -130,6 +130,7 @@ def fryer():
                   rnd.choice((0xFFD25E, 0xF2B233, 0xFFDF80)), bev=0, rot=(rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), rnd.uniform(-.7, .7)))
         p.tube([(x, -.22, z + .11), (x, -.3, z + .2), (x, -.4, z + .2)], .016, STEEL2, m=8)
         p.tube([(x, -.36, z + .2), (x, -.47, z + .2)], .03, DARK, m=8)
+        p.tube([(x, .16, z + .11), (x, .25, z + .13), (x, .37, z + .13)], .014, STEEL2, m=8)   # the hook that holds the basket on the back
     door(p, -.22, -.455, .16, .4, .42, CREAM, DARK)
     door(p, .22, -.455, .16, .4, .42, CREAM, DARK)
     knobs(p, 0, -.465, .69, 4, .2)
@@ -239,15 +240,15 @@ def plancha():
     knobs(p, 0, -.455, .69, 5, .24)
     rnd = random.Random(5)
     for x, y in ((-.42, -.16), (-.4, .18)):
-        p.cyl(x, y, .905, .15, .014, 0xF0D08A, n=24, bev=.005)
+        p.cyl(x, y, .903, .15, .014, 0xF0D08A, n=24, bev=.005)
         for k in range(5):
             p.ball(x + rnd.uniform(-.09, .09), y + rnd.uniform(-.09, .09), .92, .022, 0xC9893F, sc=(1, 1, .25), n=8)
     # a filled taco
     half = [(.14 * math.cos(PI * i / 10), .12 * math.sin(PI * i / 10)) for i in range(11)]
     for dy in (-.055, .055):
-        p.prism(-.02, -.1 + dy, .945, half, .025, 0xF2B84B, rot=FRONT)
+        p.prism(-.02, -.1 + dy, .89, half, .025, 0xF2B84B, rot=FRONT)
     for k in range(9):
-        p.ball(-.12 + k * .025, -.1 + rnd.uniform(-.02, .02), 1.02 - abs(k - 4) * .012, .032, (GREEN, RED, BROWN)[k % 3], n=8)
+        p.ball(-.12 + k * .025, -.1 + rnd.uniform(-.02, .02), .99 - abs(k - 4) * .012, .032, (GREEN, RED, BROWN)[k % 3], n=8)
     for k in range(22):
         p.ball(.38 + rnd.uniform(-.17, .17), .05 + rnd.uniform(-.2, .2), .925, rnd.uniform(.025, .038), rnd.choice((BROWN, BROWN, RED, GREEN, YELLOW)), n=8)
     p.box(.57, -.26, .906, .1, .09, .012, STEEL2, bev=.004, rot=(0, 0, .5))
@@ -449,6 +450,7 @@ def noodle():
         z = .86 + (.09 if i == 1 else 0)
         p.lathe(x, -.04, z, [(0, 0), (.07, .005), (.095, .05), (.11, .13)], BRASS, n=18)
         p.ring(x, -.04, z + .13, .11, .013, BRASS, n=18, m=6)
+        p.cyl(x, -.04, z + .02, .06, .1, 0xF5CF6E, r2=.09, n=16)   # the noodles fill the basket
         for k in range(7):
             a = k * .9 + i
             r = .05
@@ -518,7 +520,7 @@ def taps():
     p.box(0, -.08, .9, .6, .19, .02, STEEL2, bev=.006)
     for x in (-.24, .24):
         p.cyl(x, .07, .9, .045, .28, BRASS, n=14); p.cyl(x, .07, .9, .07, .025, BRASS, n=18)
-    p.cyl(0, .07, 1.11, .062, .7, BRASS, rot=SIDE, n=18)
+    p.cyl(0, .07, 1.165 - .35, .062, .7, BRASS, rot=SIDE, n=18)
     for i, c in enumerate((RED, GREEN, 0x4F86D9)):
         x = -.22 + i * .22
         p.tube([(x, .02, 1.17), (x, -.07, 1.16), (x, -.09, 1.1)], .02, BRASS)
@@ -535,6 +537,7 @@ def till():
     p.box(-.045, 0, 0, .39, .42, .13, 0x4B5060); p.box(-.045, -.2, .03, .33, .03, .07, 0x6B7183, bev=.01)
     p.box(-.045, -.225, .06, .09, .02, .02, BRASS, bev=.006)
     p.box(-.045, .02, .12, .26, .22, .07, 0xF7EBD8)
+    p.box(-.045, .05, .16, .12, .08, .12, 0x4B5060, bev=.015)   # the neck of the screen
     p.box(-.045, .06, .19, .39, .05, .3, 0x4B5060, rot=(-.3, 0, 0))
     p.box(-.045, .033, .217, .34, .02, .25, 0x8FE3D2, rot=(-.3, 0, 0), bev=.008, glow=True)
     for i, c in enumerate((YELLOW, 0xFF8E72, WHITE)):

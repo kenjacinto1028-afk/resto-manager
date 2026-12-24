@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -34,17 +35,79 @@ namespace Cafe.Unity
 
         private static void ClickCell(Simulation sim, string station, int hour, string current)
         {
-            if (current != "" && current == _brush) { sim.ClearShift(station, hour); _hoursHint = ""; return; }
+            if (current != "" && current == _brush) { sim.DraftClearShift(station, hour); _hoursHint = ""; return; }
             if (_brush == "")
             {
-                if (current != "") { sim.ClearShift(station, hour); _hoursHint = ""; }
+                if (current != "") { sim.DraftClearShift(station, hour); _hoursHint = ""; }
                 else _hoursHint = "Pick a person first.";
                 return;
             }
-            string reason = sim.ShiftBlockReason(station, hour, _brush);
+            string reason = sim.DraftShiftBlockReason(station, hour, _brush);
             if (reason != null) { _hoursHint = reason; return; }
-            sim.SetShift(station, hour, _brush);
+            sim.DraftSetShift(station, hour, _brush);
             _hoursHint = "";
+        }
+
+        /// <summary>Is there an hours change you have not confirmed? (Needs you and the end of the day ask.)</summary>
+        public static bool HoursNotConfirmed(Simulation sim) { return sim.HoursDirty; }
+
+        /// <summary>Open the Hours tab with this person already picked (Needs you).</summary>
+        public static void PickBrush(string id) { _brush = id; _hoursHint = ""; }
+
+        private static bool InDraftOpen(Simulation sim, int hour) { return hour >= sim.DraftOpenHour && hour < sim.DraftCloseHour; }
+
+        private static void ConfirmHours(Simulation sim)
+        {
+            List<string> fails = sim.ApplyHours();
+            _hoursHint = fails.Count == 0 ? "" : "Could not place: " + string.Join(" ", fails.ToArray());
+        }
+
+        /// <summary>"New hours, not confirmed yet", today's real hours and the closing warning, under the times.</summary>
+        private static void BuildHoursState(UiCtx c, VisualElement root)
+        {
+            VisualElement bar = Ui.Card("card-tip");
+            VisualElement row = Ui.Row();
+            Label what = Ui.BoldText("New hours, not confirmed yet", "t-wrap");
+            what.style.flexGrow = 1;
+            what.style.flexShrink = 1;
+            row.Add(what);
+            row.Add(Ui.Btn("Undo changes", () => { c.Sim.UndoHours(); _hoursHint = ""; }, ""));
+            row.Add(Ui.Btn("Confirm new hours", () => ConfirmHours(c.Sim), "primary"));
+            bar.Add(row);
+            c.Visible(bar, () => c.Sim.HoursDirty);
+            root.Add(bar);
+
+            Label today = Ui.Note("");
+            c.Text(today, () =>
+            {
+                Simulation s = c.Sim;
+                GameClock k = s.Clock;
+                if (s.Phase != DayPhase.Open || (k.OpenMinute == s.DraftOpenHour * 60 && k.CloseMinute == s.DraftCloseHour * 60)) return "";
+                return "Today: " + GameClock.Format(k.OpenMinute) + " to " + GameClock.Format(k.CloseMinute) + "."
+                    + (k.OpenMinute != s.DraftOpenHour * 60 ? " A new opening time starts tomorrow." : "");
+            });
+            c.Visible(today, () => today.text.Length > 0);
+            root.Add(today);
+
+            Label warn = Ui.Text("", "t-small", "t-warn", "t-wrap");
+            c.Text(warn, () =>
+            {
+                int until = c.Sim.DraftStaffedUntil;
+                if (until < 0) return "Nobody is scheduled, so you would not open.";
+                return c.Sim.DraftCloseHour > until ? "Nobody is scheduled after " + GameClock.Format(until * 60) + ", so you would close then." : "";
+            });
+            c.Visible(warn, () => warn.text.Length > 0);
+            root.Add(warn);
+        }
+
+        /// <summary>A dark frame around a cell that is not confirmed yet (inline: it must win over "now" and hover).</summary>
+        private static void MarkChanged(VisualElement e, bool on)
+        {
+            StyleFloat w = StyleKeyword.Null;
+            StyleColor col = StyleKeyword.Null;
+            if (on) { w = 2f; col = new Color(0.18f, 0.13f, 0.1f); }
+            e.style.borderTopWidth = w; e.style.borderBottomWidth = w; e.style.borderLeftWidth = w; e.style.borderRightWidth = w;
+            e.style.borderTopColor = col; e.style.borderBottomColor = col; e.style.borderLeftColor = col; e.style.borderRightColor = col;
         }
 
         private static VisualElement LegendItem(VisualElement legend, Color colour, string text)
@@ -61,32 +124,33 @@ namespace Cafe.Unity
             Simulation sim = c.Sim;
             VisualElement times = Ui.Card("tm-times");
             VisualElement opens = Ui.Stepper(c,
-                () => GameClock.Format(c.Sim.Clock.PlannedOpenMinute),
-                () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 - 1),
-                () => c.Sim.SetOpenHour(c.Sim.Clock.PlannedOpenMinute / 60 + 1),
-                () => c.Sim.Clock.PlannedOpenMinute / 60 > c.Sim.EarliestOpenHour,
-                () => c.Sim.Clock.PlannedOpenMinute / 60 < c.Sim.LatestOpenHour,
+                () => GameClock.Format(c.Sim.DraftOpenHour * 60),
+                () => c.Sim.DraftSetOpenHour(c.Sim.DraftOpenHour - 1),
+                () => c.Sim.DraftSetOpenHour(c.Sim.DraftOpenHour + 1),
+                () => c.Sim.DraftOpenHour > c.Sim.EarliestOpenHour,
+                () => c.Sim.DraftOpenHour < c.Sim.LatestOpenHour,
                 "Open earlier", "Open later");
             times.Add(Ui.BoldText("Opens"));
             times.Add(opens);
             Tooltip.Add(opens, "When the stand opens. A change applies tomorrow.");
 
             VisualElement closes = Ui.Stepper(c,
-                () => GameClock.Format(c.Sim.Clock.WantedCloseMinute),
-                () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 - 1),
-                () => c.Sim.SetCloseHour(c.Sim.Clock.WantedCloseMinute / 60 + 1),
-                () => c.Sim.Clock.WantedCloseMinute / 60 > Balance.Time.EarliestCloseHour,
-                () => c.Sim.Clock.WantedCloseMinute / 60 < 24 && c.Sim.CloseHourBlockReason(c.Sim.Clock.WantedCloseMinute / 60 + 1) == null,
+                () => GameClock.Format(c.Sim.DraftCloseHour * 60),
+                () => c.Sim.DraftSetCloseHour(c.Sim.DraftCloseHour - 1),
+                () => c.Sim.DraftSetCloseHour(c.Sim.DraftCloseHour + 1),
+                () => c.Sim.DraftCloseHour > Balance.Time.EarliestCloseHour,
+                () => c.Sim.DraftCloseHour < 24 && c.Sim.CloseHourBlockReason(c.Sim.DraftCloseHour + 1) == null,
                 "Close earlier", "Close later");
             times.Add(Ui.BoldText("Closes", "tm-gap"));
             times.Add(closes);
             Tooltip.Add(closes, "When the stand closes. After closing, the line is still served, then the clock fast-forwards to midnight.");
             times.Add(Ui.Spacer());
             Label until = Ui.Text("", "t-small", "t-soft");
-            c.Text(until, () => "Staffed until " + GameClock.Format(c.Sim.MaxCloseHour * 60));
+            c.Text(until, () => c.Sim.DraftStaffedUntil < 0 ? "Nobody scheduled" : "Staffed until " + GameClock.Format(c.Sim.DraftStaffedUntil * 60));
             Tooltip.Add(until, "You cannot stay open past the last hour someone is scheduled. Closing is cut back each morning to the hours someone is scheduled.");
             times.Add(until);
             root.Add(times);
+            BuildHoursState(c, root);
 
             string limit = sim.HoursRuleText;   // step 7.3
             if (limit != null) root.Add(Ui.Note(limit));
@@ -113,7 +177,7 @@ namespace Cafe.Unity
                     people.Add(b);
                     continue;
                 }
-                c.BtnText(b, () => c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).AtStand ? nm + " at the stand" : c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).OnTruck ? nm + " on the truck" : nm + "  " + c.Sim.Staff.Schedule.HoursOf(id) + "h");
+                c.BtnText(b, () => c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).AtStand ? nm + " at the stand" : c.Sim.Staff.Find(id) != null && c.Sim.Staff.Find(id).OnTruck ? nm + " on the truck" : nm + "  " + c.Sim.DraftSchedule.HoursOf(id) + "h");
                 c.Class(b, "on", () => _brush == id);
                 Tooltip.Add(b, (e.IsTemp ? "Temp, today only: " + Ui.Money(e.Wage) + " an hour on the grid, paid at midnight. " : "")
                     + "Click to pick " + nm + ", then click hours in the grid to schedule them. Click again to put the brush down.");
@@ -124,9 +188,10 @@ namespace Cafe.Unity
             if (roster.People.Exists(x => x.IsTemp)) root.Add(Ui.Note("Temps are here for today only. They are not in the wages row below: they are paid at midnight."));   // step 5.2
 
             VisualElement actions = Ui.Row("tm-actions");
-            Button auto = Ui.Btn("Auto-fill", () => { c.Sim.AutoFillSchedule(); _hoursHint = "Filled the empty hours: grill first, then counter, then fryer."; }, "primary");
-            Tooltip.Add(auto, "Fill the empty hours for you: grill first, then counter, then fryer.");
-            Button clear = Ui.Btn("Clear picked person", () => { c.Sim.ClearShiftsOf(_brush); _hoursHint = ""; }, "");
+            Button auto = Ui.Btn("Auto-fill", () => { c.Sim.DraftAutoFill(); _hoursHint = "Filled the empty hours you are open: grill first, then counter, then fryer."; }, "primary");
+            c.Class(auto, "btn-primary", () => !c.Sim.HoursDirty);   // Confirm is the one red button then
+            Tooltip.Add(auto, "Fill the empty hours you are open: grill first, then counter, then fryer.");
+            Button clear = Ui.Btn("Clear picked person", () => { c.Sim.DraftClearShiftsOf(_brush); _hoursHint = ""; }, "");
             c.Enabled(clear, () => _brush != "");
             Tooltip.Add(clear, "Take the picked person off every hour of the schedule.");
             actions.Add(auto);
@@ -163,8 +228,8 @@ namespace Cafe.Unity
             {
                 int hh = h;
                 VisualElement cell = Ui.El("grid-cell");
-                c.Class(cell, "open", () => hh >= c.Sim.Clock.OpenMinute / 60 && hh < c.Sim.Clock.CloseMinute / 60);
-                Tooltip.Add(cell, () => hh >= c.Sim.Clock.OpenMinute / 60 && hh < c.Sim.Clock.CloseMinute / 60 ? "Open for guests." : "Closed.");
+                c.Class(cell, "open", () => InDraftOpen(c.Sim, hh));
+                Tooltip.Add(cell, () => InDraftOpen(c.Sim, hh) ? "Open for guests." : "Closed.");
                 openRow.Add(cell);
             }
             grid.Add(openRow);
@@ -187,24 +252,27 @@ namespace Cafe.Unity
                     cell.AddToClassList("tm-cell");
                     if (!exists) cell.AddToClassList("locked");
                     string shown = null;
-                    if (exists) c.Class(cell, "tm-gap-cell", () => c.Sim.Staff.Schedule.At(st, hh) == "" && hh >= c.Sim.Clock.OpenMinute / 60 && hh < c.Sim.Clock.CloseMinute / 60);
+                    if (exists) c.Class(cell, "tm-gap-cell", () => c.Sim.DraftSchedule.At(st, hh) == "" && InDraftOpen(c.Sim, hh));
                     c.Class(cell, "now", () => c.Sim.Phase == DayPhase.Open && hh == Mathf.Min(23, (int)Math.Floor(c.Sim.Clock.Hour)));
                     c.Add(() =>
                     {
                         Roster ro = c.Sim.Staff;
-                        string occId = ro.Schedule.At(st, hh);
+                        string occId = c.Sim.DraftSchedule.At(st, hh);
                         Employee occ = occId == "" ? null : ro.Find(occId);
-                        string cov = occ != null && occ.Resting ? ro.CoverFor(occ.Id, hh) : "";
-                        string key = occId + "|" + (occ != null && occ.Resting) + "|" + cov;
+                        bool changed = c.Sim.HoursCellChanged(st, hh);
+                        bool rest = occ != null && occ.Resting && !changed;
+                        string cov = rest ? ro.CoverFor(occ.Id, hh) : "";
+                        string key = occId + "|" + rest + "|" + cov + "|" + changed;
                         if (key == shown) return;
                         shown = key;
+                        MarkChanged(cell, changed);
                         if (occ == null)
                         {
                             cell.style.backgroundColor = StyleKeyword.Null;
                             cell.style.color = StyleKeyword.Null;
                             cell.text = "";
                         }
-                        else if (occ.Resting)
+                        else if (rest)
                         {
                             // resting today: greyed, with the cover's initials (red when nobody covers)
                             Employee cv = cov == "" ? null : ro.Find(cov);
@@ -223,10 +291,11 @@ namespace Cafe.Unity
                     {
                         if (!exists) return "Buy the fryer to use this station.";
                         Roster ro = c.Sim.Staff;
-                        string occId = ro.Schedule.At(st, hh);
+                        string occId = c.Sim.DraftSchedule.At(st, hh);
                         Employee occ = occId == "" ? null : ro.Find(occId);
-                        string baseText = Stations.Label(st) + " at " + hh.ToString("00") + ":00: ";
-                        if (occ != null && occ.Resting)
+                        bool changed = c.Sim.HoursCellChanged(st, hh);
+                        string baseText = Stations.Label(st) + " at " + hh.ToString("00") + ":00" + (changed ? " (not confirmed)" : "") + ": ";
+                        if (occ != null && occ.Resting && !changed)
                         {
                             string cov = ro.CoverFor(occ.Id, hh);
                             Employee cv = cov == "" ? null : ro.Find(cov);
@@ -239,7 +308,7 @@ namespace Cafe.Unity
                         cell.clicked += () =>
                         {
                             Ui.Click();
-                            ClickCell(c.Sim, st, hh, c.Sim.Staff.Schedule.At(st, hh));
+                            ClickCell(c.Sim, st, hh, c.Sim.DraftSchedule.At(st, hh));
                             UiRoot.MarkDirty();
                         };
                     }
@@ -258,7 +327,7 @@ namespace Cafe.Unity
                 Label w = Ui.Text("", "grid-hour");
                 c.Text(w, () =>
                 {
-                    double wg = c.Sim.Staff.WagesPerHour(hh, c.Sim.HasFryer);
+                    double wg = c.Sim.HoursDirty ? c.Sim.DraftWagesPerHour(hh) : c.Sim.Staff.WagesPerHour(hh, c.Sim.HasFryer);
                     return wg > 0 ? wg.ToString(wg % 1 == 0 ? "0" : "0.##") : "";
                 });
                 wages.Add(w);
@@ -271,6 +340,7 @@ namespace Cafe.Unity
             LegendItem(legend, new Color(0.99f, 0.86f, 0.85f), "Open, nobody there");
             LegendItem(legend, new Color(0.8f, 0.8f, 0.8f), "Resting, cover shown");
             LegendItem(legend, new Color(0.85f, 0.45f, 0.42f), "! no cover");
+            MarkChanged(LegendItem(legend, Color.clear, "Not confirmed"), true);
             VisualElement now = LegendItem(legend, Color.clear, "Now");
             now.AddToClassList("tm-now");
             root.Add(legend);

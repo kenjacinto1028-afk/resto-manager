@@ -149,6 +149,7 @@ namespace Cafe.Unity
             head.Add(Ui.Bold(Ui.Text(list.Count.ToString(), "count")));
             card.Add(head);
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.AddToClassList("needs-list");
             int shown = _allNeeds ? list.Count : Mathf.Min(few, list.Count);
             for (int i = 0; i < shown; i++)
@@ -267,6 +268,7 @@ namespace Cafe.Unity
             card.Add(head);
             // step 6.11: everything between the title and the buttons scrolls when there is little room
             ScrollView body = new ScrollView(ScrollViewMode.Vertical);
+            body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             body.AddToClassList("guest-body");
             card.Add(body);
             VisualElement orderRow = Ui.Row("guest-order");
@@ -329,7 +331,7 @@ namespace Cafe.Unity
             }
             Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "eye");   // step 6.11
             follow.AddToClassList("grow");
-            Tooltip.Add(follow, () => _ui.Following ? "Stop following (F). Moving the view also stops it." : "The camera stays with this person until they leave (F). Moving the view stops it.");
+            Tooltip.Add(follow, () => _ui.Following ? "Stop following (G). Moving the view also stops it." : "The camera stays with this person until they leave (G). Moving the view stops it.");
             buttons.Add(follow);
             card.Add(buttons);
             int whyShown = -1, heartsShown = -2;
