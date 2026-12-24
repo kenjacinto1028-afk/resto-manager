@@ -43,11 +43,9 @@ namespace Cafe.Unity
                 table.style.marginBottom = 0;
                 table.style.alignItems = Align.Center;
                 if (placed) table.Add(Ui.Chip(r.Place == 1 ? "1st" : r.Place == 2 ? "2nd" : r.Place == 3 ? "3rd" : "4th", r.Place == 1 ? "trophy" : null, r.Place == 1 ? "warm" : r.Place < 4 ? "good" : ""));
-                Label name = Ui.BoldText(r.You ? v.Cook + " (you)" : r.Name, "t-wrap", "t-big");
-                name.style.unityTextAlign = TextAnchor.MiddleCenter;
+                Label name = Ui.BoldText(r.You ? v.Cook + " (you)" : r.Name, "t-wrap", "t-big", "t-center");
                 table.Add(name);
-                Label dish = Ui.Text(r.Dish, "t-soft", "t-wrap");
-                dish.style.unityTextAlign = TextAnchor.MiddleCenter;
+                Label dish = Ui.Text(r.Dish, "t-soft", "t-wrap", "t-center");
                 dish.style.flexGrow = 1;
                 table.Add(dish);
                 if (v.Stage == 2)
@@ -171,7 +169,7 @@ namespace Cafe.Unity
                 words.Add(Ui.Text((cook != null ? cook.Name : "Nobody") + " cooks " + (dish != null ? dish.Name : "?") + ". " + (dish != null ? Simulation.FitText(theme.Fit(dish)) + "." : ""), "t-wrap"));
                 if (sim.CookOffOpen) words.Add(Ui.Text("Keep the ingredients in stock for the day.", "t-small", "t-soft", "t-wrap"));
                 row.Add(words);
-                if (sim.CookOffOpen) row.Add(ConfirmBtn(c, "Withdraw", "Sure? Fee back", "", () => c.Sim.WithdrawCookOff(), null, "Take the entry back and get the " + Ui.Money(s.Fee) + " fee again."));
+                if (sim.CookOffOpen) row.Add(ConfirmBtn(c, "Withdraw", "Sure? Fee back", "", () => c.Sim.WithdrawCookOff(), null, "Take the entry back and get the " + Simulation.Dollars(s.Fee) + " fee again."));
                 card.Add(row);
                 root.Add(card);
                 BuildCookOffPast(c, root);
@@ -186,8 +184,17 @@ namespace Cafe.Unity
 
             List<Employee> cooks = sim.CookOffCooks();
             List<MenuItemDef> dishes = sim.CookOffDishes();
-            if (!cooks.Exists(e => e.Id == _coCook)) { _coCook = ""; int best = 0; foreach (Employee e in cooks) if (e.Cook > best) { best = e.Cook; _coCook = e.Id; } }
             if (!dishes.Exists(d => d.Id == _coDish)) _coDish = dishes.Count > 0 ? dishes[0].Id : "";
+            if (!cooks.Exists(e => e.Id == _coCook))
+            {
+                _coCook = "";
+                int best = -1;   // the best cook who can be spared
+                foreach (Employee e in cooks)
+                {
+                    int worth = e.Cook + (sim.CookOffBlockReason(e.Id, _coDish) == "Nobody would be cooking here." ? 0 : 10);
+                    if (worth > best) { best = worth; _coCook = e.Id; }
+                }
+            }
 
             VisualElement split = Ui.Row();
             split.style.alignItems = Align.FlexStart;
@@ -249,7 +256,7 @@ namespace Cafe.Unity
             words2.style.flexBasis = 0;
             words2.style.marginRight = 12;
             line.Add(words2);
-            Button enter = ConfirmBtn(c, "Enter for " + Ui.Money(sim.CookOffFee), "Sure? Pay " + Ui.Money(sim.CookOffFee), "primary", () => c.Sim.EnterCookOff(_coCook, _coDish));
+            Button enter = ConfirmBtn(c, "Enter for " + Simulation.Dollars(sim.CookOffFee), "Sure? Pay " + Simulation.Dollars(sim.CookOffFee), "primary", () => c.Sim.EnterCookOff(_coCook, _coDish));
             line.Add(Ui.Why(c, enter, () => c.Sim.CookOffBlockReason(_coCook, _coDish)));
             foot.Add(line);
             root.Add(foot);

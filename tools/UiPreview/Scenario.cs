@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast" };
 
         public static Simulation Make(string name)
         {
@@ -30,6 +30,10 @@ namespace UiPreview
                 case "familycard": return Card("fam_3");
                 case "towncard": return Card("tram_1");
                 case "partner": return Partner();
+                case "cookoff": return CookOffGame(0);
+                case "cookcard": return CookOffGame(1);
+                case "cookproblem": return CookOffGame(2);
+                case "cookpast": return CookOffGame(3);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -214,6 +218,35 @@ namespace UiPreview
             s.StoryHold = true;
             ToMidnight(s);
             return s;
+        }
+
+        /// <summary>Step 8.7: 0 = the eve, entry open; 1 = the contest is on screen; 2 = at the small problem; 3 = two results behind you.</summary>
+        private static Simulation CookOffGame(int stage)
+        {
+            Simulation s = Mid();
+            for (int round = 0; ; round++)
+            {
+                while (!(s.CookOffAnnounced && s.Day == s.CookOff.Day - 1)) { ToMidnight(s); Night(s); }
+                foreach (Employee e in s.State.Staff.People) if (!e.IsRelative) e.RestSetting = Balance.Growth.RestManual;
+                if (stage == 0) { Until(s, 13, 0); return s; }
+                foreach (Employee e in s.CookOffCooks().OrderByDescending(x => x.Cook))
+                    if (s.CookOffDishes().Any(d => s.EnterCookOff(e.Id, d.Id))) break;
+                ToMidnight(s);
+                Night(s);
+                for (int i = 0; i < 300000 && s.CookOffNow == null && s.Phase == DayPhase.Open; i++)
+                {
+                    if (s.PendingMoment != null) s.ChooseMoment(0);
+                    if (s.StoryCardNow != null) s.SkipStory();
+                    s.Tick(0.1);
+                }
+                if (s.CookOffNow == null) { if (round > 6) throw new InvalidOperationException("no cook-off came up"); continue; }
+                if (stage == 1) return s;
+                s.ChooseCookOff(0);
+                if (stage == 2) return s;
+                s.ChooseCookOff(0);
+                s.CloseCookOff();
+                if (s.CookOff.History.Count >= 2) return s;
+            }
         }
 
         private static void Know(Simulation s)
