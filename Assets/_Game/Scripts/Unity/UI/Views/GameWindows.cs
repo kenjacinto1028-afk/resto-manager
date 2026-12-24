@@ -39,6 +39,7 @@ namespace Cafe.Unity
         public const string TownWin = "town";
         public const string MoneyWin = "money";
         public const string PhotoPage = "photo";
+        public const string PetPage = "pet";
 
         private static readonly string[] Dock = { FoodWin, Stock, TeamWin, BuildWin, GuestsWin, TownWin, MoneyWin, Goals };
 
@@ -118,6 +119,9 @@ namespace Cafe.Unity
             reviews.Help = "Reviews: what the critics wrote about each street you work on.";
             reviews.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4
             guests.Page(PhotoPage, "Photo").Tab("photo", "Photo", BuildPhotoCard).Available = () => Sim.PhotoModeUnlocked;
+            PageDef pet = guests.Page(PetPage, "Pet");   // step 8.8
+            pet.Help = "Pet: your caf\u00e9 cat or dog, its mood and its food.";
+            pet.Tab(PetPage, "Pet", BuildPetTab, SigPetTab).Available = () => Sim.PetPageOn;
             wm.Register(guests);
 
             WindowDef town = Area(TownWin, "Town", "building", "button_town", "town", "Town: the map and your places, the food truck, the rivals and the calendar.");

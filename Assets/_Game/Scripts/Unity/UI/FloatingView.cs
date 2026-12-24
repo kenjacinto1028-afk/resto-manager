@@ -519,6 +519,7 @@ namespace Cafe.Unity
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
             else if (Sim.CookOffNow != null) want = CookOffKey();   // step 8.7
             else if (Sim.StoryCardNow != null) want = (Sim.StoryCardNow, Sim.StoryCardNow.Reply != null);   // step 8.1: rebuilt for the reply
+            else if (Sim.PetNaming) want = "petname:" + _ui.Runner.Generation + Sim.Pet.Kind;   // step 8.8
             if (Equals(want, _modalFor)) return;
             _modalFor = want;
             _modalCtx.Clear();
@@ -531,6 +532,7 @@ namespace Cafe.Unity
             if (want is Moment) BuildMoment(card, (Moment)want);
             else if (want is ValueTuple<CookOffView, int, bool>) BuildCookOff(card, Sim.CookOffNow);
             else if (want is ValueTuple<StoryCardView, bool>) BuildStory(card, Sim.StoryCardNow);
+            else if (want is string && ((string)want).StartsWith("petname:")) BuildPetNaming(_modalCtx, card);   // step 8.8
             else if (Sim.ChallengeFinished) BuildResult(card);
             else BuildGameOver(card);
             scrim.Add(card);

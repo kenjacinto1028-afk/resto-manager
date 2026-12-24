@@ -35,6 +35,7 @@ namespace Cafe.Core
         private PetPose _then = PetPose.Sit, _before = PetPose.Sit;
         private int _goalSeat = -1;
         private double _timer;
+        private Vec2 _floorSpot;   // where it stood before it jumped onto a chair
         private Rng _dice;
 
         /// <summary>A new morning: asleep in the basket, or in a sunny spot.</summary>
@@ -49,15 +50,15 @@ namespace Cafe.Core
         }
 
         /// <summary>A bite at the bowl, or a hello.</summary>
-        public void Eat() { _path.Clear(); Seat = _goalSeat = -1; Pose = PetPose.Eat; _timer = 4; }
+        public void Eat() { _path.Clear(); GetDown(); _goalSeat = -1; Pose = PetPose.Eat; _timer = 4; }
 
         public void Tick(double dt, PetRoom room)
         {
             if (_dice == null) return;
-            if (Seat >= 0 && (Seat >= room.Seats.Count || room.Taken[Seat])) { Seat = -1; Pos = RestSpot(room); Pose = PetPose.Sit; _timer = 1; }   // a guest wants the chair
+            if (Seat >= 0 && (Seat >= room.Seats.Count || room.Taken[Seat])) { GetDown(); Pose = PetPose.Sit; _timer = 1; }   // a guest wants the chair
             if (room.Unwell && Pose != PetPose.Eat && (Vec2.Distance(Pos, RestSpot(room)) > 0.01 || Pose != PetPose.Sleep) && _path.Count == 0)
             {
-                Seat = -1;
+                GetDown();
                 Go(RestSpot(room), PetPose.Sleep, room);
             }
             if (room.Door && !room.Unwell && _path.Count == 0)
@@ -65,16 +66,27 @@ namespace Cafe.Core
                 if (room.Dog && room.FirstGuest) Go(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz - 1), PetPose.Sit, room);
                 else if (Pose == PetPose.Sit || (Pose == PetPose.Sleep && _dice.Chance(0.3))) { _before = Pose; Pose = PetPose.LookUp; _timer = 2; }
             }
-            if (_path.Count > 0) { Walk(dt); return; }
+            if (_path.Count > 0)
+            {
+                Walk(dt);
+                if (_path.Count == 0 && Seat >= 0 && Seat < room.Seats.Count) { _floorSpot = Pos; Pos = room.Seats[Seat]; }   // up onto the chair
+                return;
+            }
             _timer -= dt;
             if (_timer > 0 || room.Unwell) return;
             if (Pose == PetPose.LookUp) { Pose = _before; _timer = 6; return; }
             Next(room);
         }
 
+        private void GetDown()
+        {
+            if (Seat >= 0) Pos = _floorSpot;
+            Seat = -1;
+        }
+
         private void Next(PetRoom room)
         {
-            Seat = -1;
+            GetDown();
             if (room.FavouriteSeat >= 0 && room.FavouriteSeat < room.Seats.Count && room.Floor != null && room.Floor.Reaches(room.FavouriteSeat) && _dice.Chance(0.6))
             {
                 Go(DiningMap.Middle(room.Floor.ApproachX[room.FavouriteSeat], room.Floor.ApproachZ[room.FavouriteSeat]), PetPose.Sit, room);

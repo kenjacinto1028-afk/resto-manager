@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone" };
 
         public static Simulation Make(string name)
         {
@@ -34,6 +34,10 @@ namespace UiPreview
                 case "cookcard": return CookOffGame(1);
                 case "cookproblem": return CookOffGame(2);
                 case "cookpast": return CookOffGame(3);
+                case "petcard": return PetGame(0);
+                case "petname": return PetGame(1);
+                case "petpage": return PetGame(2);
+                case "petnone": return PetGame(3);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -247,6 +251,46 @@ namespace UiPreview
                 s.CloseCookOff();
                 if (s.CookOff.History.Count >= 2) return s;
             }
+        }
+
+        /// <summary>Step 8.8 at a rented restaurant: 0 = the cat's card, 1 = the naming pop-up, 2 = a dog fed by hand, 3 = you said no.</summary>
+        private static Simulation PetGame(int stage)
+        {
+            Simulation s = Mid();
+            if (!s.AtRestaurant)
+            {
+                ToMidnight(s);
+                s.State.Wallet.Cash = 20000;
+                if (!s.RentRestaurant("park", false)) throw new InvalidOperationException("rent refused: " + s.CityRentReason("park", false));
+                Night(s);
+            }
+            ToMidnight(s);
+            Night(s);
+            s.State.Wallet.Cash = 5000;
+            s.State.Moments2.CatFed = 3;
+            if (stage <= 1)
+            {
+                for (int i = 0; i < 300000 && (s.StoryCardNow == null || s.StoryCardNow.Arc != "pet") && s.Phase == DayPhase.Open; i++)
+                {
+                    if (s.PendingMoment != null) s.ChooseMoment(0);
+                    if (s.StoryCardNow != null) s.SkipStory();
+                    s.Tick(0.1);
+                }
+                if (s.StoryCardNow == null) throw new InvalidOperationException("no pet card");
+                if (stage == 1) { s.ChooseStory(0); s.CloseStory(); }
+                return s;
+            }
+            s.State.Pet.RefusedCat = true;
+            if (stage == 3) { s.StoryHold = true; Until(s, 13, 0); return s; }
+            s.GetPet(PetBook.Dog);
+            s.NamePet("Biscuit III", 1);
+            s.SetPetAuto(false);
+            s.State.Pet.SatBy["okafor"] = 6;
+            s.AddPhoto("a.png", "none");
+            s.AddPhoto("b.png", "warm");
+            s.StoryHold = true;
+            Until(s, 13, 0);
+            return s;
         }
 
         private static void Know(Simulation s)
