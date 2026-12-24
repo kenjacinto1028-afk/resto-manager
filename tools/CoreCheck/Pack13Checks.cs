@@ -307,6 +307,15 @@ namespace CoreCheck
                 typeof(Simulation).GetMethod("SeasonMorning", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(m, null);
                 Check(full ? "Winter comes to a full menu: bibingka starts off, the menu stays at its size" : "Winter comes to a menu with room: bibingka is on",
                     full ? !m.Sellable("bibingka") && m.MenuCount == m.MenuSlots && m.SwitchedOff("bibingka") : m.Sellable("bibingka"), m.MenuCount + " / " + m.MenuSlots);
+                if (!full) continue;
+                // the same place, left before winter and moved into on winter day 5
+                m.State.MenuMix.Off.Remove("bibingka");
+                m.State.Day = 47;
+                m.State.Stock = new Inventory();
+                Site box = new Site { Place = "office" };
+                m.State.ParkActive(box);
+                typeof(Simulation).GetMethod("EnterParked", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(m, new object[] { box });
+                Check("Moving into a restaurant with a full menu later in winter: bibingka starts off too", m.SwitchedOff("bibingka") && m.MenuCount == m.MenuSlots, m.MenuCount + " / " + m.MenuSlots);
             }
 
             // a save made in winter, played on in spring
