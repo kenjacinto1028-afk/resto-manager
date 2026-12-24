@@ -139,6 +139,13 @@
 0.38
 ]
 },
+"Own/Food/alpine_chocolate": {
+"size": [
+0.312,
+0.259,
+0.304
+]
+},
 "Own/Food/any_drink": {
 "size": [
 0.19,
@@ -258,6 +265,13 @@
 0.405
 ]
 },
+"Own/Food/breakfast_plate": {
+"size": [
+0.441,
+0.068,
+0.441
+]
+},
 "Own/Food/brownie": {
 "size": [
 0.426,
@@ -321,11 +335,25 @@
 0.426
 ]
 },
+"Own/Food/caprese": {
+"size": [
+0.456,
+0.074,
+0.289
+]
+},
 "Own/Food/carbonara": {
 "size": [
 0.395,
 0.124,
 0.395
+]
+},
+"Own/Food/ceviche": {
+"size": [
+0.304,
+0.21,
+0.304
 ]
 },
 "Own/Food/char_siu_bao": {
@@ -361,6 +389,13 @@
 0.479,
 0.126,
 0.274
+]
+},
+"Own/Food/chirashi": {
+"size": [
+0.382,
+0.147,
+0.386
 ]
 },
 "Own/Food/chocolate_fondant": {
@@ -524,11 +559,25 @@
 0.274
 ]
 },
+"Own/Food/flat_white": {
+"size": [
+0.32,
+0.105,
+0.304
+]
+},
 "Own/Food/focaccia": {
 "size": [
 0.479,
 0.113,
 0.296
+]
+},
+"Own/Food/fondue": {
+"size": [
+0.386,
+0.323,
+0.351
 ]
 },
 "Own/Food/fried_chicken": {
@@ -564,6 +613,13 @@
 0.351,
 0.196,
 0.351
+]
+},
+"Own/Food/granita": {
+"size": [
+0.212,
+0.387,
+0.196
 ]
 },
 "Own/Food/green_curry": {
@@ -881,6 +937,13 @@
 0.317
 ]
 },
+"Own/Food/nigiri": {
+"size": [
+0.399,
+0.11,
+0.236
+]
+},
 "Own/Food/okonomiyaki": {
 "size": [
 0.473,
@@ -893,6 +956,13 @@
 0.448,
 0.201,
 0.274
+]
+},
+"Own/Food/orecchiette": {
+"size": [
+0.359,
+0.117,
+0.359
 ]
 },
 "Own/Food/own_baguette": {
@@ -958,6 +1028,13 @@
 0.426
 ]
 },
+"Own/Food/paella": {
+"size": [
+0.523,
+0.061,
+0.426
+]
+},
 "Own/Food/pancakes": {
 "size": [
 0.426,
@@ -986,6 +1063,13 @@
 0.365
 ]
 },
+"Own/Food/parmigiana": {
+"size": [
+0.41,
+0.135,
+0.41
+]
+},
 "Own/Food/peking_duck": {
 "size": [
 0.517,
@@ -1012,6 +1096,13 @@
 0.419,
 0.117,
 0.41
+]
+},
+"Own/Food/port_fish_tacos": {
+"size": [
+0.438,
+0.132,
+0.274
 ]
 },
 "Own/Food/pozole": {
@@ -1049,6 +1140,13 @@
 0.456
 ]
 },
+"Own/Food/raclette": {
+"size": [
+0.41,
+0.097,
+0.41
+]
+},
 "Own/Food/risotto": {
 "size": [
 0.433,
@@ -1070,6 +1168,13 @@
 0.304
 ]
 },
+"Own/Food/rosti": {
+"size": [
+0.407,
+0.092,
+0.296
+]
+},
 "Own/Food/samosas": {
 "size": [
 0.456,
@@ -1082,6 +1187,20 @@
 0.448,
 0.07,
 0.312
+]
+},
+"Own/Food/scone": {
+"size": [
+0.38,
+0.091,
+0.38
+]
+},
+"Own/Food/shaved_ice": {
+"size": [
+0.243,
+0.317,
+0.241
 ]
 },
 "Own/Food/shawarma": {
@@ -1266,6 +1385,13 @@
 0.296
 ]
 },
+"Own/Food/toastie": {
+"size": [
+0.372,
+0.091,
+0.236
+]
+},
 "Own/Food/tom_yum": {
 "size": [
 0.465,
@@ -1292,6 +1418,13 @@
 0.395,
 0.101,
 0.395
+]
+},
+"Own/Food/tuna_roll": {
+"size": [
+0.403,
+0.074,
+0.236
 ]
 },
 "Own/Food/ube_cake": {
@@ -1334,6 +1467,13 @@
 0.419,
 0.145,
 0.396
+]
+},
+"Own/Food/yakitori": {
+"size": [
+0.441,
+0.075,
+0.274
 ]
 },
 "Own/Furniture/awning": {
@@ -1686,6 +1826,13 @@
 0.948
 ]
 },
+"Own/Moves/Cafe_Moves": {
+"size": [
+0.01,
+0.01,
+0.0
+]
+},
 "Own/Pets/basket": {
 "size": [
 0.842,
@@ -1784,6 +1931,13 @@
 0.046
 ]
 },
+"Own/Props/clipboard_hand": {
+"size": [
+0.27,
+0.37,
+0.04
+]
+},
 "Own/Props/courier_bag": {
 "size": [
 0.47,
@@ -1798,11 +1952,46 @@
 0.539
 ]
 },
+"Own/Props/fork": {
+"size": [
+0.042,
+0.216,
+0.033
+]
+},
 "Own/Props/fries_hand": {
 "size": [
 0.139,
 0.184,
 0.139
+]
+},
+"Own/Props/fry_basket": {
+"size": [
+0.181,
+0.122,
+0.426
+]
+},
+"Own/Props/jug": {
+"size": [
+0.17,
+0.19,
+0.122
+]
+},
+"Own/Props/knife": {
+"size": [
+0.022,
+0.272,
+0.048
+]
+},
+"Own/Props/ladle": {
+"size": [
+0.082,
+0.393,
+0.044
 ]
 },
 "Own/Props/lantern_nina": {
@@ -1817,6 +2006,20 @@
 0.238,
 0.167,
 0.172
+]
+},
+"Own/Props/newspaper": {
+"size": [
+0.539,
+0.36,
+0.067
+]
+},
+"Own/Props/notepad": {
+"size": [
+0.12,
+0.171,
+0.023
 ]
 },
 "Own/Props/paper_bag": {
@@ -1868,6 +2071,13 @@
 0.108
 ]
 },
+"Own/Props/spatula": {
+"size": [
+0.085,
+0.36,
+0.028
+]
+},
 "Own/Props/spatula_sal": {
 "size": [
 0.169,
@@ -1917,6 +2127,41 @@
 0.758
 ]
 },
+"Own/Street/bit_alpenhof": {
+"size": [
+1.9,
+1.79,
+1.9
+]
+},
+"Own/Street/bit_bellacosta": {
+"size": [
+1.735,
+2.15,
+1.105
+]
+},
+"Own/Street/bit_kirabashi": {
+"size": [
+2.5,
+2.3,
+0.323
+]
+},
+"Own/Street/bit_portsol": {
+"size": [
+2.0,
+2.35,
+2.1
+]
+},
+"Own/Street/bit_rivermouth": {
+"size": [
+1.448,
+2.36,
+0.86
+]
+},
 "Own/Street/bush_a": {
 "size": [
 0.674,
@@ -1936,6 +2181,41 @@
 0.502,
 1.04,
 0.502
+]
+},
+"Own/Street/city_alpenhof": {
+"size": [
+4.41,
+4.321,
+4.4
+]
+},
+"Own/Street/city_bellacosta": {
+"size": [
+2.2,
+5.16,
+3.521
+]
+},
+"Own/Street/city_kirabashi": {
+"size": [
+3.5,
+5.094,
+2.32
+]
+},
+"Own/Street/city_portsol": {
+"size": [
+4.111,
+4.51,
+1.74
+]
+},
+"Own/Street/city_rivermouth": {
+"size": [
+4.095,
+4.98,
+1.605
 ]
 },
 "Own/Street/closed_sign": {
@@ -2040,6 +2320,13 @@
 "size": [
 1.7,
 2.83,
+1.7
+]
+},
+"Own/Street/pine_snow": {
+"size": [
+1.7,
+2.8,
 1.7
 ]
 },
@@ -2183,11 +2470,32 @@
 1.372
 ]
 },
+"Own/Street/tree_blossom": {
+"size": [
+2.259,
+2.87,
+1.76
+]
+},
 "Own/Street/tree_c": {
 "size": [
 2.389,
 2.69,
 1.681
+]
+},
+"Own/Street/tree_cypress": {
+"size": [
+0.85,
+3.3,
+0.86
+]
+},
+"Own/Street/tree_palm": {
+"size": [
+2.344,
+2.804,
+2.344
 ]
 }
 }

@@ -221,7 +221,7 @@ namespace Cafe.Unity
                 case "nadia": return new CharacterLook { Model = "Guest_Curly", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0xE0A33E), Bottom = Hex(0x5A4E6E) };
                 case "pavel": return new CharacterLook { Model = "Guest_Beanie", Skin = Hex(0xE8B48E), Hair = Hex(0xC98A4B), Top = Hex(0x8FB8F0), Hat = Hex(0x5A4E6E), Bottom = Hex(0x8A5A44) };
                 case "sister_jo": return new CharacterLook { Model = "Guest_Bun", Skin = Hex(0xE8B48E), Hair = Hex(0xBDB6AE), Top = Hex(0xF0F4FA), Bottom = Hex(0x33363D) };
-                case "theo_w": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0xD9A27A), Hair = Hex(0x1E1A1A), Top = Hex(0xF0B27A), Bottom = Hex(0x3F5A8A) };
+                case "theo_w": return new CharacterLook { Model = "Guest_Short", Skin = Hex(0xD9A27A), Hair = Hex(0x1E1A1A), Top = Hex(0xF2C230), Bottom = Hex(0x3F5A8A) };
                 case "prof_lind": return new CharacterLook { Model = "Guest_Sides", Skin = Hex(0xE8B48E), Hair = Hex(0xBDB6AE), Top = Hex(0x7A6A55), Bottom = Hex(0x6B6F78) };
                 case "sunny": return new CharacterLook { Model = "Guest_Curly", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xF5D76E), Bottom = Hex(0x33363D) };
                 case "imani": return new CharacterLook { Model = "Guest_Ponytail", Skin = Hex(0x6E4630), Hair = Hex(0x1E1A1A), Top = Hex(0x7FC4C0), Bottom = Hex(0x3F5A8A) };
