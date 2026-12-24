@@ -417,6 +417,7 @@ namespace CoreCheck
             SiRun(s);
             s.State.Stories.Load(null, s.State.Day);   // step 8.1: and before story cards; none is answered here, they are only noted in the save
             s.State.Bonds.Pairs.Clear();   // step 8.3: and before friendships, which move morale once a pair has worked together for weeks
+            s.State.CookOff.ClearContest(); s.State.CookOff.LastTheme = "";   // step 8.7: and before cook-offs; none is entered here, one is only announced
             log.Append(F(s.Cash)).Append('/').Append(s.LastReport.Served).Append('/').Append(s.State.Rng.State).Append(' ').Append(OwFnv(OwWithoutNewGoods(SiNow(s)))).Append('\n');
         }
 
