@@ -116,6 +116,7 @@ namespace Cafe.Core
         public readonly StoryState Stories = new StoryState();
         public readonly BondState Bonds = new BondState();   // step 8.3
         public readonly CookOffState CookOff = new CookOffState();   // step 8.7
+        public readonly PetState Pet = new PetState();               // step 8.8
         /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
         public readonly TrendBook Trends = new TrendBook();
         /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
@@ -232,6 +233,7 @@ namespace Cafe.Core
             s.Stories = Stories.Write();   // step 8.1
             s.Bonds = Bonds.Write();   // step 8.3
             s.CookOff = CookOff.Write();   // step 8.7
+            s.Pet = Pet.Write();   // step 8.8
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -273,6 +275,7 @@ namespace Cafe.Core
             g.Stories.Load(s.Stories, g.Day);   // step 8.1
             g.Bonds.Load(s.Bonds, g.Staff, g.Day);   // step 8.3
             g.CookOff.Load(s.CookOff, g.Day);   // step 8.7
+            g.Pet.Load(s.Pet, g.Day);   // step 8.8
             g.Rival.Load(s);
             g.StreetRivals.Load(s);
             g.Critics.Load(s);

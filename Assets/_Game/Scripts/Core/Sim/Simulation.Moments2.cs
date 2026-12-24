@@ -69,7 +69,7 @@ namespace Cafe.Core
                 ComplaintRating(_walletName, 5, "Kept my wallet safe behind the counter. Lovely people.");
                 Events.RaiseNotice(_walletName + " comes back for the wallet and leaves a " + Wallet.Money(Balance.Moments2.WalletTip) + " tip.");
             }
-            if (!_catNoticed && State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && !State.Clock.Closed && Sunny)
+            if (!_catNoticed && Pet.Kind != PetBook.Cat && State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && !State.Clock.Closed && Sunny)
             {
                 _catNoticed = true;
                 Events.RaiseNotice("The cat is sunning itself by the window. Guests like that.");
@@ -250,7 +250,7 @@ namespace Cafe.Core
                 case MomentIds.SupplierSample: return min < Balance.Moments2.SampleBeforeMinute && SampleProducts().Count > 0;
                 case MomentIds.RegularNews: return NewsRegulars().Count > 0;
                 case MomentIds.Umbrellas: return Raining && !_umbrellasOut;
-                case MomentIds.StreetCat: return !Raining;
+                case MomentIds.StreetCat: return !Raining && Pet.Kind != PetBook.Cat;   // step 8.8: it lives inside now
                 case MomentIds.OfficeOrder:
                     return (!AtRestaurant || HerePlace.Id == Balance.Events2.OfficePlace) && min >= Balance.Moments2.OfficeFromMinute && min < Balance.Moments2.OfficeToMinute;
                 case MomentIds.InspectorTip: return Rules.Inspector && Cleanliness < Balance.Moments2.TipCleanliness && State.UnlockChapters >= Balance.Inspector.UnlockChapter;

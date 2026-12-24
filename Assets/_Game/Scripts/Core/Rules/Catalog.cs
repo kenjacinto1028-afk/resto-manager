@@ -1854,8 +1854,14 @@ namespace Cafe.Core
             return null;
         }
 
+        /// <summary>Step 8.8: the pet's basket. Not in <see cref="Furniture"/>: the Shop shows it only with a pet, and it costs nothing.</summary>
+        public const string FurnPetBasket = "pet_basket";
+        public static readonly FurnitureDef PetBasket =
+            new FurnitureDef { Id = FurnPetBasket, Name = "Pet basket", Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleCute, Price = 0, W = 1, D = 1, Cozy = 0, Venues = RestaurantOnly, Effect = "Free with your pet: it sleeps here." };
+
         public static FurnitureDef FurnitureItem(string id)
         {
+            if (id == FurnPetBasket) return PetBasket;
             for (int i = 0; i < BigMachines.Length; i++) if (BigMachines[i].Id == id) return BigMachines[i];
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];

@@ -104,7 +104,7 @@ namespace Cafe.Core
         /// <summary>The music speaker is placed and playing.</summary>
         public bool SpeakerOn { get { return !_musicOff && HasPlaced(Catalog.FurnSpeaker); } }
         /// <summary>How much longer seated guests stay.</summary>
-        internal double StayFactor { get { return SpeakerOn ? Balance.Upgrades2.SpeakerStay : 1.0; } }
+        internal double StayFactor { get { return (SpeakerOn ? Balance.Upgrades2.SpeakerStay : 1.0) * PetStayFactor; } }
 
         // ---------- multipliers ----------
 
@@ -143,7 +143,7 @@ namespace Cafe.Core
         internal double Moments2RatingBonus(Guest g, List<RatingReason> why = null)
         {
             double b = 0.0;
-            if (_catFedToday || (State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && Sunny)) b += Because(why, Balance.Moments2.CatRating, "The cat");
+            if (Pet.Kind != PetBook.Cat && (_catFedToday || (State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && Sunny))) b += Because(why, Balance.Moments2.CatRating, "The cat");
             if (_lionDanced) b += Because(why, Balance.Moments2.LionRating, "The lion dance");
             if (g.SeatIndex < 0) return b;
             if (ShadeDay && HasPlaced(Catalog.FurnAwning)) b += Because(why, Balance.Upgrades2.ShadeRating, "Shade under the awning");

@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>The window side sets this while a window or a tool is open: no card comes up then.</summary>
         public bool StoryHold;
         /// <summary>Something is waiting for an answer: a manager moment or a story card.</summary>
-        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null; } }
+        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null || PetNaming; } }
 
         public bool StoriesOn { get { return !State.Mode.IsChallenge && Rules.Stories; } }
         /// <summary>Sandbox "Fast stories": no waiting, no hearts, no visits.</summary>
@@ -130,8 +130,9 @@ namespace Cafe.Core
                 for (int i = 0; i < _storyNews.Count; i++) Events.RaiseNotice(_storyNews[i]);
                 _storyNews.Clear();
             }
-            if (StoryCardNow != null || PendingMoment != null || CookOffNow != null || StoryHold) return;
+            if (StoryCardNow != null || PendingMoment != null || CookOffNow != null || PetNaming || StoryHold) return;
             if (!QuietNow()) return;
+            if (OpenPetCard()) return;   // step 8.8: a pet card comes first, there are only a few ever
             Employee one, two;
             StoryCard c = StoryCardReady(out one, out two);
             if (c != null) OpenStory(c, one, two);
@@ -230,6 +231,7 @@ namespace Cafe.Core
         {
             StoryCardView v = StoryCardNow;
             if (v == null || v.Reply != null || index < 0 || index >= v.Options.Count || v.Options[index].DisabledReason != null) return false;
+            if (v.Arc == "pet") return ChoosePet(v, index);   // step 8.8
             StoryCard c = StoryCards.Card(v.Card);
             int factor = StoryCards.SizeFactor(State.UnlockChapters);
             Employee one = v.A == null ? null : State.Staff.Find(v.A), two = v.B == null ? null : State.Staff.Find(v.B);
@@ -251,7 +253,9 @@ namespace Cafe.Core
         public void SkipStory()
         {
             if (StoryCardNow == null || StoryCardNow.Reply != null) return;
-            Stories.Snoozed[StoryCardNow.Card] = State.Day;
+            if (StoryCardNow.Card == PetBook.CardMove) Pet.Asked = City.Here;   // step 8.8: the Pet page can still bring it
+            else if (StoryCardNow.Arc == "pet") Pet.Snoozed[StoryCardNow.Card] = State.Day;
+            else Stories.Snoozed[StoryCardNow.Card] = State.Day;
             StoryCardNow = null;
         }
 

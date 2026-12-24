@@ -378,6 +378,7 @@ namespace Cafe.Core
                 * (g.Order != null && g.Order.Dish == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqStay : 1.0);   // menu pack 4: they grill at the table
             if (g.SeatIndex >= 0) g.Heading = _sim.SeatFacing(g.SeatIndex);
             _sim.MaybeSpill(g.SeatIndex);   // step 1.3: 3% of seated meals spill
+            _sim.PetSeated(g);   // step 8.8
         }
 
         // ---------- after the hand-off ----------
@@ -499,6 +500,7 @@ namespace Cafe.Core
             RatingReason.Add(why, RatingReason.Food, d, "Loved the heat", "Too spicy");
             extra += _sim.Moments2RatingBonus(g, why);   // step 4.5
             extra += _sim.StoryRatingBonus(why);   // step 8.1
+            extra += _sim.PetRatingBonus(g, why);   // step 8.8
             extra += _sim.NanaStewBonus(g, why);   // step 8.5
             if (_sim.OwnerHas(OwnerCatalog.Host5)) { extra += Balance.Owner.RatingBonus; RatingReason.Add(why, RatingReason.Other, Balance.Owner.RatingBonus, "You are a great host"); }   // step 5B.1
             // step 5B.3: a dish that fits pleases; food lovers judge the food and never mind the price

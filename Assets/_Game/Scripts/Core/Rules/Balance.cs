@@ -1751,6 +1751,20 @@ namespace Cafe.Core
             public const int CriticGreat = 80, CriticGood = 70, CriticFair = 45, BigSeller = 500, InventorSold = 100;
         }
 
+        public static class Pet
+        {
+            // step 8.8, docs/specs/8.8-cafe-pet.md (all guesses)
+            public const int StartMood = 70, HappyFrom = 50, NameMax = 12;
+            public const int FedMood = 10, HungryMood = 25, PetMood = 5, CrowdMood = 5, Crowd = 40, BasketMood = 3, NeighbourAfter = 5;
+            public const double Cozy = 4.0, StayFactor = 1.05, Rating = 0.05, RegularRating = 0.1;
+            public const double CatMess = 3.0, DogMess = 4.0, AutoFood = 3.0, HandFood = 2.0;
+            public const double WelcomePrice = 40.0, GetPrice = 60.0;
+            public const int DogChapters = 4, DogHearts = 5, SitHearts = 4;
+            public const double SitChance = 0.6, WalkSpeed = 0.5, InspectorPenalty = 2.0;
+            public const int StoriesFromDay = 14, BoostDays = 3, SausageMood = 10, SausageSulk = 5, PosterMood = 10;
+            public const double StoryChance = 0.10, SausageMess = 2.0, PosterPull = 1.05, WindowPull = 1.08, PostcardCost = 20.0, PostcardIncome = 90.0;
+        }
+
         public static class Stories
         {
             // step 8.1 and 8.2, docs/specs/8.1-story-engine.md

@@ -155,6 +155,14 @@ namespace CoreCheck
             CheckCookOffFlow();
             CheckCookOffWithdrawn();
             CheckCookOffOff();
+            Console.WriteLine("=== Caf\u00e9 pet checks (step 8.8) ===");
+            CheckPetNone();
+            CheckPetArrives();
+            CheckPetCare();
+            CheckPetMove();
+            CheckPetStories();
+            CheckPetNoBlock();
+            CheckPetSave();
 
             Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
