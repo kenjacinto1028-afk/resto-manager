@@ -226,6 +226,7 @@ namespace CoreCheck
                 if (d.OnlyIn == null) continue;
                 bool hasProduct = false;
                 for (int k = 0; k < Catalog.Products.Length; k++) if (Catalog.Products[k].ItemId == d.Id && Catalog.Products[k].OnlyIn == d.OnlyIn) hasProduct = true;
+                if (d.Uses != null) for (int k = 0; k < Catalog.Products.Length; k++) if (Array.IndexOf(d.Uses, Catalog.Products[k].ItemId) >= 0 && Catalog.Products[k].OnlyIn == d.OnlyIn) hasProduct = true;   // menu pack 13: a seasonal dish (bibingka) has a seasonal ingredient
                 if (!hasProduct || Catalog.Upgrade(d.RequiresUpgrade) == null || !Catalog.Upgrade(d.RequiresUpgrade).IsRecipe) every = false;
             }
             Check("Every seasonal item has a recipe and stock from the same season", every, "");

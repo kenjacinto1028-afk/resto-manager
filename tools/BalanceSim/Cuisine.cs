@@ -7,7 +7,7 @@ namespace BalanceSim
 {
     /// <summary>
     /// Step 3.8 restaurant player: on the first restaurant morning the bot buys the big machines and recipes of a cuisine and orders their ingredients every night.
-    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. bistro (step 5.6: Chef's kitchen + Italian + American with the best ingredients; use FOCUS=1 WAITERALL=1). KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
+    /// CITYMENU = american (nothing new, the 3.7 default) | italian | mexican | both | filipino (menu pack 2: the wok burner and every Filipino recipe) | chinese (menu pack 3: wok burner, bamboo steamer and every Chinese recipe) | korean (menu pack 4: wok burner, Korean grill, fryer, table ventilation and every Korean recipe) | indian (menu pack 5: tandoor, fryer and every Indian recipe) | japanese (step 4.7: stock pot, noodle boiler, fryer and every Japanese recipe; the night order buys pork bones for the broth) | japanese2 (menu pack 11: japanese plus udon and every Japanese home cooking recipe) | italian2 / mexican2 (menu pack 12: italian or mexican with PACK=1, plus every pack 12 recipe; compare with PACK=1; the full menu needs NOSTAND=1 FOCUS=1: no hot dogs, burgers, fries or lemonade, so that 16 places hold it) | filipino2 / chinese2 (menu pack 13: filipino or chinese plus every pack 13 recipe; PREDAYS=42 moves the 14 days into winter, for bibingka) | pub (step 4.8: bar counter, taps, fryer, licence, fish & chips and house brew; 4 chapters done; the night order buys kegs for the drafts) | thai (menu pack 6: wok burner and every Thai recipe; SPICE=range sets pad thai Mild and green curry Hot, SPICE=hot sets every spicy dish Hot, otherwise all stay Medium) | vietnamese (menu pack 7: stock pot and every Vietnamese recipe; the night order buys pork bones for the phở broth) | mideast (menu pack 8: vertical rotisserie, fryer and every Middle Eastern recipe) | cafe (menu pack 9: pizza oven, espresso machine, cocoa pot and every Café recipe; the night order also buys coffee, cold brew and cocoa) | pub2 / chef2 / finedining2 (menu pack 14: pub, chef or finedining plus the pack 14 recipes; both pub arms buy the pizza oven; use CHAPTERS=5 for the importer; SOLDCOUNTS=1 prints portions sold) | diner (menu pack 10: fryer and every American diner recipe; the hot dog order also covers the corn dogs) | chef (step 5.3: range, wine fridge, licence, fryer, every Chef recipe, decor until the room is cozy; 5 chapters done) | finedining (step 5.3: as chef, but only Chef foods on the menu, prices 1.15x fair until Fine dining is earned and 1.5x after, decor for the doubled cozy cap, and a head cook trained to Cook 5). CHAPTERS=5 sets 5 chapters done for the other menus too, to compare them with chef and finedining. WAITERALL=1 (with CITYLAYOUT=full) keeps a waiter on from 8 to 24, two people taking half each. bistro (step 5.6: Chef's kitchen + Italian + American with the best ingredients; use FOCUS=1 WAITERALL=1). KEEP=n lets finedining keep n other foods on. WALKIN=1 also buys the walk-in cooler. Used with CITYLAYOUT=tidy or full.
     /// The machines, recipes and walk-in count as the one-time purchase (Capex), paid from a gift that is taken back out of the profit, as in BuyFull.
     /// </summary>
     internal static partial class Program
@@ -15,24 +15,28 @@ namespace BalanceSim
         private static string Menu = Environment.GetEnvironmentVariable("CITYMENU") ?? "american";
         private static readonly bool Focus = Environment.GetEnvironmentVariable("FOCUS") == "1";   // stop buying hot dogs, burgers and fries once the new cuisine is in
         private static bool WalkIn = Environment.GetEnvironmentVariable("WALKIN") == "1";
-        private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
+        private static readonly bool Pack1 = Environment.GetEnvironmentVariable("PACK") == "1" || Environment.GetEnvironmentVariable("CITYMENU") == "italian2" || Environment.GetEnvironmentVariable("CITYMENU") == "mexican2";   // menu pack 1: also the cuisine's pack recipes (family recipes once the supplier counts you as Regular)
+        private static readonly bool NoStand = Environment.GetEnvironmentVariable("NOSTAND") == "1";   // menu pack 12: no stand food
         private static bool Bistro { get { return Menu == "bistro"; } }   // step 5.6: Chef + Italian + American, the best ingredients
-        private static bool Italian { get { return Menu == "italian" || Menu == "both" || Menu == "needs" || Bistro; } }
-        private static bool Mexican { get { return Menu == "mexican" || Menu == "both"; } }
-        private static bool Filipino { get { return Menu == "filipino"; } }
-        private static bool Chinese { get { return Menu == "chinese"; } }
+        private static bool Italian { get { return Menu == "italian" || Menu == "italian2" || Menu == "both" || Menu == "needs" || Bistro; } }
+        private static bool Mexican { get { return Menu == "mexican" || Menu == "mexican2" || Menu == "both"; } }
+        private static bool Filipino { get { return Menu == "filipino" || Menu == "filipino2"; } }
+        private static bool Chinese { get { return Menu == "chinese" || Menu == "chinese2"; } }
         private static bool Korean { get { return Menu == "korean"; } }
         private static bool Indian { get { return Menu == "indian" || Menu == "needs"; } }
         // step 5B.3: "needs" = a pasta cooker and a tandoor with dal and biryani (3+ mains for every food need); "meat" = hot dogs and burgers only
         private static bool NeedsMenu { get { return Menu == "needs"; } }
         private static bool MeatMenu { get { return Menu == "meat"; } }
-        private static bool Japanese { get { return Menu == "japanese"; } }
-        private static bool PubMenu { get { return Menu == "pub"; } }
+        private static bool Japanese { get { return Menu == "japanese" || JapaneseHome; } }
+        private static bool JapaneseHome { get { return Menu == "japanese2"; } }   // menu pack 11
+        private static bool PubMenu { get { return Menu == "pub" || Menu == "pub2"; } }   // menu pack 14: pub2
         private static bool Thai { get { return Menu == "thai"; } }
         private static bool Vietnamese { get { return Menu == "vietnamese"; } }
         private static bool Mideast { get { return Menu == "mideast"; } }
-        private static bool FineMenu { get { return Menu == "finedining"; } }
-        private static bool ChefMenu { get { return Menu == "chef" || FineMenu || Bistro; } }   // step 5.3
+        private static bool CafeMenu { get { return Menu == "cafe"; } }   // menu pack 9
+        private static bool Diner { get { return Menu == "diner"; } }   // menu pack 10
+        private static bool FineMenu { get { return Menu == "finedining" || Menu == "finedining2"; } }
+        private static bool ChefMenu { get { return Menu == "chef" || Menu == "chef2" || FineMenu || Bistro; } }   // step 5.3
         private static readonly int ChaptersSet = int.Parse(Environment.GetEnvironmentVariable("CHAPTERS") ?? "0");
         private static readonly int KeepFoods = int.Parse(Environment.GetEnvironmentVariable("KEEP") ?? "0");
         private static readonly string SpiceChoice = Environment.GetEnvironmentVariable("SPICE") ?? "";   // menu pack 6: "" | range | hot
@@ -66,6 +70,13 @@ namespace BalanceSim
             { Catalog.PeanutSauce, "asian_peanut_sauce" }, { Catalog.ThaiHerbs, "asian_thai_herbs" }, { Catalog.GreenPapaya, "asian_papaya" }, { Catalog.Mango, "asian_mango" }, { Catalog.ThaiIcedTea, "asian_thai_tea" },
             { Catalog.RicePaper, "asian_rice_paper" }, { Catalog.VietHerbs, "asian_herbs" }, { Catalog.BanhXeoBatter, "asian_batter" }, { Catalog.CheMix, "asian_che" }, { Catalog.BeefBrisket, "butcher_brisket" }, { Catalog.Baguette, "bakery_baguette" }, { Catalog.VietCoffee, "asian_viet_coffee" },
             { Catalog.Flatbread, "medit_flatbread" }, { Catalog.ChickpeaMix, "medit_chickpeas" }, { Catalog.Tahini, "medit_tahini" }, { Catalog.Lamb, "medit_lamb" }, { Catalog.ZaatarCheese, "medit_zaatar" }, { Catalog.BaklavaBox, "medit_baklava" }, { Catalog.KnafehMix, "medit_knafeh" }, { Catalog.MintTea, "medit_mint_tea" },
+            { Catalog.ButterPastry, "bakery_pastry" }, { Catalog.BagelDough, "bakery_bagels" }, { Catalog.CakeMix, "bakery_cake_mix" }, { Catalog.CreamCheese, "dairy_cream_cheese" }, { Catalog.MatchaLatte, "roaster_matcha" },
+            { Catalog.Coffee, "roaster_beans" }, { Catalog.IcedCoffee, "roaster_coldbrew" }, { Catalog.Cocoa, "dairy_cocoa" },
+            { Catalog.Ribs, "butcher_ribs" }, { Catalog.Macaroni, "bulk_macaroni" }, { Catalog.BatterMix, "bulk_batter" }, { Catalog.RootBeerFloat, "corner_root_beer" },
+            { Catalog.LasagnaSheets, "deli_lasagna" }, { Catalog.Arborio, "deli_arborio" }, { Catalog.Gelato, "deli_gelato" }, { Catalog.Hominy, "mercado_hominy" }, { Catalog.AguaFresca, "mercado_agua" },   // menu pack 12
+            { Catalog.Longganisa, "sarisari_longganisa" }, { Catalog.BibingkaMix, "sarisari_bibingka" }, { Catalog.UbeCakeBox, "sarisari_ube_cake" }, { Catalog.SweetSourSauce, "asian_sweet_sour" },   // menu pack 13
+            { Catalog.Sausages, "butcher_sausages" }, { Catalog.MashPotatoes, "farm_mash" }, { Catalog.PuffBeef, "import_wellington" }, { Catalog.Cocktail, "import_cocktails" },   // menu pack 14
+            { Catalog.UdonNoodles, "asian_udon" }, { Catalog.Panko, "asian_panko" }, { Catalog.TakoyakiMix, "asian_takoyaki" }, { Catalog.TaiyakiMix, "asian_taiyaki" },
             { Catalog.Steak, "butcher_steak" }, { Catalog.WholeChicken, "butcher_whole_chicken" }, { Catalog.Vegetables, "farm_vegetables" }, { Catalog.HouseWine, "import_wine" }
         };
 
@@ -84,22 +95,36 @@ namespace BalanceSim
             if (Mexican) { roles.Add(FurnitureDef.MachinePlancha); roles.Add(FurnitureDef.MachineSteamer); recipes.Add(Catalog.UpQuesadilla); recipes.Add(Catalog.UpChurros); recipes.Add(Catalog.UpHorchata); }
             if (Pack1 && Italian) recipes.AddRange(new[] { Catalog.UpCarbonara, Catalog.UpMinestrone, Catalog.UpBruschetta, Catalog.UpPannaCotta });
             if (Pack1 && Mexican) recipes.AddRange(new[] { Catalog.UpEnchiladas, Catalog.UpTamales, Catalog.UpElote, Catalog.UpGuacamole, Catalog.UpTresLeches });
+            if (Menu == "italian2") recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpRisotto, Catalog.UpLasagna, Catalog.UpArancini, Catalog.UpFocaccia, Catalog.UpAffogato });   // menu pack 12
+            if (Menu == "mexican2") recipes.AddRange(new[] { Catalog.UpPozole, Catalog.UpTortas, Catalog.UpAguaFresca });
+            if (Menu == "italian" && NoStand) recipes.Add(Catalog.UpFryer);   // menu pack 12: the same machines in both arms
             if (Filipino) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpLechonKawali, Catalog.UpSisig, Catalog.UpSinigang, Catalog.UpTapsilog, Catalog.UpHaloHalo, Catalog.UpCalamansi }); }   // menu pack 2
             if (Chinese) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineBamboo); recipes.AddRange(new[] { Catalog.UpFriedRice, Catalog.UpChowMein, Catalog.UpSpringRolls, Catalog.UpMapoTofu, Catalog.UpPekingDuck, Catalog.UpCharSiuBao, Catalog.UpDimSum, Catalog.UpEggTarts, Catalog.UpJasmineTea }); }   // menu pack 3
+            if (Filipino && NoStand) roles.Add(FurnitureDef.MachineOven);   // menu pack 13: bibingka's oven, in both arms
+            if (Menu == "filipino2") recipes.AddRange(new[] { Catalog.UpLongsilog, Catalog.UpKareKare, Catalog.UpUbeCake, Catalog.UpBibingka });
+            if (Menu == "chinese2") recipes.AddRange(new[] { Catalog.UpSweetSourPork, Catalog.UpWontonSoup, Catalog.UpCongee });
             if (Korean) { roles.Add(FurnitureDef.MachineWok); roles.Add(FurnitureDef.MachineKoreanGrill); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpVentilation, Catalog.UpKimchiFriedRice, Catalog.UpTteokbokki, Catalog.UpKimchiPlate, Catalog.UpKoreanChicken, Catalog.UpBulgogi, Catalog.UpJapchae, Catalog.UpKoreanBbq, Catalog.UpBingsu, Catalog.UpBarleyTea }); }   // menu pack 4
             if (Indian && !NeedsMenu) { roles.Add(FurnitureDef.MachineTandoor); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpDal, Catalog.UpNaan, Catalog.UpSamosas, Catalog.UpBiryani, Catalog.UpPaneerTikka, Catalog.UpThali, Catalog.UpGulabJamun, Catalog.UpMangoLassi, Catalog.UpMasalaChai }); }   // menu pack 5
             if (Japanese) { roles.Add(FurnitureDef.MachineStockPot); roles.Add(FurnitureDef.MachineNoodle); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpMisoRamen, Catalog.UpKaraage, Catalog.UpMochi }); }   // step 4.7
+            if (JapaneseHome) recipes.AddRange(new[] { Catalog.UpKatsuCurry, Catalog.UpOkonomiyaki, Catalog.UpTempura, Catalog.UpTakoyaki, Catalog.UpOnigiri, Catalog.UpTaiyaki });   // menu pack 11
             if (PubMenu) { roles.Add(FurnitureDef.MachineBar); roles.Add(FurnitureDef.MachineTaps); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFishChips, Catalog.UpHouseBrew }); sim.State.ChaptersCompleted = Math.Max(sim.State.ChaptersCompleted, Balance.Pub.LicenceChapters); }   // step 4.8
+            if (PubMenu) roles.Add(FurnitureDef.MachineOven);   // menu pack 14: the pie's oven, in both arms
+            if (Menu == "pub2") recipes.AddRange(new[] { Catalog.UpBangersMash, Catalog.UpBeefPie, Catalog.UpLoadedWedges, Catalog.UpCocktail });
             if (Thai) { roles.Add(FurnitureDef.MachineWok); recipes.AddRange(new[] { Catalog.UpPadThai, Catalog.UpGreenCurry, Catalog.UpTomYum, Catalog.UpMassaman, Catalog.UpSatay, Catalog.UpSomTam, Catalog.UpMangoStickyRice, Catalog.UpThaiIcedTea }); }   // menu pack 6
             if (Vietnamese) { roles.Add(FurnitureDef.MachineStockPot); recipes.AddRange(new[] { Catalog.UpBanhMi, Catalog.UpSummerRolls, Catalog.UpBunCha, Catalog.UpBanhXeo, Catalog.UpChe, Catalog.UpVietCoffee }); }   // menu pack 7
             if (Mideast) { roles.Add(FurnitureDef.MachineRotisserie); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFalafelWrap, Catalog.UpHummus, Catalog.UpManakish, Catalog.UpMixedGrill, Catalog.UpBaklava, Catalog.UpKnafeh, Catalog.UpMintTea }); }   // menu pack 8
+            if (CafeMenu) { roles.Add(FurnitureDef.MachineOven); recipes.AddRange(new[] { Catalog.UpEspresso, Catalog.UpCocoaPot, Catalog.UpQuiche, Catalog.UpClubSandwich, Catalog.UpCheeseBagel, Catalog.UpCroissant, Catalog.UpCheesecake, Catalog.UpBrownie, Catalog.UpBananaBread, Catalog.UpMatchaLatte }); }   // menu pack 9
+            if (Diner) recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpFriedChicken, Catalog.UpBbqRibs, Catalog.UpCheesesteak, Catalog.UpPancakes, Catalog.UpCornDog, Catalog.UpMacCheese, Catalog.UpRootBeerFloat });   // menu pack 10
             if (ChefMenu) { roles.Add(FurnitureDef.MachineRange); roles.Add(FurnitureDef.MachineWineFridge); recipes.AddRange(new[] { Catalog.UpFryer, Catalog.UpSteak, Catalog.UpSpecial, Catalog.UpBrulee }); }   // step 5.3
+            if (Menu == "chef2" || Menu == "finedining2") recipes.AddRange(new[] { Catalog.UpDuckConfit, Catalog.UpWellington, Catalog.UpFondant });   // menu pack 14
             if (WalkIn && !sim.HasWalkIn) roles.Add(FurnitureDef.MachineWalkIn);
+            // menu pack 12: the whole Italian menu with the pack needs every place but soda's (lemonade cannot be switched off, so it is not owned)
+            if (NoStand) { sim.State.Owned.Remove(Catalog.UpLemonade); foreach (string id in new[] { Catalog.HotDog, Catalog.Burger, Catalog.Fries }) sim.SetOnMenu(id, false); }
             roles = roles.Where(r => sim.State.Furniture.MachineCount(r) == 0).ToList();
             recipes = recipes.Where(u => !sim.Owns(u) && !(Catalog.Upgrade(u).NeedsSupplierLevel > 0 && sim.SupplierLevel(Catalog.Upgrade(u).NeedsSupplier) < Catalog.Upgrade(u).NeedsSupplierLevel)).ToList();
             if (roles.Count == 0 && recipes.Count == 0) { SetSpice(sim); return 0; }
             double before = sim.Cash;
-            double wallet = ChefMenu ? 7000 : 5000;
+            double wallet = ChefMenu || NoStand ? 7000 : 5000;   // menu pack 12: without stand food the first nights need the cash, or the bot cannot pay its order
             if (sim.Cash < wallet) { double g = wallet - sim.Cash; Gift += g; sim.State.Wallet.Cash += g; before += g; }
             if ((PubMenu || ChefMenu) && !sim.Owns(Catalog.UpLicence) && !sim.BuyUpgrade(Catalog.UpLicence)) Console.WriteLine("could not buy the licence: " + sim.BuyBlockReason(Catalog.UpLicence));   // step 4.8: before the taps
             foreach (string r in roles)
@@ -108,9 +133,14 @@ namespace BalanceSim
                 if (uid == 0) Console.WriteLine("could not buy " + r + ": " + (r == FurnitureDef.MachineWalkIn ? "" : sim.CopyBlockReason(r)));
             }
             if (Chinese || Korean || Thai) foreach (string id in new[] { Catalog.Adobo, Catalog.Pancit, Catalog.Lumpia, Catalog.GarlicRice }) sim.SetOnMenu(id, false);   // menu pack 3: the wok burner's Filipino starters go off before the recipes fill the menu
+            if (CafeMenu || PubMenu) foreach (string id in new[] { Catalog.Margherita, Catalog.PepperoniPizza, Catalog.GarlicBread }) sim.SetOnMenu(id, false);   // menu pack 9: the oven's Italian starters go off: the Café number is Café food
             if (Japanese) sim.SetOnMenu(Catalog.Pho, false);   // menu pack 7: the stock pot holds phở too; the Japanese number is Japanese food only
+            if (JapaneseHome || (Menu == "japanese" && Environment.GetEnvironmentVariable("STANDOFF") == "1")) foreach (string id in new[] { Catalog.Lemonade, Catalog.Fries }) sim.SetOnMenu(id, false);   // menu pack 11: the 16 places have to hold the whole Japanese menu (udon too)
+            if (Menu == "japanese") sim.SetOnMenu(Catalog.Udon, false);   // menu pack 11: plain Japanese is the menu from before the pack
+            if (Filipino && NoStand) foreach (string id in new[] { Catalog.Margherita, Catalog.PepperoniPizza, Catalog.GarlicBread }) sim.SetOnMenu(id, false);   // menu pack 13: the oven's Italian starters go off
             foreach (string u in recipes) if (!sim.BuyUpgrade(u)) Console.WriteLine("could not buy " + u);
             SetSpice(sim);
+            if (Environment.GetEnvironmentVariable("MENUDEBUG") == "1") Console.WriteLine("menu " + sim.MenuCount + "/" + sim.MenuSlots + ": " + string.Join(" ", Catalog.Items.Where(m => sim.Sellable(m.Id)).Select(m => m.Id)) + " | off: " + string.Join(" ", sim.State.MenuMix.Off));
             double spent = before - sim.Cash;
             return ChefMenu ? spent + Decorate(sim) : spent;
         }
@@ -169,12 +199,16 @@ namespace BalanceSim
             Dictionary<string, int> use = new Dictionary<string, int>();
             foreach (MenuItemDef m in Catalog.Items)
             {
-                if (!sim.OwnsItem(m.Id) || Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0) continue;
+                bool diner = Diner && m.Cuisine == Catalog.American && m.RestaurantOnly && m.Id != Catalog.WagyuBurger && m.Id != Catalog.CraftSoda;   // menu pack 10
+                if (!sim.OwnsItem(m.Id) || (Array.IndexOf(Catalog.DishCuisines, m.Cuisine) < 0 && !diner)) continue;
+                if (!CafeMenu && m.Cuisine == Catalog.Cafe && !m.RestaurantOnly) continue;   // menu pack 9: coffee and cocoa are restocked for the Café menu only
+                if (Menu == "japanese" && m.Id == Catalog.Udon) continue;   // menu pack 11: no udon noodles for plain Japanese
                 if (m.Id == OwnDrop) continue;   // step 6.14: the replaced main is off, nothing is bought for it
                 int n; r.SoldByItem.TryGetValue(m.Id, out n);
                 double t; SoldTotal.TryGetValue(m.Id, out t); SoldTotal[m.Id] = t + n;
                 string[] parts = m.Uses ?? new[] { m.Id };
-                foreach (string ing in parts) { int u; use.TryGetValue(ing, out u); use[ing] = u + n; }
+                foreach (string ing in parts) { if (ing == Catalog.HotDog) continue;   // menu pack 10: in the hot dog order (Restock)
+                    int u; use.TryGetValue(ing, out u); use[ing] = u + n; }
             }
             // step 4.7: broth is not bought: its need is a need for pork bones (bowls on the shelf and in the pot count as bones)
             int brothHave = 0, brothUse;
@@ -253,6 +287,7 @@ namespace BalanceSim
             double all = SoldTotal.Values.Sum();
             Console.WriteLine("Menu " + Menu + (WalkIn ? " + walk-in" : "") + ": new dishes sold (all arms) " + string.Join(", ", SoldTotal.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Select(k => k.Key + " " + (100 * k.Value / Math.Max(1, all)).ToString("0") + "%"))
                 + "; cooler cut the ingredient order on " + CuisineCooler + " of " + CuisineNights + " nights");
+            if (Environment.GetEnvironmentVariable("SOLDCOUNTS") == "1") Console.WriteLine("Sold counts: " + string.Join(", ", SoldTotal.Where(k => k.Value > 0).OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value)));
             if (!ChefMenu) return;
             Console.WriteLine("Label days (of " + ChefArmDays + " arm days at the restaurant): Fine dining " + FineDays + ", Bistro " + BistroDays + "; first arm day with Fine dining " + (FineFirst.Count == 0 ? "never" : FineFirst.Average().ToString("0.0") + " (" + FineFirst.Count + " arms)") + "; food quality " + (QualitySeen / Math.Max(1, QualityDays)).ToString("0.00"));
             foreach (KeyValuePair<string, int> kv in Missed.OrderByDescending(k => k.Value)) Console.WriteLine("  " + (FineMenu ? "Fine dining" : "Bistro") + " rule missed on " + kv.Value + " days: " + kv.Key);

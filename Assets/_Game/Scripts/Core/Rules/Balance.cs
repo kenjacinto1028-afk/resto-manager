@@ -1335,6 +1335,45 @@ namespace Cafe.Core
             public const double MintTeaChance = 0.40;           // a Middle Eastern order's drink
             public const double MintTeaAnyChance = 0.05;        // any other order
             public const double ShawarmaFactor = 0.48, FalafelWrapFactor = 1.2, ManakishFactor = 1.3, MixedGrillFactor = 2.0, KnafehFactor = 1.0;   // shawarma is carved, not cooked to order
+            // menu pack 9: Caf\u00e9 and bakery (docs/specs/packs-9-14-more-dishes.md)
+            public const double AppealCafe = 0.9;
+            public static readonly double[] CraveCafe = { 1.6, 1.0, 1.1, 0.3, 0.2 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double CafeCoffeeFactor = 2.0, CafeCoffeeCap = 0.9;   // a Caf\u00e9 order takes coffee this much more often
+            public const double MatchaChance = 0.25;            // a Caf\u00e9 order's drink
+            public const double MatchaAnyChance = 0.04;         // any other order
+            public const double BrunchWeight = 1.3;             // weekend mornings and lunch
+            public const int BrunchDishes = 2;                  // Caf\u00e9 mains (or Pancakes) on sale for brunch
+            public const double QuicheFactor = 1.4, ClubSandwichFactor = 0.8, CroissantFactor = 0.6, BrownieFactor = 0.7, BananaBreadFactor = 0.8;
+
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md)
+            public const double DinerChancePerMain = 0.2;       // an American guest takes a diner order, per diner main on sale
+            public const double DinerChanceCap = 0.45;
+            public const double RootBeerChance = 0.20;          // a diner dish order's drink
+            public const double RootBeerAnyChance = 0.03;       // any other order
+            public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
+            public const double PancakeUntilHour = 11.0;
+            public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+
+            // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
+            public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
+            public const double UdonFactor = 1.1, KatsuCurryFactor = 1.6, OkonomiyakiFactor = 1.4, TempuraFactor = 0.9, TakoyakiFactor = 0.9, TaiyakiFactor = 0.7;
+
+            // menu pack 12: Italian and Mexican, part 2 (docs/specs/packs-9-14-more-dishes.md)
+            public const double AguaFrescaChance = 0.35;        // a Mexican order, after horchata missed
+            public const double AguaFrescaAnyChance = 0.04;     // any other order
+            public const double AguaFrescaSummerFactor = 1.5;   // both chances in summer
+            public const double AffogatoWeight = 1.5;           // affogato's weight in the dessert pick ...
+            public const double AffogatoFromHour = 11.0, AffogatoUntilHour = 16.0;   // ... between these hours
+            public const double RisottoFactor = 1.9, LasagnaFactor = 2.0, AranciniFactor = 0.9, FocacciaFactor = 0.9, PozoleFactor = 1.6, TortasFactor = 1.0;
+
+            // menu pack 13: Filipino and Chinese, part 2 (docs/specs/packs-9-14-more-dishes.md). Longsilog uses the Silog numbers above.
+            public const double BibingkaHolidayWeight = 2.0;    // bibingka's weight in the dessert pick on the winter holidays
+            public const double CongeeWeight = 1.5;             // congee's weight in the side pick at breakfast (06-10) or in rain, once even when both
+            public const double LongsilogFactor = 1.0, KareKareFactor = 1.8, BibingkaFactor = 0.8, SweetSourPorkFactor = 1.2, WontonSoupFactor = 1.1;
+
+            // menu pack 14: Pub and Chef, part 2 (prices are in Balance.Pack14)
+            public const double BangersMashFactor = 1.1, BeefPieFactor = 1.7, LoadedWedgesFactor = 0.8, DuckConfitFactor = 1.7, WellingtonFactor = 2.2, FondantFactor = 0.7;
+
             public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
             // "known as" (§8)
             public const int LabelChapter = 3;                   // labels start once this chapter is done
@@ -1511,6 +1550,25 @@ namespace Cafe.Core
             public const int TempMax = 2;                     // booked for one day
             public const int TempHours = 8;                   // a full day on the grid
             public const double GraceMinutes = 5;   // a temp who stays this long past a full hour is not billed for the next one
+        }
+
+        /// <summary>Menu pack 14: Pub and Chef, part 2 (docs/specs/packs-9-14-more-dishes.md).</summary>
+        public static class Pack14
+        {
+            public const double BangersPrice = 10.0, BangersMin = 3.5, BangersMax = 25.0, BangersRecipe = 130.0;
+            public const double PiePrice = 12.0, PieMin = 4.0, PieMax = 30.0, PieRecipe = 180.0;
+            public const double WedgesPrice = 6.0, WedgesMin = 2.0, WedgesMax = 15.0, WedgesRecipe = 90.0;
+            public const double CocktailPrice = 9.0, CocktailMin = 3.0, CocktailMax = 22.5, CocktailRecipe = 150.0;
+            public const double DuckPrice = 22.0, DuckMin = 7.5, DuckMax = 55.0, DuckRecipe = 280.0;
+            public const double WellingtonPrice = 36.0, WellingtonMin = 12.0, WellingtonMax = 90.0, WellingtonRecipe = 450.0;
+            public const double FondantPrice = 9.0, FondantMin = 3.0, FondantMax = 22.5, FondantRecipe = 150.0;
+
+            public const int SausagePortions = 20, MashPortions = 30, CocktailPortions = 24, PuffBeefPortions = 6;
+            public const double SausagePack = 24.0, MashPack = 12.0, CocktailPack = 54.0, PuffBeefPack = 60.0;
+
+            public const double WellingtonWeight = 0.5;          // Beef Wellington's weight in the pick between Chef mains
+            public const double CocktailEveningHour = 20.0;      // from then ...
+            public const double CocktailEveningWeight = 1.5;     // ... the cocktail counts this much in the pick between alcoholic drinks
         }
 
         /// <summary>Step 5.3 Chef's kitchen, Bistro and Fine dining (docs/specs/5.3-chefs-kitchen.md).</summary>

@@ -62,9 +62,9 @@ namespace CoreCheck
             Check("Recipes: miso $180 (Regular), karaage $100 (needs the fryer), mochi $80",
                 miso.Price == 180 && miso.NeedsSupplierLevel == 1 && kara.Price == 100 && kara.NeedsUpgrade == "fryer" && mochi.Price == 80, "");
             Check("Japanese is the ninth cuisine, after the earlier dish cuisines; the Office block likes it",
-                Catalog.Cuisines.Length == 14 && Catalog.Cuisines[8] == Catalog.Japanese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 6] == Catalog.Japanese   // step 4.8, menu packs 6 and 7 and step 5.3: Pub, Thai, Vietnamese and Chef came after it
+                Catalog.Cuisines.Length == 14 && Catalog.Cuisines[8] == Catalog.Japanese && Catalog.DishCuisines[Catalog.DishCuisines.Length - 7] == Catalog.Japanese   // step 4.8, menu packs 6 and 7 and step 5.3: Pub, Thai, Vietnamese and Chef came after it
                 && Catalog.CuisineName(Catalog.Japanese) == "Japanese" && Array.IndexOf(Catalog.Place("office").Fans, Catalog.Japanese) >= 0, "");
-            Check("Pork bones say what they are for", Catalog.UsedByText("pork_bones") == "Used for: broth" && Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf", Catalog.UsedByText("broth"));
+            Check("Pork bones say what they are for", Catalog.UsedByText("pork_bones") == "Used for: broth" && Catalog.UsedByText("broth") == "Used by: Shoyu ramen, Spicy miso ramen, Ph\u1edf, Udon soup", Catalog.UsedByText("broth"));
             Check("The Asian grocer delivers Japanese food too", Catalog.Supplier(Catalog.SupAsian).Delivers.Contains("Japanese"), "");
             Check("Cook factors: shoyu 1.4, miso 1.5, karaage 1.7, gyoza 0.8 (slower since step 4.9)",
                 ServiceLine.CookFactor("shoyu_ramen") == 1.4 && ServiceLine.CookFactor("miso_ramen") == 1.5 && ServiceLine.CookFactor("karaage") == 1.7 && ServiceLine.CookFactor("gyoza") == 0.8, "");
@@ -95,6 +95,7 @@ namespace CoreCheck
             s.State.Stock.Receive(Catalog.Soda, 3000, 4.0, 1000);
             INoClassicFood(s);
             s.SetOnMenu("pho", false);   // menu pack 7: the stock pot holds ph\u1edf too; these checks are about Japanese food
+            s.SetOnMenu("udon", false);   // menu pack 11: and about the dishes of step 4.7; udon is in Pack11Checks
             return s;
         }
 
