@@ -66,6 +66,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
             if (args.Length > 0 && args[0] == "staff") return StaffMain(args.Length > 1 ? int.Parse(args[1]) : 40, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.3
             if (args.Length > 0 && args[0] == "marco") return MarcoMain(args.Length > 1 ? int.Parse(args[1]) : 40);   // step 8.4
+            if (args.Length > 0 && args[0] == "pet") return PetMain(args.Length > 1 ? int.Parse(args[1]) : 20, args.Length > 2 ? int.Parse(args[2]) : 28);   // step 8.8
             if (args.Length > 0 && args[0] == "cookoff") return CookOffMain(args.Length > 1 ? int.Parse(args[1]) : 20, args.Length > 2 ? int.Parse(args[2]) : 224);   // step 8.7
             if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
@@ -314,6 +315,71 @@ namespace BalanceSim
             }
             Console.WriteLine("income " + F((income[1] / income[0] - 1) * 100) + "%, cash " + F((cash[1] / cash[0] - 1) * 100) + "%");
             return 0;
+        }
+
+        /// <summary>Step 8.8: a rented restaurant with a cook and a server, stock given, with no pet, a cat and a dog on the same seeds.</summary>
+        private static int PetMain(int seeds, int days)
+        {
+            double none = 0;
+            foreach (string kind in new[] { "", PetBook.Cat, PetBook.Dog })
+            {
+                double income = 0, mood = 0;
+                long served = 0;
+                int cards = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    Simulation sim = Market(Simulation.NewGame(seed * 7919 + 3));
+                    sim.EndTutorial();
+                    sim.State.ChaptersCompleted = 3;
+                    sim.State.Wallet.Cash = 20000;
+                    PetDayRun(sim, ref cards);
+                    if (!sim.RentRestaurant("park", false)) throw new Exception("rent refused: " + sim.CityRentReason("park", false));
+                    sim.StartNextDay();
+                    foreach (string station in new[] { Stations.Grill, Stations.Counter })
+                    {
+                        Employee e = new Employee { Id = "p" + station, Name = "Pat " + station, Role = "Cook", Personality = "Calm", Cook = 3, Service = 3, Charm = 3, Quirk = "", Wage = 8 };
+                        sim.State.Staff.People.Add(e);
+                        for (int h = 10; h < 18; h++) sim.State.Staff.Assign(station, h, e.Id, sim.HasFryer);
+                        e.RestSetting = Balance.Growth.RestManual;
+                    }
+                    sim.State.Staff.MarkTodayDirty();
+                    if (kind != "")
+                    {
+                        sim.State.Pet.RefusedCat = true;
+                        if (!sim.GetPet(kind)) throw new Exception(sim.GetPetBlockReason());
+                        sim.NamePet("Waffle", 0);
+                    }
+                    for (int d = 0; d < days; d++)
+                    {
+                        sim.State.Stock.Receive(Catalog.HotDog, 60, 3, 40);
+                        sim.State.Stock.Receive(Catalog.Soda, 60, 3, 10);
+                        sim.PetIt();
+                        PetDayRun(sim, ref cards);
+                        income += (sim.LastReport.Sales + sim.LastReport.ExtraIncome) / seeds;
+                        served += sim.LastReport.Served;
+                        if (d < days - 1) { sim.ClearOrder(); sim.State.Wallet.Cash = Math.Max(sim.Cash, 5000); if (!sim.StartNextDay()) throw new Exception("no next day"); }
+                    }
+                    mood += sim.State.Pet.Mood / (double)seeds;
+                }
+                if (kind == "") none = income;
+                Console.WriteLine((kind == "" ? "no pet" : kind).PadRight(7) + " " + seeds + " games, " + days + " days: income " + F(income) + (kind == "" ? "" : " (" + F((income / none - 1) * 100) + "%)")
+                    + ", served " + F(served / (double)seeds) + (kind == "" ? "" : ", mood at end " + F(mood) + ", pet cards " + F(cards / (double)seeds) + "/game"));
+            }
+            return 0;
+        }
+
+        private static void PetDayRun(Simulation sim, ref int cards)
+        {
+            for (int ticks = 0; sim.Phase == DayPhase.Open && ticks < 300000; ticks++)
+            {
+                if (sim.PendingMoment != null) sim.ChooseMoment(0);
+                if (sim.StoryCardNow != null)
+                {
+                    if (sim.StoryCardNow.Arc != "pet") sim.SkipStory();
+                    else { if (!sim.ChooseStory(0)) sim.ChooseStory(1); cards++; sim.CloseStory(); }
+                }
+                sim.Tick(0.1);
+            }
         }
 
         private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, "fridge2", Catalog.UpBin };
