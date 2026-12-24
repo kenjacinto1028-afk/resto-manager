@@ -162,6 +162,7 @@ namespace Cafe.Unity
             RuleRow(c, root, "Staff trouble", "Morale, stress, raises and sick days.", () => get().StaffMood, v => change(r => r.StaffMood = v));
             RuleRow(c, root, "Guest needs and market", "What guests wish for, and changing supplier prices.", () => get().NeedsAndMarket, v => change(r => r.NeedsAndMarket = v));
             RuleRow(c, root, "Stories", "Regulars tell you their news and ask what you think.", () => get().Stories, v => change(r => r.Stories = v));
+            RuleRow(c, root, "All cities open", "Every city on the world map is yours from the start. Off: open them one by one.", () => get().AllCities, v => change(r => r.AllCities = v));   // step 9.2
             RuleRow(c, root, "Fast stories", "No waiting: one story card after another, each morning, whatever the hearts.", () => get().FastStories, v => change(r => r.FastStories = v));
         }
 
