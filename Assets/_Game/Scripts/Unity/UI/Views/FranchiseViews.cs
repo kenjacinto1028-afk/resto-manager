@@ -24,7 +24,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             FranchiseState f = sim.State.Franchise;
-            sb.Append('|').Append(_frPick).Append(_frDirty ? 'd' : '-').Append(_frPrice).Append(_frStandard).Append(f.Price).Append(f.Standard).Append(f.PatchUntil).Append(sim.RescueOpen);
+            sb.Append('|').Append(sim.Brand.Set).Append(_frPick).Append(_frDirty ? 'd' : '-').Append(_frPrice).Append(_frStandard).Append(f.Price).Append(f.Standard).Append(f.PatchUntil).Append(sim.RescueOpen);
             for (int i = 0; i < _frMenu.Count; i++) sb.Append(_frMenu[i]).Append(',');
             sb.Append('|');
             for (int i = 0; i < f.Items.Count; i++) sb.Append(f.Items[i]).Append(',');
@@ -192,7 +192,15 @@ namespace Cafe.Unity
                 _frPrice = f.Price; _frStandard = f.Standard;
             }
             VisualElement card = Ui.Card();
-            card.Add(Ui.BoldText("Your brand: " + sim.BrandName, "t-big"));
+            VisualElement who = Ui.Row("brand-franchise");   // step 6.10
+            if (sim.Brand.Set) who.Add(BrandLogo(c, () => c.Sim.Brand, "brand-logo-franchise"));
+            Label title = Ui.BoldText("", "t-big", "t-wrap", "grow");
+            c.Text(title, () => "Your brand: " + c.Sim.BrandName);
+            who.Add(title);
+            Button edit = Ui.Btn("Edit name and logo", () => c.Root.Windows.Open(StyleWin, BrandTab));
+            edit.AddToClassList("btn-small");
+            who.Add(edit);
+            card.Add(who);
             Label count = Ui.Text("", "t-small", "t-soft");
             c.Text(count, () => _frMenu.Count + " dishes on the menu (" + Balance.Franchise.MinItems + " to " + Balance.Franchise.MaxItems + ").");
             card.Add(count);

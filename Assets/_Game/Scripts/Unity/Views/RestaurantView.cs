@@ -46,6 +46,8 @@ namespace Cafe.Unity
         private GameObject _shell;
         private GameObject _walls, _strips, _front;   // step 4.7c: the walls, their low strips, and the sign and awning
         private TextMesh _signText;
+        private GameObject _brandSign;   // step 6.10: your name and logo in place of the street's name
+        private int _brandVersion = -1;
         private string _builtFor = "";
         private FloorPlan _builtPlan;   // step 5.4: null = the rented shell; a changed floor is a new object
         // step 4.7b: the dining room and the awning the shell was painted with
@@ -92,7 +94,7 @@ namespace Cafe.Unity
             bool at = sim.AtRestaurant;
             FloorPlan plan = sim.OwnsHere ? sim.Floor : null;
             if (at && (_shell == null || _builtFor != sim.City.Here || _builtPlan != plan || !_builtRoom.Equals(StyleView.Room) || _builtPaint != StyleView.TryingPaint || _builtWalkIn != sim.HasWalkIn)) BuildShell(sim.HerePlace, plan, sim.HasWalkIn);
-            if (at && !_builtAwning.Equals(StyleView.Awning)) PaintAwning();
+            if (at && (_brandVersion != StyleView.Version || !_builtAwning.Equals(StyleView.Awning))) { PaintAwning(); BrandTheSign(); }
             if (_shell != null && _shell.activeSelf != at) _shell.SetActive(at);
             if (_walls != null)   // step 4.7c
             {
@@ -105,11 +107,26 @@ namespace Cafe.Unity
             if (_dressing != null) _dressing.SetHideRects(!at ? null : plan != null ? HideRectsLot : sim.HasWalkIn ? HideRectsWalkIn : HideRects);
         }
 
+        /// <summary>Step 6.10: only the sign on the board changes, the shell stays.</summary>
+        private void BrandTheSign()
+        {
+            _brandVersion = StyleView.Version;
+            if (_brandSign != null) { _brandSign.SetActive(false); Destroy(_brandSign); _brandSign = null; }
+            if (_front == null) return;
+            BrandState b = StyleView.BrandAt(BrandCatalog.Sign);
+            _signText.gameObject.SetActive(b == null);
+            if (b == null) return;
+            float doorX = (float)(Balance.Lot.DoorGapX0 + Balance.Lot.DoorGapX1) * 0.5f;
+            _brandSign = BrandProps.ShopSign(b, _front.transform, new Vector3(doorX, 2.87f, WallZFront + 0.09f));
+        }
+
         private void BuildShell(PlaceDef place, FloorPlan plan, bool walkIn)
         {
             if (_shell != null) Destroy(_shell);
             _builtFor = place.Id;
             _builtPlan = plan;
+            _brandVersion = -1;   // the sign and the awning of a new shell
+            _brandSign = null;
             _shell = new GameObject("Restaurant shell");
             _shell.transform.SetParent(transform, false);
             Transform t = _shell.transform;
@@ -569,7 +586,9 @@ namespace Cafe.Unity
         private void PaintAwning()
         {
             _builtAwning = StyleView.Awning;
-            Material a = PlaceholderFactory.MakeMaterial(StyleLooks.Part(_builtAwning, 0)), b = PlaceholderFactory.MakeMaterial(StyleLooks.Part(_builtAwning, 1));
+            Color stripeA, stripeB;
+            StyleView.AwningColours(out stripeA, out stripeB);
+            Material a = PlaceholderFactory.MakeMaterial(stripeA), b = PlaceholderFactory.MakeMaterial(stripeB);
             for (int i = 0; i < _awningA.Count; i++) if (_awningA[i] != null) _awningA[i].sharedMaterial = a;
             for (int i = 0; i < _awningB.Count; i++) if (_awningB[i] != null) _awningB[i].sharedMaterial = b;
         }

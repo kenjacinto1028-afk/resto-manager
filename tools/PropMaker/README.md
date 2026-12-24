@@ -10,6 +10,7 @@ Every new model of the Phase 6 look (dishes, machines, furniture, street things,
 - `python3 make.py dishes_a --export`: writes `Art/Own/Food/<id>.fbx` and `UI/Dishes/<id>.png` (256 x 256, see-through).
 - `python3 check_fbx.py`: reads every finished file back and compares it with a KayKit file that works in the game (axes, units, unturned root, colours).
 - `samples/`: the scripts behind the approval pictures (2026-12-23). Not used by the game.
+- Own brand, in the game: `brand_masks.js [node_modules]` writes the masks, the letter atlas and the outlines to `Resources/UI/Brand/`; `BrandArt` draws with them. Run it again after a change to `logo.js` or the font. The props are `menu_board` (street.py), `brand_cup` and `brand_bag` (handheld.py).
 - Own brand (6.10): `logo.js` draws the logos (needs `npm i @phosphor-icons/core @fontsource/fredoka`), `brand_names.js` the sign and menu pictures, `brand.py ember|whisker out.png 1920 1080 24` the shop scene, `brand_ui.js` the three screens (it reads `ui_mockups.js` as `gen.js`).
 
 ## Rules for a model

@@ -31,6 +31,10 @@ namespace Cafe.Unity
             public GameObject Phone, Flash, Bird, Cards, Fries, SeatUmbrella;
             /// <summary>Step 6.2: the dishes in front of a guest who eats.</summary>
             public PlateSet Plates;
+            /// <summary>Step 6.10: your cup or bag in the hands of a guest who takes away.</summary>
+            public GameObject ToGo;
+            public int ToGoVersion;
+            public bool ToGoDrink;
             public float FlashUntil;      // real time when the photo flash ends
             public bool FlashDone;        // the flash of this photo was shown
         }
@@ -150,6 +154,7 @@ namespace Cafe.Unity
             e.HasPos = false;
             HideSeatProps(e);
             if (e.Plates != null) e.Plates.SetActive(false);
+            if (e.ToGo != null) e.ToGo.SetActive(false);
             Stack<Entry> pool;
             if (!_pools.TryGetValue(e.Rig.Model, out pool))
             {
@@ -348,7 +353,11 @@ namespace Cafe.Unity
         {
             bool sitting = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering;
             bool standing = g.State == GuestState.EatingStanding;
-            if (!sitting && !standing) { if (e.Plates != null) e.Plates.SetActive(false); return; }
+            BrandState brand = standing ? StyleView.BrandAt(BrandCatalog.Cups) : null;
+            if (brand == null && e.ToGo != null) e.ToGo.SetActive(false);
+            if (!sitting && !standing || brand != null) { if (e.Plates != null) e.Plates.SetActive(false); }
+            if (brand != null) { UpdateToGo(e, g, pos, brand); return; }
+            if (!sitting && !standing) return;
             if (e.Plates == null) e.Plates = new PlateSet(transform);
             _dishIds.Clear();
             g.DishIds(_dishIds);
@@ -369,6 +378,26 @@ namespace Cafe.Unity
             bool bench = _runner.Sim.SeatOnBench(g.Seat);
             t.rotation = Quaternion.Euler(0f, YawTo(dir.x, dir.z) + 180f, 0f);   // the dish's front looks at the guest
             t.position = pos + dir * (bench ? 0.3f : far < 0.5f ? 0.27f : Mathf.Max(0.34f, far - 0.3f)) + new Vector3(0f, bench ? 0.62f : TableTop, 0f);
+        }
+
+        /// <summary>Step 6.10: what is taken away is in your cup (a drink) or your bag, instead of the dish in the hands.</summary>
+        private void UpdateToGo(Entry e, Guest g, Vector3 pos, BrandState brand)
+        {
+            _dishIds.Clear();
+            g.DishIds(_dishIds);
+            MenuItemDef first = _dishIds.Count > 0 ? Catalog.Item(_dishIds[0]) : null;
+            bool drink = first != null && first.IsDrink;
+            if (e.ToGo == null || e.ToGoVersion != StyleView.Version || e.ToGoDrink != drink)
+            {
+                if (e.ToGo != null) { e.ToGo.SetActive(false); Destroy(e.ToGo); }
+                e.ToGoVersion = StyleView.Version;
+                e.ToGoDrink = drink;
+                e.ToGo = drink ? BrandArt.SpawnCup(brand, transform, Vector3.zero, 0.34f) : BrandArt.SpawnBag(brand, transform, Vector3.zero, 0.34f);
+                if (e.ToGo == null) return;
+            }
+            e.ToGo.SetActive(true);
+            e.ToGo.transform.position = pos + Quaternion.Euler(0f, e.Yaw, 0f) * new Vector3(0f, drink ? 0.82f : 0.7f, 0.36f);
+            e.ToGo.transform.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
         }
 
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>

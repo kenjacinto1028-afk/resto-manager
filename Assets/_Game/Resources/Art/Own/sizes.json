@@ -1665,6 +1665,20 @@
 0.948
 ]
 },
+"Own/Props/brand_bag": {
+"size": [
+0.236,
+0.32,
+0.156
+]
+},
+"Own/Props/brand_cup": {
+"size": [
+0.162,
+0.322,
+0.162
+]
+},
 "Own/Props/cards": {
 "size": [
 0.343,
@@ -1894,6 +1908,13 @@
 1.96,
 2.16,
 1.067
+]
+},
+"Own/Street/menu_board": {
+"size": [
+0.6,
+0.998,
+0.407
 ]
 },
 "Own/Street/my_truck": {

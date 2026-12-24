@@ -17,7 +17,9 @@ def mat(m):
     M = bpy.data.materials.new('m'); M.use_nodes = True; n = M.node_tree; n.nodes.clear(); N, L = n.nodes.new, n.links.new
     base = N('ShaderNodeRGB'); base.outputs[0].default_value = lin(m['c']); out = base.outputs[0]
     def tex(p):
-        q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(os.path.join(RES, p + '.png'), check_existing=True); q.interpolation = 'Closest' if 'palette' in p else 'Linear'; return q.outputs[0]
+        q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(os.path.join(RES, p + '.png'), check_existing=True); q.interpolation = 'Closest' if 'palette' in p else 'Linear'
+        if '.json_tex' in p: q.image.alpha_mode = 'CHANNEL_PACKED'   # pictures made in code: opaque materials take the colour as it is
+        return q.outputs[0]
     def mul(a, b): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; q.blend_type = 'MULTIPLY'; q.inputs[0].default_value = 1; L(a, q.inputs[6]); L(b, q.inputs[7]); return q.outputs[2]
     def rgb(c): q = N('ShaderNodeRGB'); q.outputs[0].default_value = c; return q.outputs[0]
     if m['tex'] and os.path.exists(os.path.join(RES, m['tex'] + '.png')): out = mul(out, tex(m['tex']))
@@ -38,6 +40,22 @@ def clips():
         old = set(bpy.data.actions); keep = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(RES, 'Art/KayKit/Characters', f + '.fbx'))
         for a in set(bpy.data.actions) - old: a.use_fake_user = True; actions.setdefault(a.name.split('|')[1] if '|' in a.name else a.name, a)
         for o in set(bpy.data.objects) - keep: bpy.data.objects.remove(o)
+
+# step 6.10: how the chest bone has moved from its rest pose, in the model's own space as `model` leaves it
+chests = {}
+def chest(path, clip):
+    if (path, clip) not in chests:
+        clips(); old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(RES, path + '.fbx')); new = [o for o in bpy.data.objects if o not in old]
+        arm = [o for o in new if o.type == 'ARMATURE'][0]; a = actions.get(clip)
+        if a:
+            arm.animation_data_create(); arm.animation_data.action = a
+            if getattr(a, 'slots', None): arm.animation_data.action_slot = a.slots[0]
+            sc.frame_set(int((a.frame_range[0] + a.frame_range[1]) * .4))
+        bpy.context.view_layer.update()
+        T = Matrix(((-1, 0, 0, 0), (0, -1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))) @ arm.matrix_world
+        chests[path, clip] = T @ arm.pose.bones['chest'].matrix @ arm.data.bones['chest'].matrix_local.inverted() @ T.inverted()
+        for o in new: bpy.data.objects.remove(o)
+    return chests[path, clip]
 
 models = {}
 def model(path, clip):
@@ -79,6 +97,9 @@ def put(me, mw, ms, shadow=True):
 for it in D['items']:
     ms = it['mats']; mw = world(it['m'])
     if not ms: continue
+    if 'pose' in it and it['pose']['clip']:
+        p = it['pose']; rig = world(p['rig']); scale = Matrix.Scale(.8, 4)   # the characters' pack scale
+        mw = rig @ scale @ chest(p['model'], p['clip']) @ scale.inverted() @ rig.inverted() @ mw
     if 'verts' in it:
         me = bpy.data.meshes.new('q'); t = it['tris']; me.from_pydata([sw(v) for v in it['verts']], [], [(t[i], t[i + 2], t[i + 1]) for i in range(0, len(t), 3)]); me.update()
         if 'uv' in it and it['uv']:

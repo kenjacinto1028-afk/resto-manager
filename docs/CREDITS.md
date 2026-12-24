@@ -10,6 +10,7 @@ Everything below is **CC0** (public domain) or ours unless the row says otherwis
 | Character Animations 1.1 (mannequin + Rig_Medium animations) | `.../Art/KayKit/Characters` | Kay Lousberg | CC0 |
 | Interface Sounds, RPG Audio, Impact Sounds, Music Jingles | `.../Audio/Sfx`, `.../Audio/Jingles` (renamed by use) | Kenney, kenney.nl | CC0 (`Audio/Sfx/License-Kenney.txt`) |
 | Music: "Families", "Opinions", "Autumn", "City In The Rearview", "Dream Pop" (album *Chill Beats*) | `.../Audio/Music` (re-encoded, loudness-matched) | HoliznaCC0, via OpenGameArt ("Chill Beats Collection") | CC0 |
+| Brand logo pictures (40, step 6.10): Phosphor Icons "fill" (@phosphor-icons/core), rendered to white masks by `tools/PropMaker/brand_masks.js` | `.../Resources/UI/Brand/pic_*.bytes` | Phosphor Icons, phosphoricons.com | MIT (`Phosphor-LICENSE.txt` next to the files) |
 | Font: Nunito (Regular 600 and Bold 800, cut from the variable font) | `.../Resources/UI/Fonts` | Vernon Adams, Cyreal, Jacques Le Bailly (Google Fonts) | SIL Open Font License 1.1 (`Nunito-OFL.txt` next to the files): free to use and ship in games |
 | People (27 character models, 12 of them staff uniforms) and uniform pictures | `.../Resources/Art/People` | Made for this project in Blender (`tools/CharacterMaker`), on the KayKit Rig_Medium skeleton | ours |
 | The other UI icons (42 line icons) | `.../Resources/UI/Icons` | Made for this project (some shapes follow the browser demo's toolbar icons) | ours |
