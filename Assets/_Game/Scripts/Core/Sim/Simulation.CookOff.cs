@@ -149,12 +149,14 @@ namespace Cafe.Core
             return false;
         }
 
+        public const string CookAloneText = "Nobody would be cooking here. Hire another cook and give them hours first.";
+
         private string CookReason(string cookId, Schedule grid)
         {
             Employee e = State.Staff.Find(cookId);
             if (e == null || e.IsTemp) return "Pick a cook.";
             if (e.OffGrid) return e.Name + " works somewhere else.";
-            return NobodyCooksWithout(e, grid) ? "Nobody would be cooking here." : null;
+            return NobodyCooksWithout(e, grid) ? CookAloneText : null;
         }
 
         private string DishReason(string dishId)

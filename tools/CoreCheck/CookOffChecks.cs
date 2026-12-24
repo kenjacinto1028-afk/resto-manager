@@ -246,7 +246,7 @@ namespace CoreCheck
             Simulation only = CkAnnounced(87210);
             only.State.Staff.Schedule.ClearAll();
             SfShift(only, only.State.Staff.Find("emp1"), 0, 9, 23);
-            Check("8.7: your only cook on duty cannot go", only.CookOffBlockReason("emp1", Catalog.HotDog) == "Nobody would be cooking here.", only.CookOffBlockReason("emp1", Catalog.HotDog));
+            Check("8.7: your only cook on duty cannot go", only.CookOffBlockReason("emp1", Catalog.HotDog) == Simulation.CookAloneText, only.CookOffBlockReason("emp1", Catalog.HotDog));
             Check("8.7: somebody who is not on the grill then can", only.CookOffBlockReason("emp2", Catalog.HotDog) == null, only.CookOffBlockReason("emp2", Catalog.HotDog));
         }
 
