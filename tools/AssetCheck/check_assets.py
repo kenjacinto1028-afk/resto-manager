@@ -8,16 +8,38 @@ def has(path_no_ext, exts):
     return any(os.path.isfile(os.path.join(res, path_no_ext + e)) for e in exts)
 d = json.load(open(os.path.join(res, 'Art', 'scene_dressing.json')))
 sizes = json.load(open(os.path.join(res, 'Art', 'model_sizes.json')))['models']
+own = json.load(open(os.path.join(res, 'Art', 'Own', 'sizes.json')))   # step 6.2: our own models (tools/PropMaker)
+def model_file(m): return 'Art/' + m if m.startswith('Own/') else 'Art/KayKit/' + m
 models = sorted({it['model'] for it in d['items'] if 'model' in it})
 for m in models:
-    if not has('Art/KayKit/' + m, ['.fbx']): print('MISSING model', m); fails += 1
-    if m not in sizes: print('NO SIZE for', m); fails += 1
+    if not has(model_file(m), ['.fbx']): print('MISSING model', m); fails += 1
+    if m not in sizes and m not in own: print('NO SIZE for', m); fails += 1
 for it in d['items']:
     if 'prim' in it and it['prim'] != 'box': print('UNKNOWN prim', it); fails += 1
     for f in (it.get('when') or '').split('|'):
         if f and f not in {'roof','sign','fryer','nofryer','lemonade','table2','specials','rival'}: print('UNKNOWN flag', f); fails += 1
 for pack, tex in [('Restaurant','restaurantbits_texture'),('Furniture','furniturebits_texture'),('City','citybits_texture')]:
     if not has(f'Art/KayKit/{pack}/{tex}', ['.png']): print('MISSING texture', pack); fails += 1
+for t in sorted({it['tex'] for it in d['items'] if 'tex' in it}):
+    if not has('Art/Own/Textures/' + t, ['.png']): print('MISSING ground texture', t); fails += 1
+# step 6.2: every own model and wall/floor texture named in the scripts, and a model and a picture for every dish on the menu
+named, code = set(), ''
+for dp, _, fs in os.walk(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Unity')):
+    for f in fs:
+        if f.endswith('.cs'): code += open(os.path.join(dp, f)).read()
+named = {'Own/' + n for n in re.findall(r'"Own/([A-Za-z]+/[a-z0-9_]+)"', code)} | {'Own/' + n for n in re.findall(r'\bOwn\("([A-Za-z]+/[a-z0-9_]+)"', code)}
+for n in sorted(named):
+    if n.endswith('_'): continue   # the rest of the name is added in code
+    if not has('Art/' + n, ['.fbx']): print('MISSING own model', n); fails += 1
+for t in sorted(set(re.findall(r'"(brick|panels|planks|wall_tiles|kitchen_floor|grass|paving|patio|plaster)"', code))):
+    if not has('Art/Own/Textures/' + t, ['.png']): print('MISSING texture', t); fails += 1
+rules = open(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Core', 'Rules', 'Catalog.cs')).read()
+dishes = json.load(open(os.path.join(root, 'tools', 'AssetCheck', 'dishes.json')))
+for i in dishes:
+    if '"' + i + '"' not in rules: print('dishes.json names a dish the game does not have', i); fails += 1
+    if not has('Art/Own/Food/' + i, ['.fbx']): print('MISSING dish model', i); fails += 1
+    if not has('UI/Dishes/' + i, ['.png']): print('MISSING dish picture', i); fails += 1
+print(f'Own models named in code: {len(named)}, dishes: {len(dishes)}')
 # every "Audio/..." string in the Unity scripts must exist
 scripts = os.path.join(root, 'Assets', '_Game', 'Scripts', 'Unity')
 names = set()

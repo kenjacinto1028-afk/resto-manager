@@ -15,8 +15,12 @@ namespace Cafe.Unity
         private static StyleView _instance;
         private static int _version;
 
-        /// <summary>Goes up whenever the look of any slot changes.</summary>
+        /// <summary>Goes up whenever the look of any slot changes, the brand, its switches or what it covers included.</summary>
         public static int Version { get { return _version; } }
+
+        // step 6.10: the brand as last seen, and where it shows (a bit per place, one per crew)
+        private BrandState _brand = new BrandState();
+        private int _covers;
 
         private GameRunner _runner;
         private StandView _stand;
@@ -60,6 +64,46 @@ namespace Cafe.Unity
         }
 
         // ------------------------------------------------------------------ what is shown
+
+        /// <summary>Step 6.10: the brand to draw at this place (BrandCatalog.Places) right now, or null. Trying on an item beats it.</summary>
+        public static BrandState BrandAt(string place) { return BrandAt(place, null); }
+
+        /// <summary>Step 6.10: the same for the uniform of one crew.</summary>
+        public static BrandState BrandAt(string place, string crew)
+        {
+            StyleView v = _instance;
+            if (v == null || v.Sim == null || !v.Sim.Brand.Shows(place)) return null;
+            StyleItem t = v.TryItem;
+            if (t != null && (place == BrandCatalog.Awning && t.Kind == StyleKinds.Awning || place == BrandCatalog.Truck && t.Kind == StyleKinds.Truck
+                || place == BrandCatalog.Uniforms && t.Kind == StyleKinds.Uniform && (v._tryCrew == StyleCrews.Everyone || v._tryCrew == crew))) return null;
+            return v.Sim.Brand;
+        }
+
+        /// <summary>The game being drawn, or null (the brand stage asks what you sell and wear).</summary>
+        internal static Simulation Current { get { return _instance != null ? _instance.Sim : null; } }
+
+        /// <summary>The string lights' neighbour, the neon sign, is up.</summary>
+        internal static bool NeonUp { get { return _instance != null && _instance._extras[3].On; } }
+
+        /// <summary>String lights or bunting hang along the roof edge: the stand's name board sits above them.</summary>
+        internal static bool EdgeUp { get { return _instance != null && (_instance._extras[0].On || _instance._extras[1].On); } }
+
+        /// <summary>The two stripe colours of the awning right now.</summary>
+        public static void AwningColours(out Color a, out Color b)
+        {
+            BrandState brand = BrandAt(BrandCatalog.Awning);
+            StylePick pick = Awning;
+            a = brand != null ? BrandArt.Main(brand) : StyleLooks.Part(pick, 0);
+            b = brand != null ? BrandArt.Cream : StyleLooks.Part(pick, 1);
+        }
+
+        private int Covers()
+        {
+            int mask = 0, bit = 0;
+            for (int i = 0; i < BrandCatalog.Places.Length; i++, bit++) if (BrandAt(BrandCatalog.Places[i]) != null) mask |= 1 << bit;
+            for (int i = 0; i < StyleCrews.All.Length; i++, bit++) if (BrandAt(BrandCatalog.Uniforms, StyleCrews.All[i]) != null) mask |= 1 << bit;
+            return mask;
+        }
 
         private Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
 
@@ -169,11 +213,21 @@ namespace Cafe.Unity
                 _extras[i] = x;
                 _extrasDirty = true;
             }
-            if (changed) _version++;
-            if (awning) PaintAwning();
+            bool brand = !sim.Brand.SameAs(_brand);
+            if (brand)
+            {
+                _brand = sim.Brand.Copy();
+                BrandArt.InUse(_brand.Set ? _brand : null);
+            }
+            int covers = Covers();
+            brand |= covers != _covers;
+            _covers = covers;
+            if (changed || brand) _version++;
+            if (awning || brand) PaintAwning();
 
             FloorPlan plan = sim.OwnsHere ? sim.Floor : null;
             if (_extrasDirty || _builtAtRestaurant != sim.AtRestaurant || _builtPlan != plan) { _builtPlan = plan; BuildExtras(sim.AtRestaurant); }
+            UpdateMenuBoard(sim);
             if (_root == null) return;
             if (_onRoof != null)
             {
@@ -189,6 +243,35 @@ namespace Cafe.Unity
             Glow(sim);
         }
 
+        // ------------------------------------------------------------------ step 6.10: the brand's menu board
+
+        // beside the door, or left of the stand behind the line: off every walking path, outside the patio, no scene prop there
+        private static readonly Vector3 MenuAtRestaurant = new Vector3(6.75f, 0f, 3.3f), MenuAtStand = new Vector3(-3.9f, 0f, 2.8f);
+        private GameObject _menuBoard;
+        private int _menuSignature;
+        private float _menuNext;
+        private readonly List<string> _dishNames = new List<string>(), _dishPrices = new List<string>();
+
+        /// <summary>Made again only when the brand, the dishes or their prices changed; looked at about once a second.</summary>
+        private void UpdateMenuBoard(Simulation sim)
+        {
+            BrandState b = BrandAt(BrandCatalog.MenuBoard);
+            if (b == null)
+            {
+                if (_menuBoard != null) { _menuBoard.SetActive(false); Destroy(_menuBoard); _menuBoard = null; }
+                _menuSignature = 0;
+                return;
+            }
+            if (_menuBoard != null && Time.unscaledTime < _menuNext) return;
+            _menuNext = Time.unscaledTime + 1f;
+            int signature = BrandProps.MenuSignature(sim) * 31 + _version * 2 + (sim.AtRestaurant ? 1 : 0);
+            if (_menuBoard != null && signature == _menuSignature) return;
+            _menuSignature = signature;
+            if (_menuBoard != null) { _menuBoard.SetActive(false); Destroy(_menuBoard); }
+            BrandProps.Dishes(sim, _dishNames, _dishPrices);
+            _menuBoard = BrandArt.SpawnMenuBoard(b, _dishNames, _dishPrices, transform, sim.AtRestaurant ? MenuAtRestaurant : MenuAtStand, 0f);
+        }
+
         private bool Note(int slot, StylePick now)
         {
             if (now.Equals(_picks[slot])) return false;
@@ -198,9 +281,10 @@ namespace Cafe.Unity
 
         private void PaintAwning()
         {
-            Color a = StyleLooks.Part(_picks[3], 0), b = StyleLooks.Part(_picks[3], 1);
+            Color a, b;
+            AwningColours(out a, out b);
             if (_dressing != null) _dressing.SetAwning(a, b);
-            else if (_stand != null) _stand.SetAwning(_picks[3].Id == StyleCatalog.AwningClassic, a, b);
+            else if (_stand != null) _stand.SetAwning(_picks[3].Id == StyleCatalog.AwningClassic && BrandAt(BrandCatalog.Awning) == null, a, b);
         }
 
         /// <summary>Bulbs and lamps come on after dark; the neon sign is lit while you are open.</summary>
@@ -332,6 +416,12 @@ namespace Cafe.Unity
                 for (int i = 0; i < xs.Length; i++)
                 {
                     if (atRestaurant && xs[i] > right - 0.45f) continue;   // step 5.4: no wall there
+                    if (ArtLibrary.Spawn("Own/Building/window_box", under, new Vector3(xs[i], y - 0.14f, z + 0.07f), 0f, Vector3.one) != null)   // step 6.2: our own model
+                    {
+                        for (int k = 0; k < 7; k++, n++)
+                            ArtLibrary.Spawn("Own/Building/blossom", under, new Vector3(xs[i] - 0.36f + k * 0.12f, y + 0.11f + (k % 2) * 0.03f, z + 0.07f + (k % 2 == 0 ? 0.04f : -0.03f)), k * 40f, Vector3.one * 1.25f, "#" + ColorUtility.ToHtmlStringRGB(StyleLooks.Part(pick, n)));
+                        continue;
+                    }
                     Box("Flower box", under, new Vector3(xs[i], y, z), new Vector3(0.9f, 0.16f, 0.16f), new Color(0.55f, 0.38f, 0.22f));
                     Box("Leaves", under, new Vector3(xs[i], y + 0.11f, z), new Vector3(0.82f, 0.07f, 0.12f), new Color(0.37f, 0.62f, 0.34f));
                     for (int k = 0; k < 6; k++, n++)
@@ -344,7 +434,7 @@ namespace Cafe.Unity
                 Vector3 at = atRestaurant ? new Vector3(Mathf.Min(5.8f, right - 0.6f), 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
                 Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _onWall.transform : top, at);
                 sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
-                Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
+                if (ArtLibrary.Spawn("Own/Building/neon_board", sign, Vector3.zero, 180f, Vector3.one) == null) Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
                 _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);
                 _neonText.text = "OPEN";
                 _neonText.fontStyle = FontStyle.Bold;

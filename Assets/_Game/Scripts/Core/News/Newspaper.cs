@@ -92,11 +92,11 @@ namespace Cafe.Core
             }
             else if (r.MarcoToday && rv.HasLast)
             {
-                string text = (rv.LastWon ? "Your stand edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
+                string text = (rv.LastWon ? (sim.Brand.Set ? sim.BrandName : "Your stand") + " edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
                     + (rv.Signature != null ? " and are talking up their " + rv.Signature : "") + ". "
                     + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
                     + (rv.PactDays > 0 ? " The shared lunch special continues tomorrow." : "");
-                paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your stand" : Rival.ShopName + " wins the lunch crowd", Text = text });
+                paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour " + (sim.Brand.Set ? sim.BrandName : "your stand") : Rival.ShopName + " wins the lunch crowd", Text = text });
             }
 
             AddStreetRivalStories(sim, r, paper);   // step 4.4
@@ -204,8 +204,8 @@ namespace Cafe.Core
             }
             paper.Add(new NewsStory
             {
-                Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your place" : shop + " wins the day",
-                Text = (rv.LastWon ? "Your place edged out " : "People lined up at ") + shop + (rv.LastWon ? " today. " : " today. ") + rv.Def.ItemPlural + " " + Wallet.Money(rv.Price) + " there"
+                Section = "Across the street", Headline = rv.LastWon ? "Locals still favour " + (sim.Brand.Set ? sim.BrandName : "your place") : shop + " wins the day",
+                Text = (rv.LastWon ? sim.BrandName + " edged out " : "People lined up at ") + shop + (rv.LastWon ? " today. " : " today. ") + rv.Def.ItemPlural + " " + Wallet.Money(rv.Price) + " there"
                     + (rv.Signature != null ? ", and they are talking up the " + rv.Signature : "") + ". "
                     + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
             });

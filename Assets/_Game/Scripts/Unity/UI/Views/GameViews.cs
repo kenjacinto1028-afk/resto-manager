@@ -45,6 +45,7 @@ namespace Cafe.Unity
 
                 VisualElement card = Ui.Card("slot-card");
                 card.Add(Ui.TitleText(GameRunner.SlotTitle(name), "t-big", "t-wrap"));
+                if (s.Exists && s.BrandName.Length > 0) card.Add(Ui.BoldText(s.BrandName, "t-wrap", "slot-brand"));
                 card.Add(Ui.Text(s.Exists ? s.Label + (s.Damaged ? " (damaged)" : "") : "Empty", "t-soft", "t-wrap", "slot-what"));
                 card.Add(ConfirmBtn(c, "Save here", "Overwrite?", "warm", () => { runner.SaveSlot(name); _savesBump++; }, () => s.Exists,
                     "Save your stand as it was this morning in this slot."));
@@ -59,7 +60,7 @@ namespace Cafe.Unity
             t.Filter("Story", s => s.Mode == Modes.Story);
             t.Filter("Sandbox", s => s.Mode == Modes.Sandbox);
             t.Filter("Challenges", s => s.Mode == Modes.Challenge);
-            t.Col(new Column<SlotInfo>("Save") { Text = s => SaveService.BaseOf(s.Name) == Balance.Save.AutoSlot ? "Autosave" : GameRunner.SlotTitle(SaveService.BaseOf(s.Name)), Sub = s => Modes.Name(s.Mode) + (s.Damaged ? ", damaged" : ""), BoldText = true, SortKey = s => s.Mode });
+            t.Col(new Column<SlotInfo>("Save") { Text = s => SaveService.BaseOf(s.Name) == Balance.Save.AutoSlot ? "Autosave" : GameRunner.SlotTitle(SaveService.BaseOf(s.Name)), Sub = s => (s.BrandName.Length > 0 ? s.BrandName + ", " : "") + Modes.Name(s.Mode) + (s.Damaged ? ", damaged" : ""), BoldText = true, SortKey = s => s.Mode });
             t.Col(new Column<SlotInfo>("Day", 56) { Right = true, DescFirst = true, SortKey = s => s.Day, Text = s => s.Damaged ? "" : s.Day.ToString() });
             t.Col(new Column<SlotInfo>("Cash", 116) { Right = true, DescFirst = true, SortKey = s => s.Cash, Text = s => s.Damaged ? "" : s.Unlimited ? "Unlimited" : Ui.Money(s.Cash) });
             t.Col(new Column<SlotInfo>("Saved", 150) { Right = true, DescFirst = true, SortKey = s => s.SavedAtUtc ?? "", Text = s => SavedText(s.SavedAtUtc) });

@@ -66,6 +66,8 @@ namespace Cafe.Core
         }
         internal readonly List<Vec2> Path = new List<Vec2>();
         internal TableGroup Group;
+        /// <summary>Step 6.2, looks only: the group whose food is on the tray, or null.</summary>
+        public TableGroup Serves { get { return Carrying ? Group : null; } }
         internal double Timer;
         internal int Lane = 1;
     }

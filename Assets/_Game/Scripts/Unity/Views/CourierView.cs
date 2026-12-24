@@ -14,6 +14,7 @@ namespace Cafe.Unity
         {
             public CharacterRig Rig;
             public GameObject Bag;
+            public int Version = -1;   // step 6.10: the bag as last made
             public float Yaw;
         }
 
@@ -35,9 +36,20 @@ namespace Cafe.Unity
             look.Skin = id % 2 == 0 ? CharacterLook.Hex(0xA86F4C) : CharacterLook.Hex(0xF2C9A0);
             look.Hair = CharacterLook.Hex(0x2E2522);
             Entry e = new Entry { Rig = CharacterRig.Create("Courier " + id, transform, look) };
-            PlaceholderFactory.Box("Backpack", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), new Vector3(0.45f, 0.45f, 0.25f), CharacterLook.Hex(0x1E8A34));
-            e.Bag = PlaceholderFactory.Box("Bag", e.Rig.transform, new Vector3(0f, 0.9f, 0.35f), new Vector3(0.22f, 0.24f, 0.16f), new Color(0.72f, 0.55f, 0.35f));
+            if (ArtLibrary.Spawn("Own/Props/courier_bag", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), 0f, Vector3.one) == null)
+                PlaceholderFactory.Box("Backpack", e.Rig.transform, new Vector3(0f, 1.05f, -0.3f), new Vector3(0.45f, 0.45f, 0.25f), CharacterLook.Hex(0x1E8A34));
             return e;
+        }
+
+        /// <summary>What they carry is your food: your bag (step 6.10), else a plain paper one. The green backpack is the app's.</summary>
+        private static void MakeBag(Entry e)
+        {
+            e.Version = StyleView.Version;
+            if (e.Bag != null) { e.Bag.SetActive(false); Destroy(e.Bag); }
+            BrandState b = StyleView.BrandAt(BrandCatalog.Cups);
+            e.Bag = b != null ? BrandArt.SpawnBag(b, e.Rig.transform, new Vector3(0f, 0.64f, 0.36f), 0.34f)
+                : ArtLibrary.Spawn("Own/Props/paper_bag", e.Rig.transform, new Vector3(0f, 0.78f, 0.35f), 0f, Vector3.one);
+            if (e.Bag == null) e.Bag = PlaceholderFactory.Box("Bag", e.Rig.transform, new Vector3(0f, 0.9f, 0.35f), new Vector3(0.22f, 0.24f, 0.16f), new Color(0.72f, 0.55f, 0.35f));
         }
 
         private void Update()
@@ -50,6 +62,7 @@ namespace Cafe.Unity
                 foreach (KeyValuePair<int, Entry> kv in _entries) if (kv.Value.Rig != null) Destroy(kv.Value.Rig.gameObject);
                 _entries.Clear();
             }
+            if (_tablet == null) _tablet = ArtLibrary.Spawn("Own/Props/tablet", transform, new Vector3(1.6f, 0.95f, 2.3f), 180f, Vector3.one);
             if (_tablet == null) _tablet = PlaceholderFactory.Box("Delivery tablet", transform, new Vector3(1.6f, 0.99f, 2.3f), new Vector3(0.3f, 0.05f, 0.22f), new Color(0.12f, 0.13f, 0.16f));
             bool tablet = sim.AtRestaurant && sim.DeliveryOn;
             if (_tablet.activeSelf != tablet) _tablet.SetActive(tablet);
@@ -67,6 +80,7 @@ namespace Cafe.Unity
                     e.Yaw = Mathf.Atan2((float)k.Heading.X, (float)k.Heading.Z) * Mathf.Rad2Deg;
                 }
                 _seen.Add(k.Id);
+                if (e.Version != StyleView.Version) MakeBag(e);
                 Transform t = e.Rig.transform;
                 t.position = new Vector3((float)k.Pos.X, FloorY, (float)k.Pos.Z);
                 if (k.Heading.X != 0.0 || k.Heading.Z != 0.0) e.Yaw = Mathf.LerpAngle(e.Yaw, Mathf.Atan2((float)k.Heading.X, (float)k.Heading.Z) * Mathf.Rad2Deg, Mathf.Clamp01(Time.deltaTime * 12f));

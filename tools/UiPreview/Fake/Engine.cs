@@ -200,14 +200,8 @@ namespace UnityEngine
 
     public class Texture : Object { public int width = 64, height = 64; }
 
-    public class Texture2D : Texture
-    {
-        public string path;   // the image file the page points at
-        public static Texture2D whiteTexture { get { return new Texture2D(); } }
-    }
-
     public class Font : Object { public string path; }
-    public class TextAsset : Object { public string text; }
+    public class TextAsset : Object { public string text; public byte[] bytes; }
     public enum ScaleMode { StretchToFill, ScaleAndCrop, ScaleToFit }
 
     public static class Resources
@@ -220,14 +214,14 @@ namespace UnityEngine
                 : typeof(T) == typeof(Font) ? new[] { ".ttf", ".otf" }
                 : typeof(T) == typeof(UIElements.StyleSheet) ? new[] { ".uss" }
                 : typeof(T) == typeof(UIElements.ThemeStyleSheet) ? new[] { ".tss" }
-                : typeof(T) == typeof(TextAsset) ? new[] { ".json", ".txt" } : new string[0]);
+                : typeof(T) == typeof(TextAsset) ? new[] { ".json", ".txt", ".bytes" } : new string[0]);
             if (file == null) return null;
             object o = null;
             if (typeof(T) == typeof(Texture2D)) o = new Texture2D { path = file };
             else if (typeof(T) == typeof(Font)) o = new Font { path = file };
             else if (typeof(T) == typeof(UIElements.StyleSheet)) o = new UIElements.StyleSheet { path = file };
             else if (typeof(T) == typeof(UIElements.ThemeStyleSheet)) o = new UIElements.ThemeStyleSheet { path = file };
-            else if (typeof(T) == typeof(TextAsset)) o = new TextAsset { text = File.ReadAllText(file) };
+            else if (typeof(T) == typeof(TextAsset)) o = new TextAsset { text = File.ReadAllText(file), bytes = File.ReadAllBytes(file) };
             if (o != null) ((Object)o).name = Path.GetFileNameWithoutExtension(file);
             return (T)o;
         }

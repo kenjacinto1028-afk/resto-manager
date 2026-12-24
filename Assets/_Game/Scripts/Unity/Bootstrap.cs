@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -19,6 +20,7 @@ namespace Cafe.Unity
 
             GameObject root = new GameObject("GameRoot");
             GameRunner runner = root.AddComponent<GameRunner>();
+            DishArt.OwnRecipe = id => { OwnDish d = runner.Sim == null ? null : runner.Sim.FindOwnDish(id); return d == null ? null : d.Recipe; };
 
             GameObject world = new GameObject("World");
             world.transform.SetParent(root.transform, false);
