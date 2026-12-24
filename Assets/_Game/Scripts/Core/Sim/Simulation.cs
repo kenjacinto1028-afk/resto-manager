@@ -249,6 +249,7 @@ namespace Cafe.Core
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             f *= Rules.Guests;   // step 7.2
+            if (!AtRestaurant && (MarcoDeal == "closed" || MarcoDeal == "fight")) f *= Balance.Stories.CornerShowWalkers;   // step 8.4
             f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
             f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
             if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
@@ -363,7 +364,7 @@ namespace Cafe.Core
             if (_inShop) return;   // step 3.1: the game waits while the player is building
             while (simSeconds > 1e-9 && Phase == DayPhase.Open)
             {
-                if (PendingMoment != null) return;   // the game waits for the player's answer
+                if (Asking) return;   // the game waits for the player's answer (a moment, or a story card)
                 double dt = Math.Min(Balance.Time.MaxTickSeconds, simSeconds);
                 Tick(dt);
                 simSeconds -= dt;
@@ -430,8 +431,9 @@ namespace Cafe.Core
             TickMoments();
             TickSeasons();
             TickMoments2();   // step 4.5
+            TickPet(dt);   // step 8.8
             _progressTimer -= dt;
-            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
+            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); _storyLook = true; }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60, HasFryer);
             TickRush(dt);
             Service.Update(dt);
@@ -445,6 +447,7 @@ namespace Cafe.Core
                 Ai.Update(GuestList[i], dt);
             }
             FlushRemovals();
+            if (_storyLook) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
         }
 
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
@@ -564,6 +567,10 @@ namespace Cafe.Core
             Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
+            StaffMoneyMidnight();
+            TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
+            PetMidnight();   // step 8.8
+            CookOffMidnight();   // step 8.7: before the bankrupt check (a prize counts) and the paper
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
@@ -587,11 +594,12 @@ namespace Cafe.Core
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
+            StoryCardNow = null;   // step 8.1 (only possible without the Unity window): not answered, it comes again
             bool rivalWon = false;
             bool marco = MarcoHere;   // step 4.4: he only competes at the corner
             if (marco)
             {
-                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
+                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival, MarcoDeal != "partner");
                 rivalWon = State.Rival.LastWon;
             }
             else if (State.Rival.PactDays > 0) State.Rival.PactDays--;   // a shared lunch special still runs out while you are away
@@ -600,8 +608,11 @@ namespace Cafe.Core
             StreetRival competed = StreetRivalsMidnight(streetAnnounced);   // step 4.4
             if (competed != null) rivalWon = competed.LastWon;
             CleanMidnight();   // step 1.3: closing score and the spotless streak
+            _townNews.Clear();
+            BondsMidnight();   // step 8.3: before the growth, so a clash counts towards handing in notice
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
             Moments2Staff();    // step 4.5: days worked, and a rest after going home ill
+            StaffLeftMidnight();   // step 8.3: after the leavers have left
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
             int skillPoints = OwnerMidnight();   // step 5B.1: after the chapters
             string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
@@ -645,8 +656,9 @@ namespace Cafe.Core
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
             LastReport.MarcoToday = marco;   // step 4.4
+            if (marco && MarcoDeal == "partner") LastReport.RivalWon = false;   // step 8.4: partners have no contest
             LastReport.StreetRivalId = competed != null ? competed.Id : "";
-            LastReport.RivalActive = marco || competed != null;
+            LastReport.RivalActive = (marco && MarcoDeal != "partner") || competed != null;
             LastReport.RivalName = marco ? Rival.ShopName : competed != null ? competed.Def.Shop : "";
             for (int i = 0; i < streetAnnounced.Count; i++) LastReport.StreetAnnounced.Add(streetAnnounced[i].Id);
             LastReport.Reviews.AddRange(reviews);
@@ -721,6 +733,8 @@ namespace Cafe.Core
             r.SavedForTomorrow = Stats.SavedForTomorrow;
             r.OtherSpending = l.Other;
             r.ExtraIncome = l.Extra;   // step 4.5
+            r.FriendPlaces = l.FriendPlaces;   // step 8.3
+            r.MarcoShare = l.MarcoShare;   // step 8.4
             r.Rewards = l.Rewards;
             r.GoalsReached.AddRange(State.Progress.GoalsToday);
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);
@@ -819,6 +833,7 @@ namespace Cafe.Core
             if (State.TodayEvent.Snow) RainMudAtOpening();
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
+            StoryApplicants();   // step 8.2
             GrowthMorning();   // step 2.1: who rests today (sick days roll the dice only for unhappy people)
             TempMorning();   // step 5.2: booked temps join (after the rests, before the opening time is worked out)
             BeginMorning();
@@ -885,6 +900,9 @@ namespace Cafe.Core
             SeasonMorning();
             Moments2Morning();   // step 4.5
             CleanMorning();
+            StoryMorning();   // step 8.1: after the regulars' plan, before the save snapshot
+            CookOffTidy();   // step 8.7
+            PetMorning();   // step 8.8
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
             EnsureSpecial();   // step 5.3: a restaurant without this week's offers gets them (before the save snapshot)
             State.Wallet.OpenBooks();
@@ -898,6 +916,8 @@ namespace Cafe.Core
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
             TruckLeaveMorning();   // step 4.1: fees and loading happen after the snapshot, so a loaded morning sends it out again
+            CookOffDayStart();   // step 8.7: the same for the cook-off portion
+            PetDayStart();   // step 8.8
             if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));
             if (Holiday != null) Events.RaiseNotice("Today is " + Holiday.HolidayName + "! " + Holiday.Text);
             if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");

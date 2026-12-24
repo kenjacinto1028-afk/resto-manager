@@ -931,6 +931,7 @@
 .build-card.poor { opacity: 1; background-color: var(--inset); }
 .build-card.owned { background-color: var(--good-box); }
 .build-card .build-swatch { height: 46px; margin-bottom: 6px; align-items: center; justify-content: center; flex-shrink: 0; }
+.build-item { width: 100%; height: 84px; margin-bottom: 6px; flex-shrink: 0; border-radius: 8px; background-color: #FFE3AE; -unity-background-scale-mode: scale-to-fit; }
 .build-card .build-pic { width: 100%; height: 46px; margin-bottom: 6px; }
 .build-card .build-state { margin-top: 4px; }
 .build-panel .build-room { min-height: 232px; }
@@ -1103,3 +1104,13 @@
 .need.need-closable { flex-wrap: wrap; }
 .need-buttons { width: 100%; justify-content: flex-end; margin-top: 5px; }
 .need-buttons > .btn { margin-left: 5px; }
+
+/* step 6.18: food type chips with a second, smaller row */
+.chips-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.chips-col > .chips-sub > .chip-btn { min-height: 22px; padding: 0 8px; margin: 2px 4px 0 0; font-size: 11px; }
+
+/* step 6.18: confirm purchases, restock confirmed */
+.build-buy { padding: 4px 6px 4px 10px; border-radius: 12px; border-width: 2px; border-color: var(--edge); background-color: var(--inset); }
+.build-buy.warn { border-color: var(--tomato-dark); background-color: var(--sel); }
+.stk-confirm { justify-content: flex-end; align-items: center; margin-top: 6px; }
+.stk-confirm > .t { flex-shrink: 1; margin-right: 10px; }

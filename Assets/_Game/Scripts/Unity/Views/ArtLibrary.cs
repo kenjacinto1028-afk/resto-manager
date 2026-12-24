@@ -143,6 +143,9 @@ namespace Cafe.Unity
 
         private static float _glow = -1f, _windows = -1f;
 
+        /// <summary>What <see cref="SetNight"/> was last told (0 before the first time): for who turns it down for a moment and back.</summary>
+        internal static Vector2 Night { get { return new Vector2(Mathf.Max(0f, _glow), Mathf.Max(0f, _windows)); } }
+
         /// <summary>Step 6.4: how strongly our lamps, fires and screens shine, and the windows of the houses (0 = off, 1 = night). Cheap when nothing changed.</summary>
         public static void SetNight(float lamps, float windows)
         {

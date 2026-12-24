@@ -46,11 +46,11 @@ def booth():
     p = P()
     for s in (-1, 1):                              # s = -1 front bench, +1 back bench; backs to the outside
         p.box(0, s * .57, 0, 1.92, .32, .07, CHOC, bev=.02)
-        p.box(0, s * .57, .06, 1.9, .34, .28, WOOD2, bev=.03)
-        p.box(0, s * .555, .32, 1.84, .33, .13, TINT, bev=.055, tint=True)          # seat top 0.45
+        p.box(0, s * .57, .06, 1.9, .34, .23, WOOD2, bev=.03)
+        p.box(0, s * .555, .27, 1.84, .33, .13, TINT, bev=.045, tint=True)          # seat top 0.40, as high as every chair: people sit at one height
         p.box(0, s * .71, .06, 1.9, .08, .74, WOOD2, bev=.03)
         for i in range(4):                                                          # padded back rolls
-            p.box(-.69 + i * .46, s * .655, .47, .44, .09, .31, TINT, bev=.042, seg=1, tint=True)
+            p.box(-.69 + i * .46, s * .655, .42, .44, .09, .36, TINT, bev=.042, seg=1, tint=True)
         p.box(0, s * .69, .78, 1.96, .12, .07, WOOD3, bev=.03)
         for x in (-.94, .94):                                                       # end posts
             p.box(x, s * .575, .06, .1, .35, .5, WOOD, bev=.035, seg=1)
@@ -87,6 +87,56 @@ def table_square():
     return p
 
 
+IRON = 0x35404A
+
+
+def bend(pts, k=4):
+    """Rounds a line of points off: k short pieces between every two."""
+    q = [Vector(a) for a in [pts[0]] + list(pts) + [pts[-1]]]; out = []
+    for i in range(1, len(q) - 2):
+        a, b, c, d = q[i - 1:i + 3]
+        for j in range(k):
+            t = j / k; out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out + [tuple(q[-1])]
+
+
+def bistro_table():
+    """A small Paris cafe table: white marble with a brass rim on one slim iron leg with three curled feet. Top 0.80."""
+    p = P()
+    for i in range(3):
+        a = PI / 2 + i * 2 * PI / 3; u = lambda r, z: (r * math.cos(a), r * math.sin(a), z)
+        p.tube(bend([u(.02, .34), u(.1, .3), u(.18, .17), u(.27, .05), u(.35, .035), u(.385, .075), u(.36, .105)], 3), .026, IRON, r2=.016)
+        p.ball(*u(.31, .03), .03, IRON, n=8)
+    p.cyl(0, 0, .16, .034, .58, IRON, n=14); p.ring(0, 0, .36, .04, .018, BRASS, n=16, m=6); p.ring(0, 0, .62, .036, .014, BRASS, n=16, m=6)
+    p.cyl(0, 0, .70, .05, .06, IRON, r2=.2, n=20)
+    p.cyl(0, 0, .752, .5, .044, 0xF7F6F2, n=40, bev=.012); p.ring(0, 0, .772, .5, .021, BRASS, n=40, m=8)
+    for pts in ([(-.34, .2), (-.12, .1), (.04, .16), (.3, .02)], [(-.2, -.33), (-.06, -.18), (.16, -.22), (.3, -.3)], [(-.12, .1), (-.16, -.08), (-.3, -.12)]):   # marble veins
+        p.tube(bend([(x, y, .7945) for x, y in pts]), .004, 0xC9CDD4, m=5)
+    # an espresso, a sugar pot and one flower
+    p.cyl(.02, -.2, .796, .07, .01, PLATE, n=18, bev=.003); p.lathe(.02, -.2, .806, [(0, 0), (.025, 0), (.04, .045), (.033, .045), (0, .036)], PLATE, n=14); p.cyl(.02, -.2, .838, .031, .006, 0x5A3222, n=12, bev=0)
+    p.cyl(-.13, .06, .796, .036, .06, 0xE2574C, n=14); p.ball(-.13, .06, .864, .014, BRASS, n=8)
+    p.lathe(.07, .1, .796, [(0, 0), (.03, 0), (.036, .05), (.016, .1), (.02, .125), (0, .12)], 0x3FA796, n=14)
+    p.tube([(.07, .1, .9), (.08, .1, 1.0)], .006, GREEN, m=5); flower(p, .08, .1, 1.0, YELLOW, .04, ORANGE)
+    return p
+
+
+def bistro_chair():
+    """Bent iron chair with a round woven seat and a heart-round back. Seat 0.40 like the other chairs; the weave takes the colour choice."""
+    p = P()
+    for x, y in ((-.19, -.17), (.19, -.17)): p.tube([(x * .85, y * .85, .37), (x, y, .18), (x * 1.12, y * 1.12, .0)], .019, IRON)
+    side = [(.235, .26, 0), (.2, .2, .2), (.19, .19, .4), (.2, .235, .62), (.185, .27, .8), (.11, .292, .9)]
+    p.tube(bend(side + [(0, .3, .935)] + [(-x, y, z) for x, y, z in reversed(side)], 3), .021, IRON)
+    p.ring(0, 0, .2, .262, .013, IRON, n=28, m=6)
+    p.cyl(0, 0, .355, .245, .045, TINT, n=30, bev=.018, tint=True); p.ring(0, 0, .37, .245, .02, IRON, n=30, m=8)
+    for r in (.07, .13, .19): p.ring(0, 0, .3985, r, .006, 0xD9C6A0, n=26, m=5)
+    # the woven back sits inside the iron bow
+    back = [(-.165, .0), (.165, 0), (.172, .15), (.15, .27), (.08, .35), (0, .372), (-.08, .35), (-.15, .27), (-.172, .15)]
+    p.prism(0, .255, .36, back, .03, TINT, bev=.01, rot=(PI / 2 - .2, 0, 0), tint=True); p.parts[-1].location = (0, .222, .545)
+    for z in (.62, .7, .78): p.box(0, .222 + (z - .545) * .2 - .02, z, .29, .012, .014, 0xD9C6A0, bev=0, rot=(-.2, 0, 0))
+    p.tube([(-.19, .205, .535), (0, .215, .53), (.19, .205, .535)], .015, IRON)
+    return p
+
+
 def picnic_table():
     p = P()
     for s in (-1, 1):
@@ -116,18 +166,16 @@ def picnic_table():
 def bench():
     p = P()
     for x in (-.66, .66):                                                       # cast side frames
-        p.box(x, -.17, 0, .08, .08, .42, NAVY, bev=.025)
+        p.box(x, -.17, 0, .08, .08, .40, NAVY, bev=.025)
         p.box(x, .15, 0, .08, .08, .5, NAVY, bev=.025)
         p.tube([(x, .16, .45), (x, .215, .9)], .035, NAVY)
-        p.box(x, -.01, .35, .075, .42, .06, NAVY, bev=.02)
+        p.box(x, -.01, .29, .075, .42, .06, NAVY, bev=.02)
         p.tube([(x, -.18, .4), (x, -.2, .6), (x, -.12, .65), (x, .17, .62)], .03, NAVY)
         p.ball(x, .216, .92, .045, BRASS, n=12)
-    for i in range(3):                                                          # seat slats, top 0.46
-        p.box(0, -.16 + i * .14, .40, 1.46, .125, .06, TINTWOOD, bev=.022, tint=True)
+    for i in range(3):                                                          # seat slats, top 0.40, front edge at 0.17 so that knees bend over it
+        p.box(0, -.113 + i * .125, .34, 1.46, .113, .06, TINTWOOD, bev=.022, tint=True)
     for i, (z, y) in enumerate(((.57, .165), (.72, .185))):
         p.box(0, y, z, 1.46, .05, .12, TINTWOOD, bev=.022, rot=(-.13, 0, 0), tint=True)
-    p.box(-.45, -.04, .46, .34, .32, .07, RED, bev=.035, rot=(0, 0, .1))
-    p.box(-.45, -.04, .528, .2, .19, .008, CREAM, bev=.002, rot=(0, 0, .1))
     return p
 
 
@@ -169,14 +217,14 @@ def fine_table():
 def ramen_counter():
     """Counter part only, in the back half: top surface 0.86, stools stand at y = -0.25."""
     p = P()
-    p.box(0, .26, 0, 1.9, .3, .1, CHOC, bev=.02)
-    p.box(0, .26, .08, 1.9, .3, .73, WOOD2, bev=.025)
+    p.box(0, .29, 0, 1.9, .24, .1, CHOC, bev=.02)                              # the front stands back: room for feet
+    p.box(0, .29, .08, 1.9, .24, .73, WOOD2, bev=.025)
     for i in range(13):
-        p.box(-.87 + i * .145, .105, .15, .1, .03, .58, WOOD if i % 2 else 0xD59A62, bev=.012, seg=1)
-    p.box(0, .095, .73, 1.92, .03, .07, RED, bev=.01)
+        p.box(-.87 + i * .145, .165, .15, .1, .03, .58, WOOD if i % 2 else 0xD59A62, bev=.012, seg=1)
+    p.box(0, .155, .73, 1.92, .03, .07, RED, bev=.01)
     p.tube([(-.93, .06, .17), (.93, .06, .17)], .02, BRASS)
     for x in (-.8, 0, .8):
-        p.tube([(x, .11, .17), (x, .06, .17)], .014, BRASS)
+        p.tube([(x, .17, .17), (x, .06, .17)], .014, BRASS)
     p.box(0, .22, .80, 1.96, .4, .06, TINTWOOD, bev=.022, tint=True)
     for x in (-.65, 0, .65):                                                    # a setting at each stool
         p.box(x, .11, .858, .26, .14, .008, NAVY, bev=.002)
@@ -200,7 +248,7 @@ def floor_lamp():
     p = P()
     disc(p, 0, 0, 0, .2, .05, CHOC, n=24)
     p.lathe(0, 0, .04, [(.14, 0), (.05, .05), (.028, .12)], BRASS, n=16)
-    p.cyl(0, 0, .12, .022, 1.2, BRASS, n=10)
+    p.cyl(0, 0, .12, .022, 1.49, BRASS, n=10)
     p.ball(0, 0, .5, .05, TEAL, sc=(1, 1, 1.4), n=12)
     p.lathe(0, 0, 1.22, [(.24, 0), (.14, .34)], 0xFFE2A0, n=28, glow=True)
     p.lathe(0, 0, 1.56, [(.14, 0), (.11, .025), (0, .035)], TEAL, n=28)
@@ -480,7 +528,7 @@ def flower_box():
         x = -.37 + i * .074
         p.ball(x, rnd.uniform(-.07, .09), .39, rnd.uniform(.07, .095), rnd.choice((LEAF, GREEN, 0x6DB65B)), sc=(1, 1, .85), n=8)
     for i in range(12):
-        flower(p, -.37 + i * .067, (-.08, .07, .0)[i % 3] + rnd.uniform(-.02, .02), .475 + (i % 3) * .022, (RED, YELLOW, PINK, WHITE)[i % 4], .048)
+        flower(p, -.37 + i * .067, (-.08, .07, .0)[i % 3] + rnd.uniform(-.02, .02), .452 + (i % 3) * .016, (RED, YELLOW, PINK, WHITE)[i % 4], .048)
     return p
 
 
@@ -582,7 +630,7 @@ def rug_round():
     return p
 
 
-MODELS = {'booth': booth, 'table_square': table_square, 'picnic_table': picnic_table, 'bench': bench, 'fine_table': fine_table,
+MODELS = {'booth': booth, 'bistro_table': bistro_table, 'bistro_chair': bistro_chair, 'table_square': table_square, 'picnic_table': picnic_table, 'bench': bench, 'fine_table': fine_table,
           'ramen_counter': ramen_counter, 'floor_lamp': floor_lamp, 'wall_art': wall_art, 'awning': awning, 'patio_heater': patio_heater,
           'neon_sign': neon_sign, 'music_speaker': music_speaker, 'parasol': parasol, 'string_lights': string_lights,
           'string_lights_pastel': string_lights_pastel, 'flower_box': flower_box, 'big_planter': big_planter,

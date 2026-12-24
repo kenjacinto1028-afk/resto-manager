@@ -44,6 +44,7 @@ namespace Cafe.Unity
             stand.Bind(runner);
             stand.UseDressing(dressing);
             stand.Build();
+            if (dressing != null) standGo.AddComponent<StandCrewView>().Bind(runner);   // step 6.18: the hired people (not on the placeholder boxes)
 
             StyleView style = world.AddComponent<StyleView>();   // step 4.7b: cosmetics
             style.Bind(runner, stand, dressing);
@@ -118,6 +119,10 @@ namespace Cafe.Unity
             courierGo.transform.SetParent(world.transform, false);
             CourierView couriers = courierGo.AddComponent<CourierView>();
             couriers.Bind(runner);
+            GameObject petGo = new GameObject("Pet");   // step 8.8: the caf\u00e9 cat or dog
+            petGo.transform.SetParent(world.transform, false);
+            PetView petView = petGo.AddComponent<PetView>();
+            petView.Bind(runner);
             GameObject heatGo = new GameObject("Heat map");   // step 3.3: where staff walked today (H)
             heatGo.transform.SetParent(world.transform, false);
             HeatMapView heat = heatGo.AddComponent<HeatMapView>();
@@ -172,7 +177,7 @@ namespace Cafe.Unity
             }
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.62f, 0.80f, 0.93f);   // DayNightLight changes it with the time of day
-            cam.orthographic = true;
+            cam.orthographic = false;   // step 6.15: the rig sets the lens
             if (cam.GetComponent<IsoCameraRig>() == null) cam.gameObject.AddComponent<IsoCameraRig>();
             return cam;
         }

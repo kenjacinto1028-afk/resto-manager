@@ -48,7 +48,7 @@ namespace Cafe.Unity
         {
             if (e.SiteId.Length > 0) return "At " + Catalog.PlaceName(e.SiteId);   // step 5.1
             int hour = Mathf.Min(23, (int)Math.Floor(sim.Clock.Hour));
-            if (sim.Phase == DayPhase.Open && sim.Staff.IsOnDuty(e, hour, sim.HasFryer)) return e.Tired ? "On duty, tired" : "On duty";
+            if (sim.Phase == DayPhase.Open && !sim.Clock.Closed && sim.Staff.IsOnDuty(e, hour, sim.HasFryer)) return e.Tired ? "On duty, tired" : "On duty";
             return "Off";
         }
 
@@ -165,10 +165,12 @@ namespace Cafe.Unity
             if (e.SiteId.Length > 0) return StatusText(sim, e);
             if (e.RestToday == 2) return "Sick";
             if (e.InTraining) return "Training";
+            if (e.RestToday == 5) return "Weekends only";
             if (e.Resting) return "Resting";
             string now = StatusText(sim, e);
             if (now != "Off") return now;
-            return ShiftText(sim, e.Id).Length == 0 ? "Off" : sim.Phase == DayPhase.Open ? "Off now" : "On duty";
+            if (ShiftText(sim, e.Id).Length > 0) return sim.Phase == DayPhase.Open ? "Off now" : "Scheduled";
+            return sim.Staff.Schedule.HoursOf(e.Id) == 0 ? "No hours yet" : "Off";
         }
 
         private static string TagText(Employee e)
@@ -325,7 +327,8 @@ namespace Cafe.Unity
             Label rl = Ui.Text("", "t-wrap");
             c.Text(rl, () => "Asks for " + Ui.Money(e.RaiseAsk) + "/h more. " + Plural(e.RaiseDays, "day", "days") + " left to answer; no answer counts as no.");
             raise.Add(rl);
-            raise.Add(Ui.Btn("Accept raise", () => c.Sim.AcceptRaise(id), "primary"));
+            raise.Add(ConfirmBtn(c, "Accept raise", "Sure?", "primary", () => c.Sim.AcceptRaise(id), null, null, null,
+                () => "Pay " + Ui.Money(e.RaiseAsk) + "/h more?"));
             raise.Add(Ui.Btn("Decline", () => c.Sim.DeclineRaise(id), ""));
             c.Visible(raise, () => e.RaiseAsk > 0);
             root.Add(raise);
@@ -348,6 +351,7 @@ namespace Cafe.Unity
             root.Add(how);
 
             SkillLines(c, root, e);
+            BuildGetsOn(c, root, e);   // step 8.3
 
             root.Add(Ui.SectionTitle("About"));
             root.Add(Small(e.Personality + ": " + StaffCatalog.PersonalityText(e.Personality)));
@@ -381,7 +385,7 @@ namespace Cafe.Unity
             {
                 TitleDef td = GrowthRules.Titles[i];
                 string tid = td.Id;
-                Button b = Ui.Btn("Make " + td.Name + " (+" + Ui.Money(td.Wage) + "/h)", () => c.Sim.Promote(id, tid), "");
+                Button b = ConfirmBtn(c, "Make " + td.Name + " (+" + Ui.Money(td.Wage) + "/h)", "Pay " + Ui.Money(td.Wage) + "/h more?", "", () => c.Sim.Promote(id, tid));
                 Tooltip.Add(b, td.Needs + ". " + td.Effect);
                 root.Add(Ui.Why(c, b, () => c.Sim.PromoteBlockReason(id, tid)));
             }
@@ -438,8 +442,8 @@ namespace Cafe.Unity
                 int dot = ad.Description.IndexOf(". ", StringComparison.Ordinal);
                 card.Add(Ui.Text(dot >= 0 ? ad.Description.Substring(dot + 2) : ad.Description, "t-small", "t-soft", "t-wrap"));
                 card.Add(Ui.Spacer());
-                Button b = Ui.Btn("", () => c.Sim.RunAd(id), "");
-                c.BtnText(b, () => c.Sim.Staff.PendingAdId == id ? "Running" : "Place ad");
+                Button b = ConfirmBtn(c, "Place ad", "Pay " + Ui.Money(ad.Cost) + "?", "", () => c.Sim.RunAd(id), () => ad.Cost > 0, null,
+                    () => c.Sim.Staff.PendingAdId == id ? "Running" : "Place ad");
                 card.Add(Ui.Why(c, b, () =>
                 {
                     string reason = c.Sim.AdBlockReason(id);
@@ -490,9 +494,30 @@ namespace Cafe.Unity
                 Text = e => Plural(e.DaysLeft, "day", "days"),
                 Tip = "Days before this applicant finds another job and leaves."
             });
+            t.Col(new Column<Employee>("", 112)
+            {
+                Right = true,
+                Cell = (cx, e) =>
+                {
+                    string id = e.Id;
+                    Button b = ConfirmBtn(cx, "Remove", "Sure?", "", () => c.Sim.DismissApplicant(id), null, "Take them off the list. They do not come back.");
+                    b.AddToClassList("btn-small");
+                    b.style.marginLeft = 12;   // clear of "3 days"
+                    return b;
+                }
+            });
             t.Detail(e => e.Id, BuildApplicantCard);
             t.RowTip = e => e.Personality + ": " + StaffCatalog.PersonalityText(e.Personality);
             root.Add(t.Build(c, () => c.Sim.Staff.Applicants));
+            if (c.Sim.Staff.Applicants.Count > 1)
+            {
+                Button all = ConfirmBtn(c, "Remove all", "Sure?", "", () =>
+                {
+                    foreach (Employee a in c.Sim.Staff.Applicants.ToArray()) c.Sim.DismissApplicant(a.Id);
+                }, null, "Take every applicant off the list. They do not come back.");
+                all.style.alignSelf = Align.FlexEnd;
+                root.Add(all);
+            }
         }
 
         private static void BuildApplicantCard(UiCtx c, Employee e, VisualElement root)
@@ -512,8 +537,10 @@ namespace Cafe.Unity
             Label note = Ui.Text("", "t-small", "t-soft", "t-wrap");
             c.Text(note, () => !c.Sim.HrUnlocked ? Simulation.HrLockedText + ": until then everybody is full-time." : ContractHelp(HireAs(c.Sim)));
             root.Add(note);
-            Button hire = Ui.Btn("Hire", () => c.Sim.Hire(id, HireAs(c.Sim)), "primary");
+            Button hire = ConfirmBtn(c, "Hire", "Sure?", "primary", () => c.Sim.Hire(id, HireAs(c.Sim)), null, null, null,
+                () => "Hire for " + Ui.Money(e.Wage + Contracts.WageExtra(HireAs(c.Sim))) + "/h?");
             root.Add(Ui.Why(c, hire, () => c.Sim.HireBlockReason(id, HireAs(c.Sim))));
+            root.Add(ConfirmBtn(c, "Remove from list", "Sure?", "", () => c.Sim.DismissApplicant(id), null, "They do not come back."));
         }
 
         private const string TempTag = "Temp, today only";   // step 5.2

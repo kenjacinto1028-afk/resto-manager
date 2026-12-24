@@ -381,8 +381,9 @@ namespace Cafe.Unity
                 if (!atRestaurant)
                     for (float z = edgeZ - 0.38f; z > -0.8f; z -= 0.38f)
                     {
-                        Bulb(top, new Vector3(left, edgeY, z), mats[n++ % mats.Length]);
-                        Bulb(top, new Vector3(right, edgeY, z), mats[n++ % mats.Length]);
+                        float y = edgeY + (dressed ? (edgeZ - z) * 0.0564f : 0f);   // the cloth climbs toward the back
+                        Bulb(top, new Vector3(left, y, z), mats[n++ % mats.Length]);
+                        Bulb(top, new Vector3(right, y, z), mats[n++ % mats.Length]);
                     }
                 Color glow = StyleLooks.Part(pick, 0);
                 if (mats.Length > 1) glow = new Color(1f, 0.85f, 0.7f);
@@ -431,12 +432,15 @@ namespace Cafe.Unity
 
             if (_extras[3].On)
             {
-                Vector3 at = atRestaurant ? new Vector3(Mathf.Min(5.8f, right - 0.6f), 1.08f, 3.02f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
+                Vector3 at = atRestaurant ? new Vector3(Mathf.Min(5.8f, right - 0.6f), 1.08f, 2.95f) : new Vector3(0f, edgeY + 0.3f, edgeZ - 0.05f);
                 Transform sign = PlaceholderFactory.Group("Neon sign", atRestaurant ? _onWall.transform : top, at);
                 sign.localRotation = Quaternion.Euler(0f, 180f, 0f);   // read from the street side
                 if (ArtLibrary.Spawn("Own/Building/neon_board", sign, Vector3.zero, 180f, Vector3.one) == null) Box("Neon board", sign, Vector3.zero, new Vector3(1.05f, 0.42f, 0.05f), new Color(0.13f, 0.12f, 0.16f));
+                if (atRestaurant)   // two legs down to the low front wall
+                    for (int s = -1; s <= 1; s += 2) Box("Neon leg", sign, new Vector3(s * 0.4f, -0.4f, 0f), new Vector3(0.05f, 0.3f, 0.05f), new Color(0.23f, 0.25f, 0.29f));
                 _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);
                 _neonText.text = "OPEN";
+                _neonText.gameObject.AddComponent<TextFront>();
                 _neonText.fontStyle = FontStyle.Bold;
             }
         }

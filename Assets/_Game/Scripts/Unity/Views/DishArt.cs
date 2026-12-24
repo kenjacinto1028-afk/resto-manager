@@ -33,7 +33,27 @@ namespace Cafe.Unity
             return has ? id : IsDrink(id) ? AnyDrink : AnyFood;
         }
 
-        private static bool IsDrink(string id)
+        /// <summary>Step 9.1: food you eat with your hands (the others get a fork).</summary>
+        private static readonly HashSet<string> ByHand = new HashSet<string>
+        {
+            "hotdog", "chili_dog", "burger", "wagyu_burger", "fries", "herb_fries", "loaded_fries", "pub_fries", "tacos", "burrito", "quesadilla", "nachos",
+            "falafel_wrap", "shawarma", "banh_mi", "char_siu_bao", "margherita", "pepperoni_pizza", "calzone", "manakish", "naan", "garlic_bread",
+            "bruschetta", "dumplings", "gyoza", "dim_sum", "spring_rolls", "summer_rolls", "lumpia", "samosas", "wings", "elote", "churros", "mochi",
+            "egg_tarts", "baklava",
+            // menu packs 9 to 14
+            "club_sandwich", "cheese_bagel", "croissant", "brownie", "banana_bread", "fried_chicken", "cheesesteak", "corn_dog",
+            "onigiri", "taiyaki", "arancini", "focaccia", "tortas", "loaded_wedges"
+        };
+
+        public static bool EatenByHand(string id)
+        {
+            OwnDishDraft own = Recipe(id);
+            if (own == null) return ByHand.Contains(id);
+            string shape = OwnShape(own.Base);
+            return shape != "own_noodles" && shape != "own_rice";
+        }
+
+        public static bool IsDrink(string id)
         {
             MenuItemDef d = Catalog.Item(id);
             return d != null && d.IsDrink;
@@ -123,9 +143,16 @@ namespace Cafe.Unity
                 int k = _shown.Count;
                 float x = k == 0 ? 0f : (k % 2 == 1 ? 1f : -1f) * gap * ((k + 1) / 2);
                 GameObject go = DishArt.Spawn(ids[i], _root, new Vector3(x, 0f, k == 0 ? 0f : 0.06f), 0f, k == 0 ? size : size * 0.8f);
-                if (go != null) _plates.Add(go);
+                _plates.Add(go);   // null too: the places match the ids
                 _shown.Add(ids[i]);
             }
+        }
+
+        /// <summary>Step 9.1: takes one dish off the table while it is in the hand (null = all are on the table).</summary>
+        public void Hide(string id)
+        {
+            for (int i = 0; i < _plates.Count; i++)
+                if (_plates[i] != null && _plates[i].activeSelf == (_shown[i] == id)) _plates[i].SetActive(_shown[i] != id);
         }
 
         public void Clear()

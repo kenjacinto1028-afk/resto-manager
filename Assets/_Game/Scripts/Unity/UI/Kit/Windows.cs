@@ -415,6 +415,7 @@ namespace Cafe.Unity.UI
             BuildTabRows(d);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
+            _body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _body.AddToClassList("window-body");
             if (d.Centered)
             {
@@ -632,6 +633,7 @@ namespace Cafe.Unity.UI
             Button close = Ui.IconBtn("close", HideDetail, "Close this card");
             close.AddToClassList("detail-close");
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.AddToClassList("detail-body");
             scroll.style.flexShrink = 1;
             _detail.Add(scroll);

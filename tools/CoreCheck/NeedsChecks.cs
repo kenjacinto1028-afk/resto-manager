@@ -84,7 +84,7 @@ namespace CoreCheck
                 + "curry_spices:N lentils:N basmati:N paneer:D naan_dough:DG samosa_pastry:G gulab_mix:DG ramen_noodles:G pork_bones:M broth:M eggs:E miso:G gyoza_box:MG mochi_box:N "
                 + "chicken_wings:M white_fish:M steak:M whole_chicken:M vegetables:N beer_keg:N house_keg:N rice_noodles:N shrimp:M thai_curry_paste:N coconut_milk:N stewing_beef:M "
                 + "peanut_sauce:N thai_herbs:N green_papaya:N mango:N rice_paper:N viet_herbs:N banh_xeo_batter:N che_mix:N beef_brisket:M baguette:G wagyu:M flatbread:G chickpea_mix:N "
-                + "tahini:N lamb:M zaatar_cheese:D baklava_box:DG knafeh_mix:DG";
+                + "tahini:N lamb:M zaatar_cheese:D baklava_box:DG knafeh_mix:DG butter_pastry:DG bagel_dough:G cake_mix:DEG cream_cheese:D ribs:M macaroni:G batter_mix:DEG udon_noodles:G panko:G takoyaki_mix:MGE taiyaki_mix:GE lasagna_sheets:GE arborio:N gelato:DE hominy:N longganisa:M bibingka_mix:DE ube_cake_box:DEG sweet_sour:N sausages:MG potatoes_mash:N puff_beef:MDG";
             Dictionary<string, FoodFlags> want = new Dictionary<string, FoodFlags>();
             foreach (string pair in list.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {

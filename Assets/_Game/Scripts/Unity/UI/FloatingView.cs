@@ -13,7 +13,7 @@ namespace Cafe.Unity
     /// Everything that floats over the scene: toasts (short messages), the guest card, the tutorial card,
     /// and the pop-ups that need an answer: manager moments and the game-over screen.
     /// </summary>
-    public sealed class FloatingView
+    public sealed partial class FloatingView
     {
         private readonly UiRoot _ui;
         private readonly VisualElement _toasts, _modals;
@@ -149,6 +149,7 @@ namespace Cafe.Unity
             head.Add(Ui.Bold(Ui.Text(list.Count.ToString(), "count")));
             card.Add(head);
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.AddToClassList("needs-list");
             int shown = _allNeeds ? list.Count : Mathf.Min(few, list.Count);
             for (int i = 0; i < shown; i++)
@@ -195,7 +196,7 @@ namespace Cafe.Unity
         private static VisualElement Face(Guest g)
         {
             VisualElement face = Ui.El("face");
-            VisualElement pic = Ui.Pic("person_" + CharacterLook.Of(g).Model.ToLowerInvariant(), "pink", "people");
+            VisualElement pic = Ui.Pic("person_" + (g.Regular != null ? g.Regular.Def.Id : CharacterLook.Of(g).Model.ToLowerInvariant()), "pink", "people");
             pic.AddToClassList("face-pic");
             face.Add(pic);
             return face;
@@ -267,6 +268,7 @@ namespace Cafe.Unity
             card.Add(head);
             // step 6.11: everything between the title and the buttons scrolls when there is little room
             ScrollView body = new ScrollView(ScrollViewMode.Vertical);
+            body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             body.AddToClassList("guest-body");
             card.Add(body);
             VisualElement orderRow = Ui.Row("guest-order");
@@ -329,7 +331,7 @@ namespace Cafe.Unity
             }
             Button follow = Ui.Btn("Follow", () => _ui.ToggleFollow(), "", "eye");   // step 6.11
             follow.AddToClassList("grow");
-            Tooltip.Add(follow, () => _ui.Following ? "Stop following (F). Moving the view also stops it." : "The camera stays with this person until they leave (F). Moving the view stops it.");
+            Tooltip.Add(follow, () => _ui.Following ? "Stop following (G). Moving the view also stops it." : "The camera stays with this person until they leave (G). Moving the view stops it.");
             buttons.Add(follow);
             card.Add(buttons);
             int whyShown = -1, heartsShown = -2;
@@ -503,6 +505,7 @@ namespace Cafe.Unity
         private void TickModal()
         {
             object want = null;
+            Sim.StoryHold = _ui.Windows.AnyOpen || _ui.Find.IsOpen || ShopMode.Active || PhotoMode.Active;   // step 8.1: no story card over a window
             bool choosing = _ui.Windows.IsOpen(GameWindows.NewGame) || _ui.Windows.IsOpen(GameWindows.SandboxSetup) || _ui.Windows.IsOpen(GameWindows.ChallengesWin);
             if (Sim.ChallengeFinished)
             {
@@ -516,6 +519,9 @@ namespace Cafe.Unity
                 if (!choosing) want = "gameover";
             }
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
+            else if (Sim.CookOffNow != null) want = CookOffKey();   // step 8.7
+            else if (Sim.StoryCardNow != null) want = (Sim.StoryCardNow, Sim.StoryCardNow.Reply != null);   // step 8.1: rebuilt for the reply
+            else if (Sim.PetNaming) want = "petname:" + _ui.Runner.Generation + Sim.Pet.Kind;   // step 8.8
             if (Equals(want, _modalFor)) return;
             _modalFor = want;
             _modalCtx.Clear();
@@ -526,6 +532,9 @@ namespace Cafe.Unity
             VisualElement scrim = Ui.El("scrim");
             VisualElement card = Ui.Card("modal");
             if (want is Moment) BuildMoment(card, (Moment)want);
+            else if (want is ValueTuple<CookOffView, int, bool>) BuildCookOff(card, Sim.CookOffNow);
+            else if (want is ValueTuple<StoryCardView, bool>) BuildStory(card, Sim.StoryCardNow);
+            else if (want is string && ((string)want).StartsWith("petname:")) BuildPetNaming(_modalCtx, card);   // step 8.8
             else if (Sim.ChallengeFinished) BuildResult(card);
             else BuildGameOver(card);
             scrim.Add(card);
@@ -540,25 +549,30 @@ namespace Cafe.Unity
             for (int i = 0; i < m.Options.Count; i++)
             {
                 int idx = i;
-                MomentOption o = m.Options[i];
-                Button b = new Button();
-                b.AddToClassList("btn");
-                b.AddToClassList("choice");
-                if (i == 0) b.AddToClassList("btn-primary");
-                b.text = "";
-                Label l = Ui.Bold(new Label(o.Label));
-                l.pickingMode = PickingMode.Ignore;
-                l.style.whiteSpace = WhiteSpace.Normal;
-                b.Add(l);
-                Label d = new Label(o.DisabledReason ?? o.Detail ?? "");
-                d.AddToClassList("choice-detail");
-                d.pickingMode = PickingMode.Ignore;
-                d.style.whiteSpace = WhiteSpace.Normal;
-                b.Add(d);
-                b.SetEnabled(o.DisabledReason == null);
-                b.clicked += () => { Ui.Click(); Sim.ChooseMoment(idx); UiRoot.MarkDirty(); };
-                card.Add(b);
+                card.Add(Choice(m.Options[i], i == 0, () => Sim.ChooseMoment(idx)));
             }
+        }
+
+        /// <summary>A choice button: what you say, and under it what it costs or why you cannot.</summary>
+        private Button Choice(MomentOption o, bool primary, Action pick)
+        {
+            Button b = new Button();
+            b.AddToClassList("btn");
+            b.AddToClassList("choice");
+            if (primary) b.AddToClassList("btn-primary");
+            b.text = "";
+            Label l = Ui.Bold(new Label(o.Label));
+            l.pickingMode = PickingMode.Ignore;
+            l.style.whiteSpace = WhiteSpace.Normal;
+            b.Add(l);
+            Label d = new Label(o.DisabledReason ?? o.Detail ?? "");
+            d.AddToClassList("choice-detail");
+            d.pickingMode = PickingMode.Ignore;
+            d.style.whiteSpace = WhiteSpace.Normal;
+            b.Add(d);
+            b.SetEnabled(o.DisabledReason == null);
+            b.clicked += () => { Ui.Click(); pick(); UiRoot.MarkDirty(); };
+            return b;
         }
 
         /// <summary>Step 7.3: the end of a challenge.</summary>

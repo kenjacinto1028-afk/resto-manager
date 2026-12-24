@@ -41,6 +41,12 @@ namespace Cafe.Unity
 
         private const float WallX0 = -5f, WallX1 = 12.3f, WallZBack = -6.2f, WallZFront = 2.9f;
 
+        // step 6.15: the outer walls of the restaurant drawn now, as (x0, z0, x1, z1)
+        private static Vector4 _outer;
+
+        /// <summary>Step 6.15: is this spot between the outer walls (at any height)?</summary>
+        public static bool BetweenWalls(Vector3 p) { return p.x > _outer.x && p.x < _outer.z && p.z > _outer.y && p.z < _outer.w; }
+
         private GameRunner _runner;
         private SceneDressing _dressing;
         private GameObject _shell;
@@ -88,7 +94,7 @@ namespace Cafe.Unity
             {
                 _generation = _runner.Generation;
                 if (_shell != null) Destroy(_shell);
-                _shell = null; _builtFor = "";
+                _shell = null; _builtFor = ""; Floors.Clear();
                 _walls = _strips = _front = null;
             }
             bool at = sim.AtRestaurant;
@@ -123,6 +129,7 @@ namespace Cafe.Unity
         private void BuildShell(PlaceDef place, FloorPlan plan, bool walkIn)
         {
             if (_shell != null) Destroy(_shell);
+            Floors.Clear();
             _builtFor = place.Id;
             _builtPlan = plan;
             _brandVersion = -1;   // the sign and the awning of a new shell
@@ -158,6 +165,7 @@ namespace Cafe.Unity
                 floor = StyleLooks.Part(_builtRoom, 1);
             }
             Color tiles = Color.Lerp(Color.white, tone, 0.08f);
+            _outer = plan != null ? Bounds(plan) : new Vector4(WallX0, WallZBack, WallX1, WallZFront);
             if (plan != null)
             {
                 BuildOwnShell(t, plan, streetFloor, streetWall, tiles, dark);
@@ -190,6 +198,15 @@ namespace Cafe.Unity
             Trim(false, (kz0 + 1.9f) * 0.5f, 1.9f - kz0, 3.25f, 0.18f, 1.02f, 0.05f, CapColour);
         }
 
+        /// <summary>Step 6.15: the box around your own building's floor.</summary>
+        private static Vector4 Bounds(FloorPlan plan)
+        {
+            Vector4 b = new Vector4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            foreach (FloorRect f in plan.FloorRects())
+                b = new Vector4(Mathf.Min(b.x, (float)f.X0), Mathf.Min(b.y, (float)f.Z0), Mathf.Max(b.z, (float)f.X1), Mathf.Max(b.w, (float)f.Z1));
+            return b;
+        }
+
         /// <summary>The door, the sign, the awning, the counter and window 2: the front never moves (step 5.4), so every building shares it.</summary>
         private void BuildFrontage(Transform t, PlaceDef place, Color tone, Color dark)
         {
@@ -218,6 +235,7 @@ namespace Cafe.Unity
             _signText.fontSize = 48;
             _signText.color = Color.white;
             UseBuiltinFont(_signText);
+            txt.AddComponent<TextFront>();
             // step 4.7b: a striped awning over the door
             _awningA.Clear();
             _awningB.Clear();
@@ -487,15 +505,20 @@ namespace Cafe.Unity
         {
             Camera cam = Camera.main;
             Vector3 f = cam != null ? cam.transform.forward : new Vector3(-0.6f, -0.5f, -0.6f);
-            Show(WallSide.Back, f.z < -0.15f);
+            // step 6.15: with the camera in the room the walls around you are whole; else the flat direction decides, and from
+            // nearly straight above they are all low
+            bool inside = cam != null && BetweenWalls(cam.transform.position) && cam.transform.position.y < TallHigh + CapHigh;
+            bool above = f.y < -0.94f;   // tilted more than 70 degrees
+            Vector3 flat = new Vector3(f.x, 0f, f.z).normalized;
+            Show(WallSide.Back, inside || !above && flat.z < -0.15f);
             Show(WallSide.Front, false);
-            Show(WallSide.West, f.x < -0.15f);
-            Show(WallSide.East, f.x > 0.15f);
+            Show(WallSide.West, inside || !above && flat.x < -0.15f);
+            Show(WallSide.East, inside || !above && flat.x > 0.15f);
             float night = DayNightLight.NightAmount;
             for (int i = 0; i < _lamps.Count; i++)
             {
                 _lamps[i].enabled = night > 0.01f;
-                _lamps[i].intensity = 1.15f * night;
+                _lamps[i].intensity = 1.5f * night;
             }
         }
 
@@ -521,8 +544,22 @@ namespace Cafe.Unity
             _lamps.Add(l);
         }
 
+        /// <summary>Step 9.1: the floor boards lie this much above the street.</summary>
+        public const float FloorTop = 0.08f;
+        private static readonly System.Collections.Generic.List<Rect> Floors = new System.Collections.Generic.List<Rect>();   // the floor pieces of the shell that stands now
+
+        /// <summary>Step 9.1: how high the ground is at this spot: on a restaurant's floor, or 0 on the street. Furniture, plates and people all use it.</summary>
+        public static float FloorAt(Simulation sim, double x, double z)
+        {
+            if (!sim.AtRestaurant) return 0f;
+            Vector2 p = new Vector2((float)x, (float)z);
+            for (int i = 0; i < Floors.Count; i++) if (Floors[i].Contains(p)) return FloorTop;
+            return 0f;
+        }
+
         private static void FloorBox(Transform t, StyleLooks.Pattern pattern, Color c, float x0, float z0, float x1, float z1)
         {
+            Floors.Add(Rect.MinMaxRect(x0, z0, x1, z1));
             Vector3 pos = new Vector3((x0 + x1) * 0.5f, 0.04f, (z0 + z1) * 0.5f), size = new Vector3(x1 - x0, 0.08f, z1 - z0);
             if (pattern == StyleLooks.Pattern.Planks) PlaceholderFactory.TexBox("Floor", t, pos, size, "planks", c, 2f);
             else Box("Floor", t, pos, size, c);

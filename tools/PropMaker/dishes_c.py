@@ -168,7 +168,7 @@ def spring_rolls():
     lettuce(p, -.15, .03, .075, .27, .2)
     def roll(x, y, z, a, L=.52):
         ca, sa = math.cos(a), math.sin(a)
-        p.cyl(x, y, z, .085, L, 0xEFA83A, bev=.035, rot=(0, math.pi / 2, a), n=14, seg=2)
+        p.cyl(x, y, z + .085 - L / 2, .085, L, 0xEFA83A, bev=.035, rot=(0, math.pi / 2, a), n=14, seg=2)
         for t in (-.12, .08): p.ball(x + ca * t, y + sa * t, z + .085 + .075, .045, 0xD9862A, sc=(.5, 1.5, .35), rot=(0, 0, a), n=8)
     roll(-.17, .15, .09, .12); roll(-.19, -.04, .09, .12); roll(-.18, .055, .235, .3)
     p.cyl(-.04, -.23, .06, .085, .2, 0xEFA83A, r2=.085, bev=.01, rot=(.0, 0, 0), n=14)

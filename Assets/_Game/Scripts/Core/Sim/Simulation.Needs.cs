@@ -272,12 +272,12 @@ namespace Cafe.Core
             {
                 MenuItemDef d = Catalog.Items[i];
                 bool main = d.Id == Catalog.HotDog || d.Id == Catalog.Fries || (d.Uses != null && d.Kind == "main" && !d.TableOnly && d.Id != Catalog.WagyuBurger);
-                if (!main || !Fits(d.Id, needId) || (Sellable(d.Id) && Avail(d.Id) > 0)) continue;
+                if (!main || !Fits(d.Id, needId) || (Sellable(d.Id) && Avail(d.Id) > 0) || WaitsForNoodles(d.Id)) continue;
                 double cost = 0;
                 if (!OwnsItem(d.Id))
                 {
                     UpgradeDef u = d.RequiresUpgrade == null ? null : Catalog.Upgrade(d.RequiresUpgrade);
-                    if (u == null || Owns(u.Id) || (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))) continue;
+                    if (u == null || u.Hidden || Owns(u.Id) || (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))) continue;
                     if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) continue;
                     cost = u.Price;
                 }

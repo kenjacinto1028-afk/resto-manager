@@ -49,6 +49,7 @@ namespace Cafe.Unity
             sb.Append('|').Append(sim.State.UnlockChapters).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
             SigFranchise(sb);   // step 5.5
+            sb.Append(sim.Bonds.Places.Count);   // step 8.3
             sb.Append(sim.OwnerHas(OwnerCatalog.Ty3)).Append(sim.OwnerHas(OwnerCatalog.Ty4));   // step 5B.1: rent and wages shown
             return sb.ToString();
         }

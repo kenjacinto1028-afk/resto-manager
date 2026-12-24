@@ -13,7 +13,7 @@ namespace Cafe.Core
         public CriticBook Critics { get { return State.Critics; } }
 
         /// <summary>Marco's stand is open for you: only while you are at the corner.</summary>
-        public bool MarcoHere { get { return Rules.Rival && State.Rival.Active && !AtRestaurant; } }
+        public bool MarcoHere { get { return Rules.Rival && State.Rival.Active && !AtRestaurant && MarcoDeal != "closed"; } }
 
         /// <summary>Is this rival at your truck's event today?</summary>
         public bool AtYourEvent(StreetRival r) { return r.Def.Events && TruckToday != null && TruckToday.Day == State.Day && TruckToday.TinaHere; }
@@ -55,7 +55,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (!OwnsItem(d.Id) || SwitchedOff(d.Id) || !Catalog.InSeason(d.OnlyIn, Season)) continue;
+                    if (!OwnsItem(d.Id) || SwitchedOff(d.Id) || !Catalog.InSeason(d.OnlyIn, Season) || WaitsForNoodles(d.Id)) continue;
                     sum += FeltRatio(State.Prices.Get(d.Id) / Pricing.Fair(d.Id));   // step 5.3
                     n++;
                 }
@@ -88,7 +88,7 @@ namespace Cafe.Core
         internal bool RivalOpenHere(out double chance)
         {
             chance = 0.0;
-            if (MarcoHere) { chance = State.Rival.StealChance(MyAppeal(false), State.Clock.Minute); return true; }
+            if (MarcoHere) { chance = MarcoDeal == "partner" ? 0.0 : State.Rival.StealChance(MyAppeal(false), State.Clock.Minute); return true; }   // step 8.4
             StreetRival r = StreetRivalNow;
             if (r == null) return false;
             chance = StreetStealChance(r);

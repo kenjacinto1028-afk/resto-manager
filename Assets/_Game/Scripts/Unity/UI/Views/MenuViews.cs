@@ -245,7 +245,7 @@ namespace Cafe.Unity
         private static string DishLine(Simulation sim, MenuItemDef d)
         {
             return (sim.SwitchedOff(d.Id) ? "Off the menu · " : "") + Catalog.CuisineName(d.Cuisine) + " · fair " + Ui.Money(d.DefaultPrice)
-                + (OwnDishState.IsOwnId(d.Id) ? " · own" : "") + (sim.SpecialPick == d.Id ? " · chef's special" : "")
+                + (OwnDishState.IsOwnId(d.Id) ? " · own" : "") + (sim.SpecialPick == d.Id ? " · chef's special" : "") + (sim.HasMedal(d.Id) ? " · cook-off medal" : "")
                 + SpiceNote(sim, d) + SeasonNote(sim, d) + (sim.DearIngredientCost(d.Id) != null ? " · dear now" : "")
                 + (sim.PriceUpBlockReason(sim.State.Prices.Get(d.Id)) != null ? " · at the price limit" : "");
         }
@@ -422,12 +422,12 @@ namespace Cafe.Unity
             System.Func<bool> low = () => Portions(c.Sim, d) == 0 || LeftLow(c.Sim, d);
             if (rush != null)
             {
-                Button buy = Ui.Btn("Rush", () => c.Sim.RushBuy(id), "primary", "truck");
-                c.BtnText(buy, () =>
+                Button buy = ConfirmBtn(c, "Rush", "Pay " + Ui.Money(rush.Price) + "?", "primary", () => c.Sim.RushBuy(id), null, null, () =>
                 {
                     double left = c.Sim.RushSecondsLeft(id);
                     return left >= 0 ? "Arriving in " + System.Math.Ceiling(left) + "s" : "Rush " + rush.Portions + " for " + Ui.Money(rush.Price);
                 });
+                buy.Insert(0, Ui.Icon("truck"));
                 VisualElement why = Ui.Why(c, buy, () => c.Sim.RushBlockReason(id));
                 c.Visible(why, low);
                 root.Add(why);

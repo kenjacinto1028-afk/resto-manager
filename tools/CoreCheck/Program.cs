@@ -131,6 +131,40 @@ namespace CoreCheck
             CheckScrapbook();
 
             Console.WriteLine();
+            Console.WriteLine("=== Story cards (steps 8.1 and 8.2) ===");
+            CheckStoryData();
+            CheckStoryWalk();
+            CheckStoryUnmoved();
+            CheckStoryPace();
+            CheckStoryLetters();
+            CheckStoryEffects();
+            CheckStoryAway();
+            CheckStoryHires();
+            CheckStorySaves();
+            CheckBonds();
+            CheckStaffCards();
+            CheckStaffDreams();
+            CheckBondSaves();
+            CheckRivalStories();
+            CheckMarcoEndings();
+            CheckTruckDay();
+            CheckNanaStew();
+            CheckTownStories();
+            CheckCookOffOdds();   // step 8.7
+            CheckCookOffThemes();
+            CheckCookOffFlow();
+            CheckCookOffWithdrawn();
+            CheckCookOffOff();
+            Console.WriteLine("=== Caf\u00e9 pet checks (step 8.8) ===");
+            CheckPetNone();
+            CheckPetArrives();
+            CheckPetCare();
+            CheckPetMove();
+            CheckPetStories();
+            CheckPetNoBlock();
+            CheckPetSave();
+
+            Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
             CheckSeated();
 
@@ -162,6 +196,7 @@ namespace CoreCheck
             Console.WriteLine("=== The Shop at the stand (step 3.1) ===");
             CheckBuild();
             CheckLayouts();
+            CheckPurchases();
             Console.WriteLine();
             Console.WriteLine("=== City map and renting (step 3.2) ===");
             CheckCity();
@@ -173,6 +208,10 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== HR, job fair and contracts (step 3.5) ===");
             CheckHr();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Hours draft and applicants (step 6.18) ===");
+            CheckHoursDraft();
 
             Console.WriteLine();
             Console.WriteLine("=== Walk-in cooler, Cash & Carry and standing orders (step 3.6) ===");
@@ -237,6 +276,30 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== Menu pack 8: Middle Eastern ===");
             CheckPack8();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 9: Caf\u00e9 and bakery ===");
+            CheckPack9();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 10: American diner ===");
+            CheckPack10();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 11: Japanese home cooking ===");
+            CheckPack11();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 12: Italian and Mexican, part 2 ===");
+            CheckPack12();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 13: Filipino and Chinese, part 2 ===");
+            CheckPack13();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 14: Pub and Chef, part 2 ===");
+            CheckPack14();
 
             Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
@@ -304,6 +367,9 @@ namespace CoreCheck
             CheckModes();
             CheckChallenges();
             CheckFollow();
+            Console.WriteLine();
+            Console.WriteLine("=== Free camera (step 6.15) ===");
+            CheckCamera();
 
             Console.WriteLine();
             Console.WriteLine("=== Own brand (step 6.10) ===");

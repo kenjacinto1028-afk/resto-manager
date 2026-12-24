@@ -85,7 +85,7 @@ namespace Cafe.Unity
             {
                 card.Add(Ui.Lead("Sell someone the right to use your name: you get " + Simulation.Dollars(Balance.Franchise.SignPrice) + " once, then " + Ui.Pct(Balance.Franchise.FeeShare) + " of their sales every night."));
                 string id = spot.Id;
-                Button sign = Ui.Btn("Sell for " + Simulation.Dollars(Balance.Franchise.SignPrice), () => c.Sim.SignFranchise(id), "primary");
+                Button sign = ConfirmBtn(c, "Sell for " + Simulation.Dollars(Balance.Franchise.SignPrice), "Sell it for " + Simulation.Dollars(Balance.Franchise.SignPrice) + "?", "primary", () => c.Sim.SignFranchise(id));
                 Tooltip.Add(sign, "Opens " + Balance.Franchise.OpenAfterDays + " days from now.");
                 card.Add(Ui.Why(c, sign, () => c.Sim.SignFranchiseReason(id)));
                 if (!sim.FranchisingLocked) card.Add(Ui.Btn("What you need", () => c.Root.Windows.Open(City, "franchises")));
@@ -123,8 +123,10 @@ namespace Cafe.Unity
 
         private static Button VisitButton(UiCtx c, string spot)
         {
-            return ReasonBtn(c, "Visit (" + Simulation.Dollars(Balance.Franchise.VisitPrice) + ")", () => c.Sim.VisitFranchise(spot), () => c.Sim.VisitReason(spot), "warm",
-                "Quality +" + Balance.Franchise.VisitGain.ToString("0.0", CultureInfo.InvariantCulture) + ". Once every " + Balance.Franchise.VisitEveryDays + " days; no time is lost.");
+            Button b = ConfirmBtn(c, "Visit (" + Simulation.Dollars(Balance.Franchise.VisitPrice) + ")", "Pay " + Simulation.Dollars(Balance.Franchise.VisitPrice) + "?", "warm", () => c.Sim.VisitFranchise(spot));
+            c.Enabled(b, () => c.Sim.VisitReason(spot) == null);
+            Tooltip.Add(b, () => c.Sim.VisitReason(spot) ?? "Quality +" + Balance.Franchise.VisitGain.ToString("0.0", CultureInfo.InvariantCulture) + ". Once every " + Balance.Franchise.VisitEveryDays + " days; no time is lost.");
+            return b;
         }
 
         /// <summary>The last 14 nights as small bars (taller = better, red = bad patch territory).</summary>
@@ -151,6 +153,7 @@ namespace Cafe.Unity
         private static void BuildFranchises(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
+            BuildFriendPlaces(c, root);   // step 8.3
             if (sim.FranchisingLocked)
             {
                 VisualElement locked = Ui.Card();

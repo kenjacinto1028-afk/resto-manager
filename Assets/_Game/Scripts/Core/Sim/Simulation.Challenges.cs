@@ -236,7 +236,7 @@ namespace Cafe.Core
                 State.Clock.PlannedOpenMinute = r.OpenFrom * 60;
                 State.Clock.WantedCloseMinute = (r.OpenUntil > 0 ? r.OpenUntil : 24) * 60;
                 State.Staff.Schedule.ClearAll();
-                State.Staff.AutoFill(r.OpenFrom, HasFryer);
+                State.Staff.AutoFill(r.OpenFrom, HasFryer, LiveCloseHour);
             }
             else if (r.OpenUntil > 0 && State.Clock.WantedCloseMinute > r.OpenUntil * 60) State.Clock.WantedCloseMinute = r.OpenUntil * 60;
             if (r.MaxPrice > 0)

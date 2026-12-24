@@ -104,6 +104,7 @@ namespace Cafe.Core
         public int Minute;         // minute of the day when it was taken
         public string Filter;      // one of ScrapbookState.Filters
         public string PinnedTo;    // regular id, or null
+        public bool Pet;           // step 8.8: the pet was in the room
     }
 
     /// <summary>Story levels, clippings and photo records (step 1.4). Saved in the optional "scrapbook" block.</summary>
@@ -153,7 +154,7 @@ namespace Cafe.Core
             for (int i = 0; i < Photos.Count; i++)
             {
                 PhotoRecord p = Photos[i];
-                b.Photos.Add(new PhotoSave { File = p.File, Day = p.Day, Minute = p.Minute, Filter = p.Filter, PinnedTo = p.PinnedTo });
+                b.Photos.Add(new PhotoSave { File = p.File, Day = p.Day, Minute = p.Minute, Filter = p.Filter, PinnedTo = p.PinnedTo, Pet = p.Pet });
             }
             s.Scrapbook = b;
         }
@@ -197,7 +198,8 @@ namespace Cafe.Core
                     {
                         File = p.File, Day = Math.Max(1, p.Day), Minute = Math.Max(0, Math.Min(24 * 60 - 1, p.Minute)),
                         Filter = IsFilter(p.Filter) ? p.Filter : "none",
-                        PinnedTo = !string.IsNullOrEmpty(p.PinnedTo) && RegularCatalog.ById(p.PinnedTo) != null ? p.PinnedTo : null
+                        PinnedTo = !string.IsNullOrEmpty(p.PinnedTo) && RegularCatalog.ById(p.PinnedTo) != null ? p.PinnedTo : null,
+                        Pet = p.Pet
                     });
                 }
             TrimPhotos(Photos, null);

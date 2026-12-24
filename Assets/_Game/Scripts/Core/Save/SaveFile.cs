@@ -484,6 +484,7 @@ namespace Cafe.Core
         [JsonProperty("minute")] public int Minute;
         [JsonProperty("filter")] public string Filter = "none";
         [JsonProperty("pinnedTo")] public string PinnedTo;
+        [JsonProperty("pet", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Pet;   // step 8.8
     }
 
     /// <summary>Step 1.4: story levels (regular id to highest hearts ever, 0-5), clippings and photo records.</summary>
@@ -790,6 +791,11 @@ namespace Cafe.Core
         [JsonProperty("streetChanges", NullValueHandling = NullValueHandling.Ignore)] public List<StreetChangeSave> StreetChanges;
         /// <summary>Step 4.7b: cosmetics. Null while everything is default.</summary>
         [JsonProperty("style", NullValueHandling = NullValueHandling.Ignore)] public StyleSave Style;
+        /// <summary>Step 8.1: the story cards (StoryState, kept loose so a broken block cannot stop the load). Null while unused.</summary>
+        [JsonProperty("stories", NullValueHandling = NullValueHandling.Ignore)] public JToken Stories;
+        [JsonProperty("bonds", NullValueHandling = NullValueHandling.Ignore)] public JToken Bonds;   // step 8.3
+        [JsonProperty("cookoff", NullValueHandling = NullValueHandling.Ignore)] public JToken CookOff;   // step 8.7
+        [JsonProperty("pet", NullValueHandling = NullValueHandling.Ignore)] public JToken Pet;   // step 8.8
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

@@ -299,7 +299,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>A white text box. Enter or Esc leaves it, so the game gets its keys back.</summary>
-        private static TextField OwnTextField(UiCtx c, string value, Action<string> changed, Action onEnter = null)
+        internal static TextField OwnTextField(UiCtx c, string value, Action<string> changed, Action onEnter = null)
         {
             TextField t = new TextField();
             t.AddToClassList("build-name");
@@ -430,6 +430,7 @@ namespace Cafe.Unity
         {
             if (reason == null) return "";
             if (reason == Simulation.OwnDoughText) return "not for pizza dough";
+            if (reason == Simulation.OwnCrumbsText) return "not with breadcrumbs";
             return reason.StartsWith("You need ", StringComparison.Ordinal) ? "needs " + reason.Substring(9).Replace(" here.", "") : reason;
         }
 
@@ -551,14 +552,14 @@ namespace Cafe.Unity
             c.Text(diet, () => p.DietWords.Count > 0 ? string.Join(", ", p.DietWords.ToArray()) : "-");
 
             VisualElement foot = OwnFoot(root);
-            Button cook = Ui.Btn("Test cook (" + Ui.Money(Balance.OwnDish.TestPrice) + ")", () => c.Sim.TestCook(_ownDraft), "warm");
+            Button cook = ConfirmBtn(c, "Test cook (" + Ui.Money(Balance.OwnDish.TestPrice) + ")", "Pay " + Ui.Money(Balance.OwnDish.TestPrice) + "?", "warm", () => c.Sim.TestCook(_ownDraft));
             Tooltip.Add(cook, "Cook it once to see its real taste score.");
             foot.Add(Ui.Why(c, cook, () => p.Tested ? "You have test-cooked this recipe." : c.Sim.TestCookBlockReason(_ownDraft)));
 
             Func<string> reason = () => edit == null ? c.Sim.AddOwnDishBlockReason(_ownDraft, _ownName) : c.Sim.ChangeOwnDishBlockReason(edit, _ownDraft);
             Button act;
             if (edit == null)
-                act = Ui.Btn("Add to menu (" + Ui.Money(Balance.OwnDish.AddPrice) + ")", () =>
+                act = ConfirmBtn(c, "Add to menu (" + Ui.Money(Balance.OwnDish.AddPrice) + ")", "Pay " + Ui.Money(Balance.OwnDish.AddPrice) + "?", "primary", () =>
                 {
                     OwnDish d = c.Sim.AddOwnDish(_ownDraft, _ownName);
                     if (d == null) return;
@@ -566,14 +567,14 @@ namespace Cafe.Unity
                     OwnFreshBench();
                     _ownDraft.Cuisine = cuisine;
                     OwnShowDish(c, d.Id);
-                }, "primary");
+                });
             else
-                act = Ui.Btn("Save change (" + Ui.Money(Balance.OwnDish.ChangePrice) + ")", () =>
+                act = ConfirmBtn(c, "Save change (" + Ui.Money(Balance.OwnDish.ChangePrice) + ")", "Pay " + Ui.Money(Balance.OwnDish.ChangePrice) + "?", "primary", () =>
                 {
                     if (!c.Sim.ChangeOwnDish(edit, _ownDraft)) return;
                     OwnFreshBench();
                     OwnShowDish(c, edit);
-                }, "primary");
+                });
             Tooltip.Add(act, edit == null ? "Put it on the menu like any other dish." : "The price goes to the new fair price.");
             foot.Add(Ui.Why(c, act, reason));
             if (edit != null) foot.Add(Ui.Btn("Cancel", () => { OwnFreshBench(); OwnShowDish(c, edit); }));

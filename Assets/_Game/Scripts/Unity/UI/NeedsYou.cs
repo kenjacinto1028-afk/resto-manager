@@ -120,6 +120,8 @@ namespace Cafe.Unity
 
         private static void Shifts(Simulation sim, List<Need> l)
         {
+            if (GameWindows.HoursNotConfirmed(sim))
+                Add(l, Severity.Amber, "clock", "New hours not confirmed", "Nothing changes until you confirm", "Look", GameWindows.TeamWin, Open(GameWindows.Staff, "hours"));
             if (sim.StandClosedReason != null) return;
             Action<UiRoot> hours = Open(GameWindows.Staff, "hours");
             GameClock c = sim.Clock;
@@ -161,6 +163,14 @@ namespace Cafe.Unity
         private static void People(Simulation sim, List<Need> l)
         {
             List<Employee> team = sim.State.Staff.People;
+            List<Employee> idle = team.FindAll(e => !e.IsRelative && !e.IsTemp && !e.AtStand && !e.OnTruck && e.SiteId.Length == 0 && sim.State.Staff.Schedule.HoursOf(e.Id) == 0);
+            if (idle.Count > 0)
+            {
+                string who = idle[0].Id;
+                Add(l, Severity.Amber, "clock", AndMore(idle[0].Name, idle.Count) + (idle.Count > 1 ? " have" : " has") + " no hours yet", "They only work once you plan a shift",
+                    "Plan shift", GameWindows.TeamWin, ui => { GameWindows.PickBrush(who); ui.Windows.Open(GameWindows.Staff, "hours"); });
+            }
+
             List<Employee> raise = team.FindAll(e => e.RaiseAsk > 0);
             if (raise.Count > 0) Person(l, raise, AndMore(raise[0].Name, raise.Count) + (raise.Count > 1 ? " ask" : " asks") + " for a raise", Ui.Money(raise[0].RaiseAsk) + " an hour", "Answer");
             List<Employee> tired = team.FindAll(e => !e.IsRelative && !e.IsTemp && (e.RestToday == 3 || e.Stress >= Balance.Growth.StressStressedFrom));
@@ -205,6 +215,9 @@ namespace Cafe.Unity
 
             if (sim.SpecialNeedsPick)
                 Add(l, Severity.Green, "menu", "Pick the chef's special", "Or the first one is used", "Pick", GameWindows.FoodWin, Open(GameWindows.Menu, "prices"));
+
+            if (sim.CookOffOpen && !sim.CookOff.Entered && sim.CookOff.Day == sim.Day + 1)   // step 8.7: the last day to enter
+                Add(l, Severity.Green, "trophy", "Cook-off tomorrow", "Enter today, or skip it", "Look", GameWindows.Goals, Open(GameWindows.Goals, "cookoff"));
 
             int points = sim.PointsFree;
             if (points > 0)

@@ -28,6 +28,16 @@ namespace Cafe.Unity
             t.Filter("All", u => true);
             t.Filter("Available", u => !c.Sim.Owns(u.Id));
             t.Filter("Owned", u => c.Sim.Owns(u.Id));
+            if (recipes)   // menu pack 9: the list is long enough for a search box and cuisine filters
+            {
+                t.Search = u => u.Name + " " + RecipeDishes(u);
+                for (int i = 0; i < Catalog.Cuisines.Length; i++)
+                {
+                    string cuisine = Catalog.Cuisines[i];
+                    if (System.Linq.Enumerable.Any(UpgradeRows(true), u => RecipeItems(u).Exists(d => d.Cuisine == cuisine)))
+                        t.Filter(Catalog.CuisineNames[i], u => RecipeItems(u).Exists(d => d.Cuisine == cuisine));
+                }
+            }
             t.Col(new Column<UpgradeDef>("Recipe")
             {
                 Grow = 1.2f,
@@ -160,8 +170,8 @@ namespace Cafe.Unity
             root.Add(Ui.Text(RecipeNeeds(u), "t-small", "t-wrap"));
 
             VisualElement foot = OwnFoot(root);
-            Button buy = Ui.Btn("Buy", () => c.Sim.BuyUpgrade(u.Id), "primary");
-            c.BtnText(buy, () => "Buy for " + Ui.Money(c.Sim.UpgradeCost(u)));
+            Button buy = ConfirmBtn(c, "Buy", "Pay " + Ui.Money(c.Sim.UpgradeCost(u)) + "?", "primary", () => c.Sim.BuyUpgrade(u.Id), null, null,
+                () => "Buy for " + Ui.Money(c.Sim.UpgradeCost(u)));
             VisualElement why = Ui.Why(c, buy, () => c.Sim.BuyBlockReason(u.Id));
             c.Visible(why, () => !c.Sim.Owns(u.Id));
             foot.Add(why);

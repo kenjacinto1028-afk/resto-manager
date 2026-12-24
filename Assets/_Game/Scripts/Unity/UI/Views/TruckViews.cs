@@ -155,12 +155,12 @@ namespace Cafe.Unity
             c.Visible(booked, () => IsBooked(c.Sim, x));
             root.Add(booked);
 
-            Button book = Ui.Btn("Book this day", () => c.Sim.TruckBook(x.Day, x.Event.Id), "primary");
+            Button book = ConfirmBtn(c, "Book this day", x.Event.Fee > 0 ? "Book? Fee " + Ui.Money(x.Event.Fee) : "Book it?", "primary", () => c.Sim.TruckBook(x.Day, x.Event.Id));
             Tooltip.Add(book, "The fee is paid the morning the truck leaves.");
             VisualElement wrap = Ui.Why(c, book, () => IsBooked(c.Sim, x) ? null : c.Sim.TruckBookReason(x.Day, x.Event.Id));
             c.Visible(wrap, () => !IsBooked(c.Sim, x));
             root.Add(wrap);
-            Button cancel = Ui.Btn("Cancel booking", () => c.Sim.TruckCancel(x.Day), "danger");
+            Button cancel = ConfirmBtn(c, "Cancel booking", "Sure? Cancel it", "danger", () => c.Sim.TruckCancel(x.Day));
             Tooltip.Add(cancel, "Free before that morning.");
             VisualElement cancelWrap = Ui.Why(c, cancel, () => IsBooked(c.Sim, x) ? c.Sim.TruckCancelReason(x.Day) : null);
             c.Visible(cancelWrap, () => IsBooked(c.Sim, x));

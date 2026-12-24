@@ -5,7 +5,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Builds and updates the hot dog stand: counter, grill, roof and walls (can be hidden with R and V, see <see cref="ViewToggles"/>), the cook,
+    /// Builds and updates the hot dog stand: counter, grill, roof and walls (can be hidden with X and V, see <see cref="ViewToggles"/>), the cook,
     /// and the extras you buy (street sign, fryer, lemonade pitcher). Tables and chairs are drawn by <see cref="FurnitureView"/> (step 3.1).
     /// With a loaded <see cref="SceneDressing"/> the stand itself comes from scene_dressing.json and this
     /// script only switches its flags and animates the cook, Marco and the warmer dots. Without it, the old
@@ -44,6 +44,8 @@ namespace Cafe.Unity
         private CharacterRig _cookRig;
         private CharacterRig _marcoRig;
         private float _cookYaw;
+        private string _leadId = "";                 // step 6.18: who the lead looks like ("" = your relative)
+        private bool _helperThere;                   // a counter helper is drawn (StandCrewView), so the lead waits by the grill
         private readonly List<Renderer[]>[] _dressDots = { new List<Renderer[]>(), new List<Renderer[]>(), new List<Renderer[]>() };
         private static readonly Color DotFresh = new Color(0.545f, 0.765f, 0.290f);   // #8BC34A
         private static readonly Color DotOld = new Color(0.941f, 0.627f, 0.251f);     // #F0A040
@@ -147,11 +149,13 @@ namespace Cafe.Unity
             if (sim.AtRestaurant) return;   // step 3.3: no stand cook at a restaurant
 
             // the cook: grill (Working_A, facing the grill) while cooking, otherwise at the window facing the street
+            // (step 6.18: they wait by the grill when a helper has the window)
             Vector3 window = new Vector3((float)Layout.StandWindow.X, 0f, (float)Layout.StandWindow.Z);
             bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
-            Vector3 target = cooking ? GrillSpot : window;
+            Vector3 target = cooking || _helperThere ? GrillSpot : window;
             Vector3 cur = _cookRig.transform.position;
-            Vector3 next = Vector3.MoveTowards(cur, target, CookSpeed * Time.deltaTime);
+            Vector3 next = Vector3.MoveTowards(cur, target, _runner.Paused ? 0f : CookSpeed * Time.deltaTime);
+            _cookRig.Freeze(_runner.Paused);
             bool moving = Vector3.Distance(next, target) > 0.02f;
             _cookRig.transform.position = next;
             float yaw = _cookYaw;
@@ -159,17 +163,22 @@ namespace Cafe.Unity
             {
                 Vector3 step = target - cur;
                 if (step.sqrMagnitude > 0.0001f) yaw = Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg;
-                _cookRig.Play("Walking_A", true, 0.2f, CookSpeed / 1.4f);
+                _cookRig.Tool(null);
+                _cookRig.Walk(CookSpeed);
             }
             else if (cooking)
             {
                 yaw = 180f;   // facing the grill (-z)
-                _cookRig.Play("Working_A");
+                _cookRig.Tool("Spatula");
+                _cookRig.Play("Cook_Flip", true, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             else
             {
                 yaw = 0f;     // facing the street (+z)
-                _cookRig.Play("Idle_A");
+                ServicePhase step = sim.ServiceLine.Phase;
+                if (_helperThere) step = ServicePhase.Idle;   // the helper has the window
+                _cookRig.Tool(step == ServicePhase.Drink ? "Jug" : null);
+                _cookRig.Play(step == ServicePhase.Drink ? "Cook_Pour" : step == ServicePhase.Order ? "Till_Take" : step == ServicePhase.HandOff ? "Till_Hand" : "Cook_Rest", step != ServicePhase.HandOff, 0.2f, CharacterRig.Rate(_runner.SpeedMultiplier));
             }
             _cookYaw = Mathf.LerpAngle(_cookYaw, yaw, Mathf.Clamp01(Time.deltaTime * 10f));
             _cookRig.transform.rotation = Quaternion.Euler(0f, _cookYaw, 0f);
@@ -216,7 +225,7 @@ namespace Cafe.Unity
             PlaceholderFactory.Box("Grill", root, new Vector3(-1.1f, 0.55f, 1.0f), new Vector3(1.2f, 0.9f, 0.8f), new Color(0.25f, 0.26f, 0.28f));
             PlaceholderFactory.Box("Grill top", root, new Vector3(-1.1f, 1.02f, 1.0f), new Vector3(1.0f, 0.05f, 0.6f), new Color(0.5f, 0.2f, 0.12f));
 
-            // roof (hide with R)
+            // roof (hide with X)
             Transform roof = PlaceholderFactory.Group("Roof", root, Vector3.zero);
             _roofParts.Add(roof.gameObject);
             _roofTop = PlaceholderFactory.Box("Roof top", roof, new Vector3(0f, 2.55f, 1.0f), new Vector3(4.8f, 0.14f, 3.8f), red).GetComponent<Renderer>();
@@ -347,7 +356,7 @@ namespace Cafe.Unity
         /// <summary>Step 2.5: a red board across the counter while the inspector has closed the stand (the word CLOSED is a label from WorldOverlay).</summary>
         private void BuildClosedSign(Transform root)
         {
-            Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0.3f, 0f, 2.35f));
+            Transform sign = PlaceholderFactory.Group("Closed sign", root, new Vector3(0f, 0f, 2.72f));
             if (ArtLibrary.Spawn("Own/Street/closed_sign", sign, Vector3.zero, 0f, Vector3.one) == null)
             {
             PlaceholderFactory.Box("Closed sign board", sign, new Vector3(0f, 1.6f, 0f), new Vector3(1.6f, 0.4f, 0.05f), new Color(0.75f, 0.27f, 0.24f));
@@ -408,14 +417,27 @@ namespace Cafe.Unity
             for (int i = 0; i < _roofParts.Count; i++) _roofParts[i].SetActive(ViewToggles.RoofOn);
             for (int i = 0; i < _wallParts.Count; i++) _wallParts[i].SetActive(ViewToggles.WallsOn);
             if (_fridge2 != null) _fridge2.SetActive(sim.Owns(Catalog.UpFridge2));
-            if (_closedSign != null) _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open);   // step 2.5
+            if (_closedSign != null)   // step 2.5: hangs from the front beam of the stand, or over the restaurant's door
+            {
+                _closedSign.SetActive(sim.ClosedByInspector && sim.Phase == DayPhase.Open && (!sim.AtRestaurant || ViewToggles.WallsOn));
+                _closedSign.transform.localPosition = sim.AtRestaurant ? new Vector3((float)(Balance.Lot.DoorGapX0 + Balance.Lot.DoorGapX1) * 0.5f, 0.08f, 3.06f) : new Vector3(0f, 0f, 2.72f);
+            }
             // step 3.3: at a restaurant KitchenStaffView draws the people who cook (the stand's cook is hidden)
+            // step 6.18: whoever leads the shift; nobody while everyone scheduled is still on the way
+            bool open = sim.Phase == DayPhase.Open && !sim.AtRestaurant;
+            Crew crew = open ? sim.CurrentCrew() : null;
+            Employee lead = crew != null ? crew.Lead : null;
+            _helperThere = crew != null && crew.Helper != null && !sim.Clock.FastForward;
             GameObject cookGo = _dressing != null ? (_cookRig != null ? _cookRig.gameObject : null) : _cook;
-            if (cookGo != null && cookGo.activeSelf == sim.AtRestaurant) cookGo.SetActive(!sim.AtRestaurant);
-            if (_cookRig != null && _styleVersion != StyleView.Version)   // step 4.7b: the cook's uniform
+            bool cookShown = !sim.AtRestaurant && (!open || lead != null);
+            if (cookGo != null && cookGo.activeSelf != cookShown) cookGo.SetActive(cookShown);
+            string leadId = lead == null || lead.IsRelative ? "" : lead.Id;
+            if (_cookRig != null && (_styleVersion != StyleView.Version || _leadId != leadId))   // step 4.7b: the cook's uniform
             {
                 _styleVersion = StyleView.Version;
-                _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(CharacterLook.Cook(), StyleCrews.Cook));
+                _leadId = leadId;
+                CharacterLook look = leadId == "" ? CharacterLook.Cook() : CharacterLook.ForStaff(lead);
+                _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(look, StyleCrews.Cook));
             }
             UpdateBrandSigns(sim);
             if (_dressing != null) { UpdateDressed(sim); return; }

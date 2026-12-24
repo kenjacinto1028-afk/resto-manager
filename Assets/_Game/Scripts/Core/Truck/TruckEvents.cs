@@ -74,8 +74,14 @@ namespace Cafe.Core
                 RainMultiplier = 0.5, SnowMultiplier = 1.0, Blurb = "Strollers under the winter lights warm their hands on cocoa and coffee." },
         };
 
+        /// <summary>Step 8.4: only there once Tina's story has started it, so it is not in <see cref="All"/>. Summer day 11 is the free summer day nearest day 26 of the year.</summary>
+        public static readonly TruckEventDef TruckDay = new TruckEventDef { Id = "truckday", Name = "Truck Day", Scene = "festival", Seasons = new[] { Season.Summer }, Days = new[] { 11 },
+            OpenHour = 12, CloseHour = 23, Fee = 175, Crowd = 4.0, Patience = 0.7, PriceUpTo = 1.4, Likes = new[] { Catalog.Soda, Catalog.Lemonade, Catalog.IcedCoffee, Catalog.BerryTea },
+            RainMultiplier = 0.2, Blurb = "Your day with Tina: trucks from all over town, and a crowd as big as the music festival." };
+
         public static TruckEventDef Get(string id)
         {
+            if (id == TruckDay.Id) return TruckDay;
             for (int i = 0; i < All.Length; i++) if (All[i].Id == id) return All[i];
             return null;
         }

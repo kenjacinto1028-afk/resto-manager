@@ -75,7 +75,9 @@ namespace Cafe.Unity
                 if (e.RaiseAsk > 0)
                 {
                     VisualElement r = HrTodoRow(c, () => e.Name + " asks for a raise of " + Ui.Money(e.RaiseAsk) + "/h (" + Plural(e.RaiseDays, "day", "days") + " left to answer).");
-                    r.Add(Ui.Btn("Accept", () => c.Sim.AcceptRaise(id), "warm"));
+                    Employee asker = e;
+                    r.Add(ConfirmBtn(c, "Accept", "Sure?", "warm", () => c.Sim.AcceptRaise(id), null, null, null,
+                        () => "Pay " + Ui.Money(asker.RaiseAsk) + "/h more?"));
                     r.Add(Ui.Btn("Decline", () => c.Sim.DeclineRaise(id), ""));
                     rows.Add(r);
                 }
@@ -129,7 +131,8 @@ namespace Cafe.Unity
             string id = e.Id;
             root.Add(Ui.SectionTitle("Training"));
             root.Add(Ui.Segmented(c, Skills.Names, i => TrainPick(id) == i, i => _trainPick[id] = i, true));
-            Button book = Ui.Btn("Train for " + Ui.Money(Balance.Hr.TrainingCost), () => c.Sim.BookTraining(id, Skills.Ids[TrainPick(id)]), "warm");
+            Button book = ConfirmBtn(c, "Train for " + Ui.Money(Balance.Hr.TrainingCost), "Pay " + Ui.Money(Balance.Hr.TrainingCost) + "?", "warm",
+                () => c.Sim.BookTraining(id, Skills.Ids[TrainPick(id)]));
             Tooltip.Add(book, "Tomorrow they are away on a course (someone covers, no wage) and gain " + Balance.Hr.TrainingXp.ToString("0") + " hours of XP in the picked skill.");
             root.Add(Ui.Why(c, book, () => c.Sim.TrainBlockReason(id, Skills.Ids[TrainPick(id)])));
             Button cancel = Ui.Btn("Cancel training", () => c.Sim.CancelTraining(id), "");
@@ -190,6 +193,7 @@ namespace Cafe.Unity
                 return;
             }
             BuildHrTodo(c, root);
+            BuildBondSummary(c, root);   // step 8.3
 
             root.Add(Ui.SectionTitle("Contracts and training"));
             bool two = TwoPlaces(c.Sim);
@@ -263,8 +267,8 @@ namespace Cafe.Unity
             c.Text(level, () => "Level " + c.Sim.HrLevel + " of " + Balance.Hr.MaxLevel + ". A higher level brings better applicants.");
             Tooltip.Add(level, "Each level adds " + Balance.Staff.SkillPerHrLevel.ToString("0.0") + " to the skills new applicants are likely to have.");
             office.Add(level);
-            Button up = Ui.Btn("", () => c.Sim.BuyHrLevel(), "warm");
-            c.BtnText(up, () => c.Sim.HrLevel >= Balance.Hr.MaxLevel ? "HR office at top level" : "Level " + (c.Sim.HrLevel + 1) + " for " + Ui.Money(Balance.Hr.LevelCost));
+            Button up = ConfirmBtn(c, "", "Pay " + Ui.Money(Balance.Hr.LevelCost) + "?", "warm", () => c.Sim.BuyHrLevel(), null, null,
+                () => c.Sim.HrLevel >= Balance.Hr.MaxLevel ? "HR office at top level" : "Level " + (c.Sim.HrLevel + 1) + " for " + Ui.Money(Balance.Hr.LevelCost));
             VisualElement why = Ui.Why(c, up, () => c.Sim.HrLevelBlockReason());
             why.style.alignSelf = Align.FlexStart;
             office.Add(why);

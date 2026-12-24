@@ -42,6 +42,12 @@ namespace Cafe.Core
             PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
             return p != null && p.Id == Catalog.FurnBooth;
         }
+        /// <summary>Step 9.1, looks only: this seat is a stool at a long counter: people look straight at it.</summary>
+        public bool SeatAtCounter(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Id == Catalog.FurnRamenBar;
+        }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InShop { get { return _inShop; } }
 
@@ -224,6 +230,8 @@ namespace Cafe.Core
         /// <summary>Step 4.5: "Unlocks with Chapter 4" while the item is not in the Shop yet, else null.</summary>
         public string FurnitureLockedReason(FurnitureDef d)
         {
+            if (d.Id == Catalog.FurnPetBasket)   // step 8.8: free with a pet, one to a room
+                return !HasPet ? "You need a pet first." : PetBasketPlaced() != null ? "You already have one here." : null;
             return State.UnlockChapters >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
         }
 
@@ -421,6 +429,7 @@ namespace Cafe.Core
             public FloorPlan PlanBefore, PlanAfter;   // step 5.4
             public List<PlacedItem> ListBefore, ListAfter;   // step 6.12: the whole room before and after
             public double Bought;   // step 6.12: what the action added to equipment spending
+            public bool Pending;    // step 6.18: not confirmed yet
         }
 
         private readonly List<BuildOp> _undo = new List<BuildOp>();
@@ -429,8 +438,52 @@ namespace Cafe.Core
         private void Record(BuildOp op)
         {
             _redo.Clear();
+            Push(op);
+        }
+
+        // step 6.18: a change that costs or gives money starts "pending"; free changes after it go along with it (Cancel has to take them back too)
+        private bool PendingOnTop { get { return _undo.Count > 0 && _undo[_undo.Count - 1].Pending; } }
+
+        private static bool Money(BuildOp op) { return op.Cash != 0 || op.Bought != 0; }
+
+        private void Push(BuildOp op)
+        {
+            op.Pending = Money(op) || PendingOnTop;
             _undo.Add(op);
-            if (_undo.Count > Balance.Build.HistoryMax) _undo.RemoveAt(0);
+            TrimHistory();
+        }
+
+        /// <summary>Only confirmed changes drop off the history, so Cancel can always take back everything that is pending.</summary>
+        private void TrimHistory() { while (_undo.Count > Balance.Build.HistoryMax && !_undo[0].Pending) _undo.RemoveAt(0); }
+
+        /// <summary>Step 6.18: how many bought, sold or recoloured things wait for "Confirm purchases".</summary>
+        public int ShopPending
+        {
+            get { int n = 0; for (int i = 0; i < _undo.Count; i++) if (_undo[i].Pending && Money(_undo[i])) n++; return n; }
+        }
+
+        /// <summary>What the pending changes cost together (below 0: you get money back).</summary>
+        public double ShopPendingCost
+        {
+            get { double c = 0; for (int i = 0; i < _undo.Count; i++) if (_undo[i].Pending) c -= _undo[i].Cash; return c; }
+        }
+
+        public void ConfirmPending()
+        {
+            for (int i = 0; i < _undo.Count; i++) _undo[i].Pending = false;
+            TrimHistory();
+        }
+
+        /// <summary>Undo everything that is pending. Stops with the reason when one cannot be undone (null = all gone).</summary>
+        public string CancelPending()
+        {
+            while (PendingOnTop)
+            {
+                string r = UndoBlockReason();
+                if (r != null) return r;
+                Undo();
+            }
+            return null;
         }
 
         public bool CanUndo { get { return _undo.Count > 0; } }
@@ -458,7 +511,7 @@ namespace Cafe.Core
             BuildOp op = _redo[_redo.Count - 1];
             ApplyOp(op, true, false);
             _redo.RemoveAt(_redo.Count - 1);
-            _undo.Add(op);
+            Push(op);   // step 6.18: a redone purchase is pending again
             return true;
         }
 
@@ -597,20 +650,20 @@ namespace Cafe.Core
         // ---------- coziness ----------
 
         /// <summary>Cozy points of everything placed.</summary>
-        public double CozyPoints { get { return State.Furniture.CozyPoints; } }
+        public double CozyPoints { get { return State.Furniture.CozyPoints + PetCozy; } }   // step 8.8
 
         /// <summary>Rating bonus for a guest with this taste (min of 0.4 and 0.04 per point; matching items count x1.5).</summary>
         public double CozyRatingFor(string taste)
         {
             double max = Balance.Build.RatingMax * (FineDining ? Balance.Chef.FineCozyCap : 1.0);   // step 5.3
-            return Math.Min(max, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
+            return Math.Min(max, Balance.Build.RatingPerPoint * (State.Furniture.CozyPointsFor(taste) + PetCozy));
         }
 
         /// <summary>Rating bonus without a taste (what the build panel shows).</summary>
         public double CozyRatingPlain { get { return CozyRatingFor(null); } }
 
         /// <summary>The linger chance is multiplied by this (1 + min(0.10, 0.01 per point), plain points).</summary>
-        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * State.Furniture.CozyPoints); } }
+        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * CozyPoints); } }
 
         internal double PatioRatingBonus(Guest g) { return CozyRatingFor(g.Taste); }
 

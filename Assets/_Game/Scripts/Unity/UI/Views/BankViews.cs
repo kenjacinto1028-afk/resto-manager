@@ -49,8 +49,8 @@ namespace Cafe.Unity
                 return b.HasLoan ? "Paid back " + Ui.Money(b.Loan.Amount - b.PrincipalLeft) + " of " + Ui.Money(b.Loan.Amount) + ". " + Ui.Money(b.Loan.NightlyPayment) + " is taken every night at midnight." : "";
             });
             cur.Add(pay);
-            Button off = Ui.Btn("", () => c.Sim.PayOffLoan(), "primary");
-            c.BtnText(off, () => "Pay back " + Ui.Money(c.Sim.State.Bank.PrincipalLeft) + " now");
+            Button off = AskBtn(c, "primary", () => "Pay back " + Ui.Money(c.Sim.State.Bank.PrincipalLeft) + " now",
+                () => "Pay " + Ui.Money(c.Sim.State.Bank.PrincipalLeft) + "?", () => c.Sim.PayOffLoan());
             Tooltip.Add(off, "Pay back what you still owe right now. You skip the interest that is left.");
             VisualElement offWhy = Ui.Why(c, off, () => c.Sim.State.Wallet.CanAfford(c.Sim.State.Bank.PrincipalLeft) ? null : "You do not have enough cash to pay the loan off yet.");
             offWhy.style.alignSelf = Align.FlexStart;
@@ -73,7 +73,7 @@ namespace Cafe.Unity
                 Tooltip.Add(total, "Each midnight the nightly payment is taken from your cash. The total includes the interest.");
                 card.Add(total);
                 card.Add(Ui.Spacer());
-                Button borrow = Ui.Btn("Borrow", () => c.Sim.TakeLoan(id), "warm");
+                Button borrow = ConfirmBtn(c, "Borrow", "Borrow " + Ui.Money(l.Amount) + "?", "warm", () => c.Sim.TakeLoan(id));
                 Tooltip.Add(borrow, "Get " + Ui.Money(l.Amount) + " in cash right now.");
                 card.Add(Ui.Why(c, borrow, () => c.Sim.LoanBlockReason(id)));
                 loans.Add(card);

@@ -47,7 +47,7 @@ namespace Cafe.Core
         private bool OnSale(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId);   // step 3.7: not switched off
+            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId) && !WaitsForNoodles(itemId);   // step 3.7: not switched off (menu pack 11: udon waits for its noodles)
         }
 
         /// <summary>"Back in Winter" for a seasonal item out of season, null otherwise.</summary>
@@ -69,7 +69,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (d.OnlyIn != null && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;
+                    if (d.OnlyIn != null && Sellable(d.Id) && (d.Uses != null ? Avail(d.Id) : State.Stock.Qty(d.Id)) > 0) return true;   // menu pack 13: a seasonal dish has ingredients, not stock
                 }
                 return false;
             }
@@ -157,6 +157,7 @@ namespace Cafe.Core
 
         private void SeasonMorning()
         {
+            FitWinterDishes();   // menu pack 13
             _candyUntil = 0;
             _holidayMomentDone = false;
             _countdownDone = false;
@@ -207,7 +208,7 @@ namespace Cafe.Core
         private List<Regular> MetRegulars()
         {
             List<Regular> l = new List<Regular>();
-            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met) l.Add(State.Regulars.All[i]);
+            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !IsAway(State.Regulars.All[i].Def.Id)) l.Add(State.Regulars.All[i]);
             return l;
         }
 

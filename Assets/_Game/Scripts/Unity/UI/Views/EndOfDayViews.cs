@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 using UnityEngine.UIElements;
 using Cafe.Core;
 using Cafe.Unity.UI;
@@ -95,6 +97,8 @@ namespace Cafe.Unity
             add("Other places: sales", r.SiteSales);
             add("Franchise fees", r.FranchiseFees);
             add("Tips and fees", r.ExtraIncome);
+            add("Friends' places", r.FriendPlaces);   // step 8.3
+            add("Marco's share", r.MarcoShare);       // step 8.4
             add("Wages", -r.Wages);
             add("Rent", -r.Rent);
             add("Building upkeep", -r.Upkeep);
@@ -280,6 +284,8 @@ namespace Cafe.Unity
             if (r.SiteFood > 0) Kv(money, "Other places: food", "-" + Ui.Money(r.SiteFood), "Food your other restaurants paid for in cash.");
             if (r.SiteWages > 0) Kv(money, "Other places: wages", "-" + Ui.Money(r.SiteWages), "What the people at your other restaurants earned." + LeanTeamNote(r));
             if (r.SiteRent > 0) Kv(money, "Other places: rent", "-" + Ui.Money(r.SiteRent), "Rent of your other restaurants, taken at midnight.");
+            if (r.MarcoShare > 0) Kv(money, "Marco's share", "+" + Ui.Money(r.MarcoShare), "What your partnership with Marco paid you tonight.");   // step 8.4
+            if (r.FriendPlaces > 0) Kv(money, "Friends' places", "+" + Ui.Money(r.FriendPlaces), "What former employees' places paid you tonight.");   // step 8.3
             if (r.FranchiseFees > 0) Kv(money, "Franchise fees", "+" + Ui.Money(r.FranchiseFees), "Your share of what your franchises sold.");   // step 5.5
             if (r.RushDeliveries > 0) Kv(money, "Rush deliveries", "-" + Ui.Money(r.RushDeliveries), "Rush vans you ordered during the day.");
             if (r.OtherSpending > 0) Kv(money, "Other", "-" + Ui.Money(r.OtherSpending), "Manager moments, the rival's hot dog and franchise visits.");
@@ -528,6 +534,42 @@ namespace Cafe.Unity
             });
         }
 
+        /// <summary>
+        /// Step 6.18: ConfirmBtn for a price that can change while the button is on screen: the label and the question are
+        /// both read live. When needs says no, one click is enough.
+        /// </summary>
+        private static Button AskBtn(UiCtx c, string kind, Func<string> label, Func<string> question, Action action, Func<bool> needs = null)
+        {
+            float until = 0f;
+            Button b = Ui.Btn(label(), () =>
+            {
+                if ((needs == null || needs()) && Time.unscaledTime > until) { until = Time.unscaledTime + 5f; return; }
+                until = 0f;
+                action();
+            }, kind);
+            c.Add(() =>
+            {
+                bool ask = Time.unscaledTime <= until && (needs == null || needs());
+                Ui.SetBtnText(b, ask ? question() : label());
+                b.EnableInClassList("btn-danger", ask);
+            });
+            return b;
+        }
+
+        /// <summary>
+        /// Step 6.18: "Open tomorrow" and "Skip to open". New hours that are not confirmed send you to the Shifts step;
+        /// an order that is not confirmed is asked about on the button itself.
+        /// </summary>
+        private static Button EodGuard(UiCtx c, string text, string kind)
+        {
+            return AskBtn(c, kind, () => text, () => "Order " + Ui.Money(c.Sim.OrderTotal()) + " and open?", () =>
+            {
+                if (!HoursNotConfirmed(c.Sim)) { c.Sim.StartNextDay(); return; }
+                c.Root.Windows.Open(EndOfDay, "hours");
+                c.Root.Runner.AddToast("Confirm the new hours first, or undo them.");
+            }, () => !HoursNotConfirmed(c.Sim) && OrderUnconfirmed(c.Sim));
+        }
+
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
             WindowManager wm = c.Root.Windows;
@@ -546,7 +588,7 @@ namespace Cafe.Unity
             c.Visible(cash, () => wm.TabId == TabReport);
             middle.Add(cash);
             Label hint = Ui.Text("", "t-small", "t-wrap", "t-center");
-            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report step first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock step first." : "");
+            c.Text(hint, () => c.Sim.ChallengeFinished ? "The challenge is over." : c.Sim.RescueOpen ? "Money trouble: pick an option on the Report step first." : !c.Sim.CanStartNextDay ? (c.Sim.OrderBlockReason() ?? "The order costs more than your cash.") : HoursNotConfirmed(c.Sim) ? "New hours are not confirmed yet. See the Shifts step." : c.Sim.OrderTotal() <= 0 ? "Tip: order stock in the Restock step first." : "");
             c.Visible(hint, () => hint.text.Length > 0 && (wm.TabId == "news" || !hint.text.StartsWith("Tip:")));   // the reminder only on the last step
             c.Class(hint, "t-bad", () => !c.Sim.ChallengeFinished && (!c.Sim.CanStartNextDay || c.Sim.RescueOpen));
             c.Class(hint, "t-soft", () => c.Sim.ChallengeFinished || (c.Sim.CanStartNextDay && !c.Sim.RescueOpen));
@@ -558,7 +600,7 @@ namespace Cafe.Unity
             c.Visible(build, () => c.Sim.OwnsHere);
             Tooltip.Add(build, "Add or remove floor before you open tomorrow. You come back here when you press Done.");
             foot.Add(build);
-            Button skip = Ui.Btn("Skip to open", () => c.Sim.StartNextDay(), "ghost");
+            Button skip = EodGuard(c, "Skip to open", "ghost");
             c.Enabled(skip, canStart);
             c.Visible(skip, () => !last() && !c.Sim.ChallengeFinished);
             Tooltip.Add(skip, startTip);
@@ -568,7 +610,7 @@ namespace Cafe.Unity
             c.Class(next, "btn-primary", () => !c.Sim.ChallengeFinished);   // "Show the result" is the main button then
             c.Visible(next, () => !last());
             foot.Add(next);
-            Button go = Ui.Btn("Open tomorrow", () => c.Sim.StartNextDay(), "primary");
+            Button go = EodGuard(c, "Open tomorrow", "primary");
             c.Enabled(go, canStart);
             Tooltip.Add(go, startTip);
             c.Visible(go, () => last() && !c.Sim.ChallengeFinished);

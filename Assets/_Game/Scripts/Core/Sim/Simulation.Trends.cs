@@ -49,7 +49,7 @@ namespace Cafe.Core
                 MenuItemDef def = Catalog.Items[i];
                 int sold;
                 Stats.SoldByItem.TryGetValue(def.Id, out sold);
-                if (sold == 0 && (!OwnsItem(def.Id) || SwitchedOff(def.Id))) continue;
+                if (sold == 0 && (!OwnsItem(def.Id) || SwitchedOff(def.Id) || WaitsForNoodles(def.Id))) continue;
                 d.Dishes[def.Id] = new TrendDish { Sold = sold, Price = State.Prices.Get(def.Id), Cost = PortionCost(def) };
             }
             foreach (string id in new[] { Catalog.SpecialDog, Catalog.SpecialFries })

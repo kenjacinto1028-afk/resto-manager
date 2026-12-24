@@ -6,8 +6,8 @@ namespace Cafe.Unity
 {
     /// <summary>
     /// The waiters of a restaurant (step 3.4): one character per waiter on shift, in a teal apron, placed and turned by the Core
-    /// (<see cref="Waiter.Pos"/>, <see cref="Waiter.Heading"/>). Walking_A while <see cref="Waiter.Moving"/>, Working_A while taking an order or serving,
-    /// Idle_A by the pass. A small tray (two boxes) is held out in front while <see cref="Waiter.Carrying"/>. It only READS the game.
+    /// (<see cref="Waiter.Pos"/>, <see cref="Waiter.Heading"/>). A walk while <see cref="Waiter.Moving"/>, the notepad while taking an order,
+    /// serving and resting moves otherwise. A tray is held in the hands while <see cref="Waiter.Carrying"/>. It only READS the game.
     /// </summary>
     public sealed class WaiterView : MonoBehaviour
     {
@@ -18,6 +18,8 @@ namespace Cafe.Unity
             public GameObject Tray;
             public PlateSet Plates;
             public float Yaw;
+            public Pace Pace;
+            public Vector2 Aside;   // step 9.1: a step away from the people at the tables
         }
 
         private GameRunner _runner;
@@ -40,7 +42,6 @@ namespace Cafe.Unity
             Entry e = new Entry { Person = look, Rig = CharacterRig.Create("Waiter " + place, transform, StyleLooks.Dress(look, StyleCrews.Waiter)) };
             e.Tray = new GameObject("Tray");
             e.Tray.transform.SetParent(e.Rig.transform, false);
-            e.Tray.transform.localPosition = new Vector3(0f, 1.0f, 0.4f);
             if (ArtLibrary.Spawn("Own/Props/tray", e.Tray.transform, Vector3.zero, 0f, Vector3.one) == null)
                 PlaceholderFactory.Box("Tray plate", e.Tray.transform, Vector3.zero, new Vector3(0.4f, 0.03f, 0.3f), new Color(0.75f, 0.75f, 0.78f));
             e.Plates = new PlateSet(e.Tray.transform);   // step 6.2: the real dishes of the table
@@ -77,21 +78,33 @@ namespace Cafe.Unity
                     _seen.Add(w.Place);
                     if (!e.Rig.gameObject.activeSelf) e.Rig.gameObject.SetActive(true);
                     Transform t = e.Rig.transform;
-                    t.position = new Vector3((float)w.Pos.X, FloorY, (float)w.Pos.Z);
+                    float dt = _runner.Paused ? 0f : Time.deltaTime;
+                    Vector3 at = new Vector3((float)w.Pos.X, FloorY, (float)w.Pos.Z);
+                    bool aisle = at.z > 1.25f && at.x < KitchenStaffView.WaiterStop;   // the end of the pass: the crew hands the tray over from there
+                    if (aisle) at.x = KitchenStaffView.WaiterStop;
+                    e.Aside = Vector2.MoveTowards(e.Aside, GuestView.AwayFromSeated(at, 0.3f), dt * 1.2f);
+                    t.position = at + new Vector3(e.Aside.x, 0f, e.Aside.y);
+                    float pace = e.Pace.Measure(t.position, dt);
+                    e.Rig.Freeze(_runner.Paused);
                     float target = e.Yaw;
                     if (w.Heading.X != 0.0 || w.Heading.Z != 0.0) target = Mathf.Atan2((float)w.Heading.X, (float)w.Heading.Z) * Mathf.Rad2Deg;
-                    e.Yaw = Mathf.LerpAngle(e.Yaw, target, Mathf.Clamp01(Time.deltaTime * 12f));
+                    e.Yaw = Mathf.LerpAngle(e.Yaw, target, Mathf.Clamp01(dt * 12f));
                     t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
-                    e.Tray.SetActive(w.Carrying);
                     if (w.Serves != null)
                     {
                         _ids.Clear();
                         for (int m = 0; m < w.Serves.Members.Count; m++) w.Serves.Members[m].DishIds(_ids);
                         e.Plates.Show(_ids, 3, 0.16f, 0.55f);
                     }
-                    if (w.Moving) e.Rig.Play("Walking_A", true, 0.2f, 1f);
-                    else if (w.Stage == WaiterStage.Taking || w.Stage == WaiterStage.Serving) e.Rig.Play("Working_A");
-                    else e.Rig.Play("Idle_A");
+                    float rate = CharacterRig.Rate(_runner.SpeedMultiplier);
+                    if (w.Carrying) e.Rig.Hold("Tray", e.Tray);
+                    else if (!w.Moving && w.Stage == WaiterStage.Taking) e.Rig.Tool("Notepad");
+                    else e.Rig.Drop();
+                    if (w.Moving && !(aisle && pace < 0.15f)) e.Rig.Walk(pace, w.Carrying ? "Walk_Tray" : at.z > 1.25f && at.x < 3.3f ? "Walk_Narrow" : null);
+                    else if (w.Stage == WaiterStage.Taking) e.Rig.Play("Waiter_Note", true, 0.2f, rate);
+                    else if (w.Stage == WaiterStage.Serving) e.Rig.Play("Waiter_Serve", true, 0.2f, rate);
+                    else if (w.Carrying) e.Rig.Play("Stand_Tray", true, 0.2f, rate);
+                    else e.Rig.Play("Waiter_Rest", true, 0.2f, rate);
                 }
             }
             _gone.Clear();

@@ -139,8 +139,16 @@ namespace Cafe.Core
             e.Renew = true;
             e.TrainSkill = "";
             e.Wage += Contracts.WageExtra(contract);
+            if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; State.Staff.MarkTodayDirty(); }   // step 8.2
             Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Team, Hours.");
             return true;
+        }
+
+        /// <summary>Take an applicant off the list for good (step 6.18).</summary>
+        public bool DismissApplicant(string applicantId)
+        {
+            if (Phase == DayPhase.GameOver) return false;
+            return State.Staff.Applicants.RemoveAll(a => a.Id == applicantId) > 0;
         }
 
         /// <summary>Why this person cannot be let go, or null when they can.</summary>
@@ -217,13 +225,14 @@ namespace Cafe.Core
         public void AutoFillSchedule()
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Staff.AutoFill(State.Clock.PlannedOpenMinute / 60, HasFryer);
+            State.Staff.AutoFill(LiveOpenHour, HasFryer, LiveCloseHour);
             AfterScheduleChange();
         }
 
         /// <summary>
         /// You can only be open while someone is scheduled: if a change to the grid leaves today's
         /// closing time beyond the staffed hours, the stand closes at the end of the current hour.
+        /// Shifts added later move closing back up towards the time you asked for (step 6.18).
         /// </summary>
         private void AfterScheduleChange()
         {
@@ -233,6 +242,10 @@ namespace Cafe.Core
             int minClose = ((int)Math.Floor(c.Minute / 60.0) + 1) * 60;
             int limit = Math.Max(cover, minClose);
             if (c.CloseMinute > limit) c.CloseMinute = limit;
+            // the inspector's closing sets Closed, which returned above
+            int asked = Math.Min(cover, c.WantedCloseMinute);
+            if (Rules.OpenUntil > 0) asked = Math.Min(asked, Rules.OpenUntil * 60);
+            if (asked > c.Minute && asked > c.CloseMinute) c.CloseMinute = asked;
         }
 
         // ---------- upgrades and recipes (RULES §5) ----------
@@ -244,7 +257,7 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport || u.NeedsSupplier == Catalog.SupMedit) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5 and 8, step 4.8
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport || u.NeedsSupplier == Catalog.SupMedit || u.NeedsRestaurant) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5 and 8, step 4.8
             if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
             {
                 if (!AtRestaurant) return "Only at a restaurant.";
@@ -373,6 +386,7 @@ namespace Cafe.Core
         private bool OnOffer(ProductDef p)
         {
             if (p.RestaurantOnly && !AtRestaurant) return false;
+            if (p.Id == Catalog.NanaStewPack && !Owns(Catalog.UpNanaStew)) return false;   // step 8.5
             if (Catalog.IsIngredient(p.ItemId)) return AtRestaurant;
             return OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId);
         }

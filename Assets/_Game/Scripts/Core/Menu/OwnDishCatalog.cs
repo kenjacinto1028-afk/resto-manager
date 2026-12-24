@@ -67,7 +67,13 @@ namespace Cafe.Core
             new OwnPart(Catalog.RiceNoodles, "Rice noodles", "", "noodles"),
             new OwnPart(Catalog.RamenNoodles, "Ramen noodles", "", "ramen"),
             new OwnPart(Catalog.GlassNoodles, "Glass noodles", "", "noodles"),
-            new OwnPart(Catalog.Pasta, "Spaghetti", "", "spaghetti")
+            new OwnPart(Catalog.Pasta, "Spaghetti", "", "spaghetti"),
+            new OwnPart(Catalog.BagelDough, "Bagels", "", "bagel"),   // menu pack 9
+            new OwnPart(Catalog.ButterPastry, "Butter pastry", "", "pastry"),
+            new OwnPart(Catalog.Macaroni, "Macaroni", "", "macaroni"),  // menu pack 10
+            new OwnPart(Catalog.UdonNoodles, "Udon noodles", "", "udon"),  // menu pack 11
+            new OwnPart(Catalog.Arborio, "Risotto rice", "", "rice"),  // menu pack 12
+            new OwnPart(Catalog.MashPotatoes, "Mashing potatoes", "", "mash")   // menu pack 14
         };
 
         public static readonly OwnPart[] Mains =
@@ -86,7 +92,10 @@ namespace Cafe.Core
             new OwnPart(Catalog.Paneer, "Paneer", "C"),
             new OwnPart(Catalog.ChickpeaMix, "Chickpea mix", "U", "chickpea"),
             new OwnPart(Catalog.Lentils, "Lentils", "U", "lentil"),
-            new OwnPart(Catalog.Mozzarella, "Mozzarella", "C")
+            new OwnPart(Catalog.Mozzarella, "Mozzarella", "C"),
+            new OwnPart(Catalog.Ribs, "Pork ribs", "R", "rib"),  // menu pack 10
+            new OwnPart(Catalog.Longganisa, "Longganisa", "WR"),  // menu pack 13
+            new OwnPart(Catalog.Sausages, "Sausages", "RU", "sausage")   // menu pack 14
         };
 
         public static readonly OwnPart[] Extras =
@@ -113,7 +122,11 @@ namespace Cafe.Core
             new OwnPart(Catalog.ZaatarCheese, "Cheese and za'atar", "UC"),
             new OwnPart(Catalog.Pepperoni, "Pepperoni", "US"),
             new OwnPart(Catalog.Pancetta, "Pancetta", "RU"),
-            new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA")
+            new OwnPart(Catalog.GreenPapaya, "Green papaya", "FA"),
+            new OwnPart(Catalog.CreamCheese, "Cream cheese", "C"),  // menu pack 9
+            new OwnPart(Catalog.Panko, "Breadcrumbs", "", "crumbed"),  // menu pack 11 (only fried)
+            new OwnPart(Catalog.Hominy, "Hominy", "W"),  // menu pack 12
+            new OwnPart(Catalog.SweetSourSauce, "Sweet and sour sauce", "U", "sweet and sour")   // menu pack 13: savoury; the spec's sweet and sour (WA) put white fish in 59% of the best recipes
         };
 
         public static readonly OwnStyle[] Styles =
@@ -139,8 +152,15 @@ namespace Cafe.Core
         public static bool IsComplete(OwnDishDraft d)
         {
             if (d == null || Array.IndexOf(Cuisines, d.Cuisine) < 0 || BasePart(d.Base) == null || MainPart(d.Main) == null || Style(d.Style) == null || !ExtrasOk(d.Extras)) return false;
-            return d.Base != Catalog.Dough || d.Style == "baked";
+            if (NeedsFryer(d.Extras) && d.Style != "fried") return false;   // menu pack 11
+            return !BakedOnly(d.Base) || d.Style == "baked";
         }
+
+        /// <summary>Pizza dough and (menu pack 9) butter pastry have to be baked.</summary>
+        public static bool BakedOnly(string baseId) { return baseId == Catalog.Dough || baseId == Catalog.ButterPastry; }
+
+        /// <summary>menu pack 11: breadcrumbs only go on a fried dish.</summary>
+        public static bool NeedsFryer(List<string> extras) { return extras != null && extras.Contains(Catalog.Panko); }
 
         public static bool ExtrasOk(List<string> extras)
         {

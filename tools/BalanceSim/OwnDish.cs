@@ -13,7 +13,7 @@ namespace BalanceSim
     /// and by (fair price - cost) x weight; no main or extra may be in more than half of either.
     /// Part B: the 3 best recipes by money that the city bot can cook (one per cuisine, different mains) replace the cuisine's weakest main
     /// (fewest sold in a pilot run). Same seeds with and without; station square 9-21, CITYLAYOUT=tidy, FOCUS=1; the dish gets the best secret
-    /// part (+6); the $190 to make it is given to the bot. Seeds run in 4 processes. Japanese and Vietnamese bots have the walk-in.
+    /// part (+6); the $190 to make it is given to the bot. Seeds run in 4 processes. Japanese, Vietnamese and Café bots have the walk-in.
     /// Run: dotnet run -c Release --project tools/BalanceSim -- owndish [seeds]        (seeds 0 = part A only)
     /// "owndish all [seeds]": part B with the best recipe of every cuisine (12 seeds by default).
     /// </summary>
@@ -32,7 +32,7 @@ namespace BalanceSim
         {
             { "italian", "grilled baked" }, { "mexican", "grilled" }, { "filipino", "grilled stirfried" }, { "chinese", "grilled stirfried steamed" },
             { "korean", "grilled fried stirfried" }, { "indian", "grilled fried clayoven" }, { "japanese", "grilled fried" }, { "thai", "grilled stirfried" },
-            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }, { "pub", "grilled fried" }
+            { "vietnamese", "grilled" }, { "mideast", "grilled fried" }, { "pub", "grilled fried" }, { "cafe", "grilled baked" }
         };
 
         private sealed class Recipe
@@ -186,7 +186,7 @@ namespace BalanceSim
                     string[] arm = arms[a].Split(';');   // "cuisine", or "cuisine|base|main|extras|style;dropped"
                     string[] k = arm[0].Split('|');
                     Menu = k[0];
-                    WalkIn = Menu == "japanese" || Menu == "vietnamese";   // the stock pot's bones fill the cooler; without it the bot cannot stock a new dish
+                    WalkIn = Menu == "japanese" || Menu == "vietnamese" || Menu == "cafe";   // the stock pot's bones, or (menu pack 9) the café's eggs, cream and cream cheese, fill the cooler; without it the bot cannot stock a new dish
                     OwnDrop = arm.Length > 1 ? arm[1] : null;
                     OwnRecipe = OwnDrop == null ? null : new OwnDishDraft { Cuisine = k[0], Base = k[1], Main = k[2], Extras = k[3].Split(',').Where(x => x.Length > 0).ToList(), Style = k[4] };
                     OwnArmSold = new Dictionary<string, int>();
