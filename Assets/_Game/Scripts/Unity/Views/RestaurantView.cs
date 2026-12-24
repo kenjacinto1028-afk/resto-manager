@@ -126,6 +126,7 @@ namespace Cafe.Unity
                 if (at) TurnWalls();
             }
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
+            if (_dressing != null) _dressing.SetCity(sim.CityHere);   // step 9.3
             if (_dressing != null) _dressing.SetHideRects(!at ? null : plan != null ? HideRectsLot : sim.HasWalkIn ? HideRectsWalkIn : HideRects);
         }
 
@@ -204,7 +205,14 @@ namespace Cafe.Unity
             FrontWall(WallX0 - 0.1f, doorX0, null, wall);
             FrontWall(doorX1, WallX1 + 0.1f, null, wall);
             CornerPosts(WallX0, WallX1);
-            RoomLamp(t, -0.8f, -2.2f); RoomLamp(t, 5.6f, -1.6f); RoomLamp(t, 9.8f, -1.6f);
+            bool tiny = World.CityOf(place.Id) == World.Kirabashi;   // step 9.4: half the room, the rest of the floor is the neighbours'
+            RoomLamp(t, -0.8f, -2.2f); RoomLamp(t, 5.6f, tiny ? 0.6f : -1.6f); RoomLamp(t, 9.8f, tiny ? 0.6f : -1.6f);
+            if (tiny)
+            {
+                float edge = (float)(Balance.City.RoomZ0 + Balance.City.RoomDepth - Balance.World.RoomDepth) - 0.1f, deep = edge - WallZBack;
+                Box("Neighbours", walls, new Vector3((3.25f + WallX1) * 0.5f, 0.6f, WallZBack + deep * 0.5f), new Vector3(WallX1 - 3.25f, 1.2f, deep), Color.Lerp(wall, tone, 0.35f));
+                Box("Neighbours' roof", walls, new Vector3((3.25f + WallX1) * 0.5f, 1.23f, WallZBack + deep * 0.5f), new Vector3(WallX1 - 3.2f, 0.06f, deep + 0.05f), Color.Lerp(tone, Color.white, 0.25f));
+            }
             BuildFrontage(t, place, tone, dark);
             // step 3.3: the kitchen has its own tiled floor and no back wall of its own (it runs to the back wall of the building);
             // a low partition (1.0 m) at x about 3.25 separates it from the dining room, with the pass side open at the counter

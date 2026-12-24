@@ -21,6 +21,7 @@ namespace Cafe.Unity
             public Vector3 Pos;
             public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
             public bool Hidden;
+            public JObject Src;       // step 9.3: its row, to put a city's own tree or ground there
         }
 
         // step 4.7b: the stripes of the stand's roof, painted by the awning you chose
@@ -118,6 +119,7 @@ namespace Cafe.Unity
                 string when = (string)it["when"];
                 if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
                 item.Layer = (string)it["layer"];
+                item.Src = it;
                 _items.Add(item);
             }
         }
@@ -145,6 +147,73 @@ namespace Cafe.Unity
             Material ma = ArtLibrary.OwnPaint(a), mb = ArtLibrary.OwnPaint(b);
             for (int i = 0; i < _stripeA.Count; i++) if (_stripeA[i] != null) _stripeA[i].sharedMaterial = ma;
             for (int i = 0; i < _stripeB.Count; i++) if (_stripeB[i] != null) _stripeB[i].sharedMaterial = mb;
+        }
+
+        // ------------------------------------------------------------------ step 9.3: the look of a city
+
+        /// <summary>What a city changes on the street: its trees, its ground, a wash over the houses behind, one big thing and one small thing.</summary>
+        private sealed class CityLook { public string Tree, GroundTex, Ground, Houses, Big, Bit; }
+
+        private static readonly Dictionary<string, CityLook> CityLooks = new Dictionary<string, CityLook>
+        {
+            { "portsol", new CityLook { Tree = "Own/Street/tree_palm", GroundTex = "plaster", Ground = "#F2DDAE", Houses = "#FFF0D2", Big = "Own/Street/city_portsol", Bit = "Own/Street/bit_portsol" } },
+            { "kirabashi", new CityLook { Tree = "Own/Street/tree_blossom", GroundTex = "paving", Ground = "#B9B4D2", Houses = "#CDBBFF", Big = "Own/Street/city_kirabashi", Bit = "Own/Street/bit_kirabashi" } },
+            { "alpenhof", new CityLook { Tree = "Own/Street/pine_snow", GroundTex = "plaster", Ground = "#F1F7FB", Houses = "#E8F1F8", Big = "Own/Street/city_alpenhof", Bit = "Own/Street/bit_alpenhof" } },
+            { "bellacosta", new CityLook { Tree = "Own/Street/tree_cypress", GroundTex = "plaster", Ground = "#E3CB93", Houses = "#FFD9B8", Big = "Own/Street/city_bellacosta", Bit = "Own/Street/bit_bellacosta" } },
+            { "rivermouth", new CityLook { Ground = "#A9BFAE", Houses = "#C6CED6", Big = "Own/Street/city_rivermouth", Bit = "Own/Street/bit_rivermouth" } }
+        };
+
+        private string _city = "";
+        private readonly List<Item> _cityItems = new List<Item>();
+
+        /// <summary>Dress the street for a city ("home" = as it is in scene_dressing.json).</summary>
+        public void SetCity(string city)
+        {
+            if (!Loaded || city == _city) return;
+            bool first = _city == "";
+            _city = city;
+            CityLook look;
+            CityLooks.TryGetValue(city, out look);
+            if (first && look == null) return;
+            for (int i = 0; i < _cityItems.Count; i++) { Destroy(_cityItems[i].Root); _items.Remove(_cityItems[i]); }
+            _cityItems.Clear();
+            for (int i = 0; i < _items.Count; i++) Redress(_items[i], look);
+            if (look != null)
+            {
+                AddCityItem(look.Big, new Vector3(15.2f, 0f, -5.2f), 0f);
+                AddCityItem(look.Big, new Vector3(-13.4f, 0f, -5.2f), 0f);
+                AddCityItem(look.Bit, new Vector3(13.9f, 0f, -1.2f), 0f);
+                AddCityItem(look.Bit, new Vector3(-12.4f, 0f, 0.4f), 0f);
+            }
+            _dirty = true;
+        }
+
+        private static void Redress(Item it, CityLook look)
+        {
+            string model = (string)it.Src["model"];
+            bool ground = (string)it.Src["tex"] == "grass", tree = model != null && model.StartsWith("Own/Street/tree_"), house = model != null && model.StartsWith("City/building_");
+            if (!ground && !tree && !house) return;
+            Transform t = it.Root.transform;
+            for (int k = t.childCount - 1; k >= 0; k--) { t.GetChild(k).gameObject.SetActive(false); Destroy(t.GetChild(k).gameObject); }
+            if (ground)
+            {
+                JObject row = (JObject)it.Src.DeepClone();
+                if (look != null) { row["color"] = look.Ground; if (look.GroundTex != null) row["tex"] = look.GroundTex; }
+                BuildPrim(row, t, it.Pos, "box");
+                return;
+            }
+            float yaw = it.Src["yaw"] != null ? (float)it.Src["yaw"] : 0f;
+            ArtLibrary.Spawn(tree && look != null && look.Tree != null ? look.Tree : model, t, it.Pos, yaw, ReadScale(it.Src["scale"]), house && look != null ? look.Houses : (string)it.Src["tint"]);
+        }
+
+        private void AddCityItem(string model, Vector3 pos, float yaw)
+        {
+            GameObject holder = new GameObject("City " + model);
+            holder.transform.SetParent(transform, false);
+            ArtLibrary.Spawn(model, holder.transform, pos, yaw, Vector3.one);
+            Item it = new Item { Root = holder, Pos = pos, Src = new JObject() };
+            _items.Add(it);
+            _cityItems.Add(it);
         }
 
         private static void BuildPrim(JObject it, Transform parent, Vector3 pos, string prim)

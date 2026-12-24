@@ -103,7 +103,7 @@ namespace Cafe.Core
         {
             StartCash = double.IsNaN(StartCash) ? Balance.Start.Cash : Math.Max(Balance.Modes.MinStartCash, Math.Min(Balance.Modes.MaxStartCash, StartCash));
             StartChapter = Math.Max(0, Math.Min(ProgressCatalog.Chapters.Length, StartChapter));
-            if (Catalog.Place(StartPlace) == null || Catalog.Place(StartPlace).City != Balance.World.Home) StartPlace = Balance.City.CornerId;
+            if (Catalog.Place(StartPlace) == null || (!AllCities && Catalog.Place(StartPlace).City != Balance.World.Home)) StartPlace = Balance.City.CornerId;
             StartSeason = Math.Max(0, Math.Min(SeasonIds.Length - 1, StartSeason));
             if (Array.IndexOf(WeatherChoices, WeatherLock) < 0) WeatherLock = WeatherOff;
             double best = 1.0, gap = double.MaxValue;

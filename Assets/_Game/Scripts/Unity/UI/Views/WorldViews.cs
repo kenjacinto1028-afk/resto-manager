@@ -225,7 +225,7 @@ namespace Cafe.Unity
                 if (k.City == id)
                 {
                     root.Add(Ui.SectionTitle("The critic"));
-                    root.Add(PersonLine(Ui.Pic("person_" + k.Id, "purple", "star"), k.Name, "Writes for " + k.Outlet));
+                    root.Add(PersonLine(CriticPic(), k.Name, "Writes for " + k.Outlet));
                 }
         }
 
