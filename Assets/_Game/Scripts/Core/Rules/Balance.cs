@@ -1556,11 +1556,11 @@ namespace Cafe.Core
         public static class Pack14
         {
             public const double BangersPrice = 11.0, BangersMin = 3.5, BangersMax = 27.5, BangersRecipe = 130.0;
-            public const double PiePrice = 13.0, PieMin = 4.5, PieMax = 32.5, PieRecipe = 180.0;
+            public const double PiePrice = 12.0, PieMin = 4.0, PieMax = 30.0, PieRecipe = 180.0;
             public const double WedgesPrice = 6.0, WedgesMin = 2.0, WedgesMax = 15.0, WedgesRecipe = 90.0;
             public const double CocktailPrice = 9.0, CocktailMin = 3.0, CocktailMax = 22.5, CocktailRecipe = 150.0;
-            public const double DuckPrice = 24.0, DuckMin = 8.0, DuckMax = 60.0, DuckRecipe = 280.0;
-            public const double WellingtonPrice = 38.0, WellingtonMin = 12.5, WellingtonMax = 95.0, WellingtonRecipe = 450.0;
+            public const double DuckPrice = 22.0, DuckMin = 7.5, DuckMax = 55.0, DuckRecipe = 280.0;
+            public const double WellingtonPrice = 36.0, WellingtonMin = 12.0, WellingtonMax = 90.0, WellingtonRecipe = 450.0;
             public const double FondantPrice = 9.0, FondantMin = 3.0, FondantMax = 22.5, FondantRecipe = 150.0;
 
             public const int SausagePortions = 20, MashPortions = 30, CocktailPortions = 24, PuffBeefPortions = 6;

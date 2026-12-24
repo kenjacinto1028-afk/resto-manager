@@ -30,7 +30,7 @@ namespace CoreCheck
         private static void CheckPack14Catalogue()
         {
             string[] names = { "Bangers and mash", "Beef and ale pie", "Loaded wedges", "Cocktail", "Duck confit", "Beef Wellington", "Chocolate fondant" };
-            double[] price = { 11, 13, 6, 9, 24, 38, 9 }, lo = { 3.5, 4.5, 2, 3, 8, 12.5, 3 }, hi = { 27.5, 32.5, 15, 22.5, 60, 95, 22.5 }, recipe = { 130, 180, 90, 150, 280, 450, 150 };
+            double[] price = { 11, 12, 6, 9, 22, 36, 9 }, lo = { 3.5, 4, 2, 3, 7.5, 12, 3 }, hi = { 27.5, 30, 15, 22.5, 55, 90, 22.5 }, recipe = { 130, 180, 90, 150, 280, 450, 150 };
             string[] kind = { "main", "main", "side", "drink", "main", "main", "dessert" };
             string[] machine = { "grill", "oven", "fryer", "bar", "range", "range", "range" };
             string[] also = { "bar", "bar", "bar", null, null, null, null };
