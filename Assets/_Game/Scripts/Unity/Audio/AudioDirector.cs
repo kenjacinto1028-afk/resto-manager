@@ -153,7 +153,7 @@ namespace Cafe.Unity
             Simulation sim = _runner.Sim;
             _lastEarned = sim.Progress.EarnedCount;
             _lastChapters = sim.State.ChaptersCompleted;
-            _hadMoment = sim.PendingMoment != null;
+            _hadMoment = sim.Asking;
             _hadSing = sim.SingAlongOn;
             _unhappySeen.Clear();
         }
@@ -200,7 +200,7 @@ namespace Cafe.Unity
             if (chapters > _lastChapters) Play("chapter_complete");
             _lastChapters = chapters;
 
-            bool moment = sim.PendingMoment != null;
+            bool moment = sim.Asking;
             if (moment && !_hadMoment) Play("moment_popup");
             _hadMoment = moment;
 

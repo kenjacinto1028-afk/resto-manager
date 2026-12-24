@@ -39,6 +39,7 @@ namespace Cafe.Unity
         public const string TownWin = "town";
         public const string MoneyWin = "money";
         public const string PhotoPage = "photo";
+        public const string PetPage = "pet";
 
         private static readonly string[] Dock = { FoodWin, Stock, TeamWin, BuildWin, GuestsWin, TownWin, MoneyWin, Goals };
 
@@ -118,6 +119,9 @@ namespace Cafe.Unity
             reviews.Help = "Reviews: what the critics wrote about each street you work on.";
             reviews.Tab("reviews", "Reviews", BuildReviews, SigReviews);   // step 4.4
             guests.Page(PhotoPage, "Photo").Tab("photo", "Photo", BuildPhotoCard).Available = () => Sim.PhotoModeUnlocked;
+            PageDef pet = guests.Page(PetPage, "Pet");   // step 8.8
+            pet.Help = "Pet: your caf\u00e9 cat or dog, its mood and its food.";
+            pet.Tab(PetPage, "Pet", BuildPetTab, SigPetTab).Available = () => Sim.PetPageOn;
             wm.Register(guests);
 
             WindowDef town = Area(TownWin, "Town", "building", "button_town", "town", "Town: the map and your places, the food truck, the rivals and the calendar.");
@@ -151,6 +155,7 @@ namespace Cafe.Unity
             chapters.Tab("chapters", () => Sim.Challenge != null ? "Challenge" : "Chapters", BuildChapters, SigChapters);
             chapters.Tab("skills", () => "My skills" + (Sim.PointsFree > 0 ? " (" + Sim.PointsFree + ")" : ""), BuildSkills, SigSkills);   // step 5B.1
             chapters.Tab("achievements", () => "Achievements " + Sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length, BuildAchievements, SigAchievements);
+            chapters.Tab("cookoff", "Cook-off", BuildCookOffTab, SigCookOffTab).Available = () => Sim.CookOffsOn;   // step 8.7
             wm.Register(goals);
 
             WindowDef game = new WindowDef { Id = Game, Title = "Paused", Icon = "game", Centered = true, InDock = false, Wide = true, Help = "Save and load, sound volume, and the controls." };
@@ -238,7 +243,7 @@ namespace Cafe.Unity
             card.Add(Ui.Lead("The game pauses, the screen clears and you move the camera freely. Your pictures go in the Scrapbook."));
             Button take = Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
             take.style.alignSelf = Align.FlexStart;
-            card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.PendingMoment != null ? "Answer the question first." : null));
+            card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.Asking ? "Answer the question first." : null));
             root.Add(card);
         }
 

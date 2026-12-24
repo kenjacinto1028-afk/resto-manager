@@ -299,7 +299,7 @@ namespace Cafe.Unity
         }
 
         /// <summary>A white text box. Enter or Esc leaves it, so the game gets its keys back.</summary>
-        private static TextField OwnTextField(UiCtx c, string value, Action<string> changed, Action onEnter = null)
+        internal static TextField OwnTextField(UiCtx c, string value, Action<string> changed, Action onEnter = null)
         {
             TextField t = new TextField();
             t.AddToClassList("build-name");

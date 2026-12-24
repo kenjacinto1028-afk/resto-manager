@@ -90,6 +90,10 @@ namespace Cafe.Core
                     Text = Rival.Owner + ", who ran a food truck for ten years, opens " + Rival.ShopName + " across the street. \"I'll be cheaper and I have a few tricks,\" he says."
                 });
             }
+            else if (r.MarcoToday && sim.MarcoDeal == "partner")   // step 8.4
+            {
+                paper.Add(new NewsStory { Section = "Across the street", Headline = "Marco's side did well too", Text = "Two stands, one corner, and nobody crossing the road in a huff. " + Rival.ShopName + " sent over your share: " + Wallet.Money(Balance.Stories.MarcoShare) + "." });
+            }
             else if (r.MarcoToday && rv.HasLast)
             {
                 string text = (rv.LastWon ? (sim.Brand.Set ? sim.BrandName : "Your stand") + " edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
@@ -155,6 +159,8 @@ namespace Cafe.Core
             }
 
             sim.AddOwnDishStories(r, paper);   // step 6.14
+            sim.AddCookOffStories(paper);   // step 8.7
+            sim.AddPetStories(paper);   // step 8.8
 
             // a new supplier opens the day its chapter is completed (derived: chapters done today, nothing extra is saved)
             if (r.ChaptersDone.Count > 0)
@@ -175,6 +181,7 @@ namespace Cafe.Core
             if (r.NewKnownAs.Length > 0)   // step 3.7
                 paper.Add(new NewsStory { Section = "Around town", Headline = "Word gets around", Text = "Around town they now call you " + MenuMixState.WithArticle(r.NewKnownAs) + "." });
             paper.AddRange(sim.Stats.FranchiseStories);   // step 5.5
+            paper.AddRange(sim.StoryNews);   // steps 8.3 to 8.6
             AddStreetChangeStories(sim, r, paper);   // step 4.6
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);

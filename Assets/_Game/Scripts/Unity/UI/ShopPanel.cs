@@ -258,6 +258,7 @@ namespace Cafe.Unity
                 if (!d.SoldAt(_ui.Sim.Area.Venue)) continue;
                 list.Add(d);
             }
+            if (FurnitureDef.KindDecor == TabKinds[_tab] && _ui.Sim.HasPet && _ui.Sim.Area.Venue == Balance.City.RestaurantVenue) list.Add(Catalog.PetBasket);   // step 8.8
             int sort = _sort;
             list.Sort((a, b) =>
             {

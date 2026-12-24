@@ -69,7 +69,7 @@ namespace Cafe.Core
                 ComplaintRating(_walletName, 5, "Kept my wallet safe behind the counter. Lovely people.");
                 Events.RaiseNotice(_walletName + " comes back for the wallet and leaves a " + Wallet.Money(Balance.Moments2.WalletTip) + " tip.");
             }
-            if (!_catNoticed && State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && !State.Clock.Closed && Sunny)
+            if (!_catNoticed && Pet.Kind != PetBook.Cat && State.Moments2.CatFed >= Balance.Moments2.CatLivesHereAfter && !State.Clock.Closed && Sunny)
             {
                 _catNoticed = true;
                 Events.RaiseNotice("The cat is sunning itself by the window. Guests like that.");
@@ -137,6 +137,9 @@ namespace Cafe.Core
             }
             return res;
         }
+
+        /// <summary>Step 8.1: who can have "big news": not someone whose own story has begun (the two would clash).</summary>
+        private List<Regular> NewsRegulars() { return PresentRegulars().FindAll(r => StoryOf(r.Def.Id) == null); }
 
         private int Portions45(MenuItemDef d)
         {
@@ -245,9 +248,9 @@ namespace Cafe.Core
                 case MomentIds.SickStaff: return Rules.StaffMood && OnShiftHired().Count > 0;
                 case MomentIds.Birthday: return Stats.Served >= Balance.Moments2.BirthdayAfterServed && TreatItem() != null;
                 case MomentIds.SupplierSample: return min < Balance.Moments2.SampleBeforeMinute && SampleProducts().Count > 0;
-                case MomentIds.RegularNews: return PresentRegulars().Count > 0;
+                case MomentIds.RegularNews: return NewsRegulars().Count > 0;
                 case MomentIds.Umbrellas: return Raining && !_umbrellasOut;
-                case MomentIds.StreetCat: return !Raining;
+                case MomentIds.StreetCat: return !Raining && Pet.Kind != PetBook.Cat;   // step 8.8: it lives inside now
                 case MomentIds.OfficeOrder:
                     return (!AtRestaurant || HerePlace.Id == Balance.Events2.OfficePlace) && min >= Balance.Moments2.OfficeFromMinute && min < Balance.Moments2.OfficeToMinute;
                 case MomentIds.InspectorTip: return Rules.Inspector && Cleanliness < Balance.Moments2.TipCleanliness && State.UnlockChapters >= Balance.Inspector.UnlockChapter;
@@ -380,7 +383,7 @@ namespace Cafe.Core
                 }
                 case MomentIds.RegularNews:
                 {
-                    Regular r = dice.Pick(PresentRegulars());
+                    Regular r = dice.Pick(NewsRegulars());
                     m.Subject = r.Def.Id;
                     m.Title = r.Name + " has big news";
                     m.Text = dice.Pick(RegularNewsLines);

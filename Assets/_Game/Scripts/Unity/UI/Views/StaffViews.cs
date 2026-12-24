@@ -165,6 +165,7 @@ namespace Cafe.Unity
             if (e.SiteId.Length > 0) return StatusText(sim, e);
             if (e.RestToday == 2) return "Sick";
             if (e.InTraining) return "Training";
+            if (e.RestToday == 5) return "Weekends only";
             if (e.Resting) return "Resting";
             string now = StatusText(sim, e);
             if (now != "Off") return now;
@@ -348,6 +349,7 @@ namespace Cafe.Unity
             root.Add(how);
 
             SkillLines(c, root, e);
+            BuildGetsOn(c, root, e);   // step 8.3
 
             root.Add(Ui.SectionTitle("About"));
             root.Add(Small(e.Personality + ": " + StaffCatalog.PersonalityText(e.Personality)));

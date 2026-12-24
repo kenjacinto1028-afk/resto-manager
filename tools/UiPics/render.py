@@ -1,5 +1,5 @@
 """Renders the UI pictures from models already in Resources/Art. See README.md."""
-import math, os, sys, bpy
+import math, os, re, sys, bpy
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -23,6 +23,21 @@ JOBS['regular'] = ('head', 'People', 'Okafor')
 for f in os.listdir(ART + 'People'):
     if f.endswith('.fbx'):
         JOBS['person_' + f[:-4].lower()] = ('head', 'People', f[:-4])
+# the regulars who wear a guest model: same model and colours as on the street (CharacterLook.ForRegular)
+COLOURS = {}
+for who, model, rest in re.findall(r'case "(\w+)": return new CharacterLook \{ Model = "(Guest_\w+)"(.*?)\}',
+                                   open(ROOT + '/Assets/_Game/Scripts/Unity/Views/CharacterLooks.cs', encoding='utf-8').read()):
+    JOBS['person_' + who] = ('head', 'People', model)
+    COLOURS['person_' + who] = dict(re.findall(r'(\w+) = Hex\(0x(\w{6})\)', rest))
+
+
+def paint(colours):
+    for m in bpy.data.materials:
+        c = colours.get(m.name.split('.')[0])
+        p = c and m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
+        if p:
+            rgb = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            p.inputs['Base Color'].default_value = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in rgb] + [1]
 
 
 def load(pack, name):
@@ -90,6 +105,7 @@ def neck_height():
 def render(name):
     kind, pack, model = JOBS[name]
     load(pack, model)
+    paint(COLOURS.get(name, {}))
     head = kind == 'head'
     if head:
         lower_arms()
@@ -100,7 +116,7 @@ def render(name):
     scene.collection.objects.link(cam)
     scene.camera = cam
     cam.data.type = 'ORTHO'
-    cam.rotation_euler = (math.radians(78 if head else 60), 0, math.radians(24 if head else 30))
+    cam.rotation_euler = (math.radians(78 if head else 60), 0, math.radians((50 if name in COLOURS and 'Ponytail' in model else 24) if head else 30))
     R = cam.rotation_euler.to_matrix()
     u, v, d = R @ Vector((1, 0, 0)), R @ Vector((0, 1, 0)), R @ Vector((0, 0, 1))
     fit = pts

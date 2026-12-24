@@ -116,7 +116,7 @@ namespace Cafe.Core
         /// his price or launch a signature dish, winning makes him greedy. His rating always drifts 10%
         /// toward 3.9, kept between 3.2 and 4.6.
         /// </summary>
-        internal void Midnight(Rng rng, double myAppealToday, int lostToHim)
+        internal void Midnight(Rng rng, double myAppealToday, int lostToHim, bool contest = true)
         {
             if (!Active) return;
             double theirs = Appeal;
@@ -128,8 +128,8 @@ namespace Cafe.Core
             LastLost = lostToHim;
             LastPrice = Price;
             LastSignature = SignatureToday ? Signature : null;
-            if (won) { Wins++; Streak++; BestStreak = Math.Max(BestStreak, Streak); }
-            else { Losses++; Streak = 0; }
+            if (contest && won) { Wins++; Streak++; BestStreak = Math.Max(BestStreak, Streak); }   // step 8.4: your partner now, so his record stays as it was
+            else if (contest) { Losses++; Streak = 0; }
             if (PactDays > 0) PactDays--;
 
             if (won)

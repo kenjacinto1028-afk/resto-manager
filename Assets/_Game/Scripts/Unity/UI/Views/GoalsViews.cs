@@ -219,6 +219,15 @@ namespace Cafe.Unity
                 return;
             }
 
+            if (sim.MarcoDeal == "closed" || sim.MarcoDeal == "partner")   // step 8.4: no contest left to show
+            {
+                VisualElement deal = Ui.Card("card-sunken");
+                deal.Add(Ui.Text(sim.MarcoDeal == "closed" ? "You bought Marco out. The other side of the road is quiet now."
+                    : "You and Marco are partners. He takes none of your guests, and sends you " + Ui.Money(Balance.Stories.MarcoShare) + " a day.", "t-wrap"));
+                compare.Add(deal);
+                return;
+            }
+
             Func<Rival> R = () => c.Sim.State.Rival;
             VisualElement vs = VsCard("Your stand", "Marco");
             VsRow(c, vs, "Hot dog", () => Ui.Money(c.Sim.State.Prices.Get(Catalog.HotDog)), () => Ui.Money(R().Price), "What you and he charge for a hot dog.");
@@ -268,7 +277,7 @@ namespace Cafe.Unity
             if (id == MarcoId)
             {
                 Rival m = sim.State.Rival;
-                return sim.MarcoHere ? "On your street now" : m.Active ? "Open" : m.Announced ? "Opens tomorrow" : "Not here yet";
+                return sim.MarcoDeal == "closed" ? "Bought out" : sim.MarcoDeal == "partner" ? "Your partner" : sim.MarcoHere ? "On your street now" : m.Active ? "Open" : m.Announced ? "Opens tomorrow" : "Not here yet";
             }
             StreetRival r = Street(sim, id);
             if (sim.AtYourEvent(r)) return "At events";

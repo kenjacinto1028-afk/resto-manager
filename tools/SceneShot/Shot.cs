@@ -85,6 +85,11 @@ namespace Cafe.Unity
                 Put(s, "booth", 9.5, -4.75); Put(s, "table_square", 5.0, -4.5); Put(s, "table_square", 7.25, -1.5); Put(s, "fine_set", 10.5, -1.75); Put(s, "fine_set", 10.5, 0.5); Put(s, "table_classic", 5.0, -1.75); Put(s, "ramen_bar", 6.0, 0.75);
                 Put(s, "floor_lamp", 3.75, -5.75); Put(s, "wall_art", 11.0, -5.75); Put(s, "plant_pot", 11.75, 1.75); Put(s, "big_planter", 7.0, -5.5);
             }
+            if (scene.StartsWith("resto-pet"))   // step 8.8: resto-pet (a dog) or resto-petcat, with the basket
+            {
+                s.GetPet(scene.EndsWith("cat") ? PetBook.Cat : PetBook.Dog); s.NamePet("Waffle", 0);
+                Put(s, Catalog.FurnPetBasket, 8.25, -3.25);
+            }
             if (scene.StartsWith("rival-")) foreach (StreetRival r in s.State.StreetRivals.All) r.Active = true;
             if (place == Balance.City.CornerId) { Put(s, "parasol", 4.5, 1.0); Put(s, "string_lights", 5.0, -1.25); Put(s, "bench", 5.0, 2.75); Put(s, "planter_box", 7.0, 2.75); }
             return s;
@@ -123,6 +128,7 @@ namespace Cafe.Unity
             Add<FurnitureView>(world).Bind(runner); Add<RestaurantView>(world).Bind(runner, dressing); Add<KitchenStaffView>(world).Bind(runner); Add<WaiterView>(world).Bind(runner); Add<CourierView>(world).Bind(runner);
             TruckSceneView truck = Add<TruckSceneView>(world); truck.Bind(runner, rig);
             KeepsakeView keep = Add<KeepsakeView>(world); keep.Bind(runner); keep.Build();
+            Add<PetView>(world).Bind(runner);
             Add<DayNightLight>(world).Bind(runner, sun, Camera.main, dressing.StreetlightHeads);
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
@@ -143,6 +149,14 @@ namespace Cafe.Unity
             }
             if (scene.StartsWith("truck")) { rig.LookAway(TruckSceneView.Offset, TruckSceneView.Offset + new Vector3(1.5f, 0f, 2.5f), 7f); }
             for (int i = 0; i < 40; i++) Frame(root);
+            if (scene.StartsWith("resto-pet"))   // beside a seated guest, walking east, so its feet, facing and size can be judged
+            {
+                Guest near = sim.Guests.FirstOrDefault(g => g.State == GuestState.WaitingForTable || g.State == GuestState.Queued) ?? sim.Guests.FirstOrDefault(g => g.Pos.X > 4 && g.Pos.Z < 2);
+                Vec2 at = near == null ? new Vec2(8, 0) : new Vec2(near.Pos.X - 0.9, near.Pos.Z);
+                sim.PetBody.Pos = a.Length > 5 ? new Vec2(double.Parse(a[4]), double.Parse(a[5])) : at; sim.PetBody.Heading = new Vec2(1, 0); sim.PetBody.Seat = -1; sim.PetBody.Pose = a.Length > 6 ? (PetPose)Enum.Parse(typeof(PetPose), a[6]) : PetPose.Walk;
+                for (int i = 0; i < 40; i++) Frame(root);
+                Console.WriteLine("pet at " + sim.PetBody.Pos.X + " " + sim.PetBody.Pos.Z + " " + sim.PetBody.Pose);
+            }
             Console.WriteLine("truck today: " + (sim.TruckToday == null ? "none" : sim.TruckToday.Event.Id + " finished " + sim.TruckToday.Finished) + ", day " + sim.Day); Console.WriteLine($"{scene} at {sim.Clock.Hour:0.00}, guests {sim.Guests.Count}, frames {frames}");
             Write(a[2], cam);
         }

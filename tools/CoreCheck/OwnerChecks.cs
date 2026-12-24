@@ -415,13 +415,16 @@ namespace CoreCheck
             CNextDay(s);
             Restock(s);
             SiRun(s);
+            s.State.Stories.Load(null, s.State.Day);   // step 8.1: and before story cards; none is answered here, they are only noted in the save
+            s.State.Bonds.Pairs.Clear();   // step 8.3: and before friendships, which move morale once a pair has worked together for weeks
+            s.State.CookOff.ClearContest(); s.State.CookOff.LastTheme = "";   // step 8.7: and before cook-offs; none is entered here, one is only announced
             log.Append(F(s.Cash)).Append('/').Append(s.LastReport.Served).Append('/').Append(s.State.Rng.State).Append(' ').Append(OwFnv(OwWithoutNewGoods(SiNow(s)))).Append('\n');
         }
 
         /// <summary>Menu pack 9: the save lists a price or an empty shelf for every item there is. Leave the newer ones out, so the recorded days still compare.</summary>
         private static string OwWithoutNewGoods(string save)
         {
-            string ids = string.Join("|", Pack9) + "|butter_pastry|bagel_dough|cake_mix|cream_cheese|" + string.Join("|", Pack10) + "|ribs|macaroni|batter_mix|" + string.Join("|", Pack11) + "|udon_noodles|panko|takoyaki_mix|taiyaki_mix|" + string.Join("|", Pack12) + "|lasagna_sheets|arborio|gelato|hominy|" + string.Join("|", Pack13) + "|longganisa|bibingka_mix|ube_cake_box|sweet_sour|" + string.Join("|", Pack14) + "|sausages|potatoes_mash|puff_beef";   // menu packs 10 to 14 too
+            string ids = string.Join("|", Pack9) + "|butter_pastry|bagel_dough|cake_mix|cream_cheese|" + string.Join("|", Pack10) + "|ribs|macaroni|batter_mix|" + string.Join("|", Pack11) + "|udon_noodles|panko|takoyaki_mix|taiyaki_mix|" + string.Join("|", Pack12) + "|lasagna_sheets|arborio|gelato|hominy|" + string.Join("|", Pack13) + "|longganisa|bibingka_mix|ube_cake_box|sweet_sour|" + string.Join("|", Pack14) + "|sausages|potatoes_mash|puff_beef|nana_stew|butcher_stewing_beef";   // menu packs 10 to 14 too
             save = System.Text.RegularExpressions.Regex.Replace(save, "\\r?\\n\\s*\"(" + ids + ")\": (\\{[^{}]*\\}|[0-9.]+),", "");
             // menu pack 13: an entry at the end of its list has no comma after it (wonton soup is the last price)
             return System.Text.RegularExpressions.Regex.Replace(save, ",\\r?\\n\\s*\"(" + ids + ")\": (\\{[^{}]*\\}|[0-9.]+)(?=\\r?\\n\\s*\\})", "");

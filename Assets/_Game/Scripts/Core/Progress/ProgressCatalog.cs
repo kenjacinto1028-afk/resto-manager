@@ -87,7 +87,7 @@ namespace Cafe.Core
                     new GoalDef { Id = "cash2000", Text = "Have $2,000 cash (not counting loans)", Target = 2000, Money = true, Value = s => s.CashNotCountingLoans },
                     new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
                     new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.FriendsAt(null) },   // step 4.5b: still the corner five
-                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.State.Rival.BestStreak }
+                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.MarcoBeaten ? 5 : s.State.Rival.BestStreak }
                 }
             },
             // step 4.2 (docs/specs/4.2-chapters-4-5.md): the restaurant chapters
@@ -177,7 +177,11 @@ namespace Cafe.Core
             new AchievementDef { Id = "family", Name = "Part of the family", Description = "Hear all five regulars' stories.", Story = "is now part of the neighbourhood family", Check = s => s.StoriesFinished >= StoryCatalog.All.Length },
             new AchievementDef { Id = "streets", Name = "Know every street", Description = "Meet all " + RegularCatalog.All.Length + " regulars.", Story = "now knows people on every street", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count },   // step 4.5b
             new AchievementDef { Id = "everyone", Name = "Something for everyone", Description = "Serve all six guest needs in one day.", Story = "has something for everyone on the menu", Check = s => s.ServedEveryNeed },   // step 5B.3
-            new AchievementDef { Id = "inventor", Name = "Inventor", Description = "Sell 100 of your own dish.", Story = "has sold 100 plates of its own invention", Check = s => s.State.OwnDishes.Dishes.Exists(d => s.OwnDishSold(d) >= Balance.OwnDish.InventorSold) }   // step 6.14
+            new AchievementDef { Id = "inventor", Name = "Inventor", Description = "Sell 100 of your own dish.", Story = "has sold 100 plates of its own invention", Check = s => s.State.OwnDishes.Dishes.Exists(d => s.OwnDishSold(d) >= Balance.OwnDish.InventorSold) },   // step 6.14
+            // step 8.7 cook-offs
+            new AchievementDef { Id = "medal", Name = "First medal", Description = "Come in the top three at a cook-off.", Story = "brought home a cook-off medal", Check = s => s.State.CookOff.History.Exists(r => r.Place <= 3) },
+            new AchievementDef { Id = "trophies", Name = "Three trophies", Description = "Win three cook-offs.", Story = "has three cook-off trophies", Check = s => s.State.CookOff.History.FindAll(r => r.Place == 1).Count >= 3 },
+            new AchievementDef { Id = "ownwin", Name = "Won with my own dish", Description = "Win a cook-off with a dish you made up.", Story = "won a cook-off with its own invention", Check = s => s.State.CookOff.History.Exists(r => r.Place == 1 && OwnDishState.IsOwnId(r.Dish)) }
         };
 
         public static AchievementDef Achievement(string id)

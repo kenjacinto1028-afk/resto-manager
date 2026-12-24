@@ -17,6 +17,23 @@ namespace BalanceSim
         private static readonly bool NoMarket = Environment.GetEnvironmentVariable("MARKET") == "0";   // step 5B.2: freeze supplier prices, to compare
         private static readonly bool NoNeeds = Environment.GetEnvironmentVariable("NEEDS") == "0";   // step 5B.3: nobody has a need, to compare
         private static readonly bool Kids = Environment.GetEnvironmentVariable("KIDS") == "1";        // step 5B.3: the kids' menu is on
+        // step 8.1: STORIES=on answers every story card with its first choice, STORIES=cheap with the cheapest; unset = cards are left (same as no stories).
+        private static readonly string Stories = Environment.GetEnvironmentVariable("STORIES") ?? "";
+        private static readonly bool Friends = Environment.GetEnvironmentVariable("FRIENDS") == "1";   // stress test: Chapter 3 done and every regular at 5 hearts from day 1
+        private static int _cards;
+
+        private static void AnswerStory(Simulation sim)
+        {
+            if (Stories.Length == 0 || sim.StoryCardNow == null) return;
+            StoryCardView v = sim.StoryCardNow;
+            StoryCard c = StoryCards.Card(v.Card);
+            int factor = StoryCards.SizeFactor(sim.State.UnlockChapters), pick = -1;
+            for (int i = 0; i < v.Options.Count; i++)
+                if (v.Options[i].DisabledReason == null && (pick < 0 || (Stories == "cheap" && StoryCards.Money(c, i, factor) > StoryCards.Money(c, pick, factor)))) pick = i;
+            if (sim.ChooseStory(pick)) _cards++;
+            sim.CloseStory();
+        }
+
         private static Simulation Market(Simulation s) { if (NoMarket) s.State.Market.Frozen = true; if (NoNeeds) s.State.Needs.Frozen = true; return s; }
         private enum Style { Normal, Deals, Stingy }
 
@@ -47,6 +64,11 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "challenge") return ChallengeMain(args.Length > 1 ? int.Parse(args[1]) : 5);   // step 7.3
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
+            if (args.Length > 0 && args[0] == "staff") return StaffMain(args.Length > 1 ? int.Parse(args[1]) : 40, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.3
+            if (args.Length > 0 && args[0] == "marco") return MarcoMain(args.Length > 1 ? int.Parse(args[1]) : 40);   // step 8.4
+            if (args.Length > 0 && args[0] == "pet") return PetMain(args.Length > 1 ? int.Parse(args[1]) : 20, args.Length > 2 ? int.Parse(args[2]) : 28);   // step 8.8
+            if (args.Length > 0 && args[0] == "cookoff") return CookOffMain(args.Length > 1 ? int.Parse(args[1]) : 20, args.Length > 2 ? int.Parse(args[2]) : 224);   // step 8.7
+            if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })
@@ -62,14 +84,17 @@ namespace BalanceSim
         {
             Simulation sim = Market(Simulation.NewGame(seed));
             sim.EndTutorial();
+            if (TeamOf > 0) { sim.Mode.Rules.Stories = BondsOn; sim.State.ChaptersCompleted = 3; }
             Dictionary<string, int> sold = new Dictionary<string, int>();
             int prevChapters = 0;
             bool combosSet = false;
             s.Games++;
             for (int d = 1; d <= days; d++)
             {
+                if (Friends) BefriendAll(sim);
+                if (CookOffArm != null) EnterCookOff(sim);
                 Buy(sim);
-                if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60)
+                if (sim.Staff.PendingAdId == "" && sim.Staff.Applicants.Count == 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 60 && (TeamOf == 0 || sim.State.Staff.People.Count < TeamOf))
                     sim.RunAd(sim.Cash > 220 ? StaffCatalog.AdPaper : StaffCatalog.AdWindow);
                 if (style == Style.Deals && sim.DealsBlockReason() == null)
                 {
@@ -80,9 +105,21 @@ namespace BalanceSim
                         combosSet = true;
                     }
                 }
+                if (MarcoEnding != null && d == MarcoFromDay)   // step 8.4: the ending was chosen yesterday
+                {
+                    if (!sim.State.Rival.Active) MarcoLate++;
+                    _marcoCash = sim.Cash;
+                    if (MarcoEnding != "")
+                    {
+                        sim.State.Stories.Done.Add(new StoryDone { Card = "marco_4", Option = 0, Day = sim.Day - 1 });
+                        sim.State.Stories.MarcoEnd = MarcoEnding;
+                    }
+                }
                 RunDay(sim);
                 DayReport r = sim.LastReport;
+                _income += r.Sales + r.ExtraIncome + r.TruckSales + r.SiteSales;
                 s.Served += r.Served;
+                if (MarcoEnding != null && d >= MarcoFromDay) { _marcoServed += r.Served; _marcoSales += r.Sales; _marcoShare += r.MarcoShare; }
                 if (d > 30) { s.PerDayServedLate += r.Served; s.LateN++; }
                 s.Wages += r.Wages; s.Sales += r.Sales;
                 s.Spoiled += r.SpoiledPortions; s.SpoiledCost += r.SpoiledCost; s.StockCost += r.RestockPaidLastNight;
@@ -117,7 +154,7 @@ namespace BalanceSim
                     if (k == 3) { s.Ch3Day += d; s.Ch3N++; }
                 }
                 prevChapters = ch;
-                if (sim.IsGameOver) { s.Bankrupt++; return; }
+                if (sim.IsGameOver) { s.Bankrupt++; if (CookOffArm != null) Console.WriteLine("  bankrupt: seed " + seed + ", day " + d + ", cash " + F(sim.Cash) + ", last entry fee " + sim.CookOff.Fee + ", cook-offs " + sim.CookOff.History.Count); return; }
 
                 // night: people, then the order
                 foreach (Employee e in sim.State.Staff.People.ToList())
@@ -132,7 +169,7 @@ namespace BalanceSim
                     }
                 }
                 if (sim.Cash > 150) sim.SetCloseHour(24);
-                while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150)
+                while (sim.Staff.Applicants.Count > 0 && sim.TeamCount < sim.TeamMax && sim.Cash > 150 && (TeamOf == 0 || sim.State.Staff.People.Count < TeamOf))
                 {
                     Employee best = sim.Staff.Applicants.OrderByDescending(e => (e.Cook + e.Service) - e.Wage * 0.5).First();
                     if (!sim.Hire(best.Id)) break;
@@ -140,12 +177,209 @@ namespace BalanceSim
                 sim.AutoFillSchedule();
                 if (sim.Cash > 150) sim.SetCloseHour(sim.MaxCloseHour);
                 if (Restock(sim)) s.CoolerTight++;
+                if (Friends) BefriendAll(sim);
                 if (!sim.StartNextDay()) { sim.ClearOrder(); sim.StartNextDay(); }
                 if (sim.PendingMoment != null && sim.PendingMoment.Id == MomentIds.BadBatch) s.BadBatches++;
             }
+            _finalCash = sim.Cash;
+            sim.BondCounts(out _friends, out _clashes);
             s.Cash60 += sim.Cash;
             s.BulkLevel += sim.SupplierLevel("bulk");
             s.TeamEnd += sim.TeamCount;
+        }
+
+        private static void BefriendAll(Simulation sim)
+        {
+            sim.State.ChaptersCompleted = Math.Max(3, sim.State.ChaptersCompleted);
+            foreach (Regular r in sim.State.Regulars.All) r.Hearts = Balance.Regulars.MaxHearts;
+        }
+
+        private static int TeamOf;          // step 8.3: hire up to this many people (0 = as many as fit)
+        private static bool BondsOn;
+
+        /// <summary>Step 8.3: a team of six, with the friendships and staff cards and without them, on the same seeds.</summary>
+        private static int StaffMain(int seeds, int days)
+        {
+            TeamOf = 6;
+            foreach (bool on in new[] { false, true })
+            {
+                BondsOn = on;
+                _cards = 0;
+                Stats s = new Stats();
+                double cash = 0, friends = 0, clashes = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    _finalCash = 0;
+                    Play(Style.Normal, seed * 7919 + 3, days, s);
+                    cash += _finalCash;
+                    friends += _friends; clashes += _clashes;
+                }
+                Console.WriteLine((on ? "with 8.3:   " : "without 8.3:") + " " + seeds + " games, " + days + " days: profit " + F(cash / seeds - Balance.Start.Cash) + ", average morale " + F(s.MoraleSum / Math.Max(1, s.MoraleN))
+                    + ", team " + F(s.TeamEnd / seeds) + ", quits " + F(s.Quits / (double)seeds) + ", friends " + F(friends / seeds) + " pairs, clashes " + F(clashes / seeds) + ", cards " + F(_cards / (double)seeds) + ", bankrupt " + s.Bankrupt);
+            }
+            return 0;
+        }
+
+        private static int _friends, _clashes;
+
+        private static string MarcoEnding;   // step 8.4: null = not a Marco run
+        private const int MarcoFromDay = 15;
+        private static int MarcoLate;
+        private static double _marcoCash, _marcoServed, _marcoSales, _marcoShare;
+
+        /// <summary>Step 8.4: each way Marco's story can end, over 28 days at the corner, on the same seeds. The $2,500 of the buy-out is not counted.</summary>
+        private static int MarcoMain(int seeds)
+        {
+            foreach (string end in new[] { "", "partner", "closed", "fight" })
+            {
+                MarcoEnding = end;
+                MarcoLate = 0;
+                Stats s = new Stats();
+                double profit = 0;
+                _marcoServed = _marcoSales = _marcoShare = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    _finalCash = 0;
+                    Play(Style.Normal, seed * 7919 + 3, MarcoFromDay + 27, s);
+                    profit += _finalCash - _marcoCash;
+                }
+                Console.WriteLine((end == "" ? "as before" : end).PadRight(10) + " " + seeds + " games, 28 days: profit " + F(profit / seeds) + ", sales " + F(_marcoSales / seeds) + ", served " + F(_marcoServed / seeds)
+                    + ", Marco's share " + F(_marcoShare / seeds) + ", bankrupt " + s.Bankrupt + (MarcoLate > 0 ? ", Marco not yet open in " + MarcoLate : ""));
+            }
+            return 0;
+        }
+
+        /// <summary>Step 8.1 check 9: the normal bot over many seeds; run with STORIES unset, on and cheap and compare.</summary>
+        private static int StoriesMain(int seeds, int days)
+        {
+            Stats s = new Stats();
+            double cash = 0, sales = 0;
+            int bankrupt = 0;
+            for (uint seed = 1; seed <= seeds; seed++)
+            {
+                Stats one = new Stats();
+                _finalCash = 0;
+                Play(Style.Normal, seed * 7919 + 3, days, one);
+                bankrupt += one.Bankrupt;
+                cash += _finalCash; sales += one.Sales;
+            }
+            Console.WriteLine("STORIES=" + (Stories.Length == 0 ? "off" : Stories) + (Friends ? " FRIENDS" : "") + ": " + seeds + " games, " + days + " days: cash at end " + F(cash / seeds)
+                + ", profit " + F(cash / seeds - Balance.Start.Cash) + ", sales " + F(sales / seeds) + ", cards answered " + F(_cards / (double)seeds) + "/game, bankrupt " + bankrupt);
+            return 0;
+        }
+
+        private static double _finalCash, _income;
+
+        private static bool? CookOffArm;   // step 8.7: null = not a cook-off run
+        private static int _entered, _fees;
+        private static readonly int[] _places = new int[4];
+
+        private static void EnterCookOff(Simulation sim)
+        {
+            sim.State.ChaptersCompleted = Math.Max(Balance.CookOff.UnlockChapters, sim.State.ChaptersCompleted);
+            if (CookOffArm != true || !sim.CookOffOpen || sim.CookOff.Entered) return;
+            CookOffTheme theme = sim.CookOffThemeNow;
+            foreach (Employee e in sim.CookOffCooks().OrderByDescending(x => x.Cook))
+                foreach (MenuItemDef d in sim.CookOffDishes().OrderByDescending(x => theme.Fit(x)).ThenByDescending(x => sim.Avail(x.Id)))
+                    if (sim.EnterCookOff(e.Id, d.Id)) { _entered++; _fees += sim.CookOff.Fee; return; }
+        }
+
+        private static void AnswerCookOff(Simulation sim)
+        {
+            CookOffView v = sim.CookOffNow;
+            while (v.Stage < 2) sim.ChooseCookOff(0);
+            _places[v.Place - 1]++;
+            sim.CloseCookOff();
+        }
+
+        /// <summary>Step 8.7: the normal bot with Chapter 3 done, entering every cook-off and entering none, on the same seeds.</summary>
+        private static int CookOffMain(int seeds, int days)
+        {
+            double[] income = new double[2], cash = new double[2];
+            foreach (bool enter in new[] { false, true })
+            {
+                CookOffArm = enter;
+                _income = 0;
+                int bankrupt = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    Stats one = new Stats();
+                    _finalCash = 0;
+                    Play(Style.Normal, seed * 7919 + 3, days, one);
+                    bankrupt += one.Bankrupt;
+                    cash[enter ? 1 : 0] += _finalCash / seeds;
+                }
+                income[enter ? 1 : 0] = _income / seeds;
+                Console.WriteLine((enter ? "enters all: " : "enters none:") + " " + seeds + " games, " + days + " days: income " + F(income[enter ? 1 : 0]) + ", cash at end " + F(cash[enter ? 1 : 0]) + ", bankrupt " + bankrupt
+                    + (enter ? ", entered " + F(_entered / (double)seeds) + "/game, fees " + F(_fees / (double)seeds) + ", places " + string.Join("/", _places) : ""));
+            }
+            Console.WriteLine("income " + F((income[1] / income[0] - 1) * 100) + "%, cash " + F((cash[1] / cash[0] - 1) * 100) + "%");
+            return 0;
+        }
+
+        /// <summary>Step 8.8: a rented restaurant with a cook and a server, stock given, with no pet, a cat and a dog on the same seeds.</summary>
+        private static int PetMain(int seeds, int days)
+        {
+            double none = 0;
+            foreach (string kind in new[] { "", PetBook.Cat, PetBook.Dog })
+            {
+                double income = 0, mood = 0;
+                long served = 0;
+                int cards = 0;
+                for (uint seed = 1; seed <= seeds; seed++)
+                {
+                    Simulation sim = Market(Simulation.NewGame(seed * 7919 + 3));
+                    sim.EndTutorial();
+                    sim.State.ChaptersCompleted = 3;
+                    sim.State.Wallet.Cash = 20000;
+                    PetDayRun(sim, ref cards);
+                    if (!sim.RentRestaurant("park", false)) throw new Exception("rent refused: " + sim.CityRentReason("park", false));
+                    sim.StartNextDay();
+                    foreach (string station in new[] { Stations.Grill, Stations.Counter })
+                    {
+                        Employee e = new Employee { Id = "p" + station, Name = "Pat " + station, Role = "Cook", Personality = "Calm", Cook = 3, Service = 3, Charm = 3, Quirk = "", Wage = 8 };
+                        sim.State.Staff.People.Add(e);
+                        for (int h = 10; h < 18; h++) sim.State.Staff.Assign(station, h, e.Id, sim.HasFryer);
+                        e.RestSetting = Balance.Growth.RestManual;
+                    }
+                    sim.State.Staff.MarkTodayDirty();
+                    if (kind != "")
+                    {
+                        sim.State.Pet.RefusedCat = true;
+                        if (!sim.GetPet(kind)) throw new Exception(sim.GetPetBlockReason());
+                        sim.NamePet("Waffle", 0);
+                    }
+                    for (int d = 0; d < days; d++)
+                    {
+                        sim.State.Stock.Receive(Catalog.HotDog, 60, 3, 40);
+                        sim.State.Stock.Receive(Catalog.Soda, 60, 3, 10);
+                        sim.PetIt();
+                        PetDayRun(sim, ref cards);
+                        income += (sim.LastReport.Sales + sim.LastReport.ExtraIncome) / seeds;
+                        served += sim.LastReport.Served;
+                        if (d < days - 1) { sim.ClearOrder(); sim.State.Wallet.Cash = Math.Max(sim.Cash, 5000); if (!sim.StartNextDay()) throw new Exception("no next day"); }
+                    }
+                    mood += sim.State.Pet.Mood / (double)seeds;
+                }
+                if (kind == "") none = income;
+                Console.WriteLine((kind == "" ? "no pet" : kind).PadRight(7) + " " + seeds + " games, " + days + " days: income " + F(income) + (kind == "" ? "" : " (" + F((income / none - 1) * 100) + "%)")
+                    + ", served " + F(served / (double)seeds) + (kind == "" ? "" : ", mood at end " + F(mood) + ", pet cards " + F(cards / (double)seeds) + "/game"));
+            }
+            return 0;
+        }
+
+        private static void PetDayRun(Simulation sim, ref int cards)
+        {
+            for (int ticks = 0; sim.Phase == DayPhase.Open && ticks < 300000; ticks++)
+            {
+                if (sim.PendingMoment != null) sim.ChooseMoment(0);
+                if (sim.StoryCardNow != null)
+                {
+                    if (sim.StoryCardNow.Arc != "pet") sim.SkipStory();
+                    else { if (!sim.ChooseStory(0)) sim.ChooseStory(1); cards++; sim.CloseStory(); }
+                }
+                sim.Tick(0.1);
+            }
         }
 
         private static readonly string[] BuyOrder = { Catalog.UpSign, Catalog.UpLemonade, Catalog.UpTable, Catalog.UpBurger, Catalog.UpFryer, "fridge2", Catalog.UpBin };
@@ -171,6 +405,8 @@ namespace BalanceSim
             while (sim.Phase == DayPhase.Open && ticks < 300000)
             {
                 if (sim.PendingMoment != null) sim.ChooseMoment(0);
+                AnswerStory(sim);
+                if (sim.CookOffNow != null) AnswerCookOff(sim);
                 if (sim.State.Clock.Hour < 22) before22 = sim.State.Ledger.Sales;
                 if (sim.State.Clock.Hour < 15) before15 = sim.State.Ledger.Sales;
                 sim.Tick(0.1);

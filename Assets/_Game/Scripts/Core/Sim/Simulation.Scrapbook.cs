@@ -81,7 +81,7 @@ namespace Cafe.Core
 
         private static bool IsClipSection(string section)
         {
-            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review";
+            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review" || section == "Cook-off";
         }
 
         /// <summary>Midnight: keep the listed stories of tonight's paper, plus a holiday clipping.</summary>
@@ -117,7 +117,7 @@ namespace Cafe.Core
         {
             if (string.IsNullOrEmpty(file)) return null;
             List<PhotoRecord> list = State.Scrapbook.Photos;
-            PhotoRecord p = new PhotoRecord { File = file, Day = State.Day, Minute = (int)Math.Floor(State.Clock.Minute) % (24 * 60), Filter = ScrapbookState.IsFilter(filter) ? filter : "none" };
+            PhotoRecord p = new PhotoRecord { File = file, Day = State.Day, Minute = (int)Math.Floor(State.Clock.Minute) % (24 * 60), Filter = ScrapbookState.IsFilter(filter) ? filter : "none", Pet = PetHere };
             list.Add(p);
             ScrapbookState.TrimPhotos(list, p);
             return p;

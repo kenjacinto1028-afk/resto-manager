@@ -49,24 +49,10 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ pictures of people (also the Scrapbook and Rivals)
 
-        /// <summary>The picture of a regular's character model (the same choice as GuestView makes for the street).</summary>
-        private static string PersonPicName(RegularDef d)
-        {
-            CharacterLook look = CharacterLook.ForRegular(d.Id);
-            if (look == null)
-            {
-                int seed = 0;
-                if (d.Street != null) seed = Mathf.RoundToInt((float)d.Look * 1000f);
-                else for (int i = 0; i < d.Id.Length; i++) seed += d.Id[i];
-                look = CharacterLook.ForGuest(seed, Color.white);
-            }
-            return "person_" + look.Model.ToLowerInvariant();
-        }
-
         /// <summary>A small portrait tile; a grey "?" for someone you have not met.</summary>
-        private static VisualElement PersonTile(RegularDef d, bool met)
+        internal static VisualElement PersonTile(RegularDef d, bool met)
         {
-            if (met) return Ui.Pic(PersonPicName(d), "pink", "heart");
+            if (met) return Ui.Pic("person_" + d.Id, "pink", "heart");
             VisualElement e = Ui.El("pic", "pic-tile", "who-unknown");
             e.Add(Ui.TitleText("?", "who-q"));
             return e;
@@ -131,11 +117,17 @@ namespace Cafe.Unity
                 if (need > 0) root.Add(Ui.Text(Plural(need, "more heart", "more hearts") + " for the next story part", "t-small", "t-soft", "t-wrap"));
             }
             root.Add(Ui.Big3(c, ("Visits", () => r.Visits.ToString()), ("Comes", () => "~" + GameClock.Format(d.ArriveMinute)), ("Street", () => StreetName(d).Replace("Lower-rent", "Low-rent"))));
+            string away = sim.AwayText(d.Id);   // step 8.1
+            if (away != null) Fact(root, "Away", "\u201C" + away + "\u201D", "What you said when they left. Their hearts and their seat wait for them.");
             if (d.WeekendsOnly) Fact(root, "Days", "Weekends only", "Only on days 6 and 7 of each week.");
             c.Text(Fact(root, "Usual", sim.UsualText(d), "What they would ask for right now."), () => sim.UsualText(d));
             Fact(root, "Cares about", RegularCatalog.CaresText(d.Cares), "What matters to them. Get this right for a bigger bonus.");
             Fact(root, "Favourite seat", sim.FavSeatText(d));
             c.Text(Fact(root, "Today", RegularToday(r, endOfDay)), () => RegularToday(r, endOfDay));
+
+            StoryArc arc = sim.StoryOf(d.Id);   // step 8.1
+            if (!endOfDay && arc != null)
+                root.Add(Ui.Btn("Their story", () => { _storyPick = arc.Id; _storyFilter = 0; c.Root.Windows.Open(Scrapbook, "stories"); }));
 
             StoryDef story = d.Story == null ? StoryCatalog.ForRegular(d.Id) : null;
             string[] lines = d.Story ?? (story != null ? story.Parts : null);

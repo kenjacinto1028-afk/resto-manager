@@ -37,7 +37,7 @@ namespace Cafe.Unity
 
         public bool CanOpen
         {
-            get { return (Sim.Phase == DayPhase.Open || Sim.Phase == DayPhase.Midnight) && Sim.PendingMoment == null && !Sim.ChallengeFinished && !ShopMode.Active && !PhotoMode.Active; }
+            get { return (Sim.Phase == DayPhase.Open || Sim.Phase == DayPhase.Midnight) && !Sim.Asking && !Sim.ChallengeFinished && !ShopMode.Active && !PhotoMode.Active; }
         }
 
         public void Close()

@@ -30,6 +30,8 @@ namespace Cafe.Unity
             public int GuestId;
         }
 
+        private Button _petTag;
+
         public WorldOverlay(UiRoot ui, VisualElement layer)
         {
             _ui = ui;
@@ -76,8 +78,29 @@ namespace Cafe.Unity
                 }
             }
             TickSigns(sim, open);
+            TickPetTag(sim, open);
             for (int i = b; i < _bubbles.Count; i++) Ui.Show(_bubbles[i], false);
             for (int i = t; i < _tags.Count; i++) Ui.Show(_tags[i].Root, false);
+        }
+
+        /// <summary>Step 8.8: the pet's name over its head; clicking it opens its card (Guests > Pet).</summary>
+        private void TickPetTag(Simulation sim, bool open)
+        {
+            if (_petTag == null)
+            {
+                _petTag = Ui.Btn("Pet", () => _ui.Windows.Open(GameWindows.PetPage, GameWindows.PetPage));
+                _petTag.AddToClassList("btn-small");
+                _petTag.style.position = Position.Absolute;
+                Tooltip.Add(_petTag, "Your pet: mood, food and a fuss.");
+                _layer.Add(_petTag);
+            }
+            Vector2 p;
+            if (open && sim.PetHere && !sim.PetNaming && ToPanel(new Vector3((float)sim.PetBody.Pos.X, sim.PetBody.Seat >= 0 ? 1.35f : 0.9f, (float)sim.PetBody.Pos.Z), out p))
+            {
+                Ui.SetBtnText(_petTag, sim.PetName);
+                Place(_petTag, p, false);
+            }
+            else Ui.Show(_petTag, false);
         }
 
         /// <summary>Step 2.5: the grade letter (a coloured square) and the red CLOSED sign at the stand window.</summary>

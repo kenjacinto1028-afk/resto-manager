@@ -181,6 +181,11 @@ namespace Cafe.Unity
                     if (Own("Furniture/bench", body, flat, ghost, tint)) break;
                     Model("City/bench", body, Vector3.zero, 0f, new Vector3(0.8f, 0.8f, 0.8f), tint, t => PlaceholderFactory.Box("Bench seat", t, new Vector3(0f, 0.4f, 0f), new Vector3(1.4f, 0.12f, 0.45f), flat));
                     break;
+                case Catalog.FurnPetBasket:   // step 8.8: the cushion takes its colour
+                    if (Own("Pets/basket", body, flat, ghost, tint ?? "#E2857A")) break;
+                    PlaceholderFactory.Cylinder("Basket", body, new Vector3(0f, 0.07f, 0f), 0.34f, 0.14f, flat);
+                    PlaceholderFactory.Cylinder("Cushion", body, new Vector3(0f, 0.15f, 0f), 0.27f, 0.05f, new Color(0.89f, 0.52f, 0.48f));
+                    break;
                 case "plant_pot":
                     Model("Furniture/cactus_small_A", body, Vector3.zero, 0f, Vector3.one, tint, t => { PlaceholderFactory.Cylinder("Pot", t, new Vector3(0f, 0.15f, 0f), 0.18f, 0.3f, flat); PlaceholderFactory.Cylinder("Leaves", t, new Vector3(0f, 0.4f, 0f), 0.14f, 0.3f, new Color(0.4f, 0.7f, 0.4f)); return null; });
                     break;

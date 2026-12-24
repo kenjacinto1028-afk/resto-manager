@@ -131,6 +131,40 @@ namespace CoreCheck
             CheckScrapbook();
 
             Console.WriteLine();
+            Console.WriteLine("=== Story cards (steps 8.1 and 8.2) ===");
+            CheckStoryData();
+            CheckStoryWalk();
+            CheckStoryUnmoved();
+            CheckStoryPace();
+            CheckStoryLetters();
+            CheckStoryEffects();
+            CheckStoryAway();
+            CheckStoryHires();
+            CheckStorySaves();
+            CheckBonds();
+            CheckStaffCards();
+            CheckStaffDreams();
+            CheckBondSaves();
+            CheckRivalStories();
+            CheckMarcoEndings();
+            CheckTruckDay();
+            CheckNanaStew();
+            CheckTownStories();
+            CheckCookOffOdds();   // step 8.7
+            CheckCookOffThemes();
+            CheckCookOffFlow();
+            CheckCookOffWithdrawn();
+            CheckCookOffOff();
+            Console.WriteLine("=== Caf\u00e9 pet checks (step 8.8) ===");
+            CheckPetNone();
+            CheckPetArrives();
+            CheckPetCare();
+            CheckPetMove();
+            CheckPetStories();
+            CheckPetNoBlock();
+            CheckPetSave();
+
+            Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
             CheckSeated();
 

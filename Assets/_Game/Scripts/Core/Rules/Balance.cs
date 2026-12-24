@@ -1352,7 +1352,7 @@ namespace Cafe.Core
             public const double RootBeerAnyChance = 0.03;       // any other order
             public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
             public const double PancakeUntilHour = 11.0;
-            public const double FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+            public const double NanaStewFactor = 1.5, FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
 
             // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
             public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
@@ -1776,6 +1776,96 @@ namespace Cafe.Core
             // being talked about
             public const double RegularLineChance = 0.25, CriticStars = 0.25;
             public const int CriticGreat = 80, CriticGood = 70, CriticFair = 45, BigSeller = 500, InventorSold = 100;
+        }
+
+        public static class Pet
+        {
+            // step 8.8, docs/specs/8.8-cafe-pet.md (all guesses)
+            public const int StartMood = 70, HappyFrom = 50, NameMax = 12;
+            public const int FedMood = 10, HungryMood = 25, PetMood = 5, CrowdMood = 5, Crowd = 40, BasketMood = 3, NeighbourAfter = 5;
+            public const double Cozy = 4.0, StayFactor = 1.05, Rating = 0.05, RegularRating = 0.1;
+            public const double CatMess = 3.0, DogMess = 4.0, AutoFood = 3.0, HandFood = 2.0;
+            public const double WelcomePrice = 40.0, GetPrice = 60.0;
+            public const int DogChapters = 4, DogHearts = 5, SitHearts = 4;
+            public const double SitChance = 0.6, WalkSpeed = 0.5, InspectorPenalty = 2.0;
+            public const int StoriesFromDay = 14, BoostDays = 3, SausageMood = 10, SausageSulk = 5, PosterMood = 10;
+            public const double StoryChance = 0.10, SausageMess = 2.0, PosterPull = 1.05, WindowPull = 1.08, PostcardCost = 20.0, PostcardIncome = 90.0;
+        }
+
+        public static class Stories
+        {
+            // step 8.1 and 8.2, docs/specs/8.1-story-engine.md
+            public static readonly StoryGroup[] Offered = { StoryGroup.Family, StoryGroup.Rivals, StoryGroup.Town, StoryGroup.Regulars, StoryGroup.Staff };
+            // step 8.4 to 8.6, docs/specs/8.4-8.6-rivals-family-town.md
+            public const int RivalNights = 14, TinaTrips = 5;     // how well you know a street rival before their story starts
+            public const int MarcoShare = 60;                     // a day, as his partner (printed on marco_4)
+            public const double CornerShowWalkers = 1.05;         // passersby at the corner once he is bought out, or keeps fighting
+            public const int NanaHearts = 3;
+            public const double NanaRating = 0.2;
+            public const int ChangeSeasons = 2;                   // a street change a story starts
+            public const int UnlockChapters = 3;                  // chapters done, unless a card asks for more
+            public const int FirstHearts = 5, LaterHearts = 4;    // a regular's first card, and the ones after
+            public const int LetterDays = 14;                     // ready this long without a visit: it comes by post
+            public const int SnoozeDays = 3;                      // "Not now"
+            public const int DaysBetween = 2;                     // one card a day at most, and a day without
+            public const int BusyLine = 4;                        // no card while this many wait...
+            public const double MaxWaitSeconds = 30;              // ...or somebody waits longer than this
+            public const int QuietFirstDays = 3;                  // none on days 1-3 of a new game
+            public const int BigFromChapters = 5, BigFactor = 3, HugeFromChapters = 7, HugeFactor = 8, MoneyStep = 5;   // money size
+            public const string FixedFirstOptionCard = "fam_6";   // amounts never multiplied: its first choice...
+            public static readonly string[] FixedCards = { "marco_4", "tina_3", "one_advance", "one_dream" };   // ...and these cards
+            public const double BoostCap = 1.2, RateCap = 0.2;    // strongest passersby and rating boost
+            public const string PostcardFrom = "okafor";          // sends a card each New Year's Eve if away for good
+            public const double TheoWage = 0.9, MiloWage = 0.8, MiloLearn = 1.5;
+            public const int ApplicantDays = 7;
+            public const int MaxDaysAhead = 400;                  // saved days further off than this are silly
+
+            // step 8.3 staff friendships and stories, docs/specs/8.3-staff-stories.md
+            public const int BondMin = -100, BondMax = 100;
+            public const int SharedHours = 2;                     // hours together at one place that count as a shared shift
+            public const int BondGoodMorale = 70, BondLowMorale = 30, BondHighStress = 70;
+            public const int BondFadeDays = 7;                    // apart: 1 step towards 0 every so many days
+            public const int FriendsFrom = 40, ClashFrom = -30;
+            public const int BondMorale = 3;                      // morale a day for friends (+) and for a clash (-)
+            public const double StaffCardChance = 0.10;           // a day, when a staff card fits
+            public const int HouseFrom = 70, LessonFrom = 30, LessonGap = 2, ClashAgainDays = 28;
+            public const int ExamDays = 14, AdvanceDays = 21, AdvanceMorale = 40, MumDays = 28, SongCharm = 4, SongDays = 14, SongAgainDays = 56;
+            public const int DreamCook = 5, DreamDays = 84, DreamChapters = 5, DreamAgainDays = 112;
+            public const int LoanDays = 5, MaxLoan = 80;
+            public const double StayRaise = 3.0;
+            public const int StayMorale = 20;
+            public const int MaxFriendPlaces = 2;
+            public const double FriendPlacePay = 25.0, FriendPlaceSwing = 0.2;
+            public const int SmallRivalDays = 56;
+            public const double SmallRivalShare = 0.03;
+        }
+
+        public static class CookOff
+        {
+            // step 8.7, docs/specs/8.7-cook-offs.md
+            public const int UnlockChapters = 3;                 // chapters done
+            public const int DayOfSeason = 6;                    // the contest
+            public const int AnnounceDayOfSeason = 1;            // that night's paper, 4 days before (read on day 2)
+            public const int LeaveHour = 14, BackHour = 17;      // the cook is away, then the jury
+            public const int Fee = 40;                           // x the story size factor: 40 / 120 / 320
+            public const int CookPoints = 8, QualityPoints = 6, FullFit = 12, HalfFit = 5, Die = 6;
+            public const int Safe = 2, BigWin = 7, BigLoss = 3, Listen = 4, ListenMorale = 70;
+            public const int Borrow = 2, ChangePlanWin = 4, ChangePlanLoss = 2, SkillNeeded = 4;
+            public const int ServeNow = 1, TellStory = 4, LendSalt = 1;
+            public const double LendPull = 1.03;
+            public const int LendDays = 3;
+            public const double OwnQualityScore = 25.0;          // an own dish: 1 + score / 25, at most 5
+            public const double RivalSwing = 8.0;                // normal, around the rival's strength
+            public const int RivalPerWin = 2, RivalWinsMost = 8, WinsLookBack = 4;
+            public const double FirstPrize = 6.0, SecondPrize = 2.5, ThirdPrize = 1.0;   // x the fee
+            public const double FirstPull = 1.12, SecondPull = 1.06;
+            public const int FirstPullDays = 5, SecondPullDays = 3;
+            public const int FirstMorale = 15, SecondMorale = 8, ThirdMorale = 5, LostMorale = 3;
+            public const double FirstXp = 8.0;                   // cooking hours for the winner
+            public const double MedalWeight = 1.1;               // the winning dish is wanted more...
+            public const int MedalDays = 14;
+            public const int LuxuryMain = 18, FineMain = 13, StreetMain = 10;   // prices for the themes
+            public const int HistoryKept = 200;
         }
 
         public static class Save

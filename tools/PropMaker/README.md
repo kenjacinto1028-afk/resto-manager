@@ -5,6 +5,7 @@ Every new model of the Phase 6 look (dishes, machines, furniture, street things,
 - `kit.py`: the shapes (`P.box, cyl, ball, lathe, ring, tube, prism, scatter, join`), the export to FBX and the icon camera.
 - `food_parts.py`: plates, bowls, cups, rice, noodles, herbs... shared by all dishes.
 - `dishes_a.py` (American, drinks, pub, chef), `dishes_b.py` (Italian, Mexican, Filipino, Indian), `dishes_c.py` (Chinese, Korean, Japanese, Thai, Vietnamese, Middle Eastern), `dishes_d.py` (menu packs 9 to 11), `dishes_e.py` (menu packs 12 to 14).
+- `pets.py`: the café cat and dog in loose parts, basket and bowl. `python3 pets.py --sheet out.png` shows them whole, `--icons` writes `UI/Pics/pet_*.png`.
 - `machines.py`, `furniture.py`, `street.py`, `handheld.py`, `building.py`: everything else.
 - `python3 make.py dishes_a --sheet /tmp/a.png`: one picture of all of them. Add names to do only some.
 - `python3 make.py dishes_a --export`: writes `Art/Own/Food/<id>.fbx` and `UI/Dishes/<id>.png` (256 x 256, see-through).

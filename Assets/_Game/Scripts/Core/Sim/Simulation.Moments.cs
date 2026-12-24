@@ -48,7 +48,7 @@ namespace Cafe.Core
         private List<Regular> IdeaCandidates()
         {
             List<Regular> res = new List<Regular>();
-            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !State.Regulars.All[i].Wished) res.Add(State.Regulars.All[i]);
+            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !State.Regulars.All[i].Wished && !IsAway(State.Regulars.All[i].Def.Id)) res.Add(State.Regulars.All[i]);
             return res;
         }
 
