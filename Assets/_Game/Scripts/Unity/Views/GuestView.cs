@@ -603,7 +603,7 @@ namespace Cafe.Unity
                 if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
                 if (e.WasSeated) { e.UpT = 0f; e.SitFrom = drawn; }
                 bool hold = false;
-                if (g.State == GuestState.ToSeat && g.Seat >= 0)   // they stop in front of the chair instead of walking into it
+                if (g.State == GuestState.ToSeat && g.Seat >= 0 && g.Seat < _runner.Sim.Seats.Count)   // they stop in front of the chair instead of walking into it
                 {
                     Vec2 s = _runner.Sim.Seats[g.Seat];
                     float dx = (float)s.X - pos.x, dz = (float)s.Z - pos.z;
