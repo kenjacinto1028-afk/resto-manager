@@ -153,7 +153,7 @@ namespace Cafe.Core
         {
             if (Phase == DayPhase.GameOver) return;
             HoursDraft d = Draft();
-            State.Staff.AutoFill(d.Grid, d.Open, HasFryer);
+            State.Staff.AutoFill(d.Grid, d.Open, HasFryer, d.Close);
         }
 
         public void DraftSetOpenHour(int hour)

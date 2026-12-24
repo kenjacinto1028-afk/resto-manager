@@ -72,9 +72,19 @@ namespace Cafe.Unity
             l.Bottom = Bottoms[(int)(h % (uint)Bottoms.Length)]; h = Mix(h);
             l.Shoes = ShoeColours[(int)(h % (uint)ShoeColours.Length)]; h = Mix(h);
             l.Hat = HatColours[(int)(h % (uint)HatColours.Length)];
-            l.Top = top;
+            l.Top = LikeSkin(l.Skin, top) ? NotSkinTops[(int)(Mix(h) % (uint)NotSkinTops.Length)] : top;
+            if (LikeSkin(l.Skin, l.Bottom)) l.Bottom = Bottoms[(int)(Mix(h) % 2u)];   // blue or dark grey
             if (l.Model == "Guest_Sides") l.Hair = HairColours[HairColours.Length - 1];   // the balding look has grey hair
             return l;
+        }
+
+        private static readonly Color[] NotSkinTops = { Hex(0x8FB8F0), Hex(0x9EDB8A), Hex(0xC6A6F0), Hex(0x8FD3E8) };
+
+        /// <summary>So close to the skin colour that they would look undressed.</summary>
+        private static bool LikeSkin(Color skin, Color cloth)
+        {
+            float r = skin.r - cloth.r, g = skin.g - cloth.g, b = skin.b - cloth.b;
+            return r * r + g * g + b * b < 0.21f * 0.21f;
         }
 
         private static uint Mix(uint x)
@@ -123,14 +133,14 @@ namespace Cafe.Unity
 
         public static CharacterLook Musician()
         {
-            return new CharacterLook { Model = "Musician", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xC98A5B), Bottom = Hex(0x3F5A8A), Shoes = Hex(0x5A3D2B), Hat = Hex(0x3F7A6A) };
+            return new CharacterLook { Model = "Musician", Skin = Hex(0xA86F4C), Hair = Hex(0x2A2220), Top = Hex(0xE3B04B), Bottom = Hex(0x3F5A8A), Shoes = Hex(0x5A3D2B), Hat = Hex(0x3F7A6A) };
         }
 
         // outfit colours of the passers-by (picked by the guest's Look and Id)
         private static readonly Color[] Outfits =
         {
             Hex(0xF2C46D), Hex(0x8FB8F0), Hex(0xF29A9A), Hex(0xC6A6F0), Hex(0x9EDB8A),
-            Hex(0xF0B27A), Hex(0x8FD3E8), Hex(0xE8A0C8), Hex(0xB8D86B), Hex(0xF5D76E)
+            Hex(0x5FB8A8), Hex(0x8FD3E8), Hex(0xE8A0C8), Hex(0xB8D86B), Hex(0xF5D76E)
         };
         // each regular keeps the same colour every visit
         private static readonly Color[] RegularOutfits =
@@ -172,7 +182,7 @@ namespace Cafe.Unity
                 case "okafor": return new CharacterLook { Model = "Okafor", Skin = Hex(0x6E4630), Hair = Hex(0xC9C4BE), Top = Hex(0xA78BCA), Bottom = Hex(0x5A4E6E), Shoes = Hex(0x3A3A3A), Accent = Hex(0xE07A5F) };
                 case "dev": return new CharacterLook { Model = "Dev", Skin = Hex(0xA86F4C), Hair = Hex(0x1E1A1A), Top = Hex(0xF0F4FA), Bottom = Hex(0x33363D), Shoes = Hex(0x2A2A2E), Accent = Hex(0x6C8EAD) };
                 case "pip": return new CharacterLook { Model = "Pip", Skin = Hex(0xF2C9A0), Hair = Hex(0xD9773F), Top = Hex(0x81B29A), Bottom = Hex(0x8A5A44), Shoes = Hex(0xF2C46D), Accent = Hex(0xF5D76E) };
-                case "sal": return new CharacterLook { Model = "Sal", Skin = Hex(0xD9A27A), Hair = Hex(0xD8D4CE), Top = Hex(0xB08968), Bottom = Hex(0x55504A), Shoes = Hex(0x3A2A20) };
+                case "sal": return new CharacterLook { Model = "Sal", Skin = Hex(0xD9A27A), Hair = Hex(0xD8D4CE), Top = Hex(0x8A5A3C), Bottom = Hex(0x55504A), Shoes = Hex(0x3A2A20) };
                 default: return null;
             }
         }

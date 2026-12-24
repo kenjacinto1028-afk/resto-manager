@@ -429,17 +429,17 @@ namespace Cafe.Core
 
         /// <summary>
         /// Auto-fill (RULES §10): fills one station at a time, grill for every hour first, then counter,
-        /// then fryer, so a small team covers the whole day before helpers are added. Only fills empty hours.
+        /// then fryer, so a small team covers the whole day before helpers are added. Only fills empty hours, up to the closing hour.
         /// </summary>
-        public void AutoFill(int fromHour, bool hasFryer) { AutoFill(Schedule, fromHour, hasFryer); }
+        public void AutoFill(int fromHour, bool hasFryer, int toHour = Schedule.Hours) { AutoFill(Schedule, fromHour, hasFryer, toHour); }
 
-        public void AutoFill(Schedule grid, int fromHour, bool hasFryer)
+        public void AutoFill(Schedule grid, int fromHour, bool hasFryer, int toHour = Schedule.Hours)
         {
             string[] act = ActiveStations(hasFryer);
             for (int s = 0; s < act.Length; s++)
             {
                 string st = act[s];
-                for (int h = Math.Max(0, fromHour); h < Schedule.Hours; h++)
+                for (int h = Math.Max(0, fromHour); h < Math.Min(Schedule.Hours, toHour); h++)
                 {
                     if (grid.At(st, h) != "") continue;
                     Employee best = null;

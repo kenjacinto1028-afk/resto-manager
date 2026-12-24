@@ -10,6 +10,7 @@ namespace CoreCheck
         {
             CheckClosingRises();
             CheckDraftStaysAway();
+            CheckAutoFillStopsAtClosing();
             CheckDraftSwapAtTheLimit();
             CheckDraftRebase();
             CheckDismissApplicant();
@@ -69,6 +70,23 @@ namespace CoreCheck
             int todayOpen = sim.Clock.OpenMinute;
             sim.ApplyHours();
             Check("a new opening time starts tomorrow", sim.Clock.PlannedOpenMinute == 8 * 60 && sim.Clock.OpenMinute == todayOpen && !sim.HoursDirty, "");
+        }
+
+        private static void CheckAutoFillStopsAtClosing()
+        {
+            Simulation sim = HSim(12);
+            Employee a = HHire(sim);
+            sim.DraftSetOpenHour(9);
+            sim.DraftSetCloseHour(17);
+            sim.DraftAutoFill();
+            int late = 0, counter = 0;
+            for (int h = 0; h < Schedule.Hours; h++)
+            {
+                if (sim.DraftSchedule.At(Stations.Counter, h) == a.Id) counter++;
+                if (h >= 17 && sim.DraftSchedule.StationOf(a.Id, h) != "") late++;
+            }
+            Check("auto-fill gives nobody hours after closing time", late == 0, late + " late hours");
+            Check("...so a new hire works the counter while you are open", counter == 8, counter + " hours");
         }
 
         private static void CheckDraftSwapAtTheLimit()

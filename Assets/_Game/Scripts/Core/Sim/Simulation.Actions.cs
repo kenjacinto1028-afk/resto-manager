@@ -224,7 +224,7 @@ namespace Cafe.Core
         public void AutoFillSchedule()
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Staff.AutoFill(State.Clock.PlannedOpenMinute / 60, HasFryer);
+            State.Staff.AutoFill(LiveOpenHour, HasFryer, LiveCloseHour);
             AfterScheduleChange();
         }
 

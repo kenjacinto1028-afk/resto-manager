@@ -212,7 +212,7 @@ HOP = .42
 def hop(u, arms):
     """Between standing and sitting: a small hop with the legs pulled up, so nobody goes through the seat. u 0 = standing, 1 = seated."""
     e = ease(u); up = HOP * sin(pi * min(1, max(0, u))); d = {}
-    for k in ('fl', 'fr'): d[k] = tuple(mix(a, b, e) + c for a, b, c in zip(BASE[k], SEAT[k], (0, -.03 * up, up)))
+    for k in ('fl', 'fr'): d[k] = tuple(mix(a, b, q) + c for a, b, q, c in zip(BASE[k], SEAT[k], (e, ease(min(1, u * 1.7)) if u > 0 else 0, ease(max(0, min(1, u * 1.1)))), (0, -.03 * up, 1.4 * up)))   # feet forward first, so they clear the seat's front edge
     d.update(hip=(0, mix(0, SEAT['hip'][1], e), mix(0, SEAT['hip'][2], e) + up), pl=mix(0, SEAT['pl'], e) + 20 * up, pr=mix(0, SEAT['pr'], e) + 20 * up, yl=mix(BASE['yl'], SEAT['yl'], e), yr=mix(BASE['yr'], SEAT['yr'], e), kl=SEAT['kl'], kr=SEAT['kr'], el=SEAT['el'], er=SEAT['er'])
     for k, r in (('hl', RL), ('hr_', RR)):
         b, c = V(BASE[k]), V(r); m = b.lerp(c, .5) + V((.16 if k == 'hl' else -.16, .1, .22 + .5 * HOP)); q = ease(arms); d[k] = tuple(b.lerp(m, q).lerp(m.lerp(c, q), q))

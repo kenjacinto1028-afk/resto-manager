@@ -187,9 +187,9 @@ namespace Cafe.Unity
             if (roster.People.Exists(x => x.IsTemp)) root.Add(Ui.Note("Temps are here for today only. They are not in the wages row below: they are paid at midnight."));   // step 5.2
 
             VisualElement actions = Ui.Row("tm-actions");
-            Button auto = Ui.Btn("Auto-fill", () => { c.Sim.DraftAutoFill(); _hoursHint = "Filled the empty hours: grill first, then counter, then fryer."; }, "primary");
+            Button auto = Ui.Btn("Auto-fill", () => { c.Sim.DraftAutoFill(); _hoursHint = "Filled the empty hours you are open: grill first, then counter, then fryer."; }, "primary");
             c.Class(auto, "btn-primary", () => !c.Sim.HoursDirty);   // Confirm is the one red button then
-            Tooltip.Add(auto, "Fill the empty hours for you: grill first, then counter, then fryer.");
+            Tooltip.Add(auto, "Fill the empty hours you are open: grill first, then counter, then fryer.");
             Button clear = Ui.Btn("Clear picked person", () => { c.Sim.DraftClearShiftsOf(_brush); _hoursHint = ""; }, "");
             c.Enabled(clear, () => _brush != "");
             Tooltip.Add(clear, "Take the picked person off every hour of the schedule.");

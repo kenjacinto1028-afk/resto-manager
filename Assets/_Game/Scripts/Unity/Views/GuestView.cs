@@ -33,6 +33,10 @@ namespace Cafe.Unity
             public bool WasSeated;
             public float SitT = -1f;      // seconds since they began to sit down, -1 = not sitting down
             public Vector3 SitFrom;
+            public int SeatWas = -1;      // the seat they sit (or last sat) on
+            public bool Sided;            // Beside is a real spot next to a chair
+            public Vector3 Beside;        // the spot next to the chair where they hop on and off
+            public Vector3 Behind;        // after getting up: how far they still are from their real spot
             public float UpT = -1f;       // seconds since they began to get up, -1 = not getting up
             public Vector3 Held;          // where they stop in front of the chair, before the hop onto it
             public bool Holding;
@@ -201,6 +205,7 @@ namespace Cafe.Unity
             e.WasSeated = false;
             e.SitT = e.UpT = -1f;
             e.Holding = false;
+            e.Behind = Vector3.zero;
             e.Aside = Vector2.zero;
             Show(e.Booster, false);
             e.Mark = e.Choices = e.EatLeft = e.Meals = 0;
@@ -577,15 +582,26 @@ namespace Cafe.Unity
                 pos += OnSeat(e, g, c, booth);
                 targetYaw = YawTo((float)(c.X - g.Pos.X), (float)(c.Z - g.Pos.Z));
                 e.UpT = -1f;
-                if (!e.WasSeated) { e.SitT = 0f; e.SitFrom = e.Holding ? e.Held : drawn; e.Holding = false; }
-                if (e.SitT >= 0f)
+                if (!e.WasSeated) { e.SitT = 0f; e.SitFrom = e.Holding ? e.Held : drawn; e.SeatWas = g.Seat; e.Sided = BesideSeat(g.Seat, e.SitFrom, out e.Beside); e.Holding = false; }
+                e.Behind = Vector3.zero;
+                if (e.Sided && e.SitT == 0f && (e.SitFrom - e.Beside).sqrMagnitude > 0.0004f)
+                {
+                    // first around the chair to its side: from the back they would go through the backrest, from the front through the table
+                    Vector3 was = e.SitFrom;
+                    e.SitFrom = AroundSeat(g.Seat, was, e.Beside, dt);
+                    t.position = e.SitFrom;
+                    targetYaw = YawTo(e.SitFrom.x - was.x, e.SitFrom.z - was.z);
+                    HideSeatProps(e);
+                    e.Rig.Walk(StepPace, null);
+                }
+                else if (e.SitT >= 0f)
                 {
                     // a small hop onto the chair, once; the clip lifts the body over the seat's edge while we move it across
                     e.SitT += dt;
                     HideSeatProps(e);
                     e.Rig.Drop();
                     Play(e, "Sit_Down", false);
-                    t.position = Vector3.Lerp(e.SitFrom, pos, Mathf.SmoothStep(0f, 1f, (e.SitT / SitClip - 0.17f) / 0.42f));
+                    t.position = Vector3.Lerp(e.SitFrom, pos, Mathf.SmoothStep(0f, 1f, (e.SitT / SitClip - 0.22f) / 0.28f));
                     if (e.SitT >= SitClip && (e.Rig.Done || e.SitT > 1.5f)) e.SitT = -1f;
                 }
                 else
@@ -601,14 +617,14 @@ namespace Cafe.Unity
                 HideSeatProps(e);
                 Show(e.Booster, false);
                 if (g.Heading.X != 0.0 || g.Heading.Z != 0.0) targetYaw = heading;
-                if (e.WasSeated) { e.UpT = 0f; e.SitFrom = drawn; }
+                if (e.WasSeated) { e.UpT = 0f; e.SitFrom = drawn; e.Sided = BesideSeat(e.SeatWas, pos + new Vector3((float)g.Heading.X, 0f, (float)g.Heading.Z), out e.Beside); }
                 bool hold = false;
                 if (g.State == GuestState.ToSeat && g.Seat >= 0 && g.Seat < _runner.Sim.Seats.Count)   // they stop in front of the chair instead of walking into it
                 {
                     Vec2 s = _runner.Sim.Seats[g.Seat];
                     float dx = (float)s.X - pos.x, dz = (float)s.Z - pos.z;
                     hold = dx * dx + dz * dz < NearSeat * NearSeat;
-                    if (hold && !e.Holding) e.Held = e.UpT >= 0f ? drawn : pos;
+                    if (hold && !e.Holding) { e.Held = e.UpT >= 0f || e.Behind != Vector3.zero ? drawn : pos; e.Behind = Vector3.zero; }
                     if (hold) pos = e.Held;
                 }
                 e.Holding = hold;
@@ -618,12 +634,13 @@ namespace Cafe.Unity
                     e.UpT += dt;
                     e.Rig.Drop();
                     Play(e, "Sit_Up", false);
-                    t.position = Vector3.Lerp(e.SitFrom, pos, Mathf.SmoothStep(0f, 1f, (e.UpT / UpClip - 0.15f) / 0.5f));
-                    if (e.UpT >= UpClip) e.UpT = -1f;
+                    t.position = Vector3.Lerp(e.SitFrom, e.Sided ? e.Beside : pos, Mathf.SmoothStep(0f, 1f, (e.UpT / UpClip - 0.15f) / 0.5f));
+                    if (e.UpT >= UpClip) { e.UpT = -1f; e.Behind = t.position - pos; e.Behind.y = 0f; }
                 }
                 else
                 {
-                    t.position = pos;
+                    e.Behind = Vector3.MoveTowards(e.Behind, Vector3.zero, dt * 2f);   // catch up with their real spot
+                    t.position = pos + e.Behind;
                     if (e.Moving && !hold) Walking(e, g); else Standing(e, g);
                 }
             }
@@ -638,6 +655,37 @@ namespace Cafe.Unity
             e.OnBench = seated && _runner.Sim.SeatOnBench(g.Seat);
             e.Free = !seated && !e.Holding && e.UpT < 0f;
             e.Fixed = seated || g.State == GuestState.Queued || g.State == GuestState.Ordering || g.State == GuestState.Inspecting;
+        }
+
+        private const float StepPace = 1.6f;
+
+        /// <summary>The floor next to this seat, on the side they come from (or go to). At a booth, a counter or a bench there is no such side: they hop from where they are.</summary>
+        private bool BesideSeat(int i, Vector3 from, out Vector3 beside)
+        {
+            Simulation sim = _runner.Sim;
+            beside = from;
+            if (i < 0 || i >= sim.Seats.Count || sim.SeatInBooth(i) || sim.SeatAtCounter(i) || sim.SeatOnBench(i)) return false;
+            Vec2 s = sim.Seats[i], m = sim.SeatTableCentre(i);
+            Vector3 fwd = new Vector3((float)(m.X - s.X), 0f, (float)(m.Z - s.Z)).normalized, seat = new Vector3((float)s.X, from.y, (float)s.Z);
+            Vector3 aside = new Vector3(fwd.z, 0f, -fwd.x) * NearSeat;
+            if (Vector3.Dot(from - seat, aside) < 0f) aside = -aside;
+            if (!ClearOfWalls(seat, new Vector2(aside.x, aside.z) * 0.6f)) aside = -aside;
+            if (!ClearOfWalls(seat, new Vector2(aside.x, aside.z) * 0.6f)) return false;
+            beside = seat + aside - fwd * 0.06f;
+            return true;
+        }
+
+        /// <summary>One step in a circle around the chair, towards the spot beside it.</summary>
+        private Vector3 AroundSeat(int i, Vector3 at, Vector3 to, float dt)
+        {
+            Vec2 s = _runner.Sim.Seats[i];
+            float ax = at.x - (float)s.X, az = at.z - (float)s.Z, bx = to.x - (float)s.X, bz = to.z - (float)s.Z;
+            float a = Mathf.Atan2(az, ax) * Mathf.Rad2Deg, b = Mathf.Atan2(bz, bx) * Mathf.Rad2Deg, step = StepPace * dt;
+            float r = Mathf.MoveTowards(Mathf.Sqrt(ax * ax + az * az), Mathf.Sqrt(bx * bx + bz * bz), step);
+            float turn = Mathf.Clamp(Mathf.DeltaAngle(a, b), -step / NearSeat * Mathf.Rad2Deg, step / NearSeat * Mathf.Rad2Deg);
+            if (Mathf.Abs(Mathf.DeltaAngle(a, b)) < 1f && (to - at).sqrMagnitude < 0.0025f) return to;
+            float n = (a + turn) * Mathf.Deg2Rad;
+            return new Vector3((float)s.X + Mathf.Cos(n) * r, at.y, (float)s.Z + Mathf.Sin(n) * r);
         }
 
         /// <summary>From the seat spot to where this body sits: forward on the deep benches; a child is lifted on a cushion so it reaches the table.</summary>
