@@ -27,3 +27,12 @@ Written 2026-12-23. One PR per line, each on top of the newest stack branch (now
 **Two builds at once:** a menu pack can run next to a story step. Both add rows to `Catalog.cs` and `SaveFile.cs`, so merge the second one by hand.
 
 **Not in this queue:** the visual and UI overhaul (6.1 to 6.10) belongs to "Design the new game look"; guest following, layouts and trends (6.11 to 6.13) are being built now.
+
+## Phase 10 "Hands on" (added 2026-12-24, starts 2026-12-29 at 10:00 Philippine time)
+| Order | Step | File | Waits for |
+|---|---|---|---|
+| 1 | 10.1 Rush hour (no VIP nights) | `10.1-rush-hour.md` | nothing |
+| 2 | 10.2 Dish mastery | `10.2-dish-mastery.md` | nothing |
+| 3 | 10.3 Food trips | `10.3-food-trips.md` | the cities (PR 77) |
+
+Overview and overlap with what exists: `10.0-hands-on-plan.md`.
