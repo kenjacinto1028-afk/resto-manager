@@ -1017,3 +1017,89 @@
 .food-card .big3-box { background-color: var(--card); padding: 6px 7px; }
 .food-bar { flex-grow: 0; margin: 2px 0 5px 0; }
 .build-name > .unity-base-text-field__input, .build-name > .unity-text-field__input { min-height: 30px; padding: 3px 10px; }
+
+/* ---------- My brand (step 6.10): two wide cards ---------- */
+.window.look-brand { width: 733px; }
+.window.look-brand .window-chips > .chip-btn { padding: 0 10px; margin-right: 4px; }
+.detail.look-brand { width: 822px; top: 86px; bottom: 128px; max-height: 800px; padding: 13px 16px; }
+.detail.look-brand > .detail-close { display: none; }
+.toasts.toasts-brand { left: 770px; right: 16px; top: 150px; bottom: auto; }
+.brand-steps { margin-bottom: 7px; }
+.brand-steps > .chip-btn { min-height: 32px; padding: 0 16px; font-size: 14px; }
+.brand-sec { background-color: var(--inset); border-radius: 13px; padding: 8px 12px 9px 12px; margin-bottom: 7px; flex-shrink: 0; }
+.brand-head { margin-bottom: 6px; min-height: 22px; }
+.brand-h { font-size: 16px; margin: 0 8px 0 0; padding: 0; }
+.brand-note { font-size: 12px; color: var(--soft); margin: 0; padding: 0; }
+.brand-input { flex-direction: row; }
+.brand-input > .brand-name { flex-grow: 1; margin: 0; }
+.brand-name > .unity-base-text-field__input, .brand-name > .unity-text-field__input { min-height: 44px; padding: 4px 80px 4px 13px; -unity-text-align: middle-left; font-size: 21px; border-width: 2px; border-color: var(--tomato); border-radius: 12px; background-color: #FFFFFF; color: var(--ink); }
+.brand-count { position: absolute; right: 14px; top: 0; bottom: 0; -unity-text-align: middle-right; margin: 0; padding: 0; }
+.brand-letters-wrap { margin-right: 10px; }
+.brand-letters-wrap > .brand-letters { width: 74px; margin: 0 0 0 5px; }
+.brand-letters > .unity-base-text-field__input, .brand-letters > .unity-text-field__input { min-height: 32px; padding: 2px 8px; font-size: 17px; border-width: 2px; border-color: var(--track); border-radius: 10px; background-color: #FFFFFF; color: var(--ink); }
+.brand-tile { flex-direction: column; align-items: center; justify-content: flex-start; margin: 0; padding: 0; background-color: #FFFFFF; border-radius: 13px; border-width: 3px 3px 4px 3px; border-color: #FFFFFF #FFFFFF var(--edge) #FFFFFF; color: var(--ink); }
+.brand-tile:hover { background-color: #FFF6E6; }
+.brand-tile.on { background-color: var(--sel); border-color: var(--tomato); }
+.brand-tile-name { font-size: 12px; margin: 2px 0 0 0; padding: 0; }
+.brand-logo { flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.brand-logo-tile { width: 54px; height: 54px; }
+.brand-logo-board { width: 56px; height: 56px; }
+.brand-logo-big { width: 84px; height: 84px; margin-right: 13px; }
+.brand-logo-sign { width: 96px; height: 96px; margin-right: 14px; }
+.brand-logo-franchise { width: 44px; height: 44px; margin-right: 10px; }
+.brand-franchise > .t { flex-basis: 0; }
+.brand-shapes { justify-content: space-between; }
+.brand-shape { width: 15.8%; padding: 6px 0 5px 0; }
+.brand-groups { margin-bottom: 5px; }
+.brand-groups > .chip-btn { margin: 0 4px 0 0; }
+.brand-grid { justify-content: flex-start; align-items: flex-start; }
+.brand-pic { width: 11.5%; height: 46px; margin: 0 0.5% 5px 0.5%; justify-content: center; }
+.brand-symbol { width: 27px; height: 27px; -unity-background-image-tint-color: var(--ink); }
+.brand-pic.on > .brand-symbol { -unity-background-image-tint-color: var(--title); }
+.brand-pairs { justify-content: space-between; }
+.brand-pair { width: 15.8%; padding: 5px 5px 6px 5px; }
+.brand-two { align-self: stretch; height: 72px; border-radius: 9px; overflow: hidden; }
+.brand-two-main { flex-grow: 62; flex-basis: 0; align-self: stretch; }
+.brand-two-second { flex-grow: 38; flex-basis: 0; align-self: stretch; }
+.brand-colour-cols { align-items: stretch; justify-content: space-between; }
+.brand-colour-col { width: 49.4%; padding-left: 9px; padding-right: 9px; }
+.brand-swatch { width: 15%; height: 76px; margin: 0 0.83% 6px 0.83%; padding: 0; align-items: center; justify-content: center; border-radius: 11px; border-width: 3px; border-color: #FFFFFF; }
+.brand-swatch.on { border-color: var(--ink); }
+.brand-swatch > .icon { margin: 0; width: 24px; height: 24px; }
+.brand-swatch > .brand-check-light { -unity-background-image-tint-color: #FFFFFF; }
+.brand-swatch > .brand-check-dark { -unity-background-image-tint-color: var(--ink); }
+.brand-places { justify-content: space-between; align-items: stretch; }
+.brand-place { width: 49.4%; background-color: var(--card); border-radius: 11px; padding: 6px 4px 6px 11px; margin-bottom: 6px; }
+.brand-place .t { margin: 0; padding: 0; }
+.brand-place > .col { flex-basis: 0; }
+.brand-place > .switch { flex-shrink: 0; }
+.brand-place .switch-track { margin-right: 0; }
+.brand-boards { justify-content: space-between; }
+.brand-board { width: 23.8%; padding: 7px 0 6px 0; }
+.brand-face { width: 108px; height: 122px; border-radius: 8px; border-width: 4px; border-color: #8E5A35; align-items: center; padding-top: 8px; }
+.brand-line { width: 66px; height: 6px; border-radius: 3px; margin-top: 8px; }
+.brand-line.short { width: 44px; margin-top: 6px; }
+.brand-card-head { flex-shrink: 0; margin-bottom: 9px; }
+.brand-card-title { font-size: 19px; margin: 0; padding: 0; }
+.brand-shot { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; border-radius: 15px; overflow: hidden; background-color: #CDE9F6; -unity-background-scale-mode: scale-and-crop; }
+.brand-flat { flex-grow: 1; align-items: center; justify-content: center; }
+.brand-sign { justify-content: center; min-width: 440px; max-width: 760px; padding: 12px 24px; margin-bottom: 14px; background-color: #FFFBF2; border-radius: 22px; border-width: 7px; }
+.brand-sign-name { font-size: 34px; margin: 0; padding: 0; }
+.brand-awning { align-items: stretch; width: 650px; height: 76px; border-radius: 16px 16px 0 0; overflow: hidden; }
+.brand-stripe { width: 50px; }
+.brand-scallops { align-items: flex-start; width: 650px; margin-top: -1px; }
+.brand-scallop { width: 50px; height: 20px; border-radius: 0 0 25px 25px; }
+.brand-who { flex-shrink: 0; margin: 11px 0 9px 0; }
+.brand-who .t { margin: 0; padding: 0; }
+.brand-who-name { font-size: 27px; }
+.brand-buttons { flex-shrink: 0; align-items: flex-start; }
+.brand-buttons > .btn, .brand-use { flex-grow: 1; flex-basis: 0; }
+.brand-buttons .btn { min-height: 42px; margin: 0 4px; }
+.detail .brand-buttons .btn-primary { margin: 0 4px; }
+.brand-use { flex-grow: 1.6; }
+.brand-use > .why { -unity-text-align: middle-center; }
+.brand-covers { margin-bottom: 4px; }
+.slot-brand { color: var(--title); }
+.need.need-closable { flex-wrap: wrap; }
+.need-buttons { width: 100%; justify-content: flex-end; margin-top: 5px; }
+.need-buttons > .btn { margin-left: 5px; }

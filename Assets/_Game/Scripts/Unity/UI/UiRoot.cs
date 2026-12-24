@@ -285,6 +285,7 @@ namespace Cafe.Unity
             bool now = _dirty;
             _dirty = false;
             Windows.Tick(now);
+            GameWindows.TickBrand(this);
             if (now) NeedsYou.Invalidate();
             Find.Tick();
             _hud.Tick(now);
@@ -298,8 +299,10 @@ namespace Cafe.Unity
             ToastLayer.EnableInClassList("toasts-night", sim.Phase == DayPhase.Midnight);   // play test 1
             // messages go beside a docked window (and its detail card), never over them
             bool docked = sim.Phase != DayPhase.Midnight && Windows.AnyOpen && !Windows.Def(Windows.OpenId).Centered;
-            ToastLayer.EnableInClassList("toasts-window", docked && !Windows.DetailOpen);
-            ToastLayer.EnableInClassList("toasts-detail", docked && Windows.DetailOpen);
+            bool brand = docked && Windows.Look == "brand";   // step 6.10: two wide cards, so notices go over the picture
+            ToastLayer.EnableInClassList("toasts-window", docked && !brand && !Windows.DetailOpen);
+            ToastLayer.EnableInClassList("toasts-detail", docked && !brand && Windows.DetailOpen);
+            ToastLayer.EnableInClassList("toasts-brand", brand);
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }

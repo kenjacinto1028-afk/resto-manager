@@ -20,6 +20,11 @@ namespace Cafe.Unity
         private Material _roofTopOwn, _roofStripeOwn;
         private int _styleVersion = -1;
         private GameObject _sign;
+        // step 6.10: the name board on the roof's front edge and your own street sign
+        private GameObject _roofBoard, _brandStreetSign;
+        private int _brandVersion = -1;
+        private float _roofBoardShift;
+        private float _roofBoardLift;
         private GameObject _fryer;
         private GameObject _pitcher;
         private GameObject _fridge2;      // step 2.6: second small fridge box next to the stand (placeholder)
@@ -129,7 +134,7 @@ namespace Cafe.Unity
         {
             SceneDressing d = _dressing;
             d.SetFlag("roof", ViewToggles.RoofOn);
-            d.SetFlag("sign", sim.HasSign);
+            d.SetFlag("sign", sim.HasSign && StyleView.BrandAt(BrandCatalog.Sign) == null);
             d.SetFlag("fryer", sim.HasFryer);
             d.SetFlag("nofryer", !sim.HasFryer);
             d.SetFlag("lemonade", sim.HasLemonade);
@@ -369,6 +374,30 @@ namespace Cafe.Unity
             _comboBoard.SetActive(false);
         }
 
+        /// <summary>Step 6.10: at the stand, a name board on the front of the roof (it goes with the roof) and your own street sign.</summary>
+        private void UpdateBrandSigns(Simulation sim)
+        {
+            BrandState b = sim.AtRestaurant ? null : StyleView.BrandAt(BrandCatalog.Sign);
+            // out of the way of the CLOSED board (right of the middle) and of the neon sign (the middle)
+            float shift = sim.ClosedByInspector && sim.Phase == DayPhase.Open ? -1.45f : StyleView.NeonUp ? 1.45f : 0f;
+            float lift = StyleView.EdgeUp ? 0.17f : 0f;   // over the string lights and bunting
+            if (_brandVersion != StyleView.Version || _roofBoardShift != shift || _roofBoardLift != lift || (_roofBoard != null) != (b != null) || (_brandStreetSign != null) != (b != null && sim.HasSign))
+            {
+                _brandVersion = StyleView.Version;
+                _roofBoardShift = shift;
+                _roofBoardLift = lift;
+                if (_roofBoard != null) { _roofBoard.SetActive(false); Destroy(_roofBoard); _roofBoard = null; }
+                if (_brandStreetSign != null) { _brandStreetSign.SetActive(false); Destroy(_brandStreetSign); _brandStreetSign = null; }
+                if (b != null)
+                {
+                    float y = (_dressing != null ? 2.62f : 2.86f) + lift, z = _dressing != null ? 2.95f : 2.88f;
+                    _roofBoard = BrandProps.StandBoard(b, transform, new Vector3(shift, y, z), shift == 0f ? 2.5f : 1.6f);
+                    if (sim.HasSign) _brandStreetSign = BrandProps.StreetSign(b, transform, new Vector3(-3.2f, 0f, 4.2f));
+                }
+            }
+            if (_roofBoard != null && _roofBoard.activeSelf != ViewToggles.RoofOn) _roofBoard.SetActive(ViewToggles.RoofOn);
+        }
+
         private void Update()
         {
             if (!_built || _runner == null || _runner.Sim == null) return;
@@ -388,9 +417,10 @@ namespace Cafe.Unity
                 _styleVersion = StyleView.Version;
                 _cookRig = StyleLooks.Redress(_cookRig, StyleLooks.Dress(CharacterLook.Cook(), StyleCrews.Cook));
             }
+            UpdateBrandSigns(sim);
             if (_dressing != null) { UpdateDressed(sim); return; }
 
-            _sign.SetActive(sim.HasSign);
+            _sign.SetActive(sim.HasSign && StyleView.BrandAt(BrandCatalog.Sign) == null);
             _fryer.SetActive(sim.HasFryer);
             _pitcher.SetActive(sim.HasLemonade);
             _board.SetActive(sim.Specials.AnyOnBoard);

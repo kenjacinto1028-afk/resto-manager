@@ -63,9 +63,9 @@ namespace UiPreview
                 else css.Append(Kw.Kebab(p.Name)).Append(':').Append(v).Append(';');
             }
             Texture pic = e is Image img && img.image != null ? img.image : e.style.backgroundImage.value.texture;
-            if (pic is Texture2D t2 && t2.path != null)
+            if (pic is Texture2D t2 && t2.Source != null)
             {
-                b.Append(" data-bg=\"").Append(Url(t2.path)).Append('"');
+                b.Append(" data-bg=\"").Append(t2.Source).Append('"');
                 if (e is Image) css.Append("--bgsize:contain;");
             }
             if (e is ScrollView) { }

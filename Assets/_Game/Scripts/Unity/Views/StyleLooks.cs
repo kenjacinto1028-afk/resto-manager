@@ -8,7 +8,7 @@ namespace Cafe.Unity
     /// dresses a person in a uniform. The first colour of each uniform matches its picture (tools/CharacterMaker/uniforms.py).
     /// Looks only; nothing here reads or changes the rules.
     /// </summary>
-    public static class StyleLooks
+    public static partial class StyleLooks
     {
         /// <summary>A uniform: its model, and per colour choice Top, Bottom, Hat, Apron, Accent and the colour that names it.</summary>
         public sealed class UniformLook
@@ -176,6 +176,16 @@ namespace Cafe.Unity
         /// colours come from the uniform. With Classic whites the person keeps their own look, so an old save looks as before.
         /// </summary>
         public static CharacterLook Dress(CharacterLook person, string crew)
+        {
+            CharacterLook look = Uniformed(person, crew);
+            ApplyBrand(ref look, crew);
+            return look;
+        }
+
+        /// <summary>Step 6.10: your brand's colours and badge on top (BrandProps.cs).</summary>
+        static partial void ApplyBrand(ref CharacterLook look, string crew);
+
+        private static CharacterLook Uniformed(CharacterLook person, string crew)
         {
             StylePick pick = StyleView.UniformFor(crew);
             if (pick.Id == StyleCatalog.Classic) return person;

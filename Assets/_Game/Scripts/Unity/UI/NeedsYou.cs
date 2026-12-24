@@ -16,6 +16,8 @@ namespace Cafe.Unity
         /// <summary>The bottom button that gets a badge.</summary>
         public string Window;
         public Action<UiRoot> Go;
+        /// <summary>Optional: the line can be closed for good.</summary>
+        public Action<UiRoot> Dismiss;
     }
 
     /// <summary>The "Needs you" list (step 6.8b §5): read from the game, one line per kind, worst first.</summary>
@@ -181,6 +183,12 @@ namespace Cafe.Unity
 
         private static void Rest(Simulation sim, List<Need> l)
         {
+            if (sim.BrandInviteOpen)   // step 6.10
+            {
+                Add(l, Severity.Green, "style", "Give your place a name", "Free: name, logo and colours", "Make a brand", GameWindows.BuildWin, GameWindows.OpenBrand);
+                l[l.Count - 1].Dismiss = ui => ui.Runner.CloseBrandInvite();
+            }
+
             List<string> sites = sim.SiteToDoLines();
             if (sites.Count > 0)
                 Add(l, Severity.Amber, "building", AndMore(sites[0], sites.Count), "Your other places", "Open", GameWindows.TownWin, Open(GameWindows.City, "mine"));
