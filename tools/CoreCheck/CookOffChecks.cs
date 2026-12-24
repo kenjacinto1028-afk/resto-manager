@@ -101,7 +101,7 @@ namespace CoreCheck
                 new[] { 4, 4, 12, 64, 31, 5, 0 }, new[] { 5, 5, 0, 73, 25, 3, 0 }
             };
             // The first two rows miss the spec's table with its own numbers (rivals "about 8"): no way of answering fits all five.
-            // They are held to what the game does, so a change shows up. A rival swing of 6 would meet all five (see PROGRESS).
+            // They are held to what the game does, so a change shows up. No rival swing from 4 to 8 meets all five either (see PROGRESS).
             double[][] measured = { new[] { 0.0, 0.4, 9.7, 89.8 }, new[] { 2.4, 17.7, 40.4, 39.5 } };
             for (int n = 0; n < rows.Length; n++)
             {

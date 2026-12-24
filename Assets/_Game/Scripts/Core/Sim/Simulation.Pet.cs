@@ -73,6 +73,8 @@ namespace Cafe.Core
             PlacedItem basket = PetBasketPlaced();
             PetRoom room = new PetRoom { Floor = _dining, Dog = Pet.Kind == PetBook.Dog, Unwell = !PetHappy, Seats = _seatPositions, Taken = _seatTaken };
             if (basket != null) { room.HasBasket = true; room.Basket = new Vec2(basket.X, basket.Z); }
+            for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].SeatIndex < 0) room.People.Add(GuestList[i].Pos);
+            for (int i = 0; i < _waiters.Count; i++) room.People.Add(_waiters[i].Pos);
             return room;
         }
 

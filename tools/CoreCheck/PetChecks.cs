@@ -304,7 +304,7 @@ namespace CoreCheck
         {
             Simulation a = PtWithPet(8840), b = PtWithPet(8840);
             b.PetWalks = false;
-            int badCell = 0, moved = 0, chair = 0, kitchen = 0, served = 0, servedB = 0;
+            int under = 0, still = 0, badCell = 0, moved = 0, chair = 0, kitchen = 0, served = 0, servedB = 0;
             foreach (Simulation s in new[] { a, b })
             {
                 foreach (Regular r in s.State.Regulars.All) r.Hearts = 5;
@@ -319,6 +319,11 @@ namespace CoreCheck
                     if (Vec2.Distance(p, last) > 0.05) moved++;
                     last = p;
                     if (x.PetBody.Seat >= 0) chair++;
+                    else if (x.PetBody.Pose == PetPose.Sit || x.PetBody.Pose == PetPose.Sleep)
+                    {
+                        still++;
+                        if (x.Guests.Any(g => g.SeatIndex < 0 && Vec2.Distance(g.Pos, p) < 0.35)) under++;
+                    }
                     KitchenCell c = DiningMap.CellAt(p.X, p.Z);
                     if (!DiningMap.Inside(c.X, c.Z)) badCell++;
                     if (p.X < Balance.Kitchen.X1) kitchen++;
@@ -329,6 +334,7 @@ namespace CoreCheck
             }
             Check("8.8: 100 busy days: the same guests are served with and without its walking", served == servedB && served > 2000 && Near(a.Cash, b.Cash, 1e-6), served + " / " + servedB);
             Check("8.8: it walks, sits on chairs, stays in the dining room and never in the kitchen", moved > 100 && chair > 10 && badCell == 0 && kitchen == 0, moved + " moves, " + chair + " on a chair, " + badCell + " outside, " + kitchen + " kitchen");
+            Check("8.8: it does not go on lying under people on their feet (under 2% of its rest)", still > 1000 && under < still * 0.02, under + " of " + still);
             Regular fav = a.PetFavourite();
             Check("8.8: it has a favourite regular, the one it sat by most", fav != null && a.State.Pet.SatBy[fav.Def.Id] == a.State.Pet.SatBy.Values.Max(), fav == null ? "none" : fav.Name + " " + a.State.Pet.SatBy[fav.Def.Id]);
         }

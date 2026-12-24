@@ -164,6 +164,7 @@ if __name__ == '__main__':
         studio((1700, 900), (-.4, -1.4, 0), (4.3, .4, .5), transparent=False, samples=16, pitch=62, yaw=8)
         shoot(os.path.abspath(sys.argv[sys.argv.index('--sheet') + 1]))
     if '--icons' in sys.argv:
-        for k, c in (('cat', 0xF0A04B), ('dog', 0xB9794A)):
+        for k, name, c in (('cat', 'ginger', 0xF0A04B), ('cat', 'smoke', 0x5E5A66), ('cat', 'snow', 0xF4EFE6), ('cat', 'cocoa', 0xB98A62),      # as in PetBook
+                           ('dog', 'chestnut', 0xB9794A), ('dog', 'honey', 0xF2D3A0), ('dog', 'smoke', 0x5E5A66), ('dog', 'snow', 0xF4EFE6)):
             clear()
-            icon(joined(whole(k, c, pose='sit')), os.path.join(HERE, '..', '..', 'Assets', '_Game', 'Resources', 'UI', 'Pics', 'pet_' + k + '.png'), 256, pitch=74, yaw=26)
+            icon(joined(whole(k, c, pose='sit')), os.path.join(HERE, '..', '..', 'Assets', '_Game', 'Resources', 'UI', 'Pics', 'pet_' + k + '_' + name + '.png'), 256, pitch=74, yaw=26)

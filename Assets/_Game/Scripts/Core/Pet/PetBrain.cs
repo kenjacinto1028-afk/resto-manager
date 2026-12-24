@@ -13,6 +13,8 @@ namespace Cafe.Core
         public Vec2 Basket;
         public IList<Vec2> Seats;
         public bool[] Taken;
+        /// <summary>Everybody on their feet in the room, so it does not lie under them.</summary>
+        public readonly List<Vec2> People = new List<Vec2>();
         /// <summary>The seat of the regular it likes to sit by (-1 = none).</summary>
         public int FavouriteSeat = -1;
         /// <summary>Somebody new just came through the door; the first one of the day.</summary>
@@ -34,7 +36,8 @@ namespace Cafe.Core
         private readonly List<Vec2> _path = new List<Vec2>();
         private PetPose _then = PetPose.Sit, _before = PetPose.Sit;
         private int _goalSeat = -1;
-        private double _timer;
+        private double _timer, _waited;
+        private const double Close = 0.55, WaitMost = 2.0;   // metres and seconds: it gives way, then squeezes past
         private Vec2 _floorSpot;   // where it stood before it jumped onto a chair
         private Rng _dice;
 
@@ -68,14 +71,45 @@ namespace Cafe.Core
             }
             if (_path.Count > 0)
             {
+                if (InTheWay(room, true) && _waited < WaitMost) { _waited += dt; Pose = PetPose.LookUp; return; }   // lets them pass
                 Walk(dt);
                 if (_path.Count == 0 && Seat >= 0 && Seat < room.Seats.Count) { _floorSpot = Pos; Pos = room.Seats[Seat]; }   // up onto the chair
                 return;
             }
+            if (Seat < 0 && !room.Unwell && Pose != PetPose.Eat && InTheWay(room, false) && StepAside(room)) return;
             _timer -= dt;
             if (_timer > 0 || room.Unwell) return;
             if (Pose == PetPose.LookUp) { Pose = _before; _timer = 6; return; }
             Next(room);
+        }
+
+        /// <summary>Is somebody about to step on it? While it walks, only those in front count.</summary>
+        private bool InTheWay(PetRoom room, bool walking)
+        {
+            if (room.HasBasket && !walking && Vec2.Distance(Pos, room.Basket) < 0.01) return false;   // nobody walks through the basket
+            for (int i = 0; i < room.People.Count; i++)
+            {
+                Vec2 p = room.People[i];
+                if (Vec2.Distance(p, Pos) >= Close) continue;
+                if (!walking || (p.X - Pos.X) * Heading.X + (p.Z - Pos.Z) * Heading.Z > 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Off to the nearest free cell with room around it, to go on sitting or sleeping there.</summary>
+        private bool StepAside(PetRoom room)
+        {
+            List<Vec2> free = Free(room);
+            int best = -1;
+            double near = double.MaxValue;
+            for (int i = 0; i < free.Count; i++)
+            {
+                double d = Vec2.Distance(free[i], Pos);
+                if (d > 0.4 && d < near) { near = d; best = i; }
+            }
+            if (best < 0) return false;
+            Go(free[best], Pose == PetPose.LookUp ? PetPose.Sit : Pose, room);
+            return true;
         }
 
         private void GetDown()
@@ -111,14 +145,14 @@ namespace Cafe.Core
             Go(cells[_dice.Int(0, cells.Count - 1)], PetPose.Sit, room);
         }
 
-        /// <summary>The cells of the dining floor nothing stands on and the door reaches.</summary>
-        private static List<Vec2> Free(PetRoom room)
+        /// <summary>The cells of the dining floor nothing and nobody stands on and the door reaches.</summary>
+        private static List<Vec2> Free(PetRoom room, bool people = true)
         {
             List<Vec2> res = new List<Vec2>();
             if (room.Floor == null) return res;
             for (int z = 0; z < DiningMap.DoorIz; z++)
                 for (int x = 0; x < DiningMap.CellsX; x++)
-                    if (!room.Floor.Blocked[x, z] && room.Floor.Dist[x, z] >= 0) res.Add(DiningMap.Middle(x, z));
+                    if (!room.Floor.Blocked[x, z] && room.Floor.Dist[x, z] >= 0 && !(people && room.People.Exists(p => Vec2.Distance(p, DiningMap.Middle(x, z)) < 1.0))) res.Add(DiningMap.Middle(x, z));
             return res;
         }
 
@@ -126,7 +160,7 @@ namespace Cafe.Core
         private static Vec2 RestSpot(PetRoom room)
         {
             if (room.HasBasket) return room.Basket;
-            List<Vec2> free = Free(room);
+            List<Vec2> free = Free(room, false);
             Vec2 best = DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz - 1);
             double score = double.MinValue;
             for (int i = 0; i < free.Count; i++)
@@ -140,6 +174,7 @@ namespace Cafe.Core
         private void Go(Vec2 to, PetPose then, PetRoom room)
         {
             _goalSeat = -1;
+            _waited = 0;
             _path.Clear();
             _then = then;
             if (room.Floor != null)

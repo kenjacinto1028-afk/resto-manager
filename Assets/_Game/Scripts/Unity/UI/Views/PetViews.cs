@@ -19,7 +19,7 @@ namespace Cafe.Unity
             _petColour = Sim.Pet.Colour;
             VisualElement row = Ui.Row();
             row.style.alignItems = Align.FlexStart;
-            VisualElement face = GameWindows.PetFace(Sim.Pet.Kind, 116);
+            VisualElement face = GameWindows.PetFace(Sim.Pet.Kind, 116, Sim.Pet.Colour);
             face.style.marginRight = 18;
             row.Add(face);
             VisualElement body = Ui.Col("grow");
@@ -81,9 +81,9 @@ namespace Cafe.Unity
         private static string _petNewName = "";
 
         /// <summary>The pet's portrait on a round backing.</summary>
-        internal static VisualElement PetFace(string kind, int size)
+        internal static VisualElement PetFace(string kind, int size, int colour = 0)
         {
-            VisualElement face = Ui.Pic(kind == PetBook.Dog ? "pet_dog" : "pet_cat", "mint", "heart");
+            VisualElement face = Ui.Pic("pet_" + kind + "_" + PetBook.Colours(kind)[colour].Name.ToLowerInvariant(), "mint", "heart");
             Round(face, size, new Color(0.99f, 0.93f, 0.84f));
             return face;
         }
@@ -111,7 +111,7 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             VisualElement row = Ui.Row();
             row.style.alignItems = Align.FlexStart;
-            VisualElement face = PetFace(pet.Kind, 116);
+            VisualElement face = PetFace(pet.Kind, 116, pet.Colour);
             face.style.marginRight = 16;
             row.Add(face);
             VisualElement words = Ui.Col("grow");
@@ -230,7 +230,7 @@ namespace Cafe.Unity
             PetState pet = sim.Pet;
             VisualElement card = Ui.Card();
             card.style.flexDirection = FlexDirection.Row;
-            VisualElement face = PetFace(pet.Kind, 116);
+            VisualElement face = PetFace(pet.Kind, 116, pet.Colour);
             face.style.marginRight = 16;
             card.Add(face);
             VisualElement words = Ui.Col("grow");

@@ -29,7 +29,7 @@ namespace Cafe.Unity
                     face.Add(second);
                 }
             }
-            else if (v.Arc == "pet") face = GameWindows.PetFace(Sim.HasPet ? Sim.Pet.Kind : v.Card == PetBook.CardDog ? PetBook.Dog : PetBook.Cat, 116);   // step 8.8
+            else if (v.Arc == "pet") face = GameWindows.PetFace(Sim.HasPet ? Sim.Pet.Kind : v.Card == PetBook.CardDog ? PetBook.Dog : PetBook.Cat, 116, Sim.HasPet ? Sim.Pet.Colour : 0);   // step 8.8
             else if (v.Who == "relative" && Sim.State.Staff.Find(Roster.RelativeId) != null) face = GameWindows.StaffFace(Roster.RelativeId, 116);   // step 8.5
             else
             {
