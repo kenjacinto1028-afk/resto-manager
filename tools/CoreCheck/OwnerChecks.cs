@@ -421,7 +421,7 @@ namespace CoreCheck
         /// <summary>Menu pack 9: the save lists a price or an empty shelf for every item there is. Leave the newer ones out, so the recorded days still compare.</summary>
         private static string OwWithoutNewGoods(string save)
         {
-            string ids = string.Join("|", Pack9) + "|butter_pastry|bagel_dough|cake_mix|cream_cheese|" + string.Join("|", Pack10) + "|ribs|macaroni|batter_mix|" + string.Join("|", Pack11) + "|udon_noodles|panko|takoyaki_mix|taiyaki_mix|" + string.Join("|", Pack12) + "|lasagna_sheets|arborio|gelato|hominy|" + string.Join("|", Pack13) + "|longganisa|bibingka_mix|ube_cake_box|sweet_sour";   // menu packs 10 to 13 too
+            string ids = string.Join("|", Pack9) + "|butter_pastry|bagel_dough|cake_mix|cream_cheese|" + string.Join("|", Pack10) + "|ribs|macaroni|batter_mix|" + string.Join("|", Pack11) + "|udon_noodles|panko|takoyaki_mix|taiyaki_mix|" + string.Join("|", Pack12) + "|lasagna_sheets|arborio|gelato|hominy|" + string.Join("|", Pack13) + "|longganisa|bibingka_mix|ube_cake_box|sweet_sour|" + string.Join("|", Pack14) + "|sausages|potatoes_mash|puff_beef";   // menu packs 10 to 14 too
             save = System.Text.RegularExpressions.Regex.Replace(save, "\\r?\\n\\s*\"(" + ids + ")\": (\\{[^{}]*\\}|[0-9.]+),", "");
             // menu pack 13: an entry at the end of its list has no comma after it (wonton soup is the last price)
             return System.Text.RegularExpressions.Regex.Replace(save, ",\\r?\\n\\s*\"(" + ids + ")\": (\\{[^{}]*\\}|[0-9.]+)(?=\\r?\\n\\s*\\})", "");

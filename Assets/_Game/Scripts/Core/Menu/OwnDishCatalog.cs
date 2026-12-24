@@ -72,7 +72,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.ButterPastry, "Butter pastry", "", "pastry"),
             new OwnPart(Catalog.Macaroni, "Macaroni", "", "macaroni"),  // menu pack 10
             new OwnPart(Catalog.UdonNoodles, "Udon noodles", "", "udon"),  // menu pack 11
-            new OwnPart(Catalog.Arborio, "Risotto rice", "", "rice")   // menu pack 12
+            new OwnPart(Catalog.Arborio, "Risotto rice", "", "rice"),  // menu pack 12
+            new OwnPart(Catalog.MashPotatoes, "Mashing potatoes", "", "mash")   // menu pack 14
         };
 
         public static readonly OwnPart[] Mains =
@@ -93,7 +94,8 @@ namespace Cafe.Core
             new OwnPart(Catalog.Lentils, "Lentils", "U", "lentil"),
             new OwnPart(Catalog.Mozzarella, "Mozzarella", "C"),
             new OwnPart(Catalog.Ribs, "Pork ribs", "R", "rib"),  // menu pack 10
-            new OwnPart(Catalog.Longganisa, "Longganisa", "WR")   // menu pack 13
+            new OwnPart(Catalog.Longganisa, "Longganisa", "WR"),  // menu pack 13
+            new OwnPart(Catalog.Sausages, "Sausages", "RU", "sausage")   // menu pack 14
         };
 
         public static readonly OwnPart[] Extras =

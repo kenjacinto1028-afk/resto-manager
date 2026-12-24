@@ -238,6 +238,12 @@ namespace Cafe.Core
                 case Catalog.Bibingka: return Balance.Cuisine.BibingkaFactor;
                 case Catalog.SweetSourPork: return Balance.Cuisine.SweetSourPorkFactor;
                 case Catalog.WontonSoup: return Balance.Cuisine.WontonSoupFactor;
+                case Catalog.BangersMash: return Balance.Cuisine.BangersMashFactor;   // menu pack 14
+                case Catalog.BeefPie: return Balance.Cuisine.BeefPieFactor;
+                case Catalog.LoadedWedges: return Balance.Cuisine.LoadedWedgesFactor;
+                case Catalog.DuckConfit: return Balance.Cuisine.DuckConfitFactor;
+                case Catalog.BeefWellington: return Balance.Cuisine.WellingtonFactor;
+                case Catalog.Fondant: return Balance.Cuisine.FondantFactor;
                 case Catalog.WagyuBurger: return Balance.Import.WagyuCookFactor;   // step 5.2
                 case Catalog.SoupDay: return Balance.Chef.SoupFactor;   // step 5.3
                 case Catalog.RoastChicken: return Balance.Chef.ChickenFactor;
@@ -885,7 +891,7 @@ namespace Cafe.Core
             List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id) * (mains[i].Id == Catalog.BeefWellington ? Balance.Pack14.WellingtonWeight : 1.0); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -1014,10 +1020,18 @@ namespace Cafe.Core
         {
             if (l.Count == 0) return null;
             List<double> w = new List<double>();
-            double total = 0;
-            for (int i = 0; i < l.Count; i++) { double x = _sim.DishPriceFactor(l[i]); w.Add(x); total += x; }
+            double total = 0, pickTotal = 0;
+            // menu pack 14: from 20:00 the cocktail weighs more in the pick between drinks. It does not make a drink more likely.
+            bool late = _sim.State.Clock.Hour >= Balance.Pack14.CocktailEveningHour;
+            for (int i = 0; i < l.Count; i++)
+            {
+                double x = _sim.DishPriceFactor(l[i]);
+                total += x;
+                if (late && l[i].Id == Catalog.Cocktail) x *= Balance.Pack14.CocktailEveningWeight;
+                w.Add(x); pickTotal += x;
+            }
             if (!_sim.State.Rng.Chance(chance * Math.Min(1.0, total / l.Count))) return null;
-            return l.Count == 1 ? l[0].Id : l[WeightedIndex(w, total)].Id;
+            return l.Count == 1 ? l[0].Id : l[WeightedIndex(w, pickTotal)].Id;
         }
 
         private static bool IsSeasonalDrink(string id)

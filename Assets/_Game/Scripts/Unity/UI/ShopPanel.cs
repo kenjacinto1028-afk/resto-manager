@@ -787,7 +787,7 @@ namespace Cafe.Unity
         /// <summary>Step 3.7: what a big machine adds to the menu.</summary>
         private static string BigPitch(string role)
         {
-            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone, Bruschetta, Lasagna and Focaccia with their recipes. Pastries and cakes too, and bibingka in winter.";
+            if (role == FurnitureDef.MachineOven) return "Margherita, Pepperoni and Garlic bread. Calzone, Bruschetta, Lasagna and Focaccia with their recipes. Pastries and cakes too, and bibingka in winter. Beef and ale pie with the bar counter.";
             if (role == FurnitureDef.MachinePasta) return "Spaghetti pomodoro. Carbonara, Minestrone and Mushroom risotto with their recipes.";
             if (role == FurnitureDef.MachinePlancha) return "Tacos and Nachos. Quesadilla, Enchiladas, Elote and Torta with their recipes.";
             if (role == FurnitureDef.MachineWok) return "Chicken adobo, Pancit, Lumpia and Garlic rice. Lechon kawali, Sisig, Sinigang, Tapsilog, Longsilog and Kare-kare with their recipes. Chinese, Korean and Thai wok dishes with theirs.";   // menu packs 2-4, 6
@@ -796,10 +796,10 @@ namespace Cafe.Unity
             if (role == FurnitureDef.MachineTandoor) return "Butter chicken. Dal, Naan, Biryani, Paneer tikka and Thali with their recipes. Samosas need the fryer.";   // menu pack 5
             if (role == FurnitureDef.MachineStockPot) return "Broth for ramen, udon and ph\u1edf: 6 hours a pot, up to 60 bowls. Ramen and udon also need the noodle boiler. Ph\u1edf needs only this pot.";   // step 4.7, menu pack 7
             if (role == FurnitureDef.MachineNoodle) return "Gyoza and Iced green tea. Shoyu ramen with the stock pot too, Spicy miso ramen with its recipe. Udon soup with the stock pot, from your first udon noodle delivery. Karaage needs the fryer.";
-            if (role == FurnitureDef.MachineRange) return "Soup of the day and Roast chicken. Steak frites (with the fryer), the weekly special and Cr\u00e8me br\u00fbl\u00e9e with their recipes. Guests at a table only.";   // step 5.3
+            if (role == FurnitureDef.MachineRange) return "Soup of the day and Roast chicken. Steak frites (with the fryer), the weekly special, Cr\u00e8me br\u00fbl\u00e9e, Duck confit, Beef Wellington and Chocolate fondant with their recipes. Guests at a table only.";   // step 5.3
             if (role == FurnitureDef.MachineWineFridge) return "House wine for guests at a table. Needs the alcohol licence.";
             if (role == FurnitureDef.MachineRotisserie) return "Shawarma, carved in seconds. Falafel needs the fryer.";   // menu pack 8
-            if (role == FurnitureDef.MachineBar) return "Chicken wings and Pub fries from the fryer. Fish & chips with its recipe. Beer taps need it too.";   // step 4.8
+            if (role == FurnitureDef.MachineBar) return "Chicken wings and Pub fries from the fryer. Fish & chips, Bangers and mash, Beef and ale pie, Loaded wedges and Cocktail with their recipes. Beer taps need it too.";   // step 4.8
             if (role == FurnitureDef.MachineTaps) return "Draft beer and Cider. House brew with its recipe. Needs the bar counter.";
             return "Burrito. Tamales and Pozole with their recipes.";
         }

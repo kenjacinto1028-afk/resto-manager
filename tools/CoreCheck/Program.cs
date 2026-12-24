@@ -259,6 +259,10 @@ namespace CoreCheck
             CheckPack13();
 
             Console.WriteLine();
+            Console.WriteLine("=== Menu pack 14: Pub and Chef, part 2 ===");
+            CheckPack14();
+
+            Console.WriteLine();
             Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
             CheckStreetChanges();
 

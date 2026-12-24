@@ -425,6 +425,14 @@ namespace Cafe.Core
         public const string SweetSourPork = "sweet_sour_pork";
         public const string WontonSoup = "wonton_soup";
         public const string Congee = "congee";
+        // menu pack 14 (Pub and Chef, part 2)
+        public const string BangersMash = "bangers_mash";
+        public const string BeefPie = "beef_pie";
+        public const string LoadedWedges = "loaded_wedges";
+        public const string Cocktail = "cocktail";
+        public const string DuckConfit = "duck_confit";
+        public const string BeefWellington = "beef_wellington";
+        public const string Fondant = "chocolate_fondant";
 
         public const string Dough = "dough";
         public const string Mozzarella = "mozzarella";
@@ -533,6 +541,9 @@ namespace Cafe.Core
         public const string Arborio = "arborio";
         public const string Gelato = "gelato";
         public const string Hominy = "hominy";
+        public const string Sausages = "sausages";   // menu pack 14 (not the hot dogs, nor the butcher's moment)
+        public const string MashPotatoes = "potatoes_mash";
+        public const string PuffBeef = "puff_beef";
         public const string Longganisa = "longganisa";   // menu pack 13
         public const string BibingkaMix = "bibingka_mix";
         public const string UbeCakeBox = "ube_cake_box";
@@ -659,6 +670,13 @@ namespace Cafe.Core
         public const string UpSweetSourPork = "sweet_sour_pork_recipe";
         public const string UpWontonSoup = "wonton_soup_recipe";
         public const string UpCongee = "congee_recipe";
+        public const string UpBangersMash = "bangers_mash_recipe";   // menu pack 14
+        public const string UpBeefPie = "beef_pie_recipe";
+        public const string UpLoadedWedges = "loaded_wedges_recipe";
+        public const string UpCocktail = "cocktail_recipe";
+        public const string UpDuckConfit = "duck_confit_recipe";
+        public const string UpWellington = "beef_wellington_recipe";
+        public const string UpFondant = "chocolate_fondant_recipe";
         public const string UpLicence = "alcohol_licence";      // not a recipe, sold in the Shop
         public const string UpTrivia = "trivia_night";          // not a recipe, sold in the Shop
 
@@ -874,16 +892,24 @@ namespace Cafe.Core
             new MenuItemDef { Id = Bibingka, Name = "Bibingka", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBibingka, RushLabel = "bibingka", Cuisine = Filipino, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { BibingkaMix, CoconutMilk }, OnlyIn = Season.Winter },
             new MenuItemDef { Id = SweetSourPork, Name = "Sweet and sour pork", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpSweetSourPork, RushLabel = "sweet and sour pork", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineWok, Uses = new[] { PorkBelly, SweetSourSauce, JasmineRice } },
             new MenuItemDef { Id = WontonSoup, Name = "Wonton soup", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpWontonSoup, RushLabel = "wonton soup", Cuisine = Chinese, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineBamboo, Uses = new[] { WontonWrappers, PorkBelly, BokChoy } },
-            new MenuItemDef { Id = Congee, Name = "Congee", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCongee, RushLabel = "congee", Cuisine = Chinese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Eggs } }
+            new MenuItemDef { Id = Congee, Name = "Congee", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpCongee, RushLabel = "congee", Cuisine = Chinese, Kind = "side", RestaurantOnly = true, Uses = new[] { JasmineRice, Eggs } },
+            // menu pack 14: Pub and Chef, part 2. All from a recipe; the Chef dishes are for guests at a table.
+            new MenuItemDef { Id = BangersMash, Name = "Bangers and mash", DefaultPrice = Balance.Pack14.BangersPrice, MinPrice = Balance.Pack14.BangersMin, MaxPrice = Balance.Pack14.BangersMax, IsDrink = false, RequiresUpgrade = UpBangersMash, RushLabel = "bangers and mash", Cuisine = Pub, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { Sausages, MashPotatoes } },
+            new MenuItemDef { Id = BeefPie, Name = "Beef and ale pie", DefaultPrice = Balance.Pack14.PiePrice, MinPrice = Balance.Pack14.PieMin, MaxPrice = Balance.Pack14.PieMax, IsDrink = false, RequiresUpgrade = UpBeefPie, RushLabel = "beef and ale pie", Cuisine = Pub, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { StewingBeef, ButterPastry, Vegetables } },
+            new MenuItemDef { Id = LoadedWedges, Name = "Loaded wedges", DefaultPrice = Balance.Pack14.WedgesPrice, MinPrice = Balance.Pack14.WedgesMin, MaxPrice = Balance.Pack14.WedgesMax, IsDrink = false, RequiresUpgrade = UpLoadedWedges, RushLabel = "loaded wedges", Cuisine = Pub, Kind = "side", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, AlsoNeeds = FurnitureDef.MachineBar, Uses = new[] { MashPotatoes, Pancetta, Mozzarella } },
+            new MenuItemDef { Id = Cocktail, Name = "Cocktail", DefaultPrice = Balance.Pack14.CocktailPrice, MinPrice = Balance.Pack14.CocktailMin, MaxPrice = Balance.Pack14.CocktailMax, IsDrink = true, RequiresUpgrade = UpCocktail, RushLabel = "cocktails", Cuisine = Pub, Kind = "drink", RestaurantOnly = true, Machine = FurnitureDef.MachineBar, Alcohol = true },
+            new MenuItemDef { Id = DuckConfit, Name = "Duck confit", DefaultPrice = Balance.Pack14.DuckPrice, MinPrice = Balance.Pack14.DuckMin, MaxPrice = Balance.Pack14.DuckMax, IsDrink = false, RequiresUpgrade = UpDuckConfit, RushLabel = "duck confit", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Duck, Vegetables, Cream } },
+            new MenuItemDef { Id = BeefWellington, Name = "Beef Wellington", DefaultPrice = Balance.Pack14.WellingtonPrice, MinPrice = Balance.Pack14.WellingtonMin, MaxPrice = Balance.Pack14.WellingtonMax, IsDrink = false, RequiresUpgrade = UpWellington, RushLabel = "beef Wellington", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { PuffBeef, Vegetables } },
+            new MenuItemDef { Id = Fondant, Name = "Chocolate fondant", DefaultPrice = Balance.Pack14.FondantPrice, MinPrice = Balance.Pack14.FondantMin, MaxPrice = Balance.Pack14.FondantMax, IsDrink = false, RequiresUpgrade = UpFondant, RushLabel = "chocolate fondant", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { CakeMix, Eggs, Cream } }
         };
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
         public static readonly SupplierDef[] Suppliers =
         {
             new SupplierDef { Id = "bulk",    Name = "Bulk Foods Co.",  UnlockChapters = 0, Delivers = "wholesale food",              Blurb = "Big packs, low prices." },
-            new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat, with steaks and whole chickens for a restaurant." },
+            new SupplierDef { Id = "butcher", Name = "Local butcher",   UnlockChapters = 0, Delivers = "the butcher's meat",          Blurb = "Small packs of better meat, with steaks, whole chickens and sausages for a restaurant." },
             new SupplierDef { Id = "corner",  Name = "Corner store",    UnlockChapters = 0, Delivers = "6-packs of soda",             Blurb = "Small packs, better soda." },
-            new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties, and vegetables for a restaurant." },
+            new SupplierDef { Id = "farm",    Name = "Farm stand",      UnlockChapters = 0, Delivers = "farm produce",                Blurb = "Fresh potatoes, lemons and premium patties, and vegetables and mashing potatoes for a restaurant." },
             new SupplierDef { Id = "bakery",  Name = "Rosa's Bakery",   UnlockChapters = 1, Delivers = "brioche buns",                Blurb = "Brioche buns make every hot dog and burger better." },
             new SupplierDef { Id = "dairy",   Name = "Dairy co-op",     UnlockChapters = 2, Delivers = "cheese and milk + cocoa",     Blurb = "Cheese for fries and specials, and cocoa for the cocoa pot." },
             new SupplierDef { Id = "roaster", Name = "Coffee roaster",  UnlockChapters = 3, Delivers = "coffee beans and cold brew",  Blurb = "Beans and cold brew for the espresso machine." },
@@ -897,7 +923,7 @@ namespace Cafe.Core
             new SupplierDef { Id = SupSpice, Name = "Spice merchant", UnlockChapters = 3, Delivers = "Indian groceries", Blurb = "Spices, lentils, basmati rice, paneer and naan dough for the tandoor and fryer.", NeedsRestaurant = true },   // menu pack 5
             new SupplierDef { Id = SupBrewery, Name = "Brewery", UnlockChapters = 4, Delivers = "beer and cider", Blurb = "Kegs and cider for the beer taps.", NeedsRestaurant = true, NeedsUpgrade = UpLicence },   // step 4.8
             new SupplierDef { Id = SupFish, Name = "Fishmonger", UnlockChapters = 4, Delivers = "fresh white fish", Blurb = "White fish fillets for fish & chips.", NeedsRestaurant = true },   // step 4.8
-            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, house wine and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
+            new SupplierDef { Id = SupImport, Name = "Specialty importer", UnlockChapters = Balance.Import.UnlockChapters, Delivers = "Wagyu patties, steaks, wine, cocktails and craft sodas", Blurb = "Expensive and excellent. For menus with premium prices.", NeedsRestaurant = true },   // step 5.2
             new SupplierDef { Id = SupMedit, Name = "Mediterranean importer", UnlockChapters = 3, Delivers = "Middle Eastern groceries", Blurb = "Flatbread, chickpea mix, tahini, lamb and sweets for the vertical rotisserie, grill and fryer.", NeedsRestaurant = true }   // menu pack 8
         };
 
@@ -1025,7 +1051,11 @@ namespace Cafe.Core
             new IngredientDef { Id = Longganisa, Name = "Longganisa sausages", PluralName = "longganisa", Group = "D", Has = FoodFlags.Meat },
             new IngredientDef { Id = BibingkaMix, Name = "Bibingka mix", PluralName = "bibingka mix", Group = "H", Has = FoodFlags.Egg | FoodFlags.Dairy },
             new IngredientDef { Id = UbeCakeBox, Name = "Ube cake", PluralName = "ube cake", Group = "E", Has = FoodFlags.Gluten | FoodFlags.Dairy | FoodFlags.Egg },
-            new IngredientDef { Id = SweetSourSauce, Name = "Sweet and sour sauce", PluralName = "sweet and sour sauce", Group = "G" }
+            new IngredientDef { Id = SweetSourSauce, Name = "Sweet and sour sauce", PluralName = "sweet and sour sauce", Group = "G" },
+            // menu pack 14
+            new IngredientDef { Id = Sausages, Name = "Butcher sausages", PluralName = "butcher sausages", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten },
+            new IngredientDef { Id = MashPotatoes, Name = "Mashing potatoes", PluralName = "mashing potatoes", Group = "F" },
+            new IngredientDef { Id = PuffBeef, Name = "Beef fillet in pastry", PluralName = "beef fillets in pastry", Group = "D", Has = FoodFlags.Meat | FoodFlags.Gluten | FoodFlags.Dairy }
         };
 
         /// <summary>RULES §4 supplier packs (overnight order).</summary>
@@ -1201,7 +1231,12 @@ namespace Cafe.Core
             new ProductDef { Id = "sarisari_longganisa", Short = "longganisa", ItemId = Longganisa, Name = "Longganisa sausages", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 20, PackPrice = 20, Quality = 4 },
             new ProductDef { Id = "sarisari_bibingka", Short = "bibingka mix", ItemId = BibingkaMix, Name = "Bibingka mix", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 24, PackPrice = 16, Quality = 4, OnlyIn = Season.Winter },
             new ProductDef { Id = "sarisari_ube_cake", Short = "ube cake", ItemId = UbeCakeBox, Name = "Ube cake", Supplier = "Sari-sari grocer", SupplierId = SupSariSari, Portions = 12, PackPrice = 16, Quality = 4 },
-            new ProductDef { Id = "asian_sweet_sour", Short = "sweet and sour sauce", ItemId = SweetSourSauce, Name = "Sweet and sour sauce", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 10, Quality = 4 }
+            new ProductDef { Id = "asian_sweet_sour", Short = "sweet and sour sauce", ItemId = SweetSourSauce, Name = "Sweet and sour sauce", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 10, Quality = 4 },
+            // menu pack 14
+            new ProductDef { Id = "butcher_sausages", Short = "butcher sausages", ItemId = Sausages, Name = "Butcher sausages", Supplier = "Local butcher", SupplierId = "butcher", Portions = Balance.Pack14.SausagePortions, PackPrice = Balance.Pack14.SausagePack, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = "farm_mash", Short = "mashing potatoes", ItemId = MashPotatoes, Name = "Mashing potatoes", Supplier = "Farm stand", SupplierId = "farm", Portions = Balance.Pack14.MashPortions, PackPrice = Balance.Pack14.MashPack, Quality = 5, RestaurantOnly = true },
+            new ProductDef { Id = "import_cocktails", Short = "cocktails", ItemId = Cocktail, Name = "Cocktail mixers and spirits", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.CocktailPortions, PackPrice = Balance.Pack14.CocktailPack, Quality = Balance.Import.Quality, RestaurantOnly = true },
+            new ProductDef { Id = "import_wellington", Short = "beef fillets in pastry", ItemId = PuffBeef, Name = "Beef fillet in pastry", Supplier = "Specialty importer", SupplierId = SupImport, Portions = Balance.Pack14.PuffBeefPortions, PackPrice = Balance.Pack14.PuffBeefPack, Quality = Balance.Import.Quality, RestaurantOnly = true }
         };
 
         /// <summary>RULES §4 rush deliveries.</summary>
@@ -1369,7 +1404,15 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpBibingka, Name = "Bibingka recipe", Where = "Recipes", Price = 80, IsRecipe = true, Description = "Winter only. A Filipino Christmas rice cake from the pizza oven, $4. Most wanted on the winter holidays.", NeedsSupplier = SupSariSari, NeedsRestaurant = true },
             new UpgradeDef { Id = UpSweetSourPork, Name = "Sweet and sour pork recipe", Where = "Recipes", Price = 130, IsRecipe = true, Description = "Chinese. Pork in sweet and sour sauce with rice, from the wok burner, $10.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
             new UpgradeDef { Id = UpWontonSoup, Name = "Wonton soup recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Chinese. Pork wontons and bok choy in broth, from the bamboo steamer, $9.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
-            new UpgradeDef { Id = UpCongee, Name = "Congee recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Chinese side: rice porridge with egg, $4. No machine needed. Popular at breakfast and in the rain.", NeedsSupplier = SupAsian, NeedsRestaurant = true }
+            new UpgradeDef { Id = UpCongee, Name = "Congee recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Chinese side: rice porridge with egg, $4. No machine needed. Popular at breakfast and in the rain.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            // menu pack 14: Pub and Chef, part 2
+            new UpgradeDef { Id = UpBangersMash, Name = "Bangers and mash recipe", Where = "Recipes", Price = Balance.Pack14.BangersRecipe, IsRecipe = true, Description = "Pub. Butcher sausages and mash from the grill, $11. Needs the bar counter.", NeedsSupplier = "butcher", NeedsRestaurant = true },
+            new UpgradeDef { Id = UpBeefPie, Name = "Beef and ale pie recipe", Where = "Recipes", Price = Balance.Pack14.PieRecipe, IsRecipe = true, Description = "Pub. A beef and ale pie from the pizza oven, $13. Needs the bar counter.", NeedsSupplier = SupAsian, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpLoadedWedges, Name = "Loaded wedges recipe", Where = "Recipes", Price = Balance.Pack14.WedgesRecipe, IsRecipe = true, Description = "Pub side: wedges with pancetta and mozzarella from the fryer, $6. Needs the bar counter.", NeedsSupplier = "farm", NeedsUpgrade = UpFryer, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpCocktail, Name = "Cocktail recipe", Where = "Recipes", Price = Balance.Pack14.CocktailRecipe, IsRecipe = true, Description = "Pub drink, $9, from the bar counter. Alcohol: from 12:00, most popular from 20:00.", NeedsSupplier = SupImport, NeedsUpgrade = UpLicence, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpDuckConfit, Name = "Duck confit recipe", Where = "Recipes", Price = Balance.Pack14.DuckRecipe, IsRecipe = true, Description = "Chef's kitchen. Duck with vegetables and cream from the range, $24. Guests at a table only.", NeedsSupplier = SupAsian, UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpWellington, Name = "Beef Wellington recipe", Where = "Recipes", Price = Balance.Pack14.WellingtonRecipe, IsRecipe = true, Description = "Chef's kitchen. Beef fillet in pastry from the range, $38. Guests at a table only.", NeedsSupplier = SupImport, UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true },
+            new UpgradeDef { Id = UpFondant, Name = "Chocolate fondant recipe", Where = "Recipes", Price = Balance.Pack14.FondantRecipe, IsRecipe = true, Description = "Chef's kitchen dessert, warm from the range, $9. Guests at a table only.", NeedsSupplier = "bakery", UnlockChapters = Balance.Chef.UnlockChapters, NeedsRestaurant = true }
         };
 
         /// <summary>RULES §21 loans.</summary>
@@ -1619,6 +1662,7 @@ namespace Cafe.Core
             { RootBeerFloat, "G" },  // menu pack 10
             { AguaFresca, "F" },     // menu pack 12
             { HouseWine, "H" },    // step 5.3
+            { Cocktail, "H" },     // menu pack 14
             { CraftSoda, "H" },    // step 5.2
             { Cider, "H" }, { DraftBeer, "I" }, { HouseBrew, "I" }   // step 4.8
         };
