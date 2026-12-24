@@ -440,6 +440,7 @@ namespace Cafe.Unity
                     for (int s = -1; s <= 1; s += 2) Box("Neon leg", sign, new Vector3(s * 0.4f, -0.4f, 0f), new Vector3(0.05f, 0.3f, 0.05f), new Color(0.23f, 0.25f, 0.29f));
                 _neonText = TruckSceneView.Text("Neon text", sign, new Vector3(0f, 0f, -0.04f), 0.075f, Color.white);
                 _neonText.text = "OPEN";
+                _neonText.gameObject.AddComponent<TextFront>();
                 _neonText.fontStyle = FontStyle.Bold;
             }
         }

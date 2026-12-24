@@ -259,6 +259,7 @@ namespace Cafe.Unity
             _signText.fontSize = 48;
             _signText.color = Color.white;
             UseBuiltinFont(_signText);
+            txt.AddComponent<TextFront>();
             // step 4.7b: a striped awning over the door
             _awningA.Clear();
             _awningB.Clear();

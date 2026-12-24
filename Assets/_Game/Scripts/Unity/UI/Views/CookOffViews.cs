@@ -191,7 +191,7 @@ namespace Cafe.Unity
                 int best = -1;   // the best cook who can be spared
                 foreach (Employee e in cooks)
                 {
-                    int worth = e.Cook + (sim.CookOffBlockReason(e.Id, _coDish) == "Nobody would be cooking here." ? 0 : 10);
+                    int worth = e.Cook + (sim.CookOffBlockReason(e.Id, _coDish) == Simulation.CookAloneText ? 0 : 10);
                     if (worth > best) { best = worth; _coCook = e.Id; }
                 }
             }
