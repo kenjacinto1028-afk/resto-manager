@@ -121,11 +121,12 @@ namespace Cafe.Unity
                 DrawTutorial();
                 DrawGuestCard(vw);
                 DrawMoment(vw);
+                DrawStory(vw);   // step 8.1
             }
             DrawToasts(vw);
             DrawKeyHints();
             // a left click that no button used: did it hit a guest? (opens the guest card)
-            if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && sim.PendingMoment == null) PickGuest(e.mousePosition);
+            if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && !sim.Asking) PickGuest(e.mousePosition);
         }
 
         /// <summary>Esc: close the open panel (called by InputFeeder while this old panel is in use).</summary>
@@ -914,6 +915,30 @@ namespace Cafe.Unity
                 Small(wx + 20, by + 30, ww - 40, o.DisabledReason != null ? o.DisabledReason : o.Detail);
                 by += 56;
             }
+        }
+
+        /// <summary>Step 8.1: a story card in the old panel (the game is paused while it is up).</summary>
+        private void DrawStory(float vw)
+        {
+            Sim.StoryHold = _panel != Panel.None;
+            StoryCardView v = Sim.StoryCardNow;
+            if (v == null || Sim.PendingMoment != null) return;
+            float ww = 560, wh = 260 + v.Options.Count * 56;
+            float wx = (vw - ww) * 0.5f, wy = 150;
+            Fill(R(0, 0, vw, VH), new Color(0f, 0f, 0f, 0.35f));
+            Fill(R(wx, wy, ww, wh), PanelColor);
+            LblStyle(wx + 16, wy + 10, ww - 32, v.Title, _title);
+            Wrap(wx + 16, wy + 46, ww - 32, 100, v.Reply ?? v.Text);
+            float by = wy + 150;
+            if (v.Reply != null) { if (Btn(wx + 16, by, ww - 32, 30, "Nice", true)) Sim.CloseStory(); return; }
+            for (int i = 0; i < v.Options.Count; i++)
+            {
+                MomentOption o = v.Options[i];
+                if (Btn(wx + 16, by, ww - 32, 30, o.Label, o.DisabledReason == null)) { Sim.ChooseStory(i); return; }
+                Small(wx + 20, by + 30, ww - 40, o.DisabledReason != null ? o.DisabledReason : o.Detail);
+                by += 56;
+            }
+            if (Btn(wx + 16, by, ww - 32, 30, "Not now", true)) Sim.SkipStory();
         }
 
         private void DrawStaffPanel(float x, float y, float w)

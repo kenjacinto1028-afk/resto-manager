@@ -393,6 +393,8 @@ namespace Cafe.Core
         public const string BananaBread = "banana_bread";
         public const string MatchaLatte = "matcha_latte";
         // menu pack 10 (American diner)
+        public const string NanaStew = "nana_stew";   // step 8.5: the family story gives it, never bought
+        public const string NanaStewPack = "butcher_stewing_beef";
         public const string FriedChicken = "fried_chicken";
         public const string BbqRibs = "bbq_ribs";
         public const string Cheesesteak = "cheesesteak";
@@ -642,6 +644,7 @@ namespace Cafe.Core
         public const string UpBrownie = "brownie_recipe";
         public const string UpBananaBread = "banana_bread_recipe";
         public const string UpMatchaLatte = "matcha_latte_recipe";
+        public const string UpNanaStew = "nana_stew_recipe";   // step 8.5
         public const string UpFriedChicken = "fried_chicken_recipe";   // menu pack 10
         public const string UpBbqRibs = "bbq_ribs_recipe";
         public const string UpCheesesteak = "cheesesteak_recipe";
@@ -861,6 +864,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = BananaBread, Name = "Banana bread", DefaultPrice = 4.0, MinPrice = 1.5, MaxPrice = 10.0, IsDrink = false, RequiresUpgrade = UpBananaBread, RushLabel = "banana bread", Cuisine = Cafe, Kind = "dessert", RestaurantOnly = true, Machine = FurnitureDef.MachineOven, Uses = new[] { CakeMix } },
             new MenuItemDef { Id = MatchaLatte, Name = "Matcha latte", DefaultPrice = 5.0, MinPrice = 1.5, MaxPrice = 12.5, IsDrink = true, RequiresUpgrade = UpMatchaLatte, RushLabel = "matcha latte", Cuisine = Cafe, Kind = "drink", RestaurantOnly = true },
             // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md). Corn dog takes a hot dog from the stand's own stock.
+            new MenuItemDef { Id = NanaStew, Name = "Nana's stew", DefaultPrice = 12.0, MinPrice = 4.0, MaxPrice = 30.0, IsDrink = false, RequiresUpgrade = UpNanaStew, RushLabel = "Nana's stew", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { StewingBeef, Vegetables, Baguette } },   // step 8.5
             new MenuItemDef { Id = FriedChicken, Name = "Fried chicken", DefaultPrice = 9.0, MinPrice = 3.0, MaxPrice = 22.5, IsDrink = false, RequiresUpgrade = UpFriedChicken, RushLabel = "fried chicken", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineFryer, Uses = new[] { Chicken, BatterMix, Vegetables } },
             new MenuItemDef { Id = BbqRibs, Name = "BBQ ribs", DefaultPrice = 14.0, MinPrice = 4.5, MaxPrice = 35.0, IsDrink = false, RequiresUpgrade = UpBbqRibs, RushLabel = "BBQ ribs", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { Ribs, Corn, TomatoSauce } },
             new MenuItemDef { Id = Cheesesteak, Name = "Philly cheesesteak", DefaultPrice = 10.0, MinPrice = 3.5, MaxPrice = 25.0, IsDrink = false, RequiresUpgrade = UpCheesesteak, RushLabel = "cheesesteaks", Cuisine = American, Kind = "main", RestaurantOnly = true, Machine = FurnitureDef.MachineGrill, Uses = new[] { TacoMeat, Mozzarella, Baguette } },
@@ -1184,6 +1188,7 @@ namespace Cafe.Core
             new ProductDef { Id = "asian_batter", Short = "pancake batter", ItemId = BanhXeoBatter, Name = "Crispy pancake batter", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 9, Quality = 4 },
             new ProductDef { Id = "asian_che", Short = "ch\u00e8 mix", ItemId = CheMix, Name = "Ch\u00e8 mix", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 15, PackPrice = 13, Quality = 4 },
             new ProductDef { Id = "butcher_brisket", Short = "brisket", ItemId = BeefBrisket, Name = "Beef brisket", Supplier = "Local butcher", SupplierId = "butcher", Portions = 20, PackPrice = 24, Quality = 4, RestaurantOnly = true },
+            new ProductDef { Id = NanaStewPack, Short = "stewing beef", ItemId = StewingBeef, Name = "Stewing beef", Supplier = "Local butcher", SupplierId = "butcher", Portions = 20, PackPrice = 34, Quality = 4, RestaurantOnly = true },   // step 8.5
             new ProductDef { Id = "bakery_baguette", Short = "baguettes", ItemId = Baguette, Name = "Baguettes", Supplier = "Rosa's Bakery", SupplierId = "bakery", Portions = 20, PackPrice = 10, Quality = 5, RestaurantOnly = true },
             new ProductDef { Id = "asian_viet_coffee", Short = "coffee", ItemId = VietCoffee, Name = "Vietnamese coffee", Supplier = "Asian grocer", SupplierId = SupAsian, Portions = 30, PackPrice = 15, Quality = 4 },
             // step 5.2: specialty importer (restaurant only)
@@ -1374,6 +1379,7 @@ namespace Cafe.Core
             new UpgradeDef { Id = UpBananaBread, Name = "Banana bread recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 dessert from the pizza oven, $4.", NeedsSupplier = "bakery", NeedsRestaurant = true },
             new UpgradeDef { Id = UpMatchaLatte, Name = "Matcha latte recipe", Where = "Recipes", Price = 60, IsRecipe = true, Description = "Caf\u00e9 drink, $5. No machine needed.", NeedsSupplier = "roaster", NeedsRestaurant = true },
             // menu pack 10: American diner (restaurant only; several of their suppliers also serve the stand)
+            new UpgradeDef { Id = UpNanaStew, Name = "Nana's stew", Where = "Recipes", Price = 0, IsRecipe = true, Hidden = true, Description = "Page 31 of the notebook.", NeedsRestaurant = true },   // step 8.5
             new UpgradeDef { Id = UpFriedChicken, Name = "Fried chicken recipe", Where = "Recipes", Price = 120, IsRecipe = true, Description = "Diner main: crispy chicken with slaw from the fryer, $9.", NeedsSupplier = "butcher", NeedsRestaurant = true },
             new UpgradeDef { Id = UpBbqRibs, Name = "BBQ ribs recipe", Where = "Recipes", Price = 220, IsRecipe = true, Description = "Diner main: pork ribs and corn from the grill, $14.", NeedsSupplier = SupMercado, NeedsRestaurant = true },
             new UpgradeDef { Id = UpCheesesteak, Name = "Philly cheesesteak recipe", Where = "Recipes", Price = 150, IsRecipe = true, Description = "Diner main: beef and melted cheese in a baguette from the grill, $10.", NeedsSupplier = "dairy", NeedsRestaurant = true },
@@ -1937,8 +1943,14 @@ namespace Cafe.Core
             return null;
         }
 
+        /// <summary>Step 8.8: the pet's basket. Not in <see cref="Furniture"/>: the Shop shows it only with a pet, and it costs nothing.</summary>
+        public const string FurnPetBasket = "pet_basket";
+        public static readonly FurnitureDef PetBasket =
+            new FurnitureDef { Id = FurnPetBasket, Name = "Pet basket", Kind = FurnitureDef.KindDecor, Style = FurnitureDef.StyleCute, Price = 0, W = 1, D = 1, Cozy = 0, Venues = RestaurantOnly, Effect = "Free with your pet: it sleeps here." };
+
         public static FurnitureDef FurnitureItem(string id)
         {
+            if (id == FurnPetBasket) return PetBasket;
             for (int i = 0; i < BigMachines.Length; i++) if (BigMachines[i].Id == id) return BigMachines[i];
             for (int i = 0; i < Furniture.Length; i++) if (Furniture[i].Id == id) return Furniture[i];
             for (int i = 0; i < Machines.Length; i++) if (Machines[i].Id == id) return Machines[i];

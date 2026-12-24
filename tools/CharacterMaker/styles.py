@@ -229,7 +229,7 @@ EXTRA = [
     dict(name='Okafor', skin=SKIN[3], hair=hexc(0xC9C4BE), hairstyle='bun', top=hexc(0xA78BCA), bottom=hexc(0x5A4E6E), shoes=hexc(0x3A3A3A), glasses=True, scarf=hexc(0xE07A5F)),
     dict(name='Dev', skin=SKIN[2], hair=hexc(0x1E1A1A), hairstyle='short', top=(240, 244, 250), bottom=hexc(0x33363D), shoes=hexc(0x2A2A2E), tie=hexc(0x6C8EAD)),
     dict(name='Pip', skin=SKIN[0], hair=hexc(0xD9773F), hairstyle='curly', top=hexc(0x81B29A), bottom=hexc(0x8A5A44), shoes=hexc(0xF2C46D), scarf=hexc(0xF5D76E), long=False),
-    dict(name='Sal', skin=SKIN[1], hair=hexc(0xD8D4CE), hairstyle='sides', top=hexc(0xB08968), bottom=hexc(0x55504A), shoes=hexc(0x3A2A20), mustache=True, glasses=True),
+    dict(name='Sal', skin=SKIN[1], hair=hexc(0xD8D4CE), hairstyle='sides', top=hexc(0x8A5A3C), bottom=hexc(0x55504A), shoes=hexc(0x3A2A20), mustache=True, glasses=True),
     dict(name='Critic', skin=SKIN[0], hair=hexc(0x2A2220), hairstyle='short', top=hexc(0x8A8F98), bottom=hexc(0x44474F), shoes=hexc(0x1E1E22), glasses=True, scarf=hexc(0x8B2E3C)),
     dict(name='Musician', skin=SKIN[2], hair=hexc(0x2A2220), hairstyle='short', top=hexc(0xC98A5B), bottom=hexc(0x3F5A8A), shoes=hexc(0x5A3D2B), hat='beanie', hatc=hexc(0x3F7A6A)),
 ]

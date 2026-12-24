@@ -245,7 +245,7 @@ namespace Cafe.Unity
         private static string DishLine(Simulation sim, MenuItemDef d)
         {
             return (sim.SwitchedOff(d.Id) ? "Off the menu · " : "") + Catalog.CuisineName(d.Cuisine) + " · fair " + Ui.Money(d.DefaultPrice)
-                + (OwnDishState.IsOwnId(d.Id) ? " · own" : "") + (sim.SpecialPick == d.Id ? " · chef's special" : "")
+                + (OwnDishState.IsOwnId(d.Id) ? " · own" : "") + (sim.SpecialPick == d.Id ? " · chef's special" : "") + (sim.HasMedal(d.Id) ? " · cook-off medal" : "")
                 + SpiceNote(sim, d) + SeasonNote(sim, d) + (sim.DearIngredientCost(d.Id) != null ? " · dear now" : "")
                 + (sim.PriceUpBlockReason(sim.State.Prices.Get(d.Id)) != null ? " · at the price limit" : "");
         }

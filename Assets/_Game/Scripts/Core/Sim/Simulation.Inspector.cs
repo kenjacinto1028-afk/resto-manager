@@ -213,7 +213,8 @@ namespace Cafe.Core
             r.OldStock = old > Balance.Inspector.OldStockPortions;
             double oldPen = r.OldStock ? Balance.Inspector.OldStockPenalty : 0.0;
 
-            score = score - messPen - stalePen - badPen - oldPen;
+            double petPen = PetInKitchen ? Balance.Pet.InspectorPenalty : 0.0;   // step 8.8
+            score = score - messPen - stalePen - badPen - oldPen - petPen;
             r.Score = (int)Math.Round(Math.Max(0.0, Math.Min(100.0, score)));
             r.Grade = InspectionResult.GradeFor(r.Score);
 
@@ -223,6 +224,7 @@ namespace Cafe.Core
             r.Parts.AddRange(staleParts);
             if (r.BadBatch) r.Parts.Add("a bad batch used");
             if (r.OldStock) r.Parts.Add("old stock in the cooler");
+            if (petPen > 0) r.Parts.Add("an animal in the kitchen");
 
             // the two biggest reasons for the notice
             List<KeyValuePair<double, string>> why = new List<KeyValuePair<double, string>>();
@@ -232,6 +234,7 @@ namespace Cafe.Core
             if (stalePen > 0) why.Add(new KeyValuePair<double, string>(stalePen, "stale " + (r.StaleItem == Catalog.Fries ? "fries" : (r.StaleItem == Catalog.Burger ? "burgers" : "hot dogs")) + " in the warmer"));
             if (badPen > 0) why.Add(new KeyValuePair<double, string>(badPen, "the bad batch you used"));
             if (oldPen > 0) why.Add(new KeyValuePair<double, string>(oldPen, "old stock in the cooler"));
+            if (petPen > 0) why.Add(new KeyValuePair<double, string>(petPen, "an animal in the kitchen"));
             for (int i = 0; i < why.Count; i++)   // stable sort, biggest first
                 for (int j = i + 1; j < why.Count; j++)
                     if (why[j].Key > why[i].Key) { KeyValuePair<double, string> t = why[i]; why[i] = why[j]; why[j] = t; }

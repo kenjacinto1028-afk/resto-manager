@@ -153,6 +153,7 @@ namespace Cafe.Unity
         private static void BuildFranchises(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
+            BuildFriendPlaces(c, root);   // step 8.3
             if (sim.FranchisingLocked)
             {
                 VisualElement locked = Ui.Card();

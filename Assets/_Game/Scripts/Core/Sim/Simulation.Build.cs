@@ -230,6 +230,8 @@ namespace Cafe.Core
         /// <summary>Step 4.5: "Unlocks with Chapter 4" while the item is not in the Shop yet, else null.</summary>
         public string FurnitureLockedReason(FurnitureDef d)
         {
+            if (d.Id == Catalog.FurnPetBasket)   // step 8.8: free with a pet, one to a room
+                return !HasPet ? "You need a pet first." : PetBasketPlaced() != null ? "You already have one here." : null;
             return State.UnlockChapters >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
         }
 
@@ -648,20 +650,20 @@ namespace Cafe.Core
         // ---------- coziness ----------
 
         /// <summary>Cozy points of everything placed.</summary>
-        public double CozyPoints { get { return State.Furniture.CozyPoints; } }
+        public double CozyPoints { get { return State.Furniture.CozyPoints + PetCozy; } }   // step 8.8
 
         /// <summary>Rating bonus for a guest with this taste (min of 0.4 and 0.04 per point; matching items count x1.5).</summary>
         public double CozyRatingFor(string taste)
         {
             double max = Balance.Build.RatingMax * (FineDining ? Balance.Chef.FineCozyCap : 1.0);   // step 5.3
-            return Math.Min(max, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
+            return Math.Min(max, Balance.Build.RatingPerPoint * (State.Furniture.CozyPointsFor(taste) + PetCozy));
         }
 
         /// <summary>Rating bonus without a taste (what the build panel shows).</summary>
         public double CozyRatingPlain { get { return CozyRatingFor(null); } }
 
         /// <summary>The linger chance is multiplied by this (1 + min(0.10, 0.01 per point), plain points).</summary>
-        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * State.Furniture.CozyPoints); } }
+        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * CozyPoints); } }
 
         internal double PatioRatingBonus(Guest g) { return CozyRatingFor(g.Taste); }
 

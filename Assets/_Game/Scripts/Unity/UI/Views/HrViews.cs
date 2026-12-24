@@ -193,6 +193,7 @@ namespace Cafe.Unity
                 return;
             }
             BuildHrTodo(c, root);
+            BuildBondSummary(c, root);   // step 8.3
 
             root.Add(Ui.SectionTitle("Contracts and training"));
             bool two = TwoPlaces(c.Sim);

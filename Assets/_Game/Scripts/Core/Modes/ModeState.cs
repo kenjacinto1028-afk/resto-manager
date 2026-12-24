@@ -54,6 +54,8 @@ namespace Cafe.Core
         public bool Rival = true, Inspector = true, Spoilage = true, Bankruptcy = true, StaffMood = true, NeedsAndMarket = true;
         public double Guests = 1.0;
         public bool FreeBuilding;
+        /// <summary>Step 8.1: story cards, and the sandbox way to read them all at once.</summary>
+        public bool Stories = true, FastStories;
 
         // ---------- step 7.3: the extra rules of challenges, all off by default ----------
 
@@ -145,6 +147,8 @@ namespace Cafe.Core
             if (!NeedsAndMarket) o["needsAndMarket"] = false;
             if (Guests != d.Guests) o["guests"] = Guests;
             if (FreeBuilding) o["freeBuilding"] = true;
+            if (!Stories) o["stories"] = false;
+            if (FastStories) o["fastStories"] = true;
             if (MaxStaff > 0) o["maxStaff"] = MaxStaff;
             if (OpenFrom > 0) o["openFrom"] = OpenFrom;
             if (OpenUntil > 0) o["openUntil"] = OpenUntil;
@@ -187,6 +191,8 @@ namespace Cafe.Core
             r.NeedsAndMarket = Flag(o, "needsAndMarket", r.NeedsAndMarket);
             r.Guests = Num(o, "guests", r.Guests);
             r.FreeBuilding = Flag(o, "freeBuilding", r.FreeBuilding);
+            r.Stories = Flag(o, "stories", r.Stories);
+            r.FastStories = Flag(o, "fastStories", r.FastStories);
             r.MaxStaff = Int(o, "maxStaff");
             r.OpenFrom = Int(o, "openFrom");
             r.OpenUntil = Int(o, "openUntil");
@@ -245,6 +251,8 @@ namespace Cafe.Core
             if (!NeedsAndMarket) l.Add("No guest needs or market prices");
             if (Guests != 1.0) l.Add("Guests x" + Guests.ToString("0.##", CultureInfo.InvariantCulture));
             if (FreeBuilding) l.Add("Free building");
+            if (!Stories) l.Add("No stories");
+            if (FastStories) l.Add("Fast stories");
             if (MaxStaff > 0) l.Add("At most " + MaxStaff + " hired people");
             if (OpenFrom > 0) l.Add("Open only from " + GameClock.Format(OpenFrom * 60));
             if (OpenUntil > 0) l.Add("Open only until " + GameClock.Format(OpenUntil * 60));

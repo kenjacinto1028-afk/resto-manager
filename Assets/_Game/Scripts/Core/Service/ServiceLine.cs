@@ -216,6 +216,7 @@ namespace Cafe.Core
                 case Catalog.Croissant: return Balance.Cuisine.CroissantFactor;
                 case Catalog.Brownie: return Balance.Cuisine.BrownieFactor;
                 case Catalog.BananaBread: return Balance.Cuisine.BananaBreadFactor;
+                case Catalog.NanaStew: return Balance.Cuisine.NanaStewFactor;   // step 8.5
                 case Catalog.FriedChicken: return Balance.Cuisine.FriedChickenFactor;   // menu pack 10
                 case Catalog.BbqRibs: return Balance.Cuisine.BbqRibsFactor;
                 case Catalog.Cheesesteak: return Balance.Cuisine.CheesesteakFactor;
@@ -891,7 +892,7 @@ namespace Cafe.Core
             List<MenuItemDef> mains = Mains(f, cuisine);
             List<double> w = new List<double>();
             double total = 0;
-            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id) * (mains[i].Id == Catalog.BeefWellington ? Balance.Pack14.WellingtonWeight : 1.0); w.Add(x); total += x; }
+            for (int i = 0; i < mains.Count; i++) { double x = _sim.DishPriceFactor(mains[i]) * (mains[i].Id == Catalog.KoreanBbq ? Balance.Cuisine.KoreanBbqWeight : 1.0) * _sim.SpiceWeight(mains[i].Id) * _sim.SignatureWeight(mains[i].Id) * _sim.SilogWeight(mains[i].Id) * _sim.PancakeWeight(mains[i].Id) * _sim.OwnWeight(mains[i].Id) * _sim.MedalWeight(mains[i].Id) * (mains[i].Id == Catalog.BeefWellington ? Balance.Pack14.WellingtonWeight : 1.0); w.Add(x); total += x; }
             MenuItemDef main = mains[WeightedIndex(w, total)];
 
             Order od = new Order { Dish = main.Id };
@@ -932,7 +933,7 @@ namespace Cafe.Core
             double total = 0, plain = 0;
             for (int i = 0; i < l.Count; i++)
             {
-                double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
+                double x = _sim.DishPriceFactor(l[i]) * _sim.SpiceWeight(l[i].Id) * _sim.SignatureWeight(l[i].Id) * _sim.MedalWeight(l[i].Id);   // menu pack 6: Mild; step 5B.1
                 if (affogatoTime && l[i].Id == Catalog.Affogato) x *= Balance.Cuisine.AffogatoWeight;
                 if (winterHoliday && l[i].Id == Catalog.Bibingka) x *= Balance.Cuisine.BibingkaHolidayWeight;
                 if (congeeTime && l[i].Id == Catalog.Congee) x *= Balance.Cuisine.CongeeWeight;
@@ -1155,6 +1156,7 @@ namespace Cafe.Core
             _sim.State.Ledger.Sales += bill;
             DayStats st = _sim.Stats;
             st.Served++;
+            if (g.Regular != null) g.Regular.ServedToday = true;   // step 8.1: they can tell you their news
             if (!g.Delivery && _sim.TriviaOn) st.TriviaServed++;   // step 4.8
             if (g.HotFood) { st.HotGuests++; if (g.TooHot) st.TooHotGuests++; }   // menu pack 6
             if (o.Dog) st.CountItem(o.Chili ? Catalog.SpecialDog : Catalog.HotDog);

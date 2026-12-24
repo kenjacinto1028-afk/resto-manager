@@ -40,6 +40,7 @@ namespace Cafe.Core
         {
             int level = skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm;
             if (level >= Balance.Staff.SkillMax) return;
+            if (e.Id == "milo") amount *= Balance.Stories.MiloLearn;   // step 8.2
             double xp = (skill == 0 ? e.XpCook : skill == 1 ? e.XpService : e.XpCharm) + amount;
             if (xp < GrowthRules.XpNeeded(level) - 1e-9)
             {
@@ -73,6 +74,7 @@ namespace Cafe.Core
                 Employee e = st.People[i];
                 if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
                 if (!Rules.StaffMood) CalmDown(e);   // step 7.2
+                if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; continue; }   // step 8.2
                 if (e.IsRelative || e.IsTemp || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
                 if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
                 if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
@@ -100,7 +102,7 @@ namespace Cafe.Core
         private bool SomeoneElseRests(Employee me)
         {
             List<Employee> p = State.Staff.People;
-            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
+            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].RestToday != 5 && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
             return false;
         }
 
@@ -129,7 +131,7 @@ namespace Cafe.Core
                 double hours = e.WorkedMinutes / 60.0;
                 bool worked = e.WorkedMinutes >= 1.0;
                 bool training = e.InTraining;   // step 3.5: not a rest day; streak and stress stay as they are
-                bool rested = e.Resting && !training;
+                bool rested = e.Resting && !training && e.RestToday != 5;
                 bool forced = e.RestToday == 3;
 
                 // morale
@@ -262,9 +264,10 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 7.2, "staff trouble" off: nobody is stressed, burned out, asking for more or leaving.</summary>
-        private static void CalmDown(Employee e)
+        private void CalmDown(Employee e)
         {
-            e.Stress = 0; e.ForcedRest = 0; e.NoticeDays = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+            e.Stress = 0; e.ForcedRest = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+            if (!State.Bonds.Leaving(e.Id)) e.NoticeDays = 0;   // step 8.3: leaving for a place of their own is not trouble
         }
 
         private void ChangeMorale(Employee e, int delta)

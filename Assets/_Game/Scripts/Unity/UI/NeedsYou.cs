@@ -216,6 +216,9 @@ namespace Cafe.Unity
             if (sim.SpecialNeedsPick)
                 Add(l, Severity.Green, "menu", "Pick the chef's special", "Or the first one is used", "Pick", GameWindows.FoodWin, Open(GameWindows.Menu, "prices"));
 
+            if (sim.CookOffOpen && !sim.CookOff.Entered && sim.CookOff.Day == sim.Day + 1)   // step 8.7: the last day to enter
+                Add(l, Severity.Green, "trophy", "Cook-off tomorrow", "Enter today, or skip it", "Look", GameWindows.Goals, Open(GameWindows.Goals, "cookoff"));
+
             int points = sim.PointsFree;
             if (points > 0)
                 Add(l, Severity.Green, "star", points + (points == 1 ? " skill point" : " skill points") + " to spend", "Make yourself better at something", "Choose", GameWindows.Goals, Open(GameWindows.Goals, "skills"));

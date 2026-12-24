@@ -161,6 +161,8 @@ namespace Cafe.Unity
             RuleRow(c, root, "Bankruptcy", "Off: you can stay below $0 and the game goes on.", () => get().Bankruptcy, v => change(r => r.Bankruptcy = v));
             RuleRow(c, root, "Staff trouble", "Morale, stress, raises and sick days.", () => get().StaffMood, v => change(r => r.StaffMood = v));
             RuleRow(c, root, "Guest needs and market", "What guests wish for, and changing supplier prices.", () => get().NeedsAndMarket, v => change(r => r.NeedsAndMarket = v));
+            RuleRow(c, root, "Stories", "Regulars tell you their news and ask what you think.", () => get().Stories, v => change(r => r.Stories = v));
+            RuleRow(c, root, "Fast stories", "No waiting: one story card after another, each morning, whatever the hearts.", () => get().FastStories, v => change(r => r.FastStories = v));
         }
 
         private static void WorldChoices(UiCtx c, VisualElement root, Func<ModeRules> get, Action<Action<ModeRules>> change)
