@@ -104,7 +104,7 @@ namespace Cafe.Core
 
         private double PackPriceFor(ProductDef p, int tier, double extraDiscount, double market)
         {
-            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))] * market;   // step 5B.2
+            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))] * market * DeliveryFactor(p.SupplierId);   // step 5B.2; step 9.2: further away costs more
             double haggle = OwnerHas(OwnerCatalog.Ty1) ? Balance.Owner.OrderDiscount : 0.0;   // step 5B.1
             return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId) - extraDiscount - haggle), 2, MidpointRounding.AwayFromZero);
         }

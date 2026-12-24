@@ -26,12 +26,12 @@ namespace Cafe.Core
         {
             string g = State.Inspector.Grade;
             if (g.Length == 0) return "";
-            double m = InspectionResult.StopMultiplier(g);
+            double m = GradeFactor(g);
             return "Health grade: " + InspectorState.GradeText(g) + " (stop chance ×" + m.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture) + "). The inspector visits without warning.";
         }
 
         /// <summary>The sticker's multiplier on the stop chance (1 before the first visit).</summary>
-        internal double InspectorStopMultiplier() { return InspectionResult.StopMultiplier(State.Inspector.Grade); }
+        internal double InspectorStopMultiplier() { return GradeFactor(State.Inspector.Grade); }
 
         // ---------- planning ----------
 
@@ -47,7 +47,7 @@ namespace Cafe.Core
             if (!Rules.Inspector) return;   // step 7.2: nothing is planned; the grade you have stays
             Rng rng = InspectorDice(fromDay, 0x7A3B1D55u);
             InspectorState ins = State.Inspector;
-            ins.NextDay = fromDay + rng.Int(Balance.Inspector.MinGapDays, Balance.Inspector.MaxGapDays);
+            ins.NextDay = fromDay + rng.Int(Balance.Inspector.MinGapDays, Balance.Inspector.MaxGapDays) / (InCity(World.Bellacosta) ? 2 : 1);
             if (Rules.InspectorEvery > 0) ins.NextDay = fromDay + Rules.InspectorEvery;   // step 7.3
             ins.NextMinute = rng.Int(Balance.Inspector.FromMinute, Balance.Inspector.ToMinute);
             ins.MovedSooner = false;

@@ -121,6 +121,7 @@ namespace Cafe.Core
         [JsonProperty("daysWorked", DefaultValueHandling = DefaultValueHandling.Ignore)] public int DaysWorked;
         [JsonProperty("lastRaiseAskDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastRaiseAskDay;
         // step 5.1: the parked restaurant this person works at; left out for where you are
+        [JsonProperty("travelUntil", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TravelUntil;   // step 9.2
         [JsonProperty("siteId", NullValueHandling = NullValueHandling.Ignore)] public string SiteId;
         // step 5.2: a one-day temp; left out for everybody else
         [JsonProperty("temp", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Temp;
@@ -796,6 +797,7 @@ namespace Cafe.Core
         [JsonProperty("bonds", NullValueHandling = NullValueHandling.Ignore)] public JToken Bonds;   // step 8.3
         [JsonProperty("cookoff", NullValueHandling = NullValueHandling.Ignore)] public JToken CookOff;   // step 8.7
         [JsonProperty("pet", NullValueHandling = NullValueHandling.Ignore)] public JToken Pet;   // step 8.8
+        [JsonProperty("world", NullValueHandling = NullValueHandling.Ignore)] public JToken World;   // step 9.2
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

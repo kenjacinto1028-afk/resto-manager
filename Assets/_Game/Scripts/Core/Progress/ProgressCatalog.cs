@@ -175,13 +175,15 @@ namespace Cafe.Core
             new AchievementDef { Id = "spotless", Name = "Spotless week", Description = "End 7 days in a row at cleanliness 90 or more.", Story = "has kept its counter spotless for a week", Check = s => s.State.Clean.SpotlessStreak >= Balance.Clean.SpotlessDays },
             new AchievementDef { Id = "storykeeper", Name = "Story keeper", Description = "Hear a regular's whole story.", Story = "has heard a regular's whole story", Check = s => s.StoriesFinished >= 1 },
             new AchievementDef { Id = "family", Name = "Part of the family", Description = "Hear all five regulars' stories.", Story = "is now part of the neighbourhood family", Check = s => s.StoriesFinished >= StoryCatalog.All.Length },
-            new AchievementDef { Id = "streets", Name = "Know every street", Description = "Meet all " + RegularCatalog.All.Length + " regulars.", Story = "now knows people on every street", Check = s => s.State.Regulars.MetCount >= s.State.Regulars.All.Count },   // step 4.5b
+            new AchievementDef { Id = "streets", Name = "Know the old streets", Description = "Meet all " + Balance.Places.OldRegulars + " regulars of the seven old streets.", Story = "now knows people on every old street", Check = s => s.State.Regulars.MetIn(0, Balance.Places.OldRegulars) },   // step 4.5b
             new AchievementDef { Id = "everyone", Name = "Something for everyone", Description = "Serve all six guest needs in one day.", Story = "has something for everyone on the menu", Check = s => s.ServedEveryNeed },   // step 5B.3
             new AchievementDef { Id = "inventor", Name = "Inventor", Description = "Sell 100 of your own dish.", Story = "has sold 100 plates of its own invention", Check = s => s.State.OwnDishes.Dishes.Exists(d => s.OwnDishSold(d) >= Balance.OwnDish.InventorSold) },   // step 6.14
             // step 8.7 cook-offs
             new AchievementDef { Id = "medal", Name = "First medal", Description = "Come in the top three at a cook-off.", Story = "brought home a cook-off medal", Check = s => s.State.CookOff.History.Exists(r => r.Place <= 3) },
             new AchievementDef { Id = "trophies", Name = "Three trophies", Description = "Win three cook-offs.", Story = "has three cook-off trophies", Check = s => s.State.CookOff.History.FindAll(r => r.Place == 1).Count >= 3 },
-            new AchievementDef { Id = "ownwin", Name = "Won with my own dish", Description = "Win a cook-off with a dish you made up.", Story = "won a cook-off with its own invention", Check = s => s.State.CookOff.History.Exists(r => r.Place == 1 && OwnDishState.IsOwnId(r.Dish)) }
+            new AchievementDef { Id = "ownwin", Name = "Won with my own dish", Description = "Win a cook-off with a dish you made up.", Story = "won a cook-off with its own invention", Check = s => s.State.CookOff.History.Exists(r => r.Place == 1 && OwnDishState.IsOwnId(r.Dish)) },
+            // step 9.1
+            new AchievementDef { Id = "wholetown", Name = "Know the whole town", Description = "Meet all " + Balance.Places.HomeRegulars + " regulars at home.", Story = "knows the whole town by name", Check = s => s.State.Regulars.MetIn(0, Balance.Places.HomeRegulars) }
         };
 
         public static AchievementDef Achievement(string id)

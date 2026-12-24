@@ -132,6 +132,8 @@ namespace Cafe.Core
         public readonly List<string> Coming = new List<string>();
         /// <summary>You already moved at this midnight (one move a night).</summary>
         public bool MovedTonight;
+        /// <summary>Step 9.2: what tonight's trips to another city cost so far (given back when the plan is called off).</summary>
+        internal double TripPaid;
 
         public Site Find(string place)
         {
@@ -141,7 +143,7 @@ namespace Cafe.Core
 
         public bool Moving { get { return SwitchTo.Length > 0 || NewLease.Length > 0; } }
 
-        internal void ClearPlan() { SwitchTo = ""; NewLease = ""; NewLeaseDay = 0; NewLotPaid = 0; Coming.Clear(); }
+        internal void ClearPlan() { SwitchTo = ""; NewLease = ""; NewLeaseDay = 0; NewLotPaid = 0; Coming.Clear(); TripPaid = 0; }
 
         internal void Add(Site s)
         {
@@ -177,9 +179,9 @@ namespace Cafe.Core
 
         /// <summary>
         /// Restore from a save (after the city block and the team). Silly values: an unknown or repeated street, or the street you are on,
-        /// is dropped; more than 2 parked places are cut; numbers are clamped; without a restaurant of your own there is nothing parked.
+        /// is dropped; more than 2 parked places (and one for each open city) are cut; numbers are clamped; without a restaurant of your own there is nothing parked.
         /// </summary>
-        internal void Load(SaveState s, CityState city, StyleState style)
+        internal void Load(SaveState s, CityState city, StyleState style, int cities)
         {
             Parked.Clear(); Active.Clear(); ActiveSigned = 0; ClearPlan(); MovedTonight = false;
             SitesSave o = s.Sites;
@@ -187,7 +189,7 @@ namespace Cafe.Core
             ActiveSigned = Math.Max(0, o.ActiveSigned);
             CopyDays(o.Active, Active);
             if (!city.AtRestaurant) return;
-            for (int i = 0; o.Parked != null && i < o.Parked.Count && Parked.Count < Balance.Sites.MaxParked; i++)
+            for (int i = 0; o.Parked != null && i < o.Parked.Count && Parked.Count < Balance.Sites.MaxParked + cities; i++)
             {
                 SiteSave x = o.Parked[i];
                 PlaceDef p = x == null ? null : Catalog.Place(x.Place);

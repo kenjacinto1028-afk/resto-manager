@@ -100,7 +100,10 @@ namespace Cafe.Core
         /// <summary>Step 5.1: the rating of the parked place they worked at today (for the good-day morale). Never saved.</summary>
         internal double SiteRating;
         /// <summary>Step 5.1: not on the grid of the place you are in: at the stand, on the truck, or at another restaurant.</summary>
-        public bool OffGrid { get { return AtStand || OnTruck || SiteId.Length > 0; } }
+        public bool OffGrid { get { return AtStand || OnTruck || SiteId.Length > 0 || Travelling; } }
+        /// <summary>Step 9.2: the first day they work again after a trip to another city (0 = not on the road). <see cref="SiteId"/> is where they go. Saved.</summary>
+        public int TravelUntil;
+        public bool Travelling { get { return TravelUntil > 0; } }
         /// <summary>You let them come in late: they work happier today (+0.3 to the ratings of guests they serve).</summary>
         public bool HappyToday;
         /// <summary>Step 4.5: went home ill today (not at the station, still paid). Never saved.</summary>
@@ -179,6 +182,7 @@ namespace Cafe.Core
             s.DaysWorked = DaysWorked; s.LastRaiseAskDay = LastRaiseAskDay;   // step 4.5
             s.ForcedRest = ForcedRest; s.NoticeDays = NoticeDays; s.RaiseAsk = RaiseAsk; s.RaiseDays = RaiseDays; s.RestToday = RestToday;
             s.Contract = Contract; s.ContractDays = ContractDays; s.Renew = Renew; s.TrainSkill = TrainSkill; s.LevelsPending = LevelsPending;
+            s.TravelUntil = TravelUntil;   // step 9.2
             s.SiteId = SiteId.Length > 0 ? SiteId : null;   // step 5.1
             s.Temp = IsTemp;   // step 5.2
             return s;
@@ -193,6 +197,7 @@ namespace Cafe.Core
                 Quirk = s.Quirk, Wage = s.Wage, DaysLeft = s.DaysLeft
             };
             e.IsTemp = s.Temp && !e.IsRelative;   // step 5.2
+            e.TravelUntil = e.IsRelative ? 0 : Math.Max(0, s.TravelUntil);   // step 9.2
             e.SiteId = e.IsRelative || s.SiteId == null ? "" : s.SiteId;   // step 5.1 (checked against the parked places after loading)
             // step 3.5: old saves have none of these fields, so they load as full-time, 14 days, renew on
             e.Contract = Contracts.IsType(s.Contract) ? s.Contract : Contracts.Full;

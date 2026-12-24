@@ -54,6 +54,7 @@ namespace Cafe.Unity
             bar.Add(WaitingCard());
             bar.Add(TruckCard());
             bar.Add(ModeCard());
+            bar.Add(StreetCard());
             VisualElement gap = Ui.Spacer();
             gap.pickingMode = PickingMode.Ignore;
             bar.Add(gap);
@@ -133,6 +134,8 @@ namespace Cafe.Unity
             sb.Append(SeasonTip());
             Line(sb, "Today: " + sim.TodayEvent.TodayTitle + ". " + sim.TodayEvent.Text);
             Line(sb, sim.SpellText);
+            if (sim.CityChip.Length > 0) Line(sb, World.Name(sim.CityHere) + ": " + sim.CityChip + ".");   // step 9.2
+            else Line(sb, sim.StreetRhythmText(sim.City.Here));   // step 9.1
             if (sim.Raining) Line(sb, (sim.Weather.Shower ? (sim.Weather.Ducking(sim.Clock.Minute) ? "Shower: people duck in." : "Rain shower.") : "Raining.") + " More guests sit down and linger.");
             if (sim.Snowing) Line(sb, "Snowing: fewer people out, but guests sit and stay longer, and hot drinks sell twice as well.");
             if (sim.CandyGiven) Line(sb, "Candy handed out: more passersby stop for the rest of the day.");
@@ -273,6 +276,28 @@ namespace Cafe.Unity
         private bool TruckShown() { return Sim.TruckOut || TruckSceneView.Watching; }
 
         /// <summary>Step 7.2: a game that is not Story says so; the tooltip lists what differs.</summary>
+        /// <summary>Steps 9.1 and 9.2: what is special today or tomorrow where you are ("Match day tomorrow", "Typhoon in 2 days"). Hidden on other days.</summary>
+        private VisualElement StreetCard()
+        {
+            VisualElement card = Ui.Row("top-card");
+            Label name, sub;
+            Fill(card, "sun", "tile-sun", out name, out sub);
+            sub.AddToClassList("top-rule");
+            _ctx.Visible(card, () => StreetNews().Length > 0);
+            _ctx.Text(name, () => Sim.InCity(Balance.World.Home) ? Sim.HerePlace.Name : World.Name(Sim.CityHere));
+            _ctx.Text(sub, StreetNews);
+            Tooltip.Add(card, () => StreetNews() + ".\n" + (Sim.InCity(Balance.World.Home) ? Sim.HerePlace.Crowd : World.City(Sim.CityHere).RuleText));
+            return card;
+        }
+
+        private string StreetNews()
+        {
+            string s = Sim.CityChip;
+            if (s.Length > 0) return s;
+            s = Sim.StreetRhythmText(Sim.City.Here);
+            return s.Contains(" today") || s.Contains(" tomorrow") ? s : "";
+        }
+
         private VisualElement ModeCard()
         {
             VisualElement card = Ui.Row("top-card");

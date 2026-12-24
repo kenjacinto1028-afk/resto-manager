@@ -90,7 +90,7 @@ namespace Cafe.Core
         /// </summary>
         public bool WaitsForNoodles(string itemId)
         {
-            if (itemId != Catalog.Udon) return false;
+            if (itemId != Catalog.Udon) return WaitsForCityGoods(Catalog.Item(itemId));   // step 9.3
             StockEntry e = State.Stock.Get(Catalog.UdonNoodles);
             return e.Qty == 0 && e.AvgCost <= 0;
         }
@@ -258,7 +258,7 @@ namespace Cafe.Core
                 if (mains.Count == 0) return 0.0;   // menu pack 10: American without classic food lives on its diner mains
                 double fair = 0, price = 0;
                 for (int i = 0; i < mains.Count; i++) { fair += Pricing.Fair(mains[i].Id); price += GuestPrice(mains[i].Id); }
-                w = (cuisine == Catalog.American ? Balance.Cuisine.AppealAmerican : Appeal(cuisine) * Crave(cuisine)[band]) * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
+                w = (cuisine == Catalog.American ? Balance.Cuisine.AppealAmerican : AppealHere(cuisine, mains) * Crave(cuisine)[band]) * CuisinePriceFactor(fair / mains.Count, price / mains.Count);
                 if (cuisine == Catalog.Filipino) { double silog = 0; for (int i = 0; i < mains.Count; i++) silog += SilogWeight(mains[i].Id); w *= silog / mains.Count; }   // menu pack 2: more in the early morning, a little less later
                 if (cuisine == Catalog.Filipino && Season == Season.Winter) w *= Balance.Cuisine.FilipinoWinterWeight;   // menu pack 2: Christmas season
                 if (cuisine == Catalog.Chinese && DimSumCartsNow) w *= Balance.Cuisine.DimSumWeekendWeight;           // menu pack 3: weekend dim sum carts
@@ -312,6 +312,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Mideast) return Balance.Cuisine.AppealMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Appeal;   // step 5.3
             if (cuisine == Catalog.Cafe) return Balance.Cuisine.AppealCafe;   // menu pack 9
+            if (cuisine == Catalog.Local) return Balance.World.LocalAway;   // step 9.3: see AppealHere
             return Balance.Cuisine.AppealIndian;
         }
 
@@ -329,6 +330,7 @@ namespace Cafe.Core
             if (cuisine == Catalog.Mideast) return Balance.Cuisine.CraveMideast;   // menu pack 8
             if (cuisine == Catalog.Chef) return Balance.Chef.Crave;   // step 5.3
             if (cuisine == Catalog.Cafe) return Balance.Cuisine.CraveCafe;   // menu pack 9
+            if (cuisine == Catalog.Local) return LocalCrave;
             return Balance.Cuisine.CraveIndian;
         }
 

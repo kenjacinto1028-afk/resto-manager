@@ -420,7 +420,7 @@ namespace Cafe.Unity.UI
         }
 
         // one tile colour per cuisine, in the order of Catalog.Cuisines
-        private static readonly string[] CuisineColours = { "red", "gold", "green", "orange", "gold", "red", "pink", "orange", "blue", "purple", "mint", "green", "purple", "orange" };
+        private static readonly string[] CuisineColours = { "red", "gold", "green", "orange", "gold", "red", "pink", "orange", "blue", "purple", "mint", "green", "purple", "orange", "mint" };
 
         /// <summary>The base of a dish the player made, for its picture. Set by GameWindows.Register.</summary>
         public static Func<string, string> OwnBase;

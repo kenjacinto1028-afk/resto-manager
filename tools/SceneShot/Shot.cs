@@ -56,10 +56,10 @@ namespace Cafe.Unity
         private static Simulation Game(string scene)
         {
             if (scene == "stand-fresh") return Simulation.NewGame(71);   // the first day of a Story game: nothing bought yet
-            string place = scene.StartsWith("stand") || scene.StartsWith("truck") ? Balance.City.CornerId : scene.StartsWith("rival-") ? scene.Substring(6) : "office";   // rival-park, rival-station...
-            ModeRules rules = new ModeRules { StartCash = 90000, StartChapter = 8, StartPlace = place, UnlimitedMoney = true, AllUnlocked = true, FreeBuilding = true, Guests = 3, StartSeason = 1, WeatherLock = scene.EndsWith("rain") ? ModeRules.WeatherRain : ModeRules.WeatherSunny };
+            string place = scene.StartsWith("stand") || scene.StartsWith("truck") ? Balance.City.CornerId : scene.StartsWith("rival-") ? scene.Substring(6) : scene.StartsWith("city-") ? scene.Substring(5) : "office";   // rival-park, rival-station...
+            ModeRules rules = new ModeRules { StartCash = 90000, StartChapter = 8, StartPlace = place, UnlimitedMoney = true, AllUnlocked = true, FreeBuilding = true, Guests = 3, AllCities = true, StartSeason = 1, WeatherLock = scene.EndsWith("rain") ? ModeRules.WeatherRain : ModeRules.WeatherSunny };
             Simulation s = Simulation.NewGame(71, Modes.Sandbox, rules);
-            if (scene.StartsWith("cafe")) s.State.Mode.Rules.Guests = 0.3;   // a quiet day (below the sandbox's own lowest choice): a short line, tables easy to see
+            if (scene.StartsWith("cafe") || scene.StartsWith("city-")) s.State.Mode.Rules.Guests = 0.3;   // a quiet day (below the sandbox's own lowest choice): a short line, tables easy to see
             foreach (string id in new[] { Catalog.HotDog, Catalog.Fries, Catalog.Soda, Catalog.Lemonade, Catalog.Burger }) s.State.Stock.Receive(id, 400, 4.0, 100);
             if (scene.StartsWith("truck"))   // truck-farmers, truck-night, truck-festival, truck-stadium
             {

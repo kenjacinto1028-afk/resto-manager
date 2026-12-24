@@ -34,8 +34,8 @@ namespace CoreCheck
                 SEnd(m);
                 Check("4.6: " + id + " day ends at midnight", m.Phase == DayPhase.Midnight, m.Phase.ToString());
             }
-            Check("4.6: 7 streets on a 4 x 2 map, 5 rivals, 7 critics, 35 regulars",
-                Catalog.Neighbourhoods.Length == 7 && Catalog.Neighbourhoods.Select(p => p.MapX + "," + p.MapY).Distinct().Count() == 7 && Catalog.StreetRivals.Length == 5 && Catalog.Critics.Length == 7 && RegularCatalog.All.Length == 35, "");
+            Check("4.6 and 9.1: 22 streets, 20 rivals, 17 critics, 90 regulars",
+                Catalog.Neighbourhoods.Length == 22 && Catalog.StreetRivals.Length == 20 && Catalog.Critics.Length == 17 && RegularCatalog.All.Length == 90, "");
         }
 
         /// <summary>A midnight on day 7 of a season with Chapter 4 done, about to plan.</summary>
