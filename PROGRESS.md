@@ -19,6 +19,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 
 ## Next up
 - **Fresh copy did not compile in real Unity: two missing Unity parts added** (`imageconversion` for saving and loading pictures, `screencapture` for photo mode) in `Packages/manifest.json`. `dotnet build tools/UnityTypeCheck` now fails if a part is missing. Retested: commit 4c132af compiles and runs in Unity 6000.3.29f1.
+- **Menu packs 9 to 14 joined in (2026-12-24):** 44 new dishes. 4,254 game checks passed, Unity code check 0 errors, asset check 0 problems; seen in test pictures, not yet run in real Unity. Finger food (corn dog, croissant, onigiri, tortas...) is eaten with the hands, the rest with a fork. The version without these dishes is commit `6273c7d`.
 - **After the first run in real Unity, check again (Kenneth):**
   1. **Auto-fill** on the Hours tab stops at closing time. Hours you already gave somebody after closing stay until you clear them.
   2. **Tops and trousers** are never close to the guest's skin colour, and the tan top is gone.

@@ -178,7 +178,16 @@ namespace Cafe.Unity
             Console.WriteLine($"film: {shots} frames at {fps} a second in {a[2]}");
         }
 
-        private static void Step(Simulation sim, GameObject root, double speed) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(Time.deltaTime * speed); Frame(root); }
+        /// <summary>DISHES=quiche,corn_dog,... : everybody in a film has one of these dishes, to look at new ones on the tables and in the hands (pictures only).</summary>
+        private static readonly string[] Dishes = (Environment.GetEnvironmentVariable("DISHES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        private static void Serve(Simulation sim)
+        {
+            if (Dishes.Length == 0) return;
+            foreach (Guest g in sim.Guests)
+                if (g.Order != null) { g.Order.Dish = Dishes[g.Id % Dishes.Length]; g.Order.Burger = g.Order.Dog = g.Order.Fries = false; g.Order.Side = g.Order.Kids = g.Order.Dessert = null; }
+        }
+
+        private static void Step(Simulation sim, GameObject root, double speed) { Serve(sim); if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(Time.deltaTime * speed); Frame(root); }
 
         /// <summary>bones.py writes the clips out of the FBX files (it returns at once if they have not changed).</summary>
         private static void ReadClips(string folder)

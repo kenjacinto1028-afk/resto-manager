@@ -39,7 +39,10 @@ namespace Cafe.Unity
             "hotdog", "chili_dog", "burger", "wagyu_burger", "fries", "herb_fries", "loaded_fries", "pub_fries", "tacos", "burrito", "quesadilla", "nachos",
             "falafel_wrap", "shawarma", "banh_mi", "char_siu_bao", "margherita", "pepperoni_pizza", "calzone", "manakish", "naan", "garlic_bread",
             "bruschetta", "dumplings", "gyoza", "dim_sum", "spring_rolls", "summer_rolls", "lumpia", "samosas", "wings", "elote", "churros", "mochi",
-            "egg_tarts", "baklava"
+            "egg_tarts", "baklava",
+            // menu packs 9 to 14
+            "club_sandwich", "cheese_bagel", "croissant", "brownie", "banana_bread", "fried_chicken", "cheesesteak", "corn_dog",
+            "onigiri", "taiyaki", "arancini", "focaccia", "tortas", "loaded_wedges"
         };
 
         public static bool EatenByHand(string id)
