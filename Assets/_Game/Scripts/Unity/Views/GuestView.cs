@@ -21,6 +21,7 @@ namespace Cafe.Unity
             public GameObject Umbrella;
             public Vector3 LastPos;
             public bool HasPos;
+            public float FloorY;          // the floor under them (a child on a cushion is drawn higher)
             public float Speed;       // smoothed metres per second, measured from how far the guest moved
             public bool Moving;
             public float Yaw;
@@ -539,7 +540,8 @@ namespace Cafe.Unity
             Vector3 drawn = e.HasPos ? e.Drawn : t.position;
             // step up or down at the door in a moment, not in a jump
             float floor = RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z);
-            Vector3 pos = new Vector3((float)g.Pos.X, e.HasPos ? Mathf.MoveTowards(drawn.y, floor, dt * 0.6f) : floor, (float)g.Pos.Z);
+            Vector3 pos = new Vector3((float)g.Pos.X, e.HasPos ? Mathf.MoveTowards(e.FloorY, floor, dt * 0.6f) : floor, (float)g.Pos.Z);
+            e.FloorY = pos.y;
 
             // how fast is the guest really moving? (measured from the position change, not guessed from the state)
             float heading = YawTo((float)g.Heading.X, (float)g.Heading.Z);

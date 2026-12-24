@@ -142,7 +142,7 @@ namespace Cafe.Unity
             Add<DayNightLight>(world).Bind(runner, sun, Camera.main, dressing.StreetlightHeads);
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
-            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
+            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
             string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo, togo-bag (food only) or togo-cup (with a drink) or courier (one carries your food)
             if (wait != null)
             {
@@ -182,6 +182,7 @@ namespace Cafe.Unity
         private static readonly string[] Dishes = (Environment.GetEnvironmentVariable("DISHES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private static void Serve(Simulation sim)
         {
+            if (Environment.GetEnvironmentVariable("KIDS") != null) foreach (Guest g in sim.Guests) if (g.Id % 2 == 0) g.IsKid = true;   // every second guest is a child
             if (Dishes.Length == 0) return;
             foreach (Guest g in sim.Guests)
                 if (g.Order != null) { g.Order.Dish = Dishes[g.Id % Dishes.Length]; g.Order.Burger = g.Order.Dog = g.Order.Fries = false; g.Order.Side = g.Order.Kids = g.Order.Dessert = null; }

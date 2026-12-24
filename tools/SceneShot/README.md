@@ -40,3 +40,4 @@ Own brand (step 6.10): add `-brand` to a scene (`resto-brand`, `stand-brand`, `o
 
 - `python3 tools/SceneShot/touching.py film/frame_0060.json [more frames] [--deep 0.03] [--all]`: how deep bodies go into furniture, walls and each other. Run it after a change to a movement, a chair or a table. Scenes with every kind of seat: `cafe`, `cafe-seats`, `stand-seats`.
 - `DISHES=corn_dog,udon,lasagna dotnet run --project tools/SceneShot -- cafe 14.5 film --film 3`: everybody has one of these dishes, to look at new ones.
+- `KIDS=1 dotnet run ...`: every second guest is a child, to check the seats and the cushion.

@@ -776,6 +776,7 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.BigMachines.Length; i++) _cards.Add(MakeCopyCard(Catalog.BigMachines[i].Machine, Catalog.BigMachines[i].Name));   // step 3.7
 
             ScrollView right = new ScrollView(ScrollViewMode.Vertical);   // play test 1: it can be taller than the panel
+            right.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             right.AddToClassList("build-table");
             right.style.marginLeft = 8;
             right.style.width = 660;

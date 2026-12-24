@@ -128,18 +128,21 @@ def style_block(p):
 def hair_and_hats(p, hc, hr, hair, kind):
     h = p.get('hairstyle'); hat = p.get('hat')
     big = (hr[0] * 1.07, hr[1] * 1.09, hr[2] * 1.07)
-    if h != 'bald' and hat != 'chef':
+    if h == 'sides':   # bald on top: soft tufts from ear to ear around the back, and three combed-over strands
+        for z, r, n, lo in ((.16, .27, 9, -.12), (-.12, .30, 9, -.02), (-.40, .24, 7, .32)):   # height, size, how many, how far to the front
+            for i in range(n):
+                a = lo + (math.pi - 2 * lo) * i / (n - 1); c = math.sqrt(max(0, 1 - z * z)) * (.93 if z < 0 else .9)
+                sphere(hc + Vector((math.cos(a) * hr[0] * c, math.sin(a) * hr[1] * c, hr[2] * (z + (.05 if i % 2 else 0)))), (hr[0] * r * .8, hr[1] * r * .8, hr[2] * r), 'head', hair, 12)
+        for y in (-.22, .02, .26):
+            q = [Vector((math.sin(b) * hr[0] * 1.01, (y + .10 * math.sin(b)) * hr[1], math.sqrt(max(0, 1 - y * y)) * math.cos(b) * hr[2] * 1.01)) for b in (-.75, -.45, -.15, .15, .45, .75)]
+            for u, v in zip(q, q[1:]): tube(hc + u, hc + v, hr[0] * .035, 'head', hair, seg=8)
+    elif h != 'bald' and hat != 'chef':
         o = sphere(hc + Vector((0, 0.015, 0.02)), big, 'head', hair, 28)
         fz = hc.z + hr[2] * 0.42; bz = hc.z - hr[2] * 0.55
         def keep(v, fz=fz, bz=bz):
             t = (v.y - (hc.y - big[1])) / (2 * big[1])  # 0 front .. 1 back
             return v.z > fz + (bz - fz) * min(1, max(0, t * 1.4 - 0.1))
-        if h == 'sides':
-            def keep(v):
-                return v.y > hc.y - hr[1] * 0.05 and hc.z - hr[2] * 0.5 < v.z < hc.z + hr[2] * 0.35
         cut_shell(o, keep)
-        if h == 'sides':
-            pass
         if h == 'ponytail':
             sphere(hc + Vector((0, hr[1] * 1.05, hr[2] * 0.15)), hr[0] * 0.28, 'head', hair, 16)
             tube(hc + Vector((0, hr[1] * 1.2, hr[2] * 0.05)), hc + Vector((0, hr[1] * 1.15, -hr[2] * 0.75)), hr[0] * 0.18, 'head', hair, r2=hr[0] * 0.08)
