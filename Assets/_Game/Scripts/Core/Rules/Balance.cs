@@ -1555,7 +1555,7 @@ namespace Cafe.Core
         /// <summary>Menu pack 14: Pub and Chef, part 2 (docs/specs/packs-9-14-more-dishes.md).</summary>
         public static class Pack14
         {
-            public const double BangersPrice = 11.0, BangersMin = 3.5, BangersMax = 27.5, BangersRecipe = 130.0;
+            public const double BangersPrice = 10.0, BangersMin = 3.5, BangersMax = 25.0, BangersRecipe = 130.0;
             public const double PiePrice = 12.0, PieMin = 4.0, PieMax = 30.0, PieRecipe = 180.0;
             public const double WedgesPrice = 6.0, WedgesMin = 2.0, WedgesMax = 15.0, WedgesRecipe = 90.0;
             public const double CocktailPrice = 9.0, CocktailMin = 3.0, CocktailMax = 22.5, CocktailRecipe = 150.0;
