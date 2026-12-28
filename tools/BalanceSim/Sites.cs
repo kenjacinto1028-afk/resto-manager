@@ -130,7 +130,7 @@ namespace BalanceSim
 
         private static int SitesMain(int seeds)
         {
-            string[] homes = { "park", "office", "lowrent", "station", "theatre", "nightlife" };
+            string[] homes = World.Streets(Balance.World.Home).Where(p => !p.IsCorner).Select(p => p.Id).ToArray();   // step 9.1: the new ones too
             Dictionary<string, SiteCell> full = homes.ToDictionary(h => h, h => new SiteCell());
             Dictionary<string, SiteCell> bad = homes.ToDictionary(h => h, h => new SiteCell());
             string[] dear = homes.Where(h => Catalog.Place(h).RentPerNight >= 90).ToArray();

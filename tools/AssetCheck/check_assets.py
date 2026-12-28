@@ -34,6 +34,7 @@ for n in sorted(named):
 for t in sorted(set(re.findall(r'"(brick|panels|planks|wall_tiles|kitchen_floor|grass|paving|patio|plaster)"', code))):
     if not has('Art/Own/Textures/' + t, ['.png']): print('MISSING texture', t); fails += 1
 rules = open(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Core', 'Rules', 'Catalog.cs')).read()
+rules += open(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Core', 'City', 'CityGoods.cs')).read()   # step 9.3: the cities' dishes
 dishes = json.load(open(os.path.join(root, 'tools', 'AssetCheck', 'dishes.json')))
 for i in dishes:
     if '"' + i + '"' not in rules: print('dishes.json names a dish the game does not have', i); fails += 1

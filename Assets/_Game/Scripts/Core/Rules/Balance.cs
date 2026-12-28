@@ -847,6 +847,59 @@ namespace Cafe.Core
             public const string ModeClosed = "closed";
         }
 
+        /// <summary>Step 9.1 the five newer home streets (spec docs/specs/9.1-home-neighbourhoods.md). All guesses until play-tested.</summary>
+        public static class Places
+        {
+            public const int OldStreets = 7;              // the first rows of the street table: challenges keep to these, so weekly codes do not change
+            public const int OldRegulars = 35, HomeRegulars = 60;
+            public const int FirstChapters = 5, SecondChapters = 6;   // Old town and University quarter, then the other three
+            public const string Campus = "campus", Quay = "quay", Stadium = "stadium";
+            public const double HolidayTraffic = 0.55;    // the university in summer and the last week of winter
+            public const int WinterHolidays = 7;
+            public static readonly int[] MarketDays = { 3, 6 };   // of each week
+            public const double MarketTraffic = 1.5, MarketCommute = 1.3;
+            public const int MatchFirst = 4, MatchLast = 7;       // match day is one of these days of the week
+            public const double MatchTraffic = 4.0, MatchFromHour = 11.0, MatchGroups = 1.5;
+            public const double MatchEstimate = 2.0;      // the most a match day counts for a place without you
+        }
+
+        /// <summary>Step 9.2 the world map (spec docs/specs/9.2-9.5-cities.md).</summary>
+        public static class World
+        {
+            public const string Home = "home";
+            public const int UnlockChapters = 7;
+            public static readonly double[] Prices = { 50000.0, 50000.0, 55000.0, 60000.0, 70000.0 };   // by how many you have open (step 9.5: 20 to 70 thousand gave cities too fast)
+            public const double YourTrip = 150.0, StaffTrip = 60.0;
+            public const int StaffDays = 3;                 // days on the way
+            public const double TravelPay = 0.5;            // of a day's wage while on the way
+            public const double AwayDelivery = 1.1;         // pack prices outside home, and a city supplier outside its own city
+            public const double StartRating = 3.6, StartFranchise = 0.2, StartPerCity = 0.1, StartMax = 4.2;
+            public const double AwayShare = 0.75;           // Sites.AwayShare in a city
+            public const int GoalServed = 1500, GoalLocal = 150, GoalDays = 14;
+            public const double GoalRating = 4.2, GoalCash = 5000.0;
+            public const double LocalHere = 1.2, LocalAway = 0.6, LocalCrave = 0.9;   // the "Local specialities" cuisine
+            // Port Sol
+            public const double HeatCold = 2.0 / 1.6;       // on top of the usual heat-wave factor of cold drinks
+            public const double HeatFrozen = 2.0;
+            public const int QuietFrom = 43, QuietUntil = 56;
+            public const double QuietRent = 0.5;
+            // Kirabashi
+            public const double RoomDepth = 4.0, OwnRoomDepth = 6.0;   // usual 8.5
+            public const int Seats = 24, OwnSeats = 36;
+            public const double FreeTable2X = 9.0, FreeTableZ = -0.5;   // the two old tables stand side by side
+            public const double Patience = 0.8, FastMinutes = 15.0, FastRating = 0.2;
+            public const double TyphoonWalkers = 0.15, TyphoonChance = 0.75;
+            public const int TyphoonFrom = 22, TyphoonUntil = 41, TyphoonAhead = 2, FestivalAhead = 7;
+            public const int SushiCook = 3;
+            // Alpenhof
+            public const double SnowWalkers = 1.2, HotDrinks = 1.5, PassChance = 0.12;
+            // Bellacosta
+            public const double PauseFrom = 14.5, PauseUntil = 17.5, PauseWalkers = 0.15, Stay = 1.25, Dessert = 1.3, GradeA = 1.05;
+            // Rivermouth
+            public const double RiverRainWalkers = 0.85, RainStay = 1.2, Coffee = 1.5;
+            public const double CityDrinkChance = 0.12;     // a drinker wants the city's own hot drink
+        }
+
         /// <summary>Step 4.6 changing neighbourhoods (spec docs/specs/4.6-changing-neighbourhoods.md).</summary>
         public static class StreetChange
         {
@@ -933,7 +986,7 @@ namespace Cafe.Core
                     case "park": return 24000.0;
                     case "station": return 26000.0;
                     case "theatre": return 29000.0;
-                    default: return 0.0;
+                    default: { PlaceDef p = Catalog.Place(place); return p == null ? 0.0 : p.Lot; }   // step 9.1: the newer streets carry their own
                 }
             }
         }
@@ -1681,8 +1734,9 @@ namespace Cafe.Core
             /// <summary>Street factors on the shares (the other streets and needs: 1).</summary>
             public static double StreetFactor(string placeId, string needId)
             {
-                if (needId == Core.Needs.Family) return placeId == "park" ? 1.8 : placeId == "theatre" ? 0.5 : placeId == "nightlife" ? 0.2 : placeId == "station" ? 0.6 : 1.0;
-                if (needId == Core.Needs.Foodie) return placeId == "office" ? 1.5 : placeId == "theatre" ? 2.0 : 1.0;
+                if (needId == Core.Needs.Family) return placeId == "park" ? 1.8 : placeId == "theatre" ? 0.5 : placeId == "nightlife" ? 0.2 : placeId == "station" ? 0.6 : placeId == "suburbs" ? 1.8 : placeId == "stadium" ? 1.3 : 1.0;
+                if (needId == Core.Needs.Foodie) return placeId == "office" || placeId == "oldtown" ? 1.5 : placeId == "theatre" ? 2.0 : 1.0;
+                if (needId == Core.Needs.Vegan || needId == Core.Needs.Vegetarian) return placeId == "campus" ? 1.5 : 1.0;   // step 9.1
                 return 1.0;
             }
 

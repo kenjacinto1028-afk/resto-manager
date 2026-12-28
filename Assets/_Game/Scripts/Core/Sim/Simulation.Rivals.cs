@@ -187,6 +187,7 @@ namespace Cafe.Core
                 int gap = CriticRoll(_tasteSeed, c, Balance.StreetCritic.GapMin, Balance.StreetCritic.GapMax);
                 if (IsSpecialist) gap = (int)Math.Round(gap * Balance.StreetCritic.SpecialistGap);
                 if (FineDining) gap = Balance.Chef.FineCriticGap;   // step 5.3: once a week
+                if (InCity(World.Rivermouth)) gap = Math.Max(1, gap / 2);   // step 9.4
                 State.Critics.Next[c.Id] = State.Day + gap;
             }
             if (TruckToday != null && TruckToday.Day == State.Day && TruckToday.CriticToday)

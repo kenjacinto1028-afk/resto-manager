@@ -752,6 +752,7 @@ namespace Cafe.Unity
                 string id = sup.Id;
                 if (!c.Sim.SupplierUnlocked(id))
                 {
+                    if (sup.City != null && !c.Sim.CityOpen(sup.City)) continue;   // step 9.2: shown once its city is open
                     if (sup.NeedsRestaurant) root.Add(LockedSupplierCard(sup, c.Sim.SupplierLockedReason(id)));   // step 3.6
                     continue;
                 }

@@ -33,7 +33,7 @@ namespace Cafe.Core
     /// <summary>The regulars: the corner five first (never reorder them: their dice come from the index), then five per rented street. Edit the numbers here to change who they are.</summary>
     public static class RegularCatalog
     {
-        public static readonly RegularDef[] All =
+        public static readonly RegularDef[] All = PlaceData.After(new[]
         {
             new RegularDef { Id = "okafor", Name = "Mrs. Okafor", Blurb = "Retired teacher, walks her terrier every morning", ArriveMinute = 10 * 60 + 24, UsualDog = true, Cares = Cares.Chat, FavSeat = 0, Look = 0.10, Hello = new[] { "Morning, dear!", "Lovely day for it.", "My usual, please." }, Wish = "a little breakfast menu" },
             new RegularDef { Id = "dev", Name = "Dev", Blurb = "Office worker on a tight lunch break", ArriveMinute = 12 * 60 + 42, UsualDog = true, UsualFries = true, UsualSoda = true, Cares = Cares.FastService, FavSeat = -1, Look = 0.35, Hello = new[] { "Quick one today!", "Back again!", "Twenty minutes, go!" }, Wish = "a loyalty card" },
@@ -167,7 +167,7 @@ namespace Cafe.Core
                 Dishes = new[] { Catalog.Margherita, Catalog.FriedRice, Catalog.Fries }, Drinks = new[] { Catalog.Soda },
                 Hello = new[] { "House was full tonight!", "My feet!", "What's left that's cheap?" }, Wish = "a late student price",
                 Story = new[] { "Penny knows every line of every show, from the back row.", "She has an audition on Friday. She practises on you.", "She got in. She starts in autumn, and still drops by." } }
-        };
+        }, PlaceData.Regulars);   // step 9.1
 
         public static RegularDef ById(string id)
         {
@@ -243,6 +243,13 @@ namespace Cafe.Core
         }
 
         public int MetCount { get { int n = 0; for (int i = 0; i < All.Count; i++) if (All[i].Met) n++; return n; } }
+
+        /// <summary>Step 9.1: have you met everyone in this stretch of the table?</summary>
+        public bool MetIn(int from, int count)
+        {
+            for (int i = from; i < from + count; i++) if (!All[i].Met) return false;
+            return true;
+        }
 
         /// <summary>Step 4.5b: how many of the corner five there are, and how many of them you have met.</summary>
         public int CornerCount { get { int n = 0; for (int i = 0; i < All.Count; i++) if (All[i].Def.Street == null) n++; return n; } }

@@ -52,6 +52,7 @@ namespace Cafe.Core
                 if (second != null) return second;
                 keepStand = false;                              // the stand stays as it is
             }
+            if (!City.HasLease && ClosedCityReason(p) != null) return ClosedCityReason(p);   // step 9.2
             if (RescueOpen) return "Sort out the money trouble first.";
             if (State.UnlockChapters < p.UnlockChapters) return "Finish Chapter " + p.UnlockChapters + " first.";
             if (DaysPlayed <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";

@@ -175,7 +175,7 @@ namespace Cafe.Core
         private static ChallengeDef Make(int week, out List<Twist> picked)
         {
             Rng rng = new Rng(unchecked((uint)week * 2654435761u ^ 0x7E3A91C5u));
-            PlaceDef place = Catalog.Neighbourhoods[rng.Int(0, Catalog.Neighbourhoods.Length - 1)];
+            PlaceDef place = Catalog.Neighbourhoods[rng.Int(0, Balance.Places.OldStreets - 1)];
             int season = rng.Int(0, 3);
             int days = rng.Chance(0.5) ? 7 : 10;
             int kind = rng.Int(0, 2);

@@ -56,6 +56,8 @@ namespace Cafe.Core
         public bool FreeBuilding;
         /// <summary>Step 8.1: story cards, and the sandbox way to read them all at once.</summary>
         public bool Stories = true, FastStories;
+        /// <summary>Step 9.2: every city is open.</summary>
+        public bool AllCities;
 
         // ---------- step 7.3: the extra rules of challenges, all off by default ----------
 
@@ -101,7 +103,7 @@ namespace Cafe.Core
         {
             StartCash = double.IsNaN(StartCash) ? Balance.Start.Cash : Math.Max(Balance.Modes.MinStartCash, Math.Min(Balance.Modes.MaxStartCash, StartCash));
             StartChapter = Math.Max(0, Math.Min(ProgressCatalog.Chapters.Length, StartChapter));
-            if (Catalog.Place(StartPlace) == null) StartPlace = Balance.City.CornerId;
+            if (Catalog.Place(StartPlace) == null || (!AllCities && Catalog.Place(StartPlace).City != Balance.World.Home)) StartPlace = Balance.City.CornerId;
             StartSeason = Math.Max(0, Math.Min(SeasonIds.Length - 1, StartSeason));
             if (Array.IndexOf(WeatherChoices, WeatherLock) < 0) WeatherLock = WeatherOff;
             double best = 1.0, gap = double.MaxValue;
@@ -149,6 +151,7 @@ namespace Cafe.Core
             if (FreeBuilding) o["freeBuilding"] = true;
             if (!Stories) o["stories"] = false;
             if (FastStories) o["fastStories"] = true;
+            if (AllCities) o["allCities"] = true;
             if (MaxStaff > 0) o["maxStaff"] = MaxStaff;
             if (OpenFrom > 0) o["openFrom"] = OpenFrom;
             if (OpenUntil > 0) o["openUntil"] = OpenUntil;
@@ -193,6 +196,7 @@ namespace Cafe.Core
             r.FreeBuilding = Flag(o, "freeBuilding", r.FreeBuilding);
             r.Stories = Flag(o, "stories", r.Stories);
             r.FastStories = Flag(o, "fastStories", r.FastStories);
+            r.AllCities = Flag(o, "allCities", r.AllCities);
             r.MaxStaff = Int(o, "maxStaff");
             r.OpenFrom = Int(o, "openFrom");
             r.OpenUntil = Int(o, "openUntil");
@@ -253,6 +257,7 @@ namespace Cafe.Core
             if (FreeBuilding) l.Add("Free building");
             if (!Stories) l.Add("No stories");
             if (FastStories) l.Add("Fast stories");
+            if (AllCities) l.Add("All cities open");
             if (MaxStaff > 0) l.Add("At most " + MaxStaff + " hired people");
             if (OpenFrom > 0) l.Add("Open only from " + GameClock.Format(OpenFrom * 60));
             if (OpenUntil > 0) l.Add("Open only until " + GameClock.Format(OpenUntil * 60));
