@@ -24,6 +24,9 @@ namespace Cafe.Core
         public ServicePhase Phase { get; private set; }
         /// <summary>Seconds left in the current step.</summary>
         public double TimeLeft { get; private set; }
+        /// <summary>Step 11.1: a rush hour step you did well. The rest of the step gets shorter, never below nothing.</summary>
+        internal void Shorten(double seconds) { TimeLeft = Math.Max(0.0, TimeLeft - Math.Max(0.0, seconds)); }
+
         /// <summary>Id of the guest being served, or -1.</summary>
         public int CurrentGuestId { get { return Current == null ? -1 : Current.Id; } }
         /// <summary>What is being made right now (for a bubble above the stand), or "".</summary>
@@ -1154,6 +1157,7 @@ namespace Cafe.Core
 
             _sim.State.Wallet.Add(bill);
             _sim.State.Ledger.Sales += bill;
+            if (g.Jump != null) _sim.JumpInPaid(g, g.Mistake ? 0.0 : wouldCost);   // step 11.1: the tip (a free meal tips on the menu price)
             DayStats st = _sim.Stats;
             st.Served++;
             if (g.Regular != null) g.Regular.ServedToday = true;   // step 8.1: they can tell you their news

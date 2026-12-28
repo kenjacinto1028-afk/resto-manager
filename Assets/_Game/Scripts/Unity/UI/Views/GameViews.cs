@@ -142,10 +142,16 @@ namespace Cafe.Unity
 
         private static void BuildControls(UiCtx c, VisualElement root)
         {
+            root.Add(Ui.SectionTitle("Rush hour"));   // step 11.1
+            VisualElement rush = Ui.Card();
+            rush.Add(Ui.Switch(c, "Easier timing: all zones twice as wide, same rewards", () => PlayerPrefs.GetInt(RushView.EasyKey, 0) != 0,
+                () => PlayerPrefs.SetInt(RushView.EasyKey, PlayerPrefs.GetInt(RushView.EasyKey, 0) != 0 ? 0 : 1)));
+            root.Add(rush);
             root.Add(Ui.SectionTitle("Keys"));
             VisualElement card = Ui.Card();
             Ui.KeyValue(card, "1 - 5", "Game speed", "1 is normal speed, 5 is the fastest.");
             Ui.KeyValue(card, "Space", "Pause", "Stops the clock so you can think.");
+            Ui.KeyValue(card, "J", "Jump in (rush hour)", "When the button shows at lunch or dinner. During a rush: Space for cooking and pouring, 1 to 4 to pick a dish.");
             Ui.KeyValue(card, "X", "Show or hide roofs", "Hides roofs and awnings so you can see inside.");
             Ui.KeyValue(card, "V", "Show or hide walls", "Hides walls so you can see inside buildings. Works in the Shop too.");   // step 4.7c
             Ui.KeyValue(card, "T in the Shop", "Turn furniture", "Turns what you hold, or the selected item, a quarter round.");   // step 6.15

@@ -384,6 +384,18 @@ namespace CoreCheck
             CheckStaffBot();
 
             Console.WriteLine();
+            Console.WriteLine("=== Rush hour checks (Phase 11.1) ===");
+            CheckJumpInUnchanged();
+            CheckJumpInButton();
+            CheckJumpInResults();
+            CheckJumpInNeverSlower();
+            CheckJumpInTipsAndGrade();
+            CheckJumpInRatingAndMorale();
+            CheckJumpInEnds();
+            CheckJumpInRestaurant();
+            CheckJumpInSaves();
+
+            Console.WriteLine();
             Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed.");
             return _fail == 0 ? 0 : 1;
         }

@@ -57,6 +57,7 @@ namespace Cafe.Unity
             VisualElement gap = Ui.Spacer();
             gap.pickingMode = PickingMode.Ignore;
             bar.Add(gap);
+            bar.Add(RushChip());
             bar.Add(NeedsPill());
             bar.Add(FindCard());
             bar.Add(SpeedCard());
@@ -302,6 +303,23 @@ namespace Cafe.Unity
             return Sim.Mode.Pending != null ? text + " Your rule changes count from tomorrow." : text;
         }
 
+        /// <summary>Step 11.1: shows when the line is busy at lunch or dinner.</summary>
+        private VisualElement RushChip()
+        {
+            Button chip = CardButton(() => _ui.Rush.Start(), "rush-chip");
+            chip.focusable = false;
+            Label word = Ui.TitleText("Rush hour \u00B7 Jump in", "side-title");
+            word.pickingMode = PickingMode.Ignore;
+            chip.Add(word);
+            Label key = Ui.Bold(Ui.Text("J", "key"));
+            key.pickingMode = PickingMode.Ignore;
+            chip.Add(key);
+            _ctx.Visible(chip, () => Sim.JumpInOffered && !TruckShown());
+            _ctx.Add(() => chip.EnableInClassList("pulse", (int)(Time.unscaledTime / 0.7f) % 2 == 1));
+            Tooltip.Add(chip, "Work the window yourself for about a minute: good timing makes orders faster and guests leave tips. Ignore it and nothing changes.");
+            return chip;
+        }
+
         private VisualElement NeedsPill()
         {
             Button pill = CardButton(() => _ui.Windows.Close(), "needs-pill");
@@ -333,7 +351,7 @@ namespace Cafe.Unity
             key.pickingMode = PickingMode.Ignore;
             card.Add(key);
             // the words give way when the bar gets full
-            _ctx.Visible(word, () => Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen);
+            _ctx.Visible(word, () => Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen && !Sim.JumpInOffered);
             _ctx.Enabled(card, () => _ui.Find.CanOpen);
             Tooltip.Add(card, "Find anything (G): screens, dishes, people and products.");
             return card;
@@ -344,11 +362,11 @@ namespace Cafe.Unity
             VisualElement card = Ui.Row("top-card", "speed-card");
             GameRunner r = _ui.Runner;
             card.Add(SpeedButton("pause", () => r.TogglePause(), () => r.Paused, "Pause (Space)"));
-            card.Add(SpeedButton("play", () => r.SetSpeed(1), () => !r.Paused && r.SpeedIndex == 1, "Normal speed (key 1)"));
+            card.Add(SpeedButton("play", () => r.SetSpeed(1), () => !r.Paused && (r.SpeedIndex == 1 || Sim.JumpInRunning), "Normal speed (key 1)"));
             card.Add(SpeedButton("fast", () => r.SetSpeed(r.SpeedIndex < 2 || r.SpeedIndex >= Balance.Time.SpeedSteps.Length - 1 ? 2 : r.SpeedIndex + 1),
-                () => !r.Paused && r.SpeedIndex > 1, "Faster: 2x, 4x, 8x, 16x (keys 2 to 5)"));
+                () => !r.Paused && r.SpeedIndex > 1 && !Sim.JumpInRunning, "Faster: 2x, 4x, 8x, 16x (keys 2 to 5)"));
             Label word = Ui.TitleText("", "speed-word");
-            _ctx.Text(word, () => Balance.Time.SpeedSteps[r.SpeedIndex].ToString("0") + "x");
+            _ctx.Text(word, () => Balance.Time.SpeedSteps[Sim.JumpInRunning ? 1 : r.SpeedIndex].ToString("0") + "x");
             card.Add(word);
             Button gear = SpeedButton("gear", () => _ui.Windows.Toggle(GameWindows.Game), () => _ui.Windows.IsOpen(GameWindows.Game), null);
             _ctx.Enabled(gear, () => Sim.Phase == DayPhase.Open);
@@ -430,7 +448,7 @@ namespace Cafe.Unity
             }
             wrap.Add(dock);
             // the buttons are for the working day; at midnight and after a bankruptcy the big windows take over
-            _ctx.Visible(wrap, () => Sim.Phase == DayPhase.Open);
+            _ctx.Visible(wrap, () => Sim.Phase == DayPhase.Open && !Sim.JumpInRunning);   // step 11.1: the rush panel takes its place
             return wrap;
         }
     }

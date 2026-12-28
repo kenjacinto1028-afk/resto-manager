@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>The window side sets this while a window or a tool is open: no card comes up then.</summary>
         public bool StoryHold;
         /// <summary>Something is waiting for an answer: a manager moment or a story card.</summary>
-        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null || PetNaming; } }
+        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null || PetNaming || JumpInResultNow != null; } }
 
         public bool StoriesOn { get { return !State.Mode.IsChallenge && Rules.Stories; } }
         /// <summary>Sandbox "Fast stories": no waiting, no hearts, no visits.</summary>

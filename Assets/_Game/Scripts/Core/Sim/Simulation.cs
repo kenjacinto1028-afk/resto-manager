@@ -428,7 +428,7 @@ namespace Cafe.Core
 
             TickRegulars();
             TickInspector();   // step 2.5
-            TickMoments();
+            if (!JumpInRunning) TickMoments();   // step 11.1: moments, cook-offs and story cards wait for the rush to end
             TickSeasons();
             TickMoments2();   // step 4.5
             TickPet(dt);   // step 8.8
@@ -447,7 +447,8 @@ namespace Cafe.Core
                 Ai.Update(GuestList[i], dt);
             }
             FlushRemovals();
-            if (_storyLook) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
+            TickJumpIn(dt);   // step 11.1: after the windows have moved (reads only, until you press Jump in)
+            if (_storyLook && !JumpInRunning) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
         }
 
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
@@ -552,6 +553,7 @@ namespace Cafe.Core
             clock.FastForward = false;
             clock.Midnight = true;
             CloseDrain();
+            JumpInClose();   // step 11.1: a rush still running ends here
 
             DeliveryMidnight();   // step 4.3: before the tickets are cleared below
             AbandonTableGroups();   // step 3.4: tables still waiting for food give up (nothing charged)
@@ -690,6 +692,8 @@ namespace Cafe.Core
             r.Holiday = Holiday != null ? Holiday.HolidayName : null;
             r.OpenCash = l.OpenCash;
             r.Sales = l.Sales;
+            r.Tips = l.Tips;   // step 11.1
+            r.RushLine = JumpInReportLine();
             r.Wages = l.Wages;
             r.LeanTeam = OwnerHas(OwnerCatalog.Ty4);   // step 5B.1
             r.RushDeliveries = l.Rush;
@@ -903,6 +907,7 @@ namespace Cafe.Core
             StoryMorning();   // step 8.1: after the regulars' plan, before the save snapshot
             CookOffTidy();   // step 8.7
             PetMorning();   // step 8.8
+            JumpInMorning();   // step 11.1
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
             EnsureSpecial();   // step 5.3: a restaurant without this week's offers gets them (before the save snapshot)
             State.Wallet.OpenBooks();

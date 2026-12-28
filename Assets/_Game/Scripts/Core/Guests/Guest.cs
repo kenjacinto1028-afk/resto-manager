@@ -132,6 +132,7 @@ namespace Cafe.Core
     {
         /// <summary>Unique number, never reused during a day. Use it to match a capsule to a guest.</summary>
         public int Id { get; internal set; }
+        internal JumpInOrder Jump;   // step 11.1: your timing games on this guest's order (null = none)
         public GuestState State { get; internal set; }
         /// <summary>Ground position in metres (x east, z south).</summary>
         public Vec2 Pos { get; internal set; }

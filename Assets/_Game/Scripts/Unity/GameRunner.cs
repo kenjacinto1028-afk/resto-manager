@@ -48,7 +48,13 @@ namespace Cafe.Unity
         /// <summary>Simulation seconds per real second right now (0 when paused).</summary>
         public double SpeedMultiplier
         {
-            get { return Paused ? 0.0 : Balance.Time.SpeedSteps[Mathf.Clamp(SpeedIndex, 1, Balance.Time.SpeedSteps.Length - 1)]; }
+            get
+            {
+                if (Paused) return 0.0;
+                // step 11.1: a rush hour runs at 1x (your own speed is kept for after), and waits while a window is open
+                if (Sim != null && !InMenu && Sim.JumpInRunning) return UiRoot.Instance != null && UiRoot.Instance.Active && UiRoot.Instance.Windows.AnyOpen ? 0.0 : 1.0;
+                return Balance.Time.SpeedSteps[Mathf.Clamp(SpeedIndex, 1, Balance.Time.SpeedSteps.Length - 1)];
+            }
         }
 
         private void Start()
@@ -141,6 +147,7 @@ namespace Cafe.Unity
 
         public void SetSpeed(int index)
         {
+            if (Sim != null && !InMenu && Sim.JumpInRunning) { Paused = false; return; }   // step 11.1: 1x until the rush ends
             SpeedIndex = Mathf.Clamp(index, 1, Balance.Time.SpeedSteps.Length - 1);
             Paused = false;
             if (SpeedIndex > 1 && Sim != null) Sim.NoteSpeedUsed();   // tutorial step "Speed up time"

@@ -223,7 +223,7 @@ namespace Cafe.Unity
             return false;
         }
 
-        private static void OrderPics(VisualElement row, string order)
+        internal static void OrderPics(VisualElement row, string order)
         {
             row.Clear();
             if (order == null) return;
@@ -518,6 +518,7 @@ namespace Cafe.Unity
                 // step 7.1: the pop-up lies over the windows, so it steps aside while you set up a new game
                 if (!choosing) want = "gameover";
             }
+            else if (Sim.JumpInResultNow != null) want = Sim.JumpInResultNow;   // step 11.1
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
             else if (Sim.CookOffNow != null) want = CookOffKey();   // step 8.7
             else if (Sim.StoryCardNow != null) want = (Sim.StoryCardNow, Sim.StoryCardNow.Reply != null);   // step 8.1: rebuilt for the reply
@@ -532,6 +533,7 @@ namespace Cafe.Unity
             VisualElement scrim = Ui.El("scrim");
             VisualElement card = Ui.Card("modal");
             if (want is Moment) BuildMoment(card, (Moment)want);
+            else if (want is JumpInRun) BuildRushResult(card, (JumpInRun)want);
             else if (want is ValueTuple<CookOffView, int, bool>) BuildCookOff(card, Sim.CookOffNow);
             else if (want is ValueTuple<StoryCardView, bool>) BuildStory(card, Sim.StoryCardNow);
             else if (want is string && ((string)want).StartsWith("petname:")) BuildPetNaming(_modalCtx, card);   // step 8.8

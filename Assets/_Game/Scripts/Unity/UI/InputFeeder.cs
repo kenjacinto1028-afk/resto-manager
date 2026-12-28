@@ -48,9 +48,30 @@ namespace Cafe.Unity
             if (newUi && ShopMode.Active && ShopMode.Instance.HandleEvent(e, overUi)) return;
 
             InputRouter.Feed(e);
+            if (newUi && _runner.Sim.JumpInRunning && HandleRushKeys(e, ui)) return;   // step 11.1
             HandleKeys(e, ui, newUi);
 
             if (newUi && e.type == EventType.MouseDown && e.button == 0 && !PhotoMode.Active && !ShopMode.Active) ui.WorldClick(e.mousePosition);
+        }
+
+        /// <summary>Step 11.1: during a rush Space and 1 to 4 play the timing games and do nothing else.</summary>
+        private bool HandleRushKeys(Event e, UiRoot ui)
+        {
+            if (e.type == EventType.MouseUp && e.button == 0) { ui.Rush.Release(); return false; }
+            if (e.type != EventType.KeyDown && e.type != EventType.KeyUp) return false;
+            bool down = e.type == EventType.KeyDown;
+            switch (e.keyCode)
+            {
+                case KeyCode.Space: if (down) ui.Rush.Press(); else ui.Rush.Release(); break;
+                case KeyCode.Alpha1: case KeyCode.Keypad1: if (down) ui.Rush.Pick(0); break;
+                case KeyCode.Alpha2: case KeyCode.Keypad2: if (down) ui.Rush.Pick(1); break;
+                case KeyCode.Alpha3: case KeyCode.Keypad3: if (down) ui.Rush.Pick(2); break;
+                case KeyCode.Alpha4: case KeyCode.Keypad4: if (down) ui.Rush.Pick(3); break;
+                case KeyCode.B: case KeyCode.P: break;   // no building or photos in the middle of a rush
+                default: return false;
+            }
+            e.Use();
+            return true;
         }
 
         private void HandleKeys(Event e, UiRoot ui, bool newUi)
@@ -64,6 +85,7 @@ namespace Cafe.Unity
                 case KeyCode.G:   // follow the person on the card, else Find anything
                     if (newUi && !ShopMode.Active) { if (ui.CardGuestId >= 0) ui.ToggleFollow(); else ui.Find.Open(); }
                     e.Use(); break;
+                case KeyCode.J: if (newUi && _runner.Sim.JumpInOffered) ui.Rush.Start(); e.Use(); break;   // step 11.1: rush hour
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
                 case KeyCode.T:   // step 4.1: the Truck window

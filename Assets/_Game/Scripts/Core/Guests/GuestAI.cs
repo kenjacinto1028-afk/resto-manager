@@ -501,6 +501,7 @@ namespace Cafe.Core
             extra += _sim.Moments2RatingBonus(g, why);   // step 4.5
             extra += _sim.StoryRatingBonus(why);   // step 8.1
             extra += _sim.PetRatingBonus(g, why);   // step 8.8
+            extra += _sim.JumpInRatingBonus(g, why);   // step 11.1
             extra += _sim.NanaStewBonus(g, why);   // step 8.5
             if (_sim.OwnerHas(OwnerCatalog.Host5)) { extra += Balance.Owner.RatingBonus; RatingReason.Add(why, RatingReason.Other, Balance.Owner.RatingBonus, "You are a great host"); }   // step 5B.1
             // step 5B.3: a dish that fits pleases; food lovers judge the food and never mind the price

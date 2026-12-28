@@ -51,6 +51,7 @@ namespace Cafe.Unity
         public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
         public FindView Find { get; private set; }
+        public RushView Rush { get; private set; }   // step 11.1
         public VisualElement MenuLayer { get; private set; }      // step 10.1: the start menu, under the windows
         public VisualElement CurtainLayer { get; private set; }   // step 10.1: over everything
         public MenuView Menu { get; private set; }
@@ -194,6 +195,7 @@ namespace Cafe.Unity
             Find = new FindView(this, ModalLayer);
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
+            Rush = new RushView(this, CardLayer);
             Photo = new PhotoBar(this, PhotoLayer);
             ShopUi = new ShopPanel(this, BuildLayer);
             _heatLegend = new HeatLegend(this, HeatLayer);
@@ -339,6 +341,7 @@ namespace Cafe.Unity
             Find.Tick();
             _hud.Tick(now);
             _floating.Tick(now);
+            Rush.Tick();
             if (PhotoMode.Active) Photo.Tick();
             if (ShopMode.Active) ShopUi.Tick();
             _heatLegend.Tick();
@@ -446,7 +449,7 @@ namespace Cafe.Unity
         private IsoCameraRig _rig;
         private Guest _followed;
 
-        private IsoCameraRig Rig
+        internal IsoCameraRig Rig
         {
             get
             {

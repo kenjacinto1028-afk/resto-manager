@@ -43,6 +43,7 @@ namespace Cafe.Core
         public double FranchiseFees;   // step 5.5: the franchises' 6% (part of the day's profit)
         public double FriendPlaces;    // step 8.3: what your friends' places paid you tonight
         public double MarcoShare;      // step 8.4: your partner's money
+        public double Tips;            // step 11.1: tips earned in a rush hour (part of the day's profit)
         public double FranchiseSigned; // step 5.5: signing prices new owners paid you today (also taken off Property)
 
         public void Reset(double openCash)
@@ -53,7 +54,7 @@ namespace Cafe.Core
             TruckSales = 0; TruckCosts = 0; TruckWages = 0; TruckFoodCost = 0; TruckSold = 0;
             AppFees = 0;
             SiteSales = 0; SiteFood = 0; SiteWages = 0; SiteRent = 0;
-            Extra = 0;
+            Extra = 0; Tips = 0;
             Upkeep = 0; Property = 0;
             FranchiseFees = 0; FranchiseSigned = 0; FriendPlaces = 0; MarcoShare = 0;
         }

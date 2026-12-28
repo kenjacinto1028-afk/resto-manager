@@ -35,7 +35,7 @@ namespace Cafe.Core
                 Day = State.Day, Place = State.City.Here,
                 Profit = RunningProfit(ProfitToday, l.Rush, l.Equipment, l.StockUsedCost, r.SpoiledCost + Stats.BadBatchCost),
                 Side = l.StandIncome - Stats.StandPay + l.FranchiseFees,
-                Sales = l.Sales, Served = Stats.Served, Rating = Stats.AverageRating,
+                Sales = l.Sales + l.Tips, Served = Stats.Served, Rating = Stats.AverageRating,
                 Waste = Stats.TossedCost + r.SpoiledCost,
                 LostLine = Stats.LeftInLine + Stats.LineTooLong, LostSoldOut = Stats.SoldOut, LostTable = Stats.GuestsNoTable,
                 LostRival = Stats.WentToRival,

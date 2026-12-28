@@ -1840,6 +1840,39 @@ namespace Cafe.Core
             public const double SmallRivalShare = 0.03;
         }
 
+        /// <summary>Step 11.1 rush hour (docs/specs/11.1-rush-hour.md). Times are sim-seconds at 1x, which is real seconds.</summary>
+        public static class JumpIn
+        {
+            public const int LunchFrom = 11 * 60 + 30, LunchUntil = 14 * 60;
+            public const int DinnerFrom = 17 * 60, DinnerUntil = 20 * 60;
+            public const int GuestsNeeded = 3;                  // line and table tickets together
+            public const double Minutes = 90.0;                 // game minutes, about 56 s at 1x
+            public const int FromDay = 3;                       // without a finished tutorial
+
+            public const double SweepSeconds = 1.6;             // one sweep of the marker, one full pour
+            public const double CookWindow = 3.2;               // at least: there and back, so there is a second chance
+            public const double PourWindow = 3.2;               // at least: time to start (a pour in progress never times out)
+            public const double ServePerfectSeconds = 1.2;      // a right dish this fast is perfect...
+            public const double ServeWindow = 2.4;              // ...and this long to pick at all
+            public const double EasyFactor = 2.0;               // "Easier timing": zones twice as wide
+
+            public const double CookPerfect = 0.06;             // half of the middle 12%
+            public const double CookGood = 0.22;                // ...plus 16% on each side
+            public const double PourPerfect = 0.04;
+            public const double PourGood = 0.12;
+            public const double ZoneFrom = 0.25, ZoneTo = 0.75; // where the green zone's middle can be
+            public const double LineFrom = 0.55, LineTo = 0.85; // where the pour line can be
+
+            public const double PerfectTip = 0.15;              // share of the bill, per step, averaged over the order
+            public const double GoodTip = 0.07;
+            public const double StreakStep = 0.10;              // per perfect in a row, on the tip
+            public const double StreakMax = 0.50;
+            public const double RatingBonus = 0.3;              // every step good or better
+            public const double GradeA = 0.80, GradeB = 0.55;   // share of the best possible points
+            public const int MoraleForA = 2;                    // once a day
+            public const int PendingGames = 1;                  // games that may wait behind the one on screen
+        }
+
         public static class CookOff
         {
             // step 8.7, docs/specs/8.7-cook-offs.md

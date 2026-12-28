@@ -271,6 +271,7 @@ namespace Cafe.Unity
             bool unlimited = c.Sim.State.Wallet.Unlimited;   // step 7.2
             Kv(money, "Opening cash", unlimited ? "\u221E" : Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
+            if (r.Tips > 0) Kv(money, "Rush hour tips", "+" + Ui.Money(r.Tips), "Tips guests left while you worked the window.");   // step 11.1
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
             if (r.TruckCosts > 0) Kv(money, "Truck costs", "-" + Ui.Money(r.TruckCosts), "The event fee and fuel and parking, paid in the morning.");
@@ -308,6 +309,7 @@ namespace Cafe.Unity
                 money.Add(ml);
             }
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
+            if (r.RushLine.Length > 0) money.Add(Small(r.RushLine));   // step 11.1
             if (r.FranchiseLine.Length > 0) money.Add(Small(r.FranchiseLine));   // step 5.5
             if (r.LoanOwed > 0) money.Add(Small("Still owed to the bank: " + Ui.Money(r.LoanOwed)));
             cols.Add(money);

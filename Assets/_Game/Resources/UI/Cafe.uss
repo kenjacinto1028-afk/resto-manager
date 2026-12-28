@@ -1134,3 +1134,40 @@
 .menu-words { flex-grow: 1; flex-shrink: 1; justify-content: center; }
 .menu-btn-title { font-size: 21px; margin: 0; padding: 0; -unity-text-align: middle-left; }
 .menu-btn-sub { font-size: 12px; margin: 0; padding: 0; -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- step 11.1: rush hour ---------- */
+.rush-chip { min-height: 46px; margin-top: 6px; background-color: var(--warn-box); border-color: #FFFFFF #FFFFFF var(--gold) #FFFFFF; transition-property: background-color, scale; transition-duration: 0.6s; }
+.rush-chip.pulse { background-color: #FFD77A; scale: 1.04 1.04; }
+.rush-chip .side-title { font-size: 16px; margin: 0; padding: 0; }
+.rush-wrap { position: absolute; left: 0; right: 0; bottom: 12px; flex-direction: row; justify-content: center; }
+.rush-panel { flex-direction: row; align-items: stretch; width: 940px; min-height: 200px; padding: 12px 16px; }
+.rush-left { width: 190px; flex-shrink: 0; margin-right: 14px; }
+.rush-pics { margin-top: 6px; }
+.rush-mid { flex-grow: 1; flex-shrink: 1; }
+.rush-head { min-height: 26px; }
+.rush-title { font-size: 19px; }
+.rush-word { font-size: 19px; }
+.rush-hint { color: var(--soft); margin-bottom: 4px; }
+.rush-field { flex-grow: 1; align-items: center; justify-content: center; }
+.rush-track { height: 40px; flex-grow: 1; border-radius: 12px; background-color: var(--track); margin-right: 14px; }
+.rush-good { position: absolute; top: 0; bottom: 0; background-color: var(--good-box); }
+.rush-perfect { position: absolute; top: 0; bottom: 0; background-color: var(--good); }
+.rush-marker { position: absolute; top: -5px; bottom: -5px; width: 7px; margin-left: -3px; border-radius: 4px; background-color: var(--ink); }
+.rush-glass { width: 74px; height: 110px; margin-right: 22px; border-radius: 4px 4px 16px 16px; border-width: 0 3px 3px 3px; border-color: var(--faint); background-color: #FFFFFF; }
+.rush-level-good { position: absolute; left: 0; right: 0; background-color: var(--good-box); }
+.rush-level-perfect { position: absolute; left: 0; right: 0; background-color: var(--good); }
+.rush-fill { position: absolute; left: 6px; right: 6px; bottom: 0; background-color: rgba(242, 160, 43, 0.75); border-radius: 0 0 9px 9px; }
+.rush-line { position: absolute; left: -8px; right: -8px; height: 3px; margin-bottom: -1px; background-color: var(--ink); }
+.rush-action { width: 190px; min-height: 48px; flex-shrink: 0; }
+.rush-serve { justify-content: center; align-items: stretch; flex-grow: 1; }
+.rush-dish { width: 108px; align-items: center; margin: 0 4px; padding: 5px 4px; border-radius: 13px; background-color: var(--inset); border-width: 2px 2px 4px 2px; border-color: var(--track) var(--track) var(--edge) var(--track); }
+.rush-dish:hover { background-color: var(--sel); }
+.rush-dish-pic { width: 50px; height: 50px; flex-shrink: 0; }
+.rush-key { margin-top: 2px; }
+.rush-right { width: 196px; flex-shrink: 0; margin-left: 14px; justify-content: space-between; align-items: center; }
+.rush-score { align-self: stretch; }
+.rush-ring { width: 76px; height: 76px; margin-right: 8px; flex-shrink: 0; align-items: center; justify-content: center; }
+.rush-dot { position: absolute; width: 8px; height: 8px; border-radius: 4px; background-color: var(--track); }
+.rush-dot.on { background-color: var(--tomato); }
+.rush-seconds { font-size: 17px; }
+.rush-words { flex-shrink: 1; }
