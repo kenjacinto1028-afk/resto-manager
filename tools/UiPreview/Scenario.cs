@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "world", "worldnight" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "world", "worldnight" };
 
         public static Simulation Make(string name)
         {
@@ -40,6 +40,12 @@ namespace UiPreview
                 case "petnone": return PetGame(3);
                 case "world": return WorldGame(false);
                 case "worldnight": return WorldGame(true);
+                case "rushchip": return Rush(0);
+                case "rushcook": return Rush(1);
+                case "rushpour": return Rush(2);
+                case "rushserve": return Rush(3);
+                case "rushresult": return Rush(4);
+                case "rushreport": { Simulation s = Rush(4); s.CloseJumpInResult(); ToMidnight(s); return s; }
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -76,6 +82,41 @@ namespace UiPreview
             while (s.Staff.Applicants.Count > 0 && s.TeamCount < s.TeamMax)
                 if (!s.Hire(s.Staff.Applicants[0].Id)) break;
             s.AutoFillSchedule();
+        }
+
+        /// <summary>Step 11.1: the mid game at lunch: 0 the button, 1 to 3 a timing game, 4 the result card.</summary>
+        private static Simulation Rush(int what)
+        {
+            Simulation s = Mid();
+            for (int day = 0; day < 8 && !s.JumpInOffered; day++)
+            {
+                ToMidnight(s); Night(s);
+                for (int t = 0; t < 9000 && !s.JumpInOffered && s.Clock.Hour < 19.5; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.05); }
+            }
+            if (!s.JumpInOffered) throw new InvalidOperationException("no rush offered: " + s.Clock.Text + " " + s.Queue.Count);
+            if (what == 0) return s;
+            s.StartJumpIn();
+            int played = 0;
+            for (int t = 0; t < 4000 && s.JumpInRunning; t++)
+            {
+                JumpInGame g = s.JumpInGameNow;
+                if (g != null && played >= 4 && what < 4 && (int)g.Kind == what - 1)
+                {
+                    for (int i = 0; i < 12; i++) s.Tick(0.05);
+                    if (g.Kind == JumpInKind.Pour) { s.JumpInAct(JumpInKind.Pour, -1); for (int i = 0; i < 16; i++) s.Tick(0.05); }
+                    if (s.JumpInGameNow == g) return s;
+                }
+                else if (g != null && g.Elapsed >= 0.6)
+                {
+                    if (g.Kind == JumpInKind.Cook) s.JumpInAct(g.Kind, g.Target);
+                    else if (g.Kind == JumpInKind.Pour) { s.JumpInAct(g.Kind, -1); s.JumpInAct(g.Kind, g.Target); }
+                    else s.JumpInAct(g.Kind, g.Kind == JumpInKind.Serve ? Array.IndexOf(g.Choices, g.Choices[0]) : 0);
+                    played++;
+                }
+                s.Tick(0.05);
+            }
+            if (what < 4) throw new InvalidOperationException("no such game came up");
+            return s;
         }
 
         private static Simulation Day2()

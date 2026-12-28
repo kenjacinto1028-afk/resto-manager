@@ -97,6 +97,7 @@ namespace Cafe.Unity
             add("Other places: sales", r.SiteSales);
             add("Franchise fees", r.FranchiseFees);
             add("Tips and fees", r.ExtraIncome);
+            add("Rush hour tips", r.Tips);            // step 11.1
             add("Friends' places", r.FriendPlaces);   // step 8.3
             add("Marco's share", r.MarcoShare);       // step 8.4
             add("Wages", -r.Wages);
@@ -137,6 +138,7 @@ namespace Cafe.Unity
             Label food = Ui.Text("Food used: " + Ui.Money(r.StockUsedAtCost) + ", paid when you ordered it.", "t-small", "t-soft", "t-wrap");
             Tooltip.Add(food, "Stock is paid for on the night you order it, so it is not taken off again here.");
             card.Add(food);
+            if (r.RushLine.Length > 0) card.Add(Ui.Text(r.RushLine, "t-small", "t-soft", "t-wrap"));   // step 11.1
             return card;
         }
 
@@ -309,7 +311,6 @@ namespace Cafe.Unity
                 money.Add(ml);
             }
             if (!string.IsNullOrEmpty(r.StandLine)) money.Add(Small(r.StandLine));
-            if (r.RushLine.Length > 0) money.Add(Small(r.RushLine));   // step 11.1
             if (r.FranchiseLine.Length > 0) money.Add(Small(r.FranchiseLine));   // step 5.5
             if (r.LoanOwed > 0) money.Add(Small("Still owed to the bank: " + Ui.Money(r.LoanOwed)));
             cols.Add(money);

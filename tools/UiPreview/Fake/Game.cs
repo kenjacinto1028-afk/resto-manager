@@ -16,6 +16,8 @@ namespace Cafe.Unity
         public void StopFollow() { Following = false; }
         public void BeginCinema() { }
         public void EndCinema() { }
+        public void LookAway(Vector3 area, Vector3 target, float zoom) { }
+        public void LookHome() { }
     }
 
     /// <summary>Step 10.1: the start menu's camera; the preview has no 3D picture.</summary>

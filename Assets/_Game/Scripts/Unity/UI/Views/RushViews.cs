@@ -99,10 +99,10 @@ namespace Cafe.Unity
             for (int i = 0; i < Dots; i++)
             {
                 VisualElement dot = Ui.El("rush-dot");
-                float a = i * Mathf.PI * 2f / Dots;
+                float a = i * (float)System.Math.PI * 2f / Dots;
                 float r = (RingSize - DotSize) / 2f;
-                dot.style.left = r + r * Mathf.Sin(a);
-                dot.style.top = r - r * Mathf.Cos(a);
+                dot.style.left = r + r * (float)System.Math.Sin(a);
+                dot.style.top = r - r * (float)System.Math.Cos(a);
                 ring.Add(dot);
                 _dots[i] = dot;
             }
@@ -203,7 +203,7 @@ namespace Cafe.Unity
             Set(_word, run.LastWordAge < 1.2 ? run.LastWord : "");
             _word.EnableInClassList("t-good", run.LastWord != "Missed");
             _word.EnableInClassList("t-bad", run.LastWord == "Missed");
-            Set(_pause, _ui.Runner.Paused ? "Resume" : "Pause");
+            Ui.SetBtnText(_pause, _ui.Runner.Paused ? "Resume" : "Pause");
 
             if (g == null) return;
             if (g.Kind == JumpInKind.Cook) Left(_cookMarker, g.Marker);
