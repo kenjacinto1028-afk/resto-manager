@@ -72,13 +72,13 @@ namespace CoreCheck
             Check("11.2: a level never changes during the day", s.MasteryLevel(Catalog.HotDog) == 0 && s.MasterySold(Catalog.HotDog) == 39, "");
             s.Stats.SoldByItem.Clear();
             List<string> lines = MaNight(s, Catalog.HotDog, 1);
-            Check("11.2: ...it does at midnight, with a line", s.MasteryLevel(Catalog.HotDog) == 1 && lines.Count == 1 && lines[0] == "Hot dog: Practised. 3% faster.", string.Join("|", lines));
+            Check("11.2: ...it does at midnight, with a line", s.MasteryLevel(Catalog.HotDog) == 1 && lines.Count == 1 && lines[0] == "Hot dog: Practised. 2% faster.", string.Join("|", lines));
             MaSet(s, Catalog.Tacos, 399);
             lines = MaNight(s, Catalog.Tacos, 1);
-            Check("11.2: the line says what you get", lines.Count == 1 && lines[0] == "Tacos: Expert. 8% faster, tastes better.", string.Join("|", lines));
+            Check("11.2: the line says what you get", lines.Count == 1 && lines[0] == "Tacos: Expert. 5% faster, tastes better.", string.Join("|", lines));
             MaSet(s, Catalog.Fries, 39);
             lines = MaNight(s, Catalog.Fries, 111);
-            Check("11.2: two levels in one day, a line for each", s.MasteryLevel(Catalog.Fries) == 2 && lines.Count == 2 && lines[1] == "Fries: Skilled. 5% faster, tastes better.", string.Join("|", lines));
+            Check("11.2: two levels in one day, a line for each", s.MasteryLevel(Catalog.Fries) == 2 && lines.Count == 2 && lines[1] == "Fries: Skilled. 3% faster, tastes better.", string.Join("|", lines));
             lines = MaNight(s, Catalog.Burger, 400);
             Check("11.2: three lines are still shown", lines.Count == 3, string.Join("|", lines));
             lines = MaNight(s, Catalog.Margherita, 1000);
@@ -100,7 +100,7 @@ namespace CoreCheck
             SiStock(day);
             SiRun(day);
             int sold = day.LastReport.SoldByItem.ContainsKey(Catalog.HotDog) ? day.LastReport.SoldByItem[Catalog.HotDog] : 0;
-            Check("11.2: a real day adds its sales the next morning", sold > 0 && day.MasterySold(Catalog.HotDog) == 999 + sold && day.LastReport.MasteryLines.Contains("Hot dog: Mastered. 10% faster, tastes better."), sold + " " + day.MasterySold(Catalog.HotDog));
+            Check("11.2: a real day adds its sales the next morning", sold > 0 && day.MasterySold(Catalog.HotDog) == 999 + sold && day.LastReport.MasteryLines.Contains("Hot dog: Mastered. 6% faster, tastes better."), sold + " " + day.MasterySold(Catalog.HotDog));
             Check("11.2: the first Mastered food makes a clipping", day.State.Scrapbook.Clips.Count(c => c.Headline == "First Mastered dish: Hot dog") == 1, "");
             CNextDay(day);
             MaSet(day, Catalog.Fries, 999);
@@ -118,11 +118,11 @@ namespace CoreCheck
             double plain = MaCook(s, dog), plainWarm = MaCook(s, warm);
             Check("11.2: New changes nothing", Near(plain, ServiceLine.PhaseSeconds(ServicePhase.Cook, dog, crew), 1e-9), F(plain));
             MaSet(s, Catalog.HotDog, 1000);
-            Check("11.2: a Mastered hot dog cooks 10% faster", Near(MaCook(s, dog), plain * 0.9, 1e-9), F(MaCook(s, dog)) + " " + F(plain));
+            Check("11.2: a Mastered hot dog cooks 6% faster", Near(MaCook(s, dog), plain * 0.94, 1e-9), F(MaCook(s, dog)) + " " + F(plain));
             Check("11.2: food from the warmer stays as it is", Near(MaCook(s, warm), plainWarm, 1e-9), "");
             MaSet(s, Catalog.Burger, 150);
             Order both = new Order { Dog = true, Burger = true };
-            double want = plain * 0.9 + (ServiceLine.BurgerSeconds(crew.Lead.Cook) * crew.Lead.CookMult) * 0.95;
+            double want = plain * 0.94 + (ServiceLine.BurgerSeconds(crew.Lead.Cook) * crew.Lead.CookMult) * 0.97;
             Check("11.2: each food gets its own share", Near(MaCook(s, both), want, 1e-9), F(MaCook(s, both)) + " " + F(want));
             s.State.Owner.Skills.Add(OwnerCatalog.Chef1);
             Check("11.2: with Sharp knives on top, never under the minimum", MaCook(s, dog) >= Balance.Service.MinCookSeconds - 1e-9, "");
@@ -130,9 +130,18 @@ namespace CoreCheck
             Func<string, double> cut = (Func<string, double>)typeof(Simulation).GetProperty("MasteryCookTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(s);
             MaSet(s, Catalog.Tacos, 1000);
             Order tacos = new Order { Dish = Catalog.Tacos, DishCount = 3 };
-            Check("11.2: restaurant dishes too", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, tacos, crew, null, cut), ServiceLine.PhaseSeconds(ServicePhase.Cook, tacos, crew) * 0.9, 1e-9), "");
+            Check("11.2: restaurant dishes too", Near(ServiceLine.PhaseSeconds(ServicePhase.Cook, tacos, crew, null, cut), ServiceLine.PhaseSeconds(ServicePhase.Cook, tacos, crew) * 0.94, 1e-9), "");
             Check("11.2: never under the minimum", ServiceLine.PhaseSeconds(ServicePhase.Cook, warm, crew, null, cut) >= Balance.Service.MinCookSeconds - 1e-9, "");
 
+            MenuItemDef[] far = Catalog.Items.Where(x => x.City != null && !x.IsDrink).ToArray();
+            bool gain = far.Length > 0;
+            foreach (MenuItemDef x in far)
+            {
+                MaSet(s, x.Id, 1000);
+                double was = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = x.Id }, crew), now = ServiceLine.PhaseSeconds(ServicePhase.Cook, new Order { Dish = x.Id }, crew, null, cut);
+                gain &= s.MasteryLevel(x.Id) == MasteryState.MaxLevel && (Near(now, was, 1e-9) ? Near(was, Balance.Service.MinCookSeconds, 1e-9) : now < was);
+            }
+            Check("11.2: the foods of the other cities gain mastery too", gain, far.Length + " foods");
             Func<Simulation, string, double, double> q = (g, id, v) => (double)typeof(Simulation).GetMethod("MasteryQuality", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(g, new object[] { id, v });
             Check("11.2: quality +0.1 Skilled, +0.2 Mastered, none below", Near(q(s, Catalog.Burger, 3.0), 3.1, 1e-9) && Near(q(s, Catalog.HotDog, 3.0), 3.2, 1e-9) && Near(q(s, Catalog.Fries, 3.0), 3.0, 1e-9), "");
             Check("11.2: never above 5", Near(q(s, Catalog.HotDog, 4.95), 5.0, 1e-9), "");

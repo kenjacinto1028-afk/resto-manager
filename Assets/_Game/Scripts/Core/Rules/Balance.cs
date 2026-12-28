@@ -1675,7 +1675,7 @@ namespace Cafe.Core
         {
             public static readonly string[] Names = { "New", "Practised", "Skilled", "Expert", "Mastered" };
             public static readonly int[] Sold = { 0, 40, 150, 400, 1000 };                       // sold in total
-            public static readonly double[] CookCut = { 0.0, 0.03, 0.05, 0.08, 0.10 };          // share off that food's cooking time
+            public static readonly double[] CookCut = { 0.0, 0.02, 0.03, 0.05, 0.06 };          // share off that food's cooking time
             public static readonly double[] Quality = { 0.0, 0.0, 0.1, 0.15, 0.2 };
             public const double SignatureWeight = 1.25;                                         // a Mastered signature without the skill
             public const int MaxLines = 3;                                                      // more level-ups than this: one line with the number

@@ -18,6 +18,11 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **11.2 dish mastery, check in Unity (Kenneth):** branch `wip-mastery`. Every food you sell now gets better with practice: New, Practised (40 sold), Skilled (150), Expert (400), Mastered (1,000). Better means it cooks a little faster, and from Skilled it also tastes a little better. An old save starts with what it already knows it sold.
+  1. **Food > Menu:** there is a new **Mastery** column with four stars and a **Not mastered yet** button. Click a dish: you see a bar, how many more to the next level and what you get.
+  2. **After midnight:** the night report says which food went up a level.
+  3. **Signature dish:** open a Mastered food just after midnight and press **Make signature dish**. It gets a star on the menu board (the board only shows if you have your own brand).
+  4. **Sandbox:** Game > Rules has a **Dish mastery** switch. Challenges never use it.
 - **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. Not yet run in real Unity.
 - **9.1 to 9.5 new neighbourhoods, world map and five cities, check in Unity (Kenneth):** branch `claude/project-thread-moihqj`. New game > Sandbox > **Set up** > **Tester**, then turn **All cities open** on under Game > Rules.
   1. **Map:** Town > City > **World**. Click a pin, look at About, Streets, People and Goals, then **See its streets**.
@@ -142,6 +147,14 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Phase 5 plan: `docs/specs/5.0-phase5-plan.md`. 5.1 (second location, Manager, Chapter 6), menu pack 7 (Vietnamese) and 5.2 (importer and agency), 5.3 (Chef's kitchen, Bistro and Fine dining) and 5.4 (own building, inside walls, doors, windows, paint) and menu pack 8 (Middle Eastern) , 5.5 (franchising, Chapter 8) and 5.6 (late-game balance) built: Phase 5 is finished. 5B.1 (owner skills), 5B.2 (ingredient prices) and 5B.3 (guest needs) built too: Phase 5B is finished. The game modes (7.1 to 7.4) are built too. Next is Kenneth's play test, then Phase 6 (look and sound), which needs Kenneth's choice of style.** The plan for Phases 6, 8 and 9 is on branch `claude/project-thread-u3hz3t` (PR 28).
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-28 · Step 11.2 Dish mastery (branch `wip-mastery`, on top of the new cities and start menu)
+- Built to `docs/specs/11.2-dish-mastery.md`: a sold count per food that goes up at midnight, four levels, cooking time and quality gains, the signature place shared with the Chef skill "Signature dish", stars and a bar in the Food window, night report lines, three achievements, a clipping for the first Mastered dish, a Sandbox switch. Save block `mastery` (optional, no version bump). No new random draws.
+- **Changed from the spec:** the cooking time cuts are 2, 3, 5 and 6% (spec: 3, 5, 8, 10%), because with the spec numbers the balance run was over 5% on day 60.
+- **Balance** (`BalanceSim mastery`, 32 seeds, profit a day on days 51 to 60, without -> with): stand +0.9%, deals -1.0%, American +2.9%, Italian +4.2%. One run took 12 minutes on a shared machine, longer than the minute aimed for; with 16 seeds it is quicker but too noisy (deals showed +5.6%).
+- **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
+- **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
+- **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
 
 ## 2026-12-24 · Steps 9.1 to 9.5 New neighbourhoods, world map and five cities (branch `claude/project-thread-moihqj`, on top of `claude/project-thread-gyrnyw`)
 - **Home (9.1):** Old town, University quarter, Harbour market, Stadium district and Suburb mall, each with its own rhythm (match days, market days, holidays), regulars and rival.
