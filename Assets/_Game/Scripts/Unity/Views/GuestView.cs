@@ -420,10 +420,17 @@ namespace Cafe.Unity
             drink = _dishIds.Count > 0 && DishArt.IsDrink(_dishIds[_dishIds.Count - 1]) ? _dishIds[_dishIds.Count - 1] : null;
         }
 
+        /// <summary>Is this guest in a room, or still drawn in one (the figure can lag behind the real spot at high speed)?</summary>
+        private bool Indoors(Entry e, Guest g)
+        {
+            Vector3 at = e.Rig.transform.position;
+            return RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z) > 0f || RestaurantView.FloorAt(_runner.Sim, at.x, at.z) > 0f;
+        }
+
         private void Walking(Entry e, Guest g)
         {
             string food, drink;
-            if (g.Umbrella && RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z) <= 0f)
+            if (g.Umbrella && !Indoors(e, g))
             {
                 e.Rig.Hold("Umbrella", Umbrella(e, g));
                 e.Rig.Walk(e.Speed, "Walk_Umbrella");
@@ -459,7 +466,7 @@ namespace Cafe.Unity
                 if (food != null || drink != null) HoldSnack(e, food ?? drink); else e.Rig.Drop();
                 Play(e, "Stand_Eat");
             }
-            else if (g.Umbrella && RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z) <= 0f)
+            else if (g.Umbrella && !Indoors(e, g))
             {
                 e.Rig.Hold("Umbrella", Umbrella(e, g));
                 Play(e, "Stand_Umbrella");

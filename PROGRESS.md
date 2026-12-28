@@ -34,8 +34,10 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   5. Look at the new dishes on the tables, and send the first red Console line.
   - **Guesses:** trip prices are $100 to $175 (lowered from the plan so a recipe pays back in about 16 days); postcard texts; dish prices.
 - **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. **Run in real Unity (commit `fff67d3`):** no compile errors, start menu, world map and one street in each of the five cities work.
-  - **Fixed after that run, not yet seen in Unity:** a red error when you moved while guests were still seated; guests drawn through trees at high speed after getting up; city dishes vanishing from the menu when the last groceries were a gift; overlapping text on a city's Goals tab; open umbrellas indoors.
-  - **Not tested yet:** the second street of each city, winter and festivals, opening cities through Story, saves from before the cities.
+  - **Second run (commit `5e5e881`):** the seat error, guests crossing trees at 8x, gifted city groceries and the Goals text are fixed in Unity. All ten city streets, a winter day in Port Sol and Alpenhof, the Winter market, opening Port Sol in Story (Chapter 7 set by script) and a copy of the day 6 save work.
+  - **Fixed after it, not yet seen in Unity:** a guest could still walk in with an open umbrella right after a fast-forward.
+  - **Watch:** Unity itself closed once during a midnight move; the log points at Unity's graphics code (`GfxTaskExecutorD3D12`), cause not known.
+  - **Not tested:** the other festivals, city dishes that need a machine (fish tacos, paella, orecchiette, parmigiana, scones), reaching Chapter 7 by playing.
 - **9.1 to 9.5 new neighbourhoods, world map and five cities, check in Unity (Kenneth):** branch `claude/project-thread-moihqj`. New game > Sandbox > **Set up** > **Tester**, then turn **All cities open** on under Game > Rules.
   1. **Map:** Town > City > **World**. Click a pin, look at About, Streets, People and Goals, then **See its streets**.
   2. **A city street:** rent a place there. Look at the trees, the ground and the big thing behind your shop (Ferris wheel, neon tower and gate, ski lift, fountain, clock tower). Kirabashi rooms are half as deep.
