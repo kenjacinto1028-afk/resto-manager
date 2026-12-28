@@ -85,8 +85,8 @@ namespace CoreCheck
                 && !Simulation.Fits("bangers_mash", "gluten") && !Simulation.Fits("beef_pie", "gluten") && !Simulation.Fits("beef_wellington", "dairy") && Simulation.Fits("duck_confit", "gluten"), "");
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("173 restaurant items, 117 ingredients, still 24 suppliers and 14 restaurant cuisines; the weekly special's choices are the same five",
-                dishes == 173 && Catalog.Ingredients.Length == 117 && Catalog.Suppliers.Length == 24 && Catalog.DishCuisines.Length == 14 && Catalog.ChefSpecials.Length == 5,
+            Check("183 restaurant items, 117 ingredients, still 24 suppliers and 14 restaurant cuisines; the weekly special's choices are the same five",
+                dishes == 183 && Catalog.Ingredients.Length == 117 && Catalog.Suppliers.Length == 24 && Catalog.DishCuisines.Length == 14 && Catalog.ChefSpecials.Length == 5,
                 dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
         }
 

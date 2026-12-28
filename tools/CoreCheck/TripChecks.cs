@@ -73,7 +73,7 @@ namespace CoreCheck
         {
             string bad = "", costs = "";
             Check("11.3: five cities with the spec's days and prices and two rare mains each",
-                TripCatalog.Trips.Select(t => t.City + " " + t.Days + " " + t.Price).SequenceEqual(new[] { "portsol 3 400", "kirabashi 4 700", "alpenhof 3 500", "bellacosta 4 600", "rivermouth 3 450" })
+                TripCatalog.Trips.Select(t => t.City + " " + t.Days + " " + t.Price).SequenceEqual(new[] { "portsol 3 100", "kirabashi 4 175", "alpenhof 3 125", "bellacosta 4 150", "rivermouth 3 110" })
                 && TripCatalog.Trips.All(t => t.Dishes.Length == 2 && t.Dishes.All(d => Catalog.Item(d) != null && Catalog.Item(d).FoundIn == t.City)), "");
             foreach (string id in TripCatalog.Trips.SelectMany(t => t.Dishes))
             {
@@ -147,15 +147,15 @@ namespace CoreCheck
             string both = s.BookTripReason(city, "a", "recipe", "jerk_chicken");
             Check("11.3: both recipes found: that goal is done, the crate is left", both == "You have both recipes from Port Sol." && s.RecipesFound(city) == 2 && s.BookTripReason(city, "a", "spice", Catalog.American) == null, both);
             s.State.Trips.Found.Clear();
-            s.State.Wallet.Cash = 399;
+            s.State.Wallet.Cash = 99;
             string poor = s.BookTripReason(city, "a", "recipe", "jerk_chicken");
-            Check("11.3: and you must be able to pay", poor == "You need " + Simulation.Dollars(400) + "." && !s.BookTrip(city, "a", "recipe", "jerk_chicken"), poor);
+            Check("11.3: and you must be able to pay", poor == "You need " + Simulation.Dollars(100) + "." && !s.BookTrip(city, "a", "recipe", "jerk_chicken"), poor);
 
             s.State.Wallet.Cash = 20000;
             double cash = s.Cash;
             uint dice = s.State.Rng.State;
             bool ok = s.BookTrip(city, "a", "recipe", "jerk_chicken");
-            bool paid = Near(cash - s.Cash, 400, 1e-9);
+            bool paid = Near(cash - s.Cash, 100, 1e-9);
             string second = s.BookTripReason(city, "b", "recipe", "coconut_shrimp");
             Check("11.3: booking pays once, one trip at a time, the main dice are not touched", ok && paid && second == "Ana is booked already." && s.State.Rng.State == dice && s.TripText(ana).StartsWith("Leaves for Port Sol"), second);
             Check("11.3: the traveller cannot be let go into another job: truck and places", !s.State.Sites.Coming.Contains("a") && s.GoesWithYou(ana), "");
@@ -163,7 +163,7 @@ namespace CoreCheck
             Check("11.3: taken back before the day starts, money back", back && Near(s.Cash, cash, 1e-9) && !s.State.Trips.On && s.State.Trips.IsDefault, F(s.Cash - cash));
             s.BookTrip(city, "a", "recipe", "jerk_chicken");
             double before = s.Cash, fee = s.LetGoFee("a");
-            Check("11.3: letting go a booked traveller ends the trip and pays it back", s.LetGo("a") && !s.State.Trips.On && Near(s.Cash, before + 400 - fee, 1e-6), F(s.Cash - before));
+            Check("11.3: letting go a booked traveller ends the trip and pays it back", s.LetGo("a") && !s.State.Trips.On && Near(s.Cash, before + 100 - fee, 1e-6), F(s.Cash - before));
         }
 
         private static void CheckTripRun()
@@ -220,7 +220,7 @@ namespace CoreCheck
             s.State.Wallet.Cash = 20000;
             s.BookTrip(World.PortSol, "a", "recipe", "jerk_chicken");
             for (int i = 0; i < 4; i++) { TrNext(s); RunDay(s, TrAnswer); }
-            Check("11.3: both recipes found", s.RecipesFound(World.PortSol) == 2 && s.OwnsItem("jerk_chicken") && s.BookTripReason(World.PortSol, "a", "recipe", "jerk_chicken") == "You have both recipes from Port Sol.", s.RecipesFound(World.PortSol) + " " + s.State.Trips.Who + " " + s.BookTripReason(World.PortSol, "a", "recipe", "jerk_chicken"));
+            Check("11.3: both recipes found", s.RecipesFound(World.PortSol) == 2 && s.OwnsItem("jerk_chicken") && s.BookTripReason(World.PortSol, "a", "recipe", "jerk_chicken") == "You have both recipes from Port Sol.", s.BookTripReason(World.PortSol, "a", "recipe", "jerk_chicken"));
 
             // orders: a guest really gets the new dish
             TrNext(s);
@@ -260,7 +260,7 @@ namespace CoreCheck
             s.State.Wallet.Cash = 20000;
             s.BookTrip(World.PortSol, "a", "spice", Catalog.American);
             for (int i = 0; i < 4; i++) { TrNext(s); RunDay(s, TrAnswer); }
-            Check("11.3: a new crate replaces the old one [" + string.Join(",", s.State.Staff.People.Select(x => x.Id + ":" + s.State.Staff.Schedule.HoursOf(x.Id) + ":" + x.NoticeDays + ":" + x.ForcedRest)) + "]", s.State.Trips.CrateUntil == s.State.Day + 7, (s.State.Trips.CrateUntil - s.State.Day).ToString());
+            Check("11.3: a new crate replaces the old one", s.State.Trips.CrateUntil == s.State.Day + 7, (s.State.Trips.CrateUntil - s.State.Day).ToString());
         }
 
         private static void CheckTripPostcards()
@@ -272,7 +272,7 @@ namespace CoreCheck
             for (int n = 0; n < 8; n++)
             {
                 s.State.Wallet.Cash = 20000;
-                if (!s.BookTrip(World.PortSol, "a", "spice", Catalog.American)) { Check("11.3: postcard trips book", false, n + " " + s.BookTripReason(World.PortSol, "a", "spice", Catalog.American) + " " + string.Join(",", s.State.Staff.People.Select(x => x.Id + ":" + s.State.Staff.Schedule.HoursOf(x.Id) + ":n" + x.NoticeDays + ":f" + x.ForcedRest + ":m" + x.Morale + ":st" + x.Stress))); return; }
+                if (!s.BookTrip(World.PortSol, "a", "spice", Catalog.American)) { Check("11.3: postcard trips book", false, n + " " + s.BookTripReason(World.PortSol, "a", "spice", Catalog.American)); return; }
                 if (s.State.Trips.Card == last) never = false;
                 last = s.State.Trips.Card;
                 seen.Add(last);
@@ -338,7 +338,7 @@ namespace CoreCheck
             t["who"] = "nobody";
             double cash = g.Cash;
             Simulation gone = SiLoad(o.ToString());
-            Check("11.3: a save with a traveller who does not exist ends the trip and pays it back", !gone.State.Trips.On && Near(gone.Cash, cash + 400, 1e-6), F(gone.Cash - cash));
+            Check("11.3: a save with a traveller who does not exist ends the trip and pays it back", !gone.State.Trips.On && Near(gone.Cash, cash + 100, 1e-6), F(gone.Cash - cash));
             t["who"] = "a"; t["leave"] = 99999; t["paid"] = -5; t["pick"] = "nonsense"; t["card"] = "x"; t["crate"] = "mars"; t["found"] = new JArray("hotdog", "gnocchi", "gnocchi"); t["calm"] = new JObject { ["a"] = 1e12 };
             Simulation silly = SiLoad(o.ToString());
             Check("11.3: silly values are put right on load", silly.State.Trips.LeaveDay == g.State.Day + 1 && silly.State.Trips.Paid == 0 && silly.State.Trips.Pick == "coconut_shrimp" && silly.State.Trips.Card == ""

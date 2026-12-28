@@ -34,11 +34,11 @@ namespace Cafe.Core
 
         public static readonly TripDef[] Trips =
         {
-            new TripDef { City = World.PortSol, Days = 3, Price = 400, Dishes = new[] { "coconut_shrimp", "jerk_chicken" } },
-            new TripDef { City = World.Kirabashi, Days = 4, Price = 700, Dishes = new[] { "omurice", "chicken_nanban" } },
-            new TripDef { City = World.Alpenhof, Days = 3, Price = 500, Dishes = new[] { "schnitzel", "spaetzle" } },
-            new TripDef { City = World.Bellacosta, Days = 4, Price = 600, Dishes = new[] { "gnocchi", "cacciatore" } },
-            new TripDef { City = World.Rivermouth, Days = 3, Price = 450, Dishes = new[] { "fishcakes", "shepherds_pie" } }
+            new TripDef { City = World.PortSol, Days = 3, Price = 100, Dishes = new[] { "coconut_shrimp", "jerk_chicken" } },
+            new TripDef { City = World.Kirabashi, Days = 4, Price = 175, Dishes = new[] { "omurice", "chicken_nanban" } },
+            new TripDef { City = World.Alpenhof, Days = 3, Price = 125, Dishes = new[] { "schnitzel", "spaetzle" } },
+            new TripDef { City = World.Bellacosta, Days = 4, Price = 150, Dishes = new[] { "gnocchi", "cacciatore" } },
+            new TripDef { City = World.Rivermouth, Days = 3, Price = 110, Dishes = new[] { "fishcakes", "shepherds_pie" } }
         };
 
         public static TripDef Trip(string city)
