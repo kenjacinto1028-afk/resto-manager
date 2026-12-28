@@ -52,7 +52,7 @@ namespace Cafe.Unity
             {
                 if (Paused) return 0.0;
                 // step 11.1: a rush hour runs at 1x (your own speed is kept for after), and waits while a window is open
-                if (Sim != null && !InMenu && Sim.JumpInRunning) return UiRoot.Instance != null && UiRoot.Instance.Active && UiRoot.Instance.Windows.AnyOpen ? 0.0 : 1.0;
+                if (Sim != null && !InMenu && Sim.JumpInRunning) return UiRoot.Instance != null && UiRoot.Instance.Active && (UiRoot.Instance.Windows.AnyOpen || UiRoot.Instance.Find.IsOpen) ? 0.0 : 1.0;
                 return Balance.Time.SpeedSteps[Mathf.Clamp(SpeedIndex, 1, Balance.Time.SpeedSteps.Length - 1)];
             }
         }

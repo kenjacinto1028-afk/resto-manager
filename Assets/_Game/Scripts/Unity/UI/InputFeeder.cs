@@ -47,22 +47,23 @@ namespace Cafe.Unity
             // step 3.1: the Shop takes its keys and clicks first
             if (newUi && ShopMode.Active && ShopMode.Instance.HandleEvent(e, overUi)) return;
 
+            bool repeat = e.type == EventType.KeyDown && InputRouter.IsHeld(e.keyCode);   // a held key sends KeyDown again and again
             InputRouter.Feed(e);
-            if (newUi && _runner.Sim.JumpInRunning && HandleRushKeys(e, ui)) return;   // step 11.1
+            if (newUi && _runner.Sim.JumpInRunning && HandleRushKeys(e, ui, repeat)) return;   // step 11.1
             HandleKeys(e, ui, newUi);
 
             if (newUi && e.type == EventType.MouseDown && e.button == 0 && !PhotoMode.Active && !ShopMode.Active) ui.WorldClick(e.mousePosition);
         }
 
         /// <summary>Step 11.1: during a rush Space and 1 to 4 play the timing games and do nothing else.</summary>
-        private bool HandleRushKeys(Event e, UiRoot ui)
+        private bool HandleRushKeys(Event e, UiRoot ui, bool repeat)
         {
             if (e.type == EventType.MouseUp && e.button == 0) { ui.Rush.Release(); return false; }
             if (e.type != EventType.KeyDown && e.type != EventType.KeyUp) return false;
-            bool down = e.type == EventType.KeyDown;
+            bool down = e.type == EventType.KeyDown && !repeat, up = e.type == EventType.KeyUp;
             switch (e.keyCode)
             {
-                case KeyCode.Space: if (down) ui.Rush.Press(); else ui.Rush.Release(); break;
+                case KeyCode.Space: if (down) ui.Rush.Press(); else if (up) ui.Rush.Release(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: if (down) ui.Rush.Pick(0); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: if (down) ui.Rush.Pick(1); break;
                 case KeyCode.Alpha3: case KeyCode.Keypad3: if (down) ui.Rush.Pick(2); break;
