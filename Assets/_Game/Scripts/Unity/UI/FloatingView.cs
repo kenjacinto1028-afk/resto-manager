@@ -519,6 +519,8 @@ namespace Cafe.Unity
                 if (!choosing) want = "gameover";
             }
             else if (Sim.PendingMoment != null) want = Sim.PendingMoment;
+            else if (Sim.TripHomeNow != null) want = Sim.TripHomeNow;   // step 11.3
+            else if (Sim.PostcardAsking) want = Sim.PostcardNow;
             else if (Sim.CookOffNow != null) want = CookOffKey();   // step 8.7
             else if (Sim.StoryCardNow != null) want = (Sim.StoryCardNow, Sim.StoryCardNow.Reply != null);   // step 8.1: rebuilt for the reply
             else if (Sim.PetNaming) want = "petname:" + _ui.Runner.Generation + Sim.Pet.Kind;   // step 8.8
@@ -532,6 +534,8 @@ namespace Cafe.Unity
             VisualElement scrim = Ui.El("scrim");
             VisualElement card = Ui.Card("modal");
             if (want is Moment) BuildMoment(card, (Moment)want);
+            else if (want is TripHome) BuildTripHome(card, (TripHome)want);   // step 11.3
+            else if (want is TripCard) BuildPostcard(card, (TripCard)want);
             else if (want is ValueTuple<CookOffView, int, bool>) BuildCookOff(card, Sim.CookOffNow);
             else if (want is ValueTuple<StoryCardView, bool>) BuildStory(card, Sim.StoryCardNow);
             else if (want is string && ((string)want).StartsWith("petname:")) BuildPetNaming(_modalCtx, card);   // step 8.8

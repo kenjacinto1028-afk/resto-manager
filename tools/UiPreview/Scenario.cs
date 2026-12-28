@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "world", "worldnight" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "world", "worldnight", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
 
         public static Simulation Make(string name)
         {
@@ -40,6 +40,12 @@ namespace UiPreview
                 case "petnone": return PetGame(3);
                 case "world": return WorldGame(false);
                 case "worldnight": return WorldGame(true);
+                case "trips": return TripGame(0);
+                case "tripbooked": return TripGame(1);
+                case "postcard": return TripGame(2);
+                case "triphome": return TripGame(3);
+                case "tripfound": return TripGame(4);
+                case "tripaway": return TripGame(5);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -223,6 +229,46 @@ namespace UiPreview
             typeof(StoryState).GetField("MarcoEnd").SetValue(s.State.Stories, "partner");
             s.StoryHold = true;
             ToMidnight(s);
+            return s;
+        }
+
+        /// <summary>Step 11.3: the mid game ready to book (0), booked (1), the postcard (2), the morning home (3), a few found (4).</summary>
+        private static Simulation TripGame(int stage)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 5;
+            s.State.Wallet.Cash = 5000;
+            s.StoryHold = true;
+            ToMidnight(s);
+            var hands = s.State.Staff.People.Where(e => !e.IsRelative && !e.IsTemp).ToList();
+            foreach (Employee e in hands) { e.Cook = Math.Max(e.Cook, 4); e.NoticeDays = 0; e.ForcedRest = 0; e.Morale = 80; }
+            s.AutoFillSchedule();
+            if (stage == 0) return s;
+            string who = hands.Select(e => e.Id).FirstOrDefault(id => s.TripPersonReason("portsol", id) == null)
+                ?? throw new InvalidOperationException("nobody can go: " + string.Join(" | ", hands.Select(e => s.TripPersonReason("portsol", e.Id))));
+            if (stage == 4)
+            {
+                s.State.Trips.Found.Add("coconut_shrimp");
+                s.State.Trips.Found.Add("gnocchi");
+                s.State.Trips.Postcards.Add(new TripPostcard { Day = s.Day - 9, City = "portsol", Name = hands[0].Name, Card = "market", First = true });
+                s.State.Trips.Postcards.Add(new TripPostcard { Day = s.Day - 2, City = "bellacosta", Name = hands[0].Name, Card = "bakery", First = false });
+                s.State.Trips.Postcards.Add(new TripPostcard { Day = s.Day, City = "alpenhof", Name = hands[0].Name, Card = "notebook", First = true });
+                return s;
+            }
+            if (!s.BookTrip("portsol", who, TripCatalog.Recipe, "jerk_chicken")) throw new InvalidOperationException(s.BookTripReason("portsol", who, TripCatalog.Recipe, "jerk_chicken"));
+            if (stage == 1) return s;
+            Night(s);
+            if (stage == 5) { Until(s, 13, 0); return s; }
+            if (stage == 2)
+            {
+                ToMidnight(s); Night(s);
+                s.StoryHold = false;
+                for (int m = 10 * 60; m < 22 * 60 && s.PostcardNow == null; m += 15) { Until(s, m / 60, m % 60); if (s.StoryCardNow != null) s.SkipStory(); }
+                if (s.PostcardNow == null) throw new InvalidOperationException("no postcard");
+                return s;
+            }
+            for (int d = 0; d < 8 && s.TripHomeNow == null; d++) { ToMidnight(s); Night(s); }
+            if (s.TripHomeNow == null) throw new InvalidOperationException("nobody came home");
             return s;
         }
 

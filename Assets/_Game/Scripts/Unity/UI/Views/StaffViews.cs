@@ -47,6 +47,7 @@ namespace Cafe.Unity
         private static string StatusText(Simulation sim, Employee e)
         {
             if (e.Travelling) return sim.TravelText(e);   // step 9.2
+            if (sim.OnTrip(e, sim.State.Day)) return sim.TripText(e);   // step 11.3
             if (e.SiteId.Length > 0) return "At " + Catalog.PlaceName(e.SiteId);   // step 5.1
             int hour = Mathf.Min(23, (int)Math.Floor(sim.Clock.Hour));
             if (sim.Phase == DayPhase.Open && !sim.Clock.Closed && sim.Staff.IsOnDuty(e, hour, sim.HasFryer)) return e.Tired ? "On duty, tired" : "On duty";
@@ -164,6 +165,7 @@ namespace Cafe.Unity
             if (e.AtStand) return "At the stand";
             if (e.OnTruck) return "On the truck";
             if (e.SiteId.Length > 0) return StatusText(sim, e);
+            if (sim.OnTrip(e, sim.State.Day)) return sim.TripText(e);   // step 11.3
             if (e.RestToday == 2) return "Sick";
             if (e.InTraining) return "Training";
             if (e.RestToday == 5) return "Weekends only";
