@@ -179,6 +179,7 @@ namespace Cafe.Core
                 if (e.IsRelative) return "Your relative comes with you.";
                 if (e.IsTemp) return TempOnlyText;   // step 5.2
                 if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
+                if (e.Id == State.Trips.Who) return e.Name + " is booked for a trip.";   // step 11.3
                 if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
                 if (e.MovesTo.Length > 0) return e.Name + " already moves tonight.";
                 if (e.Contract == Contracts.Part) return e.Name + " is part-time: the stand needs full days.";   // step 3.5

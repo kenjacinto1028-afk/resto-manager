@@ -233,6 +233,7 @@ namespace Cafe.Core
             if (e.IsRelative) return "Your relative stays with you.";
             if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (RunsStand(e)) return e.Name + " runs the stand.";
+            if (e.Id == State.Trips.Who) return e.Name + " is booked for a trip.";   // step 11.3
             if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
             if (e.MovesTo.Length > 0 && !Truck.Crew.Contains(empId)) return e.Name + " already moves tonight.";
             if (!Truck.Crew.Contains(empId) && TruckCrewPeople().Count >= Balance.Truck.CrewMax) return "Pick 2 or 3 people.";

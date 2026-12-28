@@ -204,6 +204,7 @@ namespace Cafe.Core
             Events.RaiseNotice(e.Name + " is back from " + World.Name(s.City) + " with " + got + ".");
             GainXp(e, 0, Balance.Trips.CookHours);
             ChangeMorale(e, Balance.Trips.HomeMorale);
+            e.Streak = 0;   // days in a row start again, so nobody rests on the morning they are back
             s.ClearTrip();
         }
 

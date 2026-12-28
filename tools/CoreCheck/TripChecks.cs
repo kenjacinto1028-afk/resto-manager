@@ -173,6 +173,8 @@ namespace CoreCheck
             ana.Morale = 60; ana.XpCook = 0; ana.Streak = 3; ana.Stress = 20;
             int booked = s.State.Day;
             s.BookTrip(World.PortSol, "a", "recipe", "coconut_shrimp");
+            Check("11.3: a traveller cannot be sent to the stand or the truck", s.StandReason(Balance.City.ModeStaff, new[] { "a" }) == "Ana is booked for a trip." && !s.SetStand(Balance.City.ModeStaff, new[] { "a" })
+                && s.TruckCrewPersonReason("a") == "Ana is booked for a trip.", s.StandReason(Balance.City.ModeStaff, new[] { "a" }));
             bool away = true, offGrid = true, notDayOff = true, back = true;
             string detail = "";
             for (int i = 0; i < 3; i++)
@@ -196,7 +198,7 @@ namespace CoreCheck
             TrNext(s);
             ana = s.State.Staff.Find("a");
             TripHome home = s.TripHomeNow;
-            Check("11.3: back on the fourth morning with the recipe, hours, morale and a card", s.State.Day == booked + 4 && !s.State.Trips.On && ana.RestToday == 0 && s.State.Trips.Found.SequenceEqual(new[] { "coconut_shrimp" })
+            Check("11.3: back on the fourth morning with the recipe, hours, morale and a card", s.State.Day == booked + 4 && !s.State.Trips.On && ana.RestToday == 0 && ana.Streak == 0 && s.State.Trips.Found.SequenceEqual(new[] { "coconut_shrimp" })
                 && s.OwnsItem("coconut_shrimp") && s.SwitchedOff("coconut_shrimp") && home != null && home.Pick == "coconut_shrimp" && s.Asking && s.State.Staff.Today.HoursOf("a") > 0
                 && ana.Morale == Math.Min(100, morale + 10) && (ana.Cook > cook || Near(ana.XpCook, xp + 12, 1e-9)), (s.State.Day - booked) + " " + ana.Morale + " " + ana.XpCook);
             Simulation noFryer = s;
