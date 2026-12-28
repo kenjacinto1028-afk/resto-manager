@@ -72,7 +72,7 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ toasts
 
-        private void TickToasts()
+        public void TickToasts()
         {
             List<GameRunner.Toast> list = _ui.Runner.Toasts;
             for (int i = 0; i < list.Count; i++)

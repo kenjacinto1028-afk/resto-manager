@@ -107,6 +107,45 @@ namespace Cafe.Unity
             Apply();
         }
 
+        // ---- step 10.1: the start menu drives the camera, the player's input does nothing ----
+        private bool _cinema;
+
+        public void BeginCinema()
+        {
+            EndPhotoMode();
+            StopFollow();
+            LookHome();
+            InputRouter.ReleaseAll();
+            _cinema = true;
+        }
+
+        public void Cinema(Vector3 target, float yaw, float pitch, float zoom)
+        {
+            if (!_cinema) return;
+            _target = target;
+            Yaw = _targetYaw = yaw;
+            Pitch = _targetPitch = pitch;
+            _zoom = _targetZoom = zoom;
+            _toPointer = false;
+            Apply();
+        }
+
+        /// <summary>Back to the start view, at once.</summary>
+        public void EndCinema()
+        {
+            if (!_cinema) return;
+            _cinema = false;
+            _away = false;
+            _area = Vector3.zero;
+            _target = StartTarget;
+            Yaw = _targetYaw = StartYaw;
+            Pitch = _targetPitch = StartPitch;
+            _zoom = _targetZoom = StartZoom;
+            _toPointer = false;
+            InputRouter.ReleaseAll();
+            Apply();
+        }
+
         /// <summary>The ground point the camera looks at (the rain follows it).</summary>
         public Vector3 Target { get { return _target; } }
 
@@ -127,6 +166,13 @@ namespace Cafe.Unity
         private void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
+            if (_cinema)
+            {
+                InputRouter.ScrollDelta = 0f;
+                InputRouter.DragDelta = InputRouter.TurnDelta = Vector2.zero;
+                Apply();
+                return;
+            }
 
             // zoom with the mouse wheel
             if (Mathf.Abs(InputRouter.ScrollDelta) > 0.001f)

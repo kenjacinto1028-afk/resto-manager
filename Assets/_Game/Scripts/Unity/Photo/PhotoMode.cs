@@ -54,7 +54,7 @@ namespace Cafe.Unity
         private void Update()
         {
             Simulation sim = _runner != null ? _runner.Sim : null;
-            if (sim == null) return;
+            if (sim == null || _runner.InMenu) return;
             if (_generation != _runner.Generation)
             {
                 _generation = _runner.Generation;

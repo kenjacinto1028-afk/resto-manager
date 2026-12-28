@@ -42,6 +42,8 @@ namespace Cafe.Unity
         public readonly List<Toast> Toasts = new List<Toast>();
         /// <summary>Set when the tutorial is finished: the HUD opens the Goals window once and clears it.</summary>
         public bool GoalsRequested;
+        /// <summary>Step 10.1: the start menu is up and <see cref="Sim"/> is the show behind it, which is never saved.</summary>
+        public bool InMenu { get; private set; }
 
         /// <summary>Simulation seconds per real second right now (0 when paused).</summary>
         public double SpeedMultiplier
@@ -55,19 +57,79 @@ namespace Cafe.Unity
             _store = new FileSaveStore(folder);
             Saves = new SaveService(_store);
             Records = Records.Load(_store);
-            // Continue where the player left off if there is an autosave, else start fresh.
+            QualitySettings.vSyncCount = PlayerPrefs.GetInt(GameWindows.VSyncKey, QualitySettings.vSyncCount);
+            OpenMenu();
+            if (Records.Notice != null) AddToast(Records.Notice);
+        }
+
+        // ---------- the start menu (step 10.1) ----------
+
+        /// <summary>Show the start menu. The game you were in is dropped (its autosave is this morning).</summary>
+        public void OpenMenu()
+        {
+            Unsubscribe();
+            Saves.Prefix = "";
+            InMenu = true;
+            Sim = MenuShow.Create();   // subscribe to nothing: the show can never autosave or set a record
+            Generation++;
+            Paused = false;
+            SpeedIndex = 1;
+            GoalsRequested = false;
+            Toasts.Clear();
+        }
+
+        /// <summary>A fresh evening behind the menu.</summary>
+        public void RestartShow()
+        {
+            if (!InMenu) return;
+            Sim = MenuShow.Create();
+            Generation++;
+        }
+
+        /// <summary>Load the newest autosave of any mode. False when there is nothing to load.</summary>
+        public bool Continue()
+        {
             string newest = Saves.NewestAutosave();   // step 7.1: of any mode
             Simulation loaded = newest != null ? Saves.Load(newest) : null;
-            if (loaded != null) Attach(loaded, false);
-            else StartNewGame();
-            if (Records.Notice != null) AddToast(Records.Notice);
+            if (loaded == null) return false;
+            Attach(loaded, false);
+            return true;
+        }
+
+        /// <summary>What <see cref="Continue"/> would load, or null.</summary>
+        public SlotInfo ContinueInfo()
+        {
+            string newest = Saves.NewestAutosave();
+            if (newest == null) return null;
+            List<SlotInfo> all = Saves.ListAll();
+            for (int i = 0; i < all.Count; i++) if (all[i].Name == newest) return all[i];
+            return null;
+        }
+
+        /// <summary>Only when the window UI cannot start: the old panel has no menu, so go straight into a game.</summary>
+        public void StartWithoutMenu()
+        {
+            if (!Continue()) StartNewGame(Modes.Story, null);
+        }
+
+        public static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void Update()
         {
             if (Sim == null) return;
-            double speed = SpeedMultiplier;
-            if (speed > 0.0) Sim.Advance(Time.unscaledDeltaTime * speed);
+            if (InMenu) MenuShow.Tick(Sim, Time.unscaledDeltaTime);
+            else
+            {
+                double speed = SpeedMultiplier;
+                if (speed > 0.0) Sim.Advance(Time.unscaledDeltaTime * speed);
+            }
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
             {
@@ -91,7 +153,7 @@ namespace Cafe.Unity
         /// <summary>Start over in the mode you are playing, with the same start rules.</summary>
         public void StartNewGame()
         {
-            if (Sim == null) StartNewGame(Modes.Story, null);
+            if (Sim == null || InMenu) StartNewGame(Modes.Story, null);
             else if (Sim.Mode.IsChallenge)   // try again (a challenge that cannot be read starts the first one)
                 StartChallenge(Sim.Challenge != null ? ChallengeCatalog.Again(Sim.Challenge, ThisWeek) : ChallengeCatalog.All[0], Sim.Mode.Rules.StartPlace);
             else StartNewGame(Sim.Mode.Id, Sim.Mode.Upcoming);
@@ -114,7 +176,7 @@ namespace Cafe.Unity
         /// <summary>A finished challenge goes on as a Sandbox game, saved under the sandbox names from now on.</summary>
         public void KeepPlaying()
         {
-            if (Sim == null || !Sim.KeepPlaying()) return;
+            if (InMenu || Sim == null || !Sim.KeepPlaying()) return;
             Saves.Prefix = Modes.Prefix(Modes.Sandbox);
             Saves.ClearDaily(Modes.Sandbox);
             Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
@@ -134,25 +196,25 @@ namespace Cafe.Unity
         /// <summary>Change the sandbox rules and keep them in the autosave.</summary>
         public void SetRules(ModeRules rules)
         {
-            if (Sim != null && Sim.SetRules(rules)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+            if (!InMenu && Sim != null && Sim.SetRules(rules)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
 
         /// <summary>Step 6.10: your brand changes at once and is kept in the autosave (the save takes it even mid-day).</summary>
         public bool UseBrand(BrandState draft)
         {
-            if (Sim == null || !Sim.UseBrand(draft)) return false;
+            if (InMenu || Sim == null || !Sim.UseBrand(draft)) return false;
             Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
             return true;
         }
 
         public void SetBrandUse(string place, bool on)
         {
-            if (Sim != null && Sim.SetBrandUse(place, on)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
+            if (!InMenu && Sim != null && Sim.SetBrandUse(place, on)) Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
 
         public void CloseBrandInvite()
         {
-            if (Sim == null || !Sim.BrandInviteOpen) return;
+            if (InMenu || Sim == null || !Sim.BrandInviteOpen) return;
             Sim.CloseBrandInvite();
             Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim);
         }
@@ -166,7 +228,9 @@ namespace Cafe.Unity
                 return false;
             }
             // Rewrite the autosave unless this mode's own autosave was just loaded (the other mode's is rewritten so it counts as newest).
-            Attach(s, slot != Saves.Slot(Balance.Save.AutoSlot));
+            // from the menu there is no mode yet: the one that counts as loaded unchanged is the one Continue would open
+            string current = InMenu ? Saves.NewestAutosave() : Saves.Slot(Balance.Save.AutoSlot);
+            Attach(s, slot != current);
             AddToast("Loaded. Day " + s.Day + " starts now.");
             return true;
         }
@@ -189,7 +253,7 @@ namespace Cafe.Unity
 
         public bool SaveSlot(string slot)
         {
-            if (Sim == null) return false;
+            if (InMenu || Sim == null) return false;
             bool ok = Saves.Save(slot, Sim);
             AddToast(ok ? "Saved to " + SlotTitle(slot) + ". Day " + Sim.Day + ", morning." : "Could not save. " + Saves.LastError);
             return ok;
@@ -216,13 +280,8 @@ namespace Cafe.Unity
 
         private void Attach(Simulation sim, bool autosaveNow)
         {
-            if (Sim != null)
-            {
-                Sim.Events.DayStarted -= OnDayStarted;
-                Sim.Events.DayEnded -= OnDayEnded;
-                Sim.Events.Notice -= AddToast;
-                Sim.Events.TutorialFinished -= OnTutorialFinished;
-            }
+            Unsubscribe();
+            InMenu = false;
             Sim = sim;
             Sim.SetMedalRewards(Records.Rewards());
             Sim.Events.DayEnded += OnDayEnded;
@@ -233,6 +292,15 @@ namespace Cafe.Unity
             Sim.Events.Notice += AddToast;
             Paused = false;
             if (autosaveNow) { Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); Saves.SaveDaily(Sim); }
+        }
+
+        private void Unsubscribe()
+        {
+            if (Sim == null) return;
+            Sim.Events.DayStarted -= OnDayStarted;
+            Sim.Events.DayEnded -= OnDayEnded;
+            Sim.Events.Notice -= AddToast;
+            Sim.Events.TutorialFinished -= OnTutorialFinished;
         }
 
         private void OnTutorialFinished() { GoalsRequested = true; }
@@ -251,15 +319,6 @@ namespace Cafe.Unity
             while (Toasts.Count > 4) Toasts.RemoveAt(0);
         }
 
-        private void OnDestroy()
-        {
-            if (Sim != null)
-            {
-                Sim.Events.DayEnded -= OnDayEnded;
-                Sim.Events.DayStarted -= OnDayStarted;
-                Sim.Events.Notice -= AddToast;
-                Sim.Events.TutorialFinished -= OnTutorialFinished;
-            }
-        }
+        private void OnDestroy() { Unsubscribe(); }
     }
 }
