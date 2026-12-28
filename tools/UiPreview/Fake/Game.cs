@@ -14,6 +14,21 @@ namespace Cafe.Unity
         public bool Following { get; private set; }
         public void Follow(Func<Vector3?> where) { Following = true; }
         public void StopFollow() { Following = false; }
+        public void BeginCinema() { }
+        public void EndCinema() { }
+    }
+
+    /// <summary>Step 10.1: the start menu's camera; the preview has no 3D picture.</summary>
+    public sealed class MenuCamera
+    {
+        public const float CurtainLead = 0.7f;
+        public bool Closing { get { return false; } }
+        public bool Over { get { return false; } }
+        public void Restart() { }
+        public void Next() { }
+        public void CutShort() { }
+        public void Step(float dt) { }
+        public void Apply(IsoCameraRig rig) { }
     }
 
     public sealed class GuestView : MonoBehaviour

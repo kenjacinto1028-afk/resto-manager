@@ -41,7 +41,7 @@ namespace Cafe.Core
         /// <summary>Why this product's standing line would not be delivered now (null = it would).</summary>
         private string StandingProductReason(ProductDef p)
         {
-            string r = StandingSupplierReason(p.SupplierId) ?? WalkInNeededReason(p);
+            string r = StandingSupplierReason(p.SupplierId) ?? WalkInNeededReason(p) ?? PassReason(p.SupplierId);
             if (r != null) return r;
             if (!OnOffer(p)) return "Not on your menu.";
             if (!Catalog.InSeason(p.OnlyIn, DeliverySeason)) return "Out of season.";

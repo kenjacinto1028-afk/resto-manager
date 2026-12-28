@@ -51,9 +51,9 @@ namespace CoreCheck
                 int n = Catalog.StreetRivals.Count(r => r.SpotOn(p.Id) != null);
                 if (n != 1 || Catalog.StreetCritic(p.Id) == null) one = false;
             }
-            Check("Streets: 5 rivals and 7 critics, every rented street has exactly one of each, the corner none, ids unique",
-                Catalog.StreetRivals.Length == 5 && Catalog.Critics.Length == 7 && one && Catalog.StreetRivals.All(r => r.SpotOn("corner") == null)
-                && Catalog.StreetRivals.Select(r => r.Id).Distinct().Count() == 5 && Catalog.Critics.Select(c => c.Id).Distinct().Count() == 7
+            Check("Streets: 20 rivals and 17 critics (a city has one critic), every rented street has exactly one of each, the corner none, ids unique",
+                Catalog.StreetRivals.Length == 20 && Catalog.Critics.Length == 17 && one && Catalog.StreetRivals.All(r => r.SpotOn("corner") == null)
+                && Catalog.StreetRivals.Select(r => r.Id).Distinct().Count() == 20 && Catalog.Critics.Select(c => c.Id).Distinct().Count() == 17
                 && Catalog.StreetRivals.All(r => r.Dishes.Length == 4 && Catalog.Item(r.Item) != null), "");
         }
 

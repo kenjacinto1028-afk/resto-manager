@@ -81,8 +81,8 @@ namespace CoreCheck
 
             int dishes = 0;
             foreach (MenuItemDef d in Catalog.Items) if (d.RestaurantOnly) dishes++;
-            Check("153 restaurant items, 104 ingredients, still 19 suppliers; the restaurant cuisines are as before",
-                dishes == 153 && Catalog.Ingredients.Length == 104 && Catalog.Suppliers.Length == 19 && Array.IndexOf(Catalog.DishCuisines, Catalog.American) < 0 && Catalog.DishCuisines.Length == 13,
+            Check("173 restaurant items, 117 ingredients, still 24 suppliers; the restaurant cuisines are as before",
+                dishes == 173 && Catalog.Ingredients.Length == 117 && Catalog.Suppliers.Length == 24 && Array.IndexOf(Catalog.DishCuisines, Catalog.American) < 0 && Catalog.DishCuisines.Length == 14,
                 dishes + " " + Catalog.Ingredients.Length + " " + Catalog.Suppliers.Length);
             Check("Your own dish can use macaroni as a base and ribs on top",
                 OwnDishCatalog.BasePart("macaroni") != null && OwnDishCatalog.MainPart("ribs") != null && OwnDishCatalog.MainPart("ribs").Tags == "R", "");

@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "world", "worldnight" };
 
         public static Simulation Make(string name)
         {
@@ -38,6 +38,8 @@ namespace UiPreview
                 case "petname": return PetGame(1);
                 case "petpage": return PetGame(2);
                 case "petnone": return PetGame(3);
+                case "world": return WorldGame(false);
+                case "worldnight": return WorldGame(true);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -221,6 +223,34 @@ namespace UiPreview
             typeof(StoryState).GetField("MarcoEnd").SetValue(s.State.Stories, "partner");
             s.StoryHold = true;
             ToMidnight(s);
+            return s;
+        }
+
+        /// <summary>Step 9.2: two cities open, you are on the Boardwalk with places at home and in Alpenhof.</summary>
+        private static Simulation WorldGame(bool night)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 7;
+            s.Mode.Rules.UnlimitedMoney = false;
+            s.State.Wallet.Cash = 260000;
+            string why = null;
+            Action<bool, string> must = (ok, what) => { if (!ok) why = why ?? what; };
+            must(s.OpenCity("portsol"), "open: " + s.OpenCityReason("portsol"));
+            s.State.World.Tickets = 2;
+            must(s.OpenCity("alpenhof"), "open 2");
+            foreach (string street in new[] { "stadium", "oldtown", "village", "boardwalk" })
+            {
+                for (int d = 0; d < 3; d++) { ToMidnight(s); Night(s); }   // the team learns the place
+                ToMidnight(s);
+                List<string> all = s.PeopleAt("").Where(e => !e.IsTemp).Select(e => e.Id).ToList();
+                must(s.RentRestaurant(street, false, null, all), street + ": " + s.CityRentReason(street, false, null, all));
+                Night(s);
+            }
+            CityProgress p = s.CityProgress("portsol");
+            p.Served = 640; p.Local = 48;
+            p.Ratings.AddRange(new[] { 4.1, 4.3, 4.4, 4.2, 4.5, 4.3 });
+            if (why != null) throw new Exception(why);
+            if (night) ToMidnight(s); else Until(s, 13, 0);
             return s;
         }
 

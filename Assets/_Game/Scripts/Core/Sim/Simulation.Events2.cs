@@ -104,7 +104,7 @@ namespace Cafe.Core
         /// <summary>The music speaker is placed and playing.</summary>
         public bool SpeakerOn { get { return !_musicOff && HasPlaced(Catalog.FurnSpeaker); } }
         /// <summary>How much longer seated guests stay.</summary>
-        internal double StayFactor { get { return (SpeakerOn ? Balance.Upgrades2.SpeakerStay : 1.0) * PetStayFactor; } }
+        internal double StayFactor { get { return (SpeakerOn ? Balance.Upgrades2.SpeakerStay : 1.0) * PetStayFactor * CityStay; } }
 
         // ---------- multipliers ----------
 

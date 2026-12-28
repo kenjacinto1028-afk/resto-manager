@@ -83,13 +83,13 @@ namespace Cafe.Core
         {
             new[] { Meat, "hotdog burger taco_meat pepperoni pancetta pork_belly tapa bulgogi_beef pork_bones lamb stewing_beef beef_brisket wagyu steak ribs longganisa sausages puff_beef" },
             new[] { Poultry, "chicken chicken_wings duck eggs gyoza_box whole_chicken" },
-            new[] { Fish, "white_fish shrimp takoyaki_mix" },
-            new[] { Veg, "fries lemonade herb_fries berry_tea pumpkin_lemonade avocados corn bok_choy kimchi namul calamansi tomato_sauce vegetables thai_herbs viet_herbs green_papaya mango agua_fresca potatoes_mash" },
-            new[] { Dairy, "cheese mozzarella mascarpone cream cocoa peppermint_cocoa paneer tres_leches_cake halo_halo_mix bingsu_mix egg_tart_box tofu mango_lassi zaatar_cheese cream_cheese gelato ube_cake_box" },
+            new[] { Fish, "white_fish shrimp takoyaki_mix port_catch kira_salmon kira_tuna" },
+            new[] { Veg, "fries lemonade herb_fries berry_tea pumpkin_lemonade avocados corn bok_choy kimchi namul calamansi tomato_sauce vegetables thai_herbs viet_herbs green_papaya mango agua_fresca potatoes_mash alp_potatoes bella_aubergines bella_granita_mix" },
+            new[] { Dairy, "cheese mozzarella mascarpone cream cocoa peppermint_cocoa paneer tres_leches_cake halo_halo_mix bingsu_mix egg_tart_box tofu mango_lassi zaatar_cheese cream_cheese gelato ube_cake_box alp_cheese alpine_chocolate" },
             new[] { Grain, "buns dough naan_dough wonton_wrappers lumpia_wrappers rice_paper tortillas masa pasta pancit_noodles egg_noodles ramen_noodles rice_noodles glass_noodles "
-                + "jasmine_rice basmati rice_beans rice_cakes lentils bao_buns samosa_pastry mochi_box gulab_mix churro_mix banh_xeo_batter chickpea_mix flatbread baguette baklava_box knafeh_mix butter_pastry bagel_dough cake_mix macaroni batter_mix udon_noodles panko taiyaki_mix lasagna_sheets arborio hominy bibingka_mix" },
-            new[] { Coffee, "coffee iced_coffee barley_tea jasmine_tea masala_chai green_tea thai_iced_tea mint_tea viet_coffee matcha_latte" },
-            new[] { Steady, "soda craft_soda curry_spices sinigang_base gochujang miso thai_curry_paste peanut_sauce tahini che_mix coconut_milk horchata beer_keg house_keg cider house_wine root_beer_float sweet_sour cocktail" }
+                + "jasmine_rice basmati rice_beans rice_cakes lentils bao_buns samosa_pastry mochi_box gulab_mix churro_mix banh_xeo_batter chickpea_mix flatbread baguette baklava_box knafeh_mix butter_pastry bagel_dough cake_mix macaroni batter_mix udon_noodles panko taiyaki_mix lasagna_sheets arborio hominy bibingka_mix kira_sushi_rice bella_orecchiette river_sourdough river_scone_mix" },
+            new[] { Coffee, "coffee iced_coffee barley_tea jasmine_tea masala_chai green_tea thai_iced_tea mint_tea viet_coffee matcha_latte flat_white" },
+            new[] { Steady, "soda craft_soda curry_spices sinigang_base gochujang miso thai_curry_paste peanut_sauce tahini che_mix coconut_milk horchata beer_keg house_keg cider house_wine root_beer_float sweet_sour cocktail port_ice_syrup bella_olive_oil" }
         };
 
         private static readonly Dictionary<string, string> ByItem = BuildByItem();

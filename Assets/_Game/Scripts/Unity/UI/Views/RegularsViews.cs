@@ -11,21 +11,51 @@ namespace Cafe.Unity
     // Regulars window (and the end-of-day Regulars tab): the corner five and the street regulars (step 4.5b).
     public static partial class GameWindows
     {
-        // step 4.5b: the street filter
-        private static readonly string[] RegStreetIds = { "", Balance.City.CornerId, "office", "lowrent", "nightlife", "park", "station", "theatre" };
-        private static readonly string[] RegStreetNames = { "Every street", "Corner", "Office", "Lower-rent", "Nightlife", "Park", "Station", "Theatre" };
+        // step 4.5b: the street filter. Step 9.1: the streets of the city you look at
+        private static string _regCity = "";
+        private static string RegCity(Simulation sim) { return _regCity.Length > 0 ? _regCity : sim.CityHere; }
+
+        private static List<string> RegStreets(Simulation sim)
+        {
+            List<string> l = new List<string> { "" };
+            foreach (PlaceDef p in World.Streets(RegCity(sim))) l.Add(p.Id);
+            return l;
+        }
+
+        private static string ShortStreet(string id)
+        {
+            switch (id)
+            {
+                case "": return "Every street";
+                case Balance.City.CornerId: return "Corner";
+                case "office": return "Office";
+                case "lowrent": return "Lower-rent";
+                case "nightlife": return "Nightlife";
+                case "park": return "Park";
+                case "station": return "Station";
+                case "theatre": return "Theatre";
+                case "campus": return "University";
+                case "quay": return "Harbour";
+                case "stadium": return "Stadium";
+                case "suburbs": return "Suburbs";
+            }
+            return Catalog.PlaceName(id);
+        }
+
         private static string _regStreet = "";
 
         /// <summary>Find anything: select this regular, whatever the street filter said.</summary>
-        public static void PickRegular(string id) { _regStreet = ""; DataTableState.SetPick("regulars", id); }
+        public static void PickRegular(string id)
+        {
+            _regStreet = "";
+            RegularDef d = RegularCatalog.ById(id);
+            if (d != null) _regCity = World.CityOf(StreetOf(d));
+            DataTableState.SetPick("regulars", id);
+        }
 
         private static string StreetOf(RegularDef d) { return d.Street ?? Balance.City.CornerId; }
 
-        private static string StreetName(RegularDef d)
-        {
-            int i = Array.IndexOf(RegStreetIds, StreetOf(d));
-            return i < 0 ? d.Street : RegStreetNames[i];
-        }
+        private static string StreetName(RegularDef d) { return ShortStreet(StreetOf(d)); }
 
         private static string SigRegulars()
         {
@@ -33,7 +63,7 @@ namespace Cafe.Unity
             StringBuilder sb = new StringBuilder();
             List<Regular> all = sim.State.Regulars.All;
             for (int i = 0; i < all.Count; i++) sb.Append(all[i].Met ? 'm' : 'u').Append(all[i].Hearts).Append(sim.StreetStoryLines(all[i].Def.Id)).Append(sim.StoryLevel(all[i].Def.Id)).Append(',');
-            sb.Append(sim.Phase).Append('|').Append(_regStreet);
+            sb.Append(sim.Phase).Append('|').Append(_regStreet).Append(RegCity(sim)).Append(sim.CitiesOpen);
             return sb.ToString();
         }
 
@@ -148,7 +178,17 @@ namespace Cafe.Unity
             Simulation sim = c.Sim;
             if (endOfDay && sim.LastReport != null) BuildRegularNews(c, root);
 
-            VisualElement streets = Ui.Segmented(c, RegStreetNames, i => _regStreet == RegStreetIds[i], i => _regStreet = RegStreetIds[i], true);
+            if (sim.CitiesOpen > 0)   // step 9.2
+            {
+                List<string> cities = new List<string> { Balance.World.Home };
+                foreach (CityDef d in World.Cities) if (sim.CityOpen(d.Id)) cities.Add(d.Id);
+                VisualElement pick = Ui.Segmented(c, cities.ConvertAll(World.Name).ToArray(), i => RegCity(c.Sim) == cities[i], i => { _regCity = cities[i]; _regStreet = ""; }, true);
+                pick.AddToClassList("street-pick");
+                root.Add(pick);
+            }
+            List<string> ids = RegStreets(sim);
+            if (!ids.Contains(_regStreet)) _regStreet = "";
+            VisualElement streets = Ui.Segmented(c, ids.ConvertAll(ShortStreet).ToArray(), i => _regStreet == ids[i], i => _regStreet = ids[i], true);
             streets.AddToClassList("street-pick");
             root.Add(streets);
 
@@ -166,7 +206,7 @@ namespace Cafe.Unity
             });
             t.Col(new Column<Regular>("Street", 92)
             {
-                SortKey = r => Array.IndexOf(RegStreetIds, StreetOf(r.Def)),
+                SortKey = r => ids.IndexOf(StreetOf(r.Def)),
                 Text = r => StreetName(r.Def),
                 Sub = r => r.Def.WeekendsOnly ? "Weekends" : "",
                 Tip = "Where you meet them. The corner five follow you everywhere."
@@ -195,7 +235,7 @@ namespace Cafe.Unity
             root.Add(t.Build(c, () =>
             {
                 List<Regular> all = c.Sim.State.Regulars.All;
-                List<Regular> list = all.FindAll(r => _regStreet.Length == 0 || StreetOf(r.Def) == _regStreet);
+                List<Regular> list = all.FindAll(r => _regStreet.Length == 0 ? ids.Contains(StreetOf(r.Def)) : StreetOf(r.Def) == _regStreet);
                 list.Sort((a, b) => a.Met != b.Met ? (a.Met ? -1 : 1) : a.Def.ArriveMinute != b.Def.ArriveMinute ? a.Def.ArriveMinute - b.Def.ArriveMinute : all.IndexOf(a) - all.IndexOf(b));
                 return list;
             }));

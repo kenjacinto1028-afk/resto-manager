@@ -122,6 +122,9 @@ namespace Cafe.Core
         /// <summary>Step 3.2/3.3: a rented restaurant. One area with two rooms: the kitchen (machines) and the dining room (tables, benches, decor).</summary>
         public static BuildArea Restaurant(string placeId)
         {
+            // step 9.4: rooms in Kirabashi are half as deep: the back of the floor is somebody else's
+            bool tiny = World.CityOf(placeId) == World.Kirabashi;
+            double back = tiny ? Balance.City.RoomZ0 + Balance.City.RoomDepth - Balance.World.RoomDepth : Balance.City.RoomZ0;
             return new BuildArea
             {
                 Id = Balance.City.AreaPrefix + placeId,
@@ -131,11 +134,11 @@ namespace Cafe.Core
                 Width = Balance.City.RoomX0 + Balance.City.RoomWidth - Balance.Kitchen.X0,   // x -4.5 to 12.0
                 Depth = Balance.City.RoomDepth,
                 Kinds = new[] { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor, FurnitureDef.KindMachine },
-                SeatCap = Balance.City.RestaurantSeatCap,
+                SeatCap = tiny ? Balance.World.Seats : Balance.City.RestaurantSeatCap,
                 Zones = new[]
                 {
                     new BuildZone { Name = "kitchen", X0 = Balance.Kitchen.X0, Z0 = Balance.Kitchen.Z0, X1 = Balance.Kitchen.X1, Z1 = Balance.Kitchen.Z1, Kinds = new[] { FurnitureDef.KindMachine } },
-                    new BuildZone { Name = "dining room", X0 = Balance.City.RoomX0, Z0 = Balance.City.RoomZ0, X1 = Balance.City.RoomX0 + Balance.City.RoomWidth, Z1 = Balance.City.RoomZ0 + Balance.City.RoomDepth,
+                    new BuildZone { Name = "dining room", X0 = Balance.City.RoomX0, Z0 = back, X1 = Balance.City.RoomX0 + Balance.City.RoomWidth, Z1 = Balance.City.RoomZ0 + Balance.City.RoomDepth,
                         Kinds = new[] { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor } }
                 }
             };
@@ -148,10 +151,11 @@ namespace Cafe.Core
             a.X0 = Balance.Lot.KitchenX0; a.Z0 = Balance.Lot.KitchenZ0;
             a.Width = Balance.Lot.DiningX0 + Balance.Lot.DiningCellsX * Balance.Build.CellSize - a.X0;   // x -8.5 to 16.0
             a.Depth = Balance.City.RoomZ0 + Balance.City.RoomDepth - a.Z0;
-            a.SeatCap = Balance.Lot.SeatCap;
+            bool tiny = World.CityOf(placeId) == World.Kirabashi;   // step 9.4
+            a.SeatCap = tiny ? Balance.World.OwnSeats : Balance.Lot.SeatCap;
             a.Plan = plan;
             a.Zones[0].X0 = Balance.Lot.KitchenX0; a.Zones[0].Z0 = Balance.Lot.KitchenZ0;
-            a.Zones[1].Z0 = Balance.Lot.DiningZ0; a.Zones[1].X1 = a.X0 + a.Width;
+            a.Zones[1].Z0 = tiny ? Balance.City.RoomZ0 + Balance.City.RoomDepth - Balance.World.OwnRoomDepth : Balance.Lot.DiningZ0; a.Zones[1].X1 = a.X0 + a.Width;
             return a;
         }
 
@@ -340,8 +344,9 @@ namespace Cafe.Core
             AreaId = areaId;
             Plan = plan;
             FurnitureDef d = Catalog.FurnitureItem(Catalog.FurnTableClassic);
+            bool tiny = World.CityOf(areaId.Substring(Balance.City.AreaPrefix.Length)) == World.Kirabashi;   // step 9.4
             for (int i = 0; i < Balance.City.FreeTables; i++)
-                Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = Balance.City.FreeTableX, Z = i == 0 ? Balance.City.FreeTable1Z : Balance.City.FreeTable2Z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
+                Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = tiny && i > 0 ? Balance.World.FreeTable2X : Balance.City.FreeTableX, Z = tiny ? Balance.World.FreeTableZ : i == 0 ? Balance.City.FreeTable1Z : Balance.City.FreeTable2Z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
             EnsureMachines(owned);   // step 3.3: the kitchen comes with its machines
         }
 

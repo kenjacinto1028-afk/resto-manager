@@ -447,7 +447,8 @@ namespace Cafe.Unity
             {
                 Button on = (Button)Ui.Switch(c, "On the menu", () => !c.Sim.SwitchedOff(id), () => c.Sim.SetOnMenu(id, c.Sim.SwitchedOff(id)));
                 Tooltip.Add(on, "Switch a dish off to stop selling it.");
-                root.Add(Ui.Why(c, on, () => c.Sim.OnMenuBlockReason(id, c.Sim.SwitchedOff(id))));
+                root.Add(Ui.Why(c, on, () => c.Sim.OnMenuBlockReason(id, c.Sim.SwitchedOff(id))
+                    ?? (d.City != null && c.Sim.WaitsForNoodles(id) ? "On sale once its groceries have arrived here." : c.Sim.SushiReason(id))));   // step 9.3
             }
             else root.Add(Ui.Text("Always on the menu.", "t-small", "t-soft"));
 

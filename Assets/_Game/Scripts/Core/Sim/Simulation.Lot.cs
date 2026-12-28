@@ -103,6 +103,7 @@ namespace Cafe.Core
                 string second = SecondLeaseReason(p, coming);
                 if (second != null) return second;
             }
+            if (first && ClosedCityReason(p) != null) return ClosedCityReason(p);   // step 9.2
             if (RescueOpen) return "Sort out the money trouble first.";
             if (first && DaysPlayed <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
             double price = LotPrice(p.Id);
@@ -234,6 +235,10 @@ namespace Cafe.Core
             string when = BuildBlockReason();
             if (State.Furniture.Plan == null) return new FloorPreview { Tool = tool, Reason = when };
             FloorPreview r = State.Furniture.Plan.Paint(tool, x0, z0, x1, z1, out after);
+            // step 9.4: a building in Kirabashi cannot grow further back
+            if (tool != FloorTool.Remove && World.CityOf(City.Rented) == World.Kirabashi)
+                for (int i = 0; i < r.Cells.Count && r.Reason == null; i++)
+                    if (!r.Cells[i].Kitchen && r.Cells[i].Z < Area.Zones[1].Z0) r.Reason = "Buildings in Kirabashi stop here.";
             // cells something stands on are shown red
             if (tool == FloorTool.Remove)
                 for (int i = r.Cells.Count - 1; i >= 0; i--)

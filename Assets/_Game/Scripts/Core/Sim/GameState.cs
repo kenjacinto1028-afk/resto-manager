@@ -234,6 +234,7 @@ namespace Cafe.Core
             s.Bonds = Bonds.Write();   // step 8.3
             s.CookOff = CookOff.Write();   // step 8.7
             s.Pet = Pet.Write();   // step 8.8
+            s.World = World.Write();   // step 9.2
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -247,6 +248,7 @@ namespace Cafe.Core
             GameState g = NewGame(s.RngState);
             g.Day = Math.Max(1, s.Day);
             g.Mode = ModeState.Read(s, g.Day);   // step 7.1: first, so "everything unlocked" keeps its orders and prices
+            g.World.Load(s.World);   // step 9.2: before the orders and the sites
             g.Wallet.Cash = s.Cash;
             g.Rng.State = s.RngState;
             g.OwnDishes.Load(s, g.Day);   // step 6.14: before prices, menu switches, the signature, the brand and the sites
@@ -336,7 +338,7 @@ namespace Cafe.Core
         /// <summary>Step 5.1: the parked places; a person whose place is gone (or who runs the stand) comes back to where you are.</summary>
         private void LoadSites(SaveState s)
         {
-            Sites.Load(s, City, Style);
+            Sites.Load(s, City, Style, Mode.Rules.AllCities ? Cafe.Core.World.Cities.Length : World.Open.Count);
             for (int i = 0; i < Staff.People.Count; i++)
             {
                 Employee e = Staff.People[i];
@@ -384,7 +386,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in order)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, UnlockChapters)) bad.Add(kv.Key);
+                if (p == null || !SupplierOpen(p.SupplierId)) bad.Add(kv.Key);
             }
             for (int i = 0; i < bad.Count; i++) order.Remove(bad[i]);
         }

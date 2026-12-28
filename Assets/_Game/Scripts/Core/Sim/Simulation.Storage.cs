@@ -21,7 +21,8 @@ namespace Cafe.Core
         public int FreshNights(string itemId)
         {
             SpoilGroup g = Catalog.GroupOf(itemId);
-            return (HasWalkIn ? g.WalkInNights : g.Nights) + (g.Cooler && OwnerHas(OwnerCatalog.Chef3) ? Balance.Owner.ExtraNights : 0);   // step 5B.1
+            int n = (HasWalkIn ? g.WalkInNights : g.Nights) + (g.Cooler && OwnerHas(OwnerCatalog.Chef3) ? Balance.Owner.ExtraNights : 0);   // step 5B.1
+            return g.Id == "G" && !HasWalkIn && InCity(World.PortSol) && Season == Season.Summer ? Math.Max(1, n - 1) : n;   // step 9.3
         }
 
         /// <summary>Why the walk-in cannot go (the fresh food would not fit without it), or null.</summary>
@@ -66,6 +67,8 @@ namespace Cafe.Core
         public string PackBlockReason(string productId)
         {
             ProductDef p = Catalog.Product(productId);
+            string pass = p == null ? null : PassReason(p.SupplierId);   // step 9.4
+            if (pass != null) return pass;
             if (p == null || !UsesCooler(p.ItemId)) return null;
             int after = CoolerAfterDelivery() + p.Portions;
             return after > CoolerSize ? CoolerFullText(after) : null;
@@ -103,9 +106,11 @@ namespace Cafe.Core
             if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, CoolerSize - State.Stock.CoolerUsed()));
             int toss = portions - keep;
             if (nights <= 0) nights = FreshNights(itemId);   // step 3.6
+            HashSet<string> before = CityGoods.IsCityGood(itemId) && NeverHad(itemId) ? SellableSet() : null;   // step 9.3
             bool firstUdon = itemId == Catalog.UdonNoodles && WaitsForNoodles(Catalog.Udon);   // menu pack 11
             if (keep > 0) State.Stock.Receive(itemId, keep, quality, totalCost * keep / portions, nights);
             if (firstUdon && keep > 0) FitUdon();
+            if (before != null && keep > 0) FitNewItems(before);   // step 9.3
             if (toss > 0)
             {
                 double cost = totalCost * toss / portions;

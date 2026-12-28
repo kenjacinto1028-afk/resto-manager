@@ -224,6 +224,13 @@ namespace Cafe.Core
             int need = Balance.StreetChange.ChaptersNeeded;
             if (r.ChaptersDone.Count > 0 && sim.State.ChaptersCompleted >= need && sim.State.ChaptersCompleted - r.ChaptersDone.Count < need)
                 paper.Add(new NewsStory { Section = "Around town", Headline = "Two new streets open up", Text = "Station square and Theatre row now have restaurants to rent. See Town." });
+            if (sim.ChapterDoneTonight(r, Balance.Places.FirstChapters))   // step 9.1
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Restaurants to rent in the Old town and the University quarter", Text = "The Old town brings tourists and long lunches; the University quarter students, late nights and quiet holidays. See Town." });
+            if (sim.ChapterDoneTonight(r, Balance.Places.SecondChapters))
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Three new streets open up", Text = "The Harbour market is up before dawn, the Stadium district waits for match day and the Suburb mall for its families. See Town." });
+            sim.CityNews(paper);   // step 9.2
+            string match = sim.MatchStory();
+            if (match != null) paper.Add(new NewsStory { Section = "Around town", Headline = match, Text = "Four times as many people from 11:00 in the Stadium district, and they come in groups. Book extra hands." });
             for (int i = 0; i < sim.StreetChanges.All.Count; i++)
             {
                 StreetChange c = sim.StreetChanges.All[i];
@@ -256,9 +263,9 @@ namespace Cafe.Core
             {
                 ReviewEffect e = r.Reviews[i];
                 CriticDef c = Catalog.Critic(e.CriticId);
-                bool fest = c.Street.Length == 0;
+                bool fest = c.Street.Length == 0 && string.IsNullOrEmpty(c.City);   // step 9.2: a city critic visits the street you are on
                 TruckDay t = sim.TruckToday;
-                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : Catalog.Place(c.Street).TheName;
+                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : (c.Street.Length > 0 ? Catalog.Place(c.Street) : sim.HerePlace).TheName;
                 string why = fest ? (t != null ? t.CriticWhy : "") : sim.Critic.Why;
                 string body = e.Stars > 0
                     ? string.Format(ReviewTexts[e.Stars], where) + " Verdict: " + e.Stars + " of 5 stars."

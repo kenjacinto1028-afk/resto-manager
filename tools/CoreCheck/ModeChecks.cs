@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Cafe.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -135,7 +136,7 @@ namespace CoreCheck
             List<string> bad = new List<string>();
             int made = 0;
             for (int chapter = 0; chapter <= ProgressCatalog.Chapters.Length; chapter++)
-                foreach (PlaceDef place in Catalog.Neighbourhoods)
+                foreach (PlaceDef place in Catalog.Neighbourhoods.Where(p => p.City == "home"))
                     for (int season = 0; season < 4; season++)
                     {
                         string id = "chapter " + chapter + " " + place.Id + " season " + season;
