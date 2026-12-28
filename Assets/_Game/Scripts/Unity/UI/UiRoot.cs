@@ -51,6 +51,9 @@ namespace Cafe.Unity
         public PhotoBar Photo { get; private set; }
         public WindowManager Windows { get; private set; }
         public FindView Find { get; private set; }
+        public VisualElement MenuLayer { get; private set; }      // step 10.1: the start menu, under the windows
+        public VisualElement CurtainLayer { get; private set; }   // step 10.1: over everything
+        public MenuView Menu { get; private set; }
         public GameRunner Runner { get { return _runner; } }
         public StandView Stand { get { return _stand; } }
         public Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
@@ -105,6 +108,7 @@ namespace Cafe.Unity
                 Debug.LogException(ex);
                 if (_root != null) _root.style.display = DisplayStyle.None;
                 if (_legacy != null) _legacy.enabled = true;
+                if (_runner.InMenu) _runner.StartWithoutMenu();   // the old panel has no menu
             }
         }
 
@@ -164,6 +168,8 @@ namespace Cafe.Unity
             HudLayer = Layer("hud");
             _nightScrim = Layer("night-scrim");
             _nightScrim.style.display = DisplayStyle.None;
+            MenuLayer = Layer("menu-layer");
+            MenuLayer.style.display = DisplayStyle.None;
             WindowLayer = Layer("windows");
             CenterLayer = Layer("center-layer");
             CenterLayer.RemoveFromClassList("layer");
@@ -178,6 +184,7 @@ namespace Cafe.Unity
             HeatLayer = Layer("heat-layer");     // step 3.3: stays on in the Shop and in play
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
+            CurtainLayer = Layer("curtain");
 
             Windows = new WindowManager(WindowLayer, CenterLayer, _runner, this);
             GameWindows.Register(Windows, this);
@@ -190,6 +197,7 @@ namespace Cafe.Unity
             Photo = new PhotoBar(this, PhotoLayer);
             ShopUi = new ShopPanel(this, BuildLayer);
             _heatLegend = new HeatLegend(this, HeatLayer);
+            Menu = new MenuView(this, MenuLayer, CurtainLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -204,6 +212,29 @@ namespace Cafe.Unity
             Ui.Show(ModalLayer, !on);
             Ui.Show(PhotoLayer, on);
             Ui.Show(HeatLayer, !on);
+            Tooltip.Hide();
+        }
+
+        /// <summary>Step 10.1. The start menu on: only the menu, windows and toasts. Off: the game's layers again.</summary>
+        public void SetMenuUi(bool on)
+        {
+            Ui.Show(OverlayLayer, !on);
+            Ui.Show(HudLayer, !on);
+            Ui.Show(CardLayer, !on);
+            Ui.Show(ModalLayer, !on);
+            Ui.Show(HeatLayer, !on);
+            Ui.Show(MenuLayer, on);
+            if (on)
+            {
+                Ui.Show(PhotoLayer, false);
+                Ui.Show(BuildLayer, false);
+                Ui.Show(_nightScrim, false);
+                ToastLayer.EnableInClassList("toasts-night", false);
+                ToastLayer.EnableInClassList("toasts-window", false);
+                ToastLayer.EnableInClassList("toasts-detail", false);
+                ToastLayer.EnableInClassList("toasts-brand", false);
+                _rainTint.style.backgroundColor = Color.clear;
+            }
             Tooltip.Hide();
         }
 
@@ -244,13 +275,31 @@ namespace Cafe.Unity
             {
                 // a different game was loaded or started
                 _lastGeneration = _runner.Generation;
-                _menuPaused = false;
-                CardGuestId = -1;
-                StopFollow();   // step 6.11
-                Windows.ForceClose();
-                Windows.ClearHistory();
-                _lastPhase = (DayPhase)(-1);
+                if (!(_runner.InMenu && Menu.On))   // step 10.1: a new show behind the menu leaves the open window alone
+                {
+                    _menuPaused = false;
+                    CardGuestId = -1;
+                    StopFollow();   // step 6.11
+                    Windows.ForceClose();
+                    Windows.ClearHistory();
+                    _lastPhase = (DayPhase)(-1);
+                }
             }
+
+            // step 10.1: the start menu has no end of day, goals, follow or HUD
+            Menu.TickCurtain();
+            if (_runner.InMenu)
+            {
+                if (!Menu.On) Menu.Open();
+                Menu.Tick();
+                bool refresh = _dirty;
+                _dirty = false;
+                Windows.Tick(refresh);
+                _floating.TickToasts();
+                TickTooltip();
+                return;
+            }
+            if (Menu.On) Menu.Shut();
 
             // midnight: the end-of-day window opens by itself and stays until "Open tomorrow"
             if (sim.Phase != _lastPhase)
@@ -293,7 +342,7 @@ namespace Cafe.Unity
             if (PhotoMode.Active) Photo.Tick();
             if (ShopMode.Active) ShopUi.Tick();
             _heatLegend.Tick();
-            if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
+            TickTooltip();
 
             Ui.Show(_nightScrim, sim.Phase == DayPhase.Midnight && !ShopMode.Active);   // step 5.4: not dimmed while you build
             ToastLayer.EnableInClassList("toasts-night", sim.Phase == DayPhase.Midnight);   // play test 1
@@ -307,9 +356,14 @@ namespace Cafe.Unity
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }
 
+        private void TickTooltip()
+        {
+            if (_root.panel != null) Tooltip.Tick(_root.panel, RuntimePanelUtils.ScreenToPanel(_root.panel, MouseGui), MouseKnown);
+        }
+
         private void LateUpdate()
         {
-            if (!_built || _failed || Sim == null || _root.style.display == DisplayStyle.None) return;
+            if (!_built || _failed || Sim == null || _runner.InMenu || _root.style.display == DisplayStyle.None) return;
             _overlay.Tick();   // after the cameras and people have moved this frame
         }
 
@@ -474,6 +528,7 @@ namespace Cafe.Unity
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (Menu != null) Menu.Destroy();
             if (_settings != null) Destroy(_settings);
         }
     }

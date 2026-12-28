@@ -71,7 +71,7 @@ namespace Cafe.Unity
             if (_runner == null || _runner.Sim == null) return;
             if (_generation != _runner.Generation) { _generation = _runner.Generation; }
             Simulation sim = _runner.Sim;
-            bool show = On && sim.AtRestaurant;
+            bool show = On && sim.AtRestaurant && !_runner.InMenu;   // step 10.1: not over the start menu
             if (_root == null)
             {
                 if (!show) return;

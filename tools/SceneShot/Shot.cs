@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using UnityEngine; using Cafe.Core; using Newtonsoft.Json.Linq;
 namespace Cafe.Unity
 {
-    public sealed class GameRunner : MonoBehaviour { public Simulation Sim; public int Generation = 1; public bool Paused; public double SpeedMultiplier = 1; public int SpeedIndex = 1; public void AddToast(string s) { } }
+    public sealed class GameRunner : MonoBehaviour { public Simulation Sim; public int Generation = 1; public bool Paused, InMenu; public double SpeedMultiplier = 1; public int SpeedIndex = 1; public void AddToast(string s) { } }
     public sealed class ShopMode : MonoBehaviour { public static bool Active; }
     public sealed class PictureLook : MonoBehaviour { public static float Night, Golden; public void Set(float n, float g) { Night = n; Golden = g; } }   // draw.py paints the finishing touch
     public static class GameWindows { public const string StyleWin = "style"; }

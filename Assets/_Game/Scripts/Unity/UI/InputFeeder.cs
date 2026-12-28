@@ -31,6 +31,12 @@ namespace Cafe.Unity
             bool newUi = ui != null && ui.Active;
             if (ui != null && (e.isMouse || e.type == EventType.Repaint)) { ui.MouseGui = e.mousePosition; ui.MouseKnown = true; }
             if (newUi && e.type == EventType.MouseDown) UI.Tooltip.OnClick();
+            // step 10.1: in the start menu only the menu's own keys do anything (no camera, shortcuts or world clicks)
+            if (_runner.InMenu)
+            {
+                if (newUi && e.type == EventType.KeyDown && !ui.TextFocused) ui.Menu.HandleKey(e);
+                return;
+            }
             bool overUi = newUi && e.isMouse && ui.IsPointerOverUi(e.mousePosition);
             if (newUi && e.type == EventType.ScrollWheel && ui.IsPointerOverUi(e.mousePosition)) return;
             if (overUi && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown)) return;
