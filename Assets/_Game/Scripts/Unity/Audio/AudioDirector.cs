@@ -175,16 +175,20 @@ namespace Cafe.Unity
             if (Instance == this) Instance = null;
         }
 
+        /// <summary>Step 10.1: the show behind the start menu makes no sales or day sounds.</summary>
+        private bool Show { get { return _runner != null && _runner.InMenu; } }
+
         private void OnServed(Guest g, double bill)
         {
+            if (Show) return;
             _coinFlip = !_coinFlip;
             Play(_coinFlip ? "sale_coins" : "sale_coins_2");
             Play(_coinFlip ? "serve_plate" : "serve_plate_2", 0.8f);
             if (g.OrderedSoda) Play("soda_pop", 0.8f);
         }
 
-        private void OnDayEnded(DayReport r) { Play("day_end"); Play("newspaper"); }
-        private void OnDayStarted(int day) { Play("day_start"); }
+        private void OnDayEnded(DayReport r) { if (Show) return; Play("day_end"); Play("newspaper"); }
+        private void OnDayStarted(int day) { if (Show) return; Play("day_start"); }
         private void OnGameOver() { Play("game_over"); }
         private void OnTutorialFinished() { Play("chapter_complete"); }
 
@@ -232,7 +236,7 @@ namespace Cafe.Unity
             if (_runner == null || _runner.Sim == null) return;
             if (_events == null || _boundGeneration != _runner.Generation) Subscribe();
 
-            if (Time.unscaledTime >= _pollAt)
+            if (!Show && Time.unscaledTime >= _pollAt)
             {
                 _pollAt = Time.unscaledTime + 1f;
                 Poll();
@@ -307,7 +311,7 @@ namespace Cafe.Unity
             Fade(_ambDay, Path_street_day, "street_day", ref _gDay, isDay ? 1f : 0f, dt / 3f, _ambience);
             Fade(_ambNight, Path_street_night, "street_night", ref _gNight, isDay ? 0f : 1f, dt / 3f, _ambience);
             Fade(_ambRain, Path_rain, "rain", ref _gRain, (float)sim.Weather.Intensity, dt / 2f, _ambience);
-            bool cooking = sim.ServiceLine.Phase == ServicePhase.Cook;
+            bool cooking = !Show && sim.ServiceLine.Phase == ServicePhase.Cook;
             Fade(_sizzle, Path_grill_sizzle_loop, "grill_sizzle_loop", ref _gSizzle, cooking ? 1f : 0f, dt / 0.4f, _effects);
         }
 

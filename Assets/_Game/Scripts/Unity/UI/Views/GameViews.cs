@@ -11,6 +11,18 @@ namespace Cafe.Unity
     {
         private static int _savesBump;
 
+        /// <summary>Goes up when a save is written or deleted here (the start menu redraws its buttons).</summary>
+        internal static int SavesVersion { get { return _savesBump; } }
+
+        /// <summary>Step 10.1: on every tab of the Paused window.</summary>
+        private static void BuildPausedFooter(UiCtx c, VisualElement root)
+        {
+            const string tip = "A save is the morning, so you come back to this morning.";
+            root.Add(Ui.Spacer());
+            root.Add(ConfirmBtn(c, "Main menu", "Lose today's progress?", "", () => c.Runner.OpenMenu(), null, tip));
+            root.Add(ConfirmBtn(c, "Exit game", "Lose today's progress?", "", GameRunner.Quit, null, tip));
+        }
+
         private static string SigSaves()
         {
             GameRunner r = _ui != null ? _ui.Runner : null;
@@ -20,6 +32,7 @@ namespace Cafe.Unity
 
         private static void BackToGame(UiCtx c, VisualElement root)
         {
+            if (c.Runner.InMenu) return;   // step 10.1: there is no game to go back to
             Button back = Ui.Btn("Back to the game", () => c.Root.Windows.Close(), "primary", "play");
             back.AddToClassList("pause-back");
             root.Add(back);
@@ -54,6 +67,17 @@ namespace Cafe.Unity
             root.Add(row);
 
             root.Add(Ui.SectionTitle("Load"));
+            LoadTable(c, root);
+
+            Button fresh = Ui.Btn("New game", () => c.Root.Windows.Open(NewGame), "", "plus");
+            fresh.AddToClassList("pause-new");
+            root.Add(fresh);
+        }
+
+        /// <summary>Every save of every mode, with Load and Delete (the Paused window and the start menu).</summary>
+        private static void LoadTable(UiCtx c, VisualElement root)
+        {
+            GameRunner runner = c.Runner;
             List<SlotInfo> all = runner.Saves.ListAll();
             DataTable<SlotInfo> t = new DataTable<SlotInfo>("game.saves") { Empty = "No saves yet. Use Save here above." };
             t.Filter("All", s => true);
@@ -70,10 +94,10 @@ namespace Cafe.Unity
                 Cell = (cx, s) =>
                 {
                     VisualElement buttons = Ui.Row();
-                    Button load = ConfirmBtn(cx, "Load", "Sure?", "", () => { if (!runner.LoadSlot(s.Name)) _savesBump++; }, () => true);
+                    Button load = ConfirmBtn(cx, "Load", "Sure?", "", () => { if (!runner.LoadSlot(s.Name)) _savesBump++; }, () => !runner.InMenu);
                     load.AddToClassList("btn-small");
                     load.SetEnabled(!s.Damaged);
-                    Tooltip.Add(load, s.Damaged ? "This save cannot be read." : "Go back to the morning of this save. Today's progress is lost.");
+                    Tooltip.Add(load, s.Damaged ? "This save cannot be read." : runner.InMenu ? "Start from the morning of this save." : "Go back to the morning of this save. Today's progress is lost.");
                     buttons.Add(load);
                     if (SaveService.BaseOf(s.Name) != Balance.Save.AutoSlot)
                     {
@@ -87,10 +111,6 @@ namespace Cafe.Unity
             t.DefaultSort = 3;
             t.DefaultDesc = true;
             root.Add(t.Build(c, () => all));
-
-            Button fresh = Ui.Btn("New game", () => c.Root.Windows.Open(NewGame), "", "plus");
-            fresh.AddToClassList("pause-new");
-            root.Add(fresh);
         }
 
         /// <summary>"2026-12-23T10:15:00Z" as your local "2026-12-23 11:15".</summary>

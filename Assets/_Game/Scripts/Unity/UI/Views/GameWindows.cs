@@ -162,8 +162,11 @@ namespace Cafe.Unity
             game.Tab("saves", "Saves", BuildSaves, SigSaves);
             game.Tab("rules", "Rules", BuildRules, SigRules).Available = () => Sim.Mode.IsSandbox;   // step 7.2
             game.Tab("sound", "Sound", BuildSound, null);
+            game.Tab("display", "Display", BuildDisplay, null);   // step 10.1
             game.Tab("controls", "Controls", BuildControls, null);
+            game.Footer = BuildPausedFooter;   // step 10.1
             wm.Register(game);
+            RegisterMenuWindows(wm);
 
             RegisterModes(wm);
             RegisterChallenges(wm);   // step 7.1 and 7.2
