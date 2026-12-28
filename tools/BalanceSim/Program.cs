@@ -65,6 +65,8 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "challenge") return ChallengeMain(args.Length > 1 ? int.Parse(args[1]) : 5);   // step 7.3
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
             if (args.Length > 0 && args[0] == "owndish-worker") return OwnDishWorker(uint.Parse(args[1]), int.Parse(args[2]));
+            if (args.Length > 0 && args[0] == "mastery") return MasteryMain(args.Length > 1 ? int.Parse(args[1]) : 32);   // step 11.2
+            if (args.Length > 0 && args[0] == "mastery-worker") return MasteryWorker(args[1] == "1", int.Parse(args[2]), int.Parse(args[3]));
             if (args.Length > 0 && args[0] == "staff") return StaffMain(args.Length > 1 ? int.Parse(args[1]) : 40, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.3
             if (args.Length > 0 && args[0] == "marco") return MarcoMain(args.Length > 1 ? int.Parse(args[1]) : 40);   // step 8.4
             if (args.Length > 0 && args[0] == "pet") return PetMain(args.Length > 1 ? int.Parse(args[1]) : 20, args.Length > 2 ? int.Parse(args[2]) : 28);   // step 8.8
@@ -121,6 +123,7 @@ namespace BalanceSim
                 if (_rushPaired) RushDay(sim);   // step 11.1
                 RunDay(sim);
                 DayReport r = sim.LastReport;
+                if (DayProfits != null) { DayProfits.Add(sim.ProfitToday); PickMasterySignature(sim); MasteryMastered = sim.MasteryFoodsAtLeast(MasteryState.MaxLevel); }   // step 11.2
                 _income += r.Sales + r.ExtraIncome + r.TruckSales + r.SiteSales;
 
                 s.Served += r.Served;

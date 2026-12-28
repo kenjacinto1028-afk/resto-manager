@@ -33,6 +33,7 @@ namespace CoreCheck
         {
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            ModeRules.ChecksWithoutMastery = true;   // step 11.2: older games compare numbers; CheckMastery switches it on
 
             if (args.Length > 0)
             {
@@ -367,6 +368,10 @@ namespace CoreCheck
             CheckOwnDishPlaces();
             CheckOwnDishTalk();
             CheckOwnDishSaves();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Dish mastery (step 11.2) ===");
+            CheckMastery();
 
             Console.WriteLine();
             Console.WriteLine("=== Save checks ===");

@@ -19,7 +19,7 @@ namespace BalanceSim
     internal static partial class Program
     {
         private static readonly int PreDays = int.Parse(Environment.GetEnvironmentVariable("PREDAYS") ?? "24");     // days played once per seed; every arm starts from the morning of day 25
-        private const int PlayDays = 14;    // days counted after signing (the signing is at midnight of day 25)
+        private static int PlayDays = 14;    // days counted after signing (the signing is at midnight of day 25)
         private static readonly int[][] AllWindows = { new[] { 7, 18 }, new[] { 9, 18 }, new[] { 9, 21 }, new[] { 9, 24 }, new[] { 7, 24 }, new[] { 11, 24 } };
         private static readonly int[][] Windows = Environment.GetEnvironmentVariable("CITYWINDOWS") == null ? AllWindows : AllWindows.Where(w => w[0] + "-" + w[1] == Environment.GetEnvironmentVariable("CITYWINDOWS")).ToArray();
         private static readonly string L2 = Environment.GetEnvironmentVariable("L2") ?? "gcf";   // which window-2 stations the full bot staffs: g grill2, c counter2, f fryer2
@@ -304,6 +304,7 @@ namespace BalanceSim
                 DayReport r = sim.LastReport;
                 if (OwnArmSold != null && d > PreDays + 1) foreach (KeyValuePair<string, int> kv in r.SoldByItem) { int was; OwnArmSold.TryGetValue(kv.Key, out was); OwnArmSold[kv.Key] = was + kv.Value; }
                 PickSignature(sim, r);   // step 5B.1
+                if (DayProfits != null) { DayProfits.Add(sim.ProfitToday); PickMasterySignature(sim); MasteryMastered = sim.MasteryFoodsAtLeast(MasteryState.MaxLevel); }   // step 11.2
                 if (Environment.GetEnvironmentVariable("CITYTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24))
                     Console.WriteLine(place + " d" + d + " passers " + r.Passersby + " served " + r.Served + " tooLong " + r.LineTooLong + " leftInLine " + r.LeftInLine + " soldOut " + r.SoldOut + " sales " + r.Sales.ToString("0") + " dog $" + sim.State.Prices.Get(Catalog.HotDog) + " rating " + r.AverageRating.ToString("0.00") + " rep " + r.Reputation.ToString("0.00") + " event " + sim.TodayEvent.Id + " groups " + r.TableGroups + " noTable " + r.GroupsNoTable + " gaveUp " + r.GroupsGaveUp + " seats " + sim.State.Furniture.SeatCount + " wages " + r.Wages.ToString("0") + " w2 " + r.Window2Served + " team " + sim.TeamCount + "/" + sim.TeamMax + " wHours " + Enumerable.Range(0, Schedule.Hours).Count(h => sim.State.Staff.Schedule.At(Stations.Waiter1, h) != "") + " walkersNoon " + sim.WalkerFactor().ToString("0.0") + RivalTrace(sim, place));
                 if (Environment.GetEnvironmentVariable("SCHEDTRACE") == place && open == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 9 : 7) && close == (Environment.GetEnvironmentVariable("TRACEOPEN") == "9" ? 18 : 24) && d == PreDays + 4) Console.WriteLine(string.Join("\n", Stations.Every.Select(st => st.PadRight(10) + string.Join("", Enumerable.Range(0, Schedule.Hours).Select(h => sim.State.Staff.Schedule.At(st, h) == "" ? "." : "#")))) + " wages " + r.Wages + " team " + sim.TeamCount);

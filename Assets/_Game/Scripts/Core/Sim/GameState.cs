@@ -112,6 +112,7 @@ namespace Cafe.Core
         public readonly LayoutBook Layouts = new LayoutBook();
         /// <summary>Step 6.14: the dishes you made up, shared by all your places.</summary>
         public readonly OwnDishState OwnDishes = new OwnDishState();
+        public readonly MasteryState Mastery = new MasteryState();   // step 11.2
         /// <summary>Step 8.1: where the story cards have got to.</summary>
         public readonly StoryState Stories = new StoryState();
         public readonly BondState Bonds = new BondState();   // step 8.3
@@ -231,6 +232,7 @@ namespace Cafe.Core
             Layouts.Save(s);   // step 6.12
             Trends.Save(s);   // step 6.13
             OwnDishes.Save(s);   // step 6.14
+            Mastery.Save(s);   // step 11.2
             s.Stories = Stories.Write();   // step 8.1
             s.Bonds = Bonds.Write();   // step 8.3
             s.CookOff = CookOff.Write();   // step 8.7
@@ -296,6 +298,9 @@ namespace Cafe.Core
             g.Needs.Load(s, g.Day);   // step 5B.3
             g.Layouts.Load(s);   // step 6.12
             g.Trends.Load(s, g.Day);   // step 6.13
+            g.Mastery.Load(s, g.Trends, g.OwnDishes, !g.Mode.IsChallenge && !ModeRules.ChecksWithoutMastery);   // step 11.2 (after the own dishes and Trends)
+            // without the skill Signature dish only a Mastered food stays the signature
+            if (!g.Owner.Skills.Contains(OwnerCatalog.Chef5) && g.Mastery.Level(g.Owner.Signature) < MasteryState.MaxLevel) g.Owner.Signature = "";
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
             if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);
@@ -368,6 +373,7 @@ namespace Cafe.Core
             if (Owner.Signature == id) Owner.Signature = "";
             Franchise.Items.Remove(id);
             Trends.Forget(id);
+            Mastery.Sold.Remove(id);
         }
 
         /// <summary>"Extra table" is owned exactly while two or more tables or benches are placed (so achievements and regular comments keep working).</summary>

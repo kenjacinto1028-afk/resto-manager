@@ -56,6 +56,10 @@ namespace Cafe.Core
         public bool FreeBuilding;
         /// <summary>Step 8.1: story cards, and the sandbox way to read them all at once.</summary>
         public bool Stories = true, FastStories;
+        /// <summary>Step 11.2: dish mastery.</summary>
+        public bool Mastery = true;
+        /// <summary>For checks only: CoreCheck's older games compare numbers, so they play (and count) without mastery.</summary>
+        public static bool ChecksWithoutMastery;
         /// <summary>Step 9.2: every city is open.</summary>
         public bool AllCities;
 
@@ -151,6 +155,7 @@ namespace Cafe.Core
             if (FreeBuilding) o["freeBuilding"] = true;
             if (!Stories) o["stories"] = false;
             if (FastStories) o["fastStories"] = true;
+            if (!Mastery) o["mastery"] = false;
             if (AllCities) o["allCities"] = true;
             if (MaxStaff > 0) o["maxStaff"] = MaxStaff;
             if (OpenFrom > 0) o["openFrom"] = OpenFrom;
@@ -196,6 +201,7 @@ namespace Cafe.Core
             r.FreeBuilding = Flag(o, "freeBuilding", r.FreeBuilding);
             r.Stories = Flag(o, "stories", r.Stories);
             r.FastStories = Flag(o, "fastStories", r.FastStories);
+            r.Mastery = Flag(o, "mastery", r.Mastery);
             r.AllCities = Flag(o, "allCities", r.AllCities);
             r.MaxStaff = Int(o, "maxStaff");
             r.OpenFrom = Int(o, "openFrom");
@@ -257,6 +263,7 @@ namespace Cafe.Core
             if (FreeBuilding) l.Add("Free building");
             if (!Stories) l.Add("No stories");
             if (FastStories) l.Add("Fast stories");
+            if (!Mastery) l.Add("No dish mastery");
             if (AllCities) l.Add("All cities open");
             if (MaxStaff > 0) l.Add("At most " + MaxStaff + " hired people");
             if (OpenFrom > 0) l.Add("Open only from " + GameClock.Format(OpenFrom * 60));

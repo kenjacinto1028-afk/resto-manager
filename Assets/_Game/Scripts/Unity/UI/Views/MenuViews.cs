@@ -289,8 +289,9 @@ namespace Cafe.Unity
                 string need = DietNeeds[i];
                 t.Filter(DietLetters[i], d => !d.IsDrink && Simulation.Fits(d.Id, need));
             }
+            if (c.Sim.MasteryOn) t.Filter("Not mastered yet", d => !d.IsDrink && !c.Sim.IsMastered(d.Id));   // step 11.2
             t.Dim = d => c.Sim.SwitchedOff(d.Id);
-            t.Col(new Column<MenuItemDef>("Dish") { SortKey = d => d.Name, Cell = (cx, d) => StockNameCell(cx, Ui.DishPic(d.Id), d.Name, () => DishLine(cx.Sim, d)) });
+            t.Col(new Column<MenuItemDef>("Dish") { SortKey = d => d.Name, Cell = (cx, d) => StockNameCell(cx, Ui.DishPic(d.Id), d.Name, () => DishLine(cx.Sim, d), () => cx.Sim.IsSignature(d.Id)) });
             t.Col(new Column<MenuItemDef>("Price", 150)
             {
                 SortKey = d => c.Sim.State.Prices.Get(d.Id),
@@ -329,6 +330,13 @@ namespace Cafe.Unity
                 Cell = (cx, d) => LivePill(cx,
                     () => Portions(cx.Sim, d) == 0 ? "Sold out" : LeftLow(cx.Sim, d) ? Portions(cx.Sim, d) + " low" : Portions(cx.Sim, d).ToString(),
                     () => Portions(cx.Sim, d) == 0 ? "bad" : LeftLow(cx.Sim, d) ? "warm" : "good")
+            });
+            if (c.Sim.MasteryOn) t.Col(new Column<MenuItemDef>("Mastery", 90)
+            {
+                DescFirst = true,
+                SortKey = d => d.IsDrink ? -1 : c.Sim.MasterySold(d.Id),
+                Tip = "The more you sell a food, the better your kitchen gets at it. Levels go up at midnight.",
+                Cell = (cx, d) => d.IsDrink ? (VisualElement)Ui.Text("-", "t-soft") : MasteryStars(cx, d.Id)
             });
             t.Detail(d => d.Id, BuildDishDetail);
             VisualElement table = t.Build(c, OwnedItems);
@@ -387,6 +395,73 @@ namespace Cafe.Unity
             if (Portions(sim, d) == 0) return TipSoldOut;
             if (Keep(sim, d) < 0) return TipLoss;
             return null;
+        }
+
+        /// <summary>Step 11.2: four small stars, one per mastery level.</summary>
+        private static VisualElement MasteryStars(UiCtx c, string id)
+        {
+            VisualElement stars = Ui.Row("stars");
+            for (int i = 0; i < MasteryState.MaxLevel; i++) stars.Add(Ui.Icon("star", "off"));
+            c.Add(() =>
+            {
+                int at = 0, level = c.Sim.MasteryLevel(id);
+                foreach (VisualElement star in stars.Children()) star.EnableInClassList("off", at++ >= level);
+            });
+            Tooltip.Add(stars, () => Balance.Mastery.Names[c.Sim.MasteryLevel(id)] + ". " + c.Sim.MasteryProgressText(id) + ".");
+            return stars;
+        }
+
+        /// <summary>Step 11.2: the mastery bar and the signature dish on the card of a food.</summary>
+        private static void BuildMastery(UiCtx c, MenuItemDef d, VisualElement root)
+        {
+            string id = d.Id;
+            if (c.Sim.MasteryOn)
+            {
+                root.Add(Ui.SectionTitle("Mastery"));
+                VisualElement head = Ui.Row("mastery-head");
+                head.Add(MasteryStars(c, id));
+                Label level = Ui.BoldText("", "mastery-name");
+                c.Text(level, () => Balance.Mastery.Names[c.Sim.MasteryLevel(id)]);
+                head.Add(level);
+                root.Add(head);
+                VisualElement bar = Ui.Bar(0f, "warm");
+                bar.AddToClassList("mastery-bar");
+                c.BarValue(bar, () =>
+                {
+                    int next = c.Sim.MasteryLevel(id) + 1;
+                    return next > MasteryState.MaxLevel ? 1f : (float)c.Sim.MasterySold(id) / Balance.Mastery.Sold[next];
+                });
+                root.Add(bar);
+                Label progress = Ui.Text("", "t-small", "t-wrap");
+                c.Text(progress, () => c.Sim.MasteryProgressText(id));
+                root.Add(progress);
+                Label gives = Ui.Text("", "t-small", "t-soft", "t-wrap");
+                c.Text(gives, () =>
+                {
+                    int now = c.Sim.MasteryLevel(id);
+                    return now >= MasteryState.MaxLevel ? "Gives: " + Simulation.MasteryGives(now) + "."
+                        : Balance.Mastery.Names[now + 1] + " gives: " + Simulation.MasteryGives(now + 1) + ".";
+                });
+                root.Add(gives);
+            }
+
+            VisualElement chip = Ui.Chip("Signature dish", "star", "warm");
+            chip.AddToClassList("mastery-chip");
+            c.Visible(chip, () => c.Sim.IsSignature(id));
+            root.Add(chip);
+            Label does = Ui.Text("", "t-small", "t-wrap");
+            c.Text(does, () => c.Sim.OwnerHas(OwnerCatalog.Chef5)
+                ? "Quality +" + Balance.Owner.SignatureQuality.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + ", picked " + Balance.Owner.SignatureWeight.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x as often."
+                : "Guests pick it " + Balance.Mastery.SignatureWeight.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x as often.");
+            c.Visible(does, () => c.Sim.IsSignature(id));
+            root.Add(does);
+            Button pick = Ui.Btn("Make signature dish", () => { c.Sim.SetSignature(id); UiRoot.MarkDirty(); }, "", "star");
+            VisualElement why = Ui.Why(c, pick, () => c.Sim.SignatureBlockReason(id));
+            c.Visible(why, () => !c.Sim.IsSignature(id) && (c.Sim.OwnerHas(OwnerCatalog.Chef5) || c.Sim.IsMastered(id)));
+            root.Add(why);
+            Label hint = Ui.Text("Master it to make it your signature dish.", "t-small", "t-soft", "t-wrap");
+            c.Visible(hint, () => c.Sim.MasteryOn && !c.Sim.IsMastered(id) && !c.Sim.OwnerHas(OwnerCatalog.Chef5));
+            root.Add(hint);
         }
 
         private static void BuildDishDetail(UiCtx c, MenuItemDef d, VisualElement root)
@@ -457,6 +532,8 @@ namespace Cafe.Unity
                 root.Add(Ui.SectionTitle("Spice"));
                 root.Add(SpiceChoice(c, id));
             }
+
+            if (!d.IsDrink) BuildMastery(c, d, root);   // step 11.2
 
             root.Add(Ui.SectionTitle("About"));
             Ui.KeyValue(root, "Cuisine", Catalog.CuisineName(d.Cuisine), "What kind of food it is. What you sell most decides what people know you for.");

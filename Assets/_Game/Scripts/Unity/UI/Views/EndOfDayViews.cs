@@ -45,6 +45,7 @@ namespace Cafe.Unity
             for (int i = 0; i < r.Achievements.Count; i++) chips.Add(Ui.Chip("Achievement: " + ProgressCatalog.Achievement(r.Achievements[i]).Name, "star", "cool"));
             if (chips.childCount > 0) root.Add(chips);
             if (r.SkillPoints > 0) root.Add(Ui.Text(r.SkillPoints == 1 ? Simulation.SkillPointNotice : "You earned " + r.SkillPoints + " skill points. See Goals, My skills.", "t-small", "t-wrap"));   // step 5B.1
+            foreach (string line in r.MasteryLines) root.Add(Ui.BoldText(line, "t-small", "t-wrap"));   // step 11.2
 
             VisualElement top = Ui.El("two-col", "eod-cols");
             top.Add(MoneyBars(c.Sim, r));

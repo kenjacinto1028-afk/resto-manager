@@ -92,13 +92,14 @@ namespace Cafe.Core
         /// <summary>The cook step at your own window: step 5B.1 "Sharp knives" makes it shorter, never under the minimum.</summary>
         private double CookSeconds(Order o, Crew crew, WalkExtras walk)
         {
-            double t = PhaseSeconds(ServicePhase.Cook, o, crew, walk);
+            double t = PhaseSeconds(ServicePhase.Cook, o, crew, walk, _sim.MasteryCookTime);
             return _sim.OwnerHas(OwnerCatalog.Chef1) ? Math.Max(Balance.Service.MinCookSeconds, t * Balance.Owner.CookTimeFactor) : t;
         }
 
         /// <summary>Time of one step for an order and a crew.</summary>
-        public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew, WalkExtras walk = null)
+        public static double PhaseSeconds(ServicePhase phase, Order o, Crew crew, WalkExtras walk = null, Func<string, double> cookTime = null)
         {
+            double Speed(string id) { return cookTime == null || id == null ? 1.0 : cookTime(id); }   // step 11.2: a practised food cooks faster
             Employee lead = crew.Lead;
             Employee help = crew.Helper;
             Employee front = help != null ? help : lead;
@@ -112,18 +113,18 @@ namespace Cafe.Core
                 {
                     // food that comes out of the warmer only needs plating (RULES §7: 0.35 s)
                     double warm = Balance.Warmer.FromWarmerSeconds;
-                    double dT = (o.Dog ? (o.DogPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult + gx) : 0.0)
-                              + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult + gx) : 0.0);
+                    double dT = (o.Dog ? (o.DogPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult * Speed(Catalog.HotDog) + gx) : 0.0)
+                              + (o.Burger ? (o.BurgerPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult * Speed(Catalog.Burger) + gx) : 0.0);
                     Employee fryer = crew.Fry != null ? crew.Fry : lead;
-                    double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult + fx) : 0.0;
+                    double fT = o.Fries ? (o.FriesPre ? warm : FrySeconds(fryer.Cook) * fryer.CookMult * Speed(o.Herb ? Catalog.HerbFries : Catalog.Fries) + fx) : 0.0;
                     // step 3.7: the new dishes: the lead cooks them, churros go in the fryer like fries
-                    AddDish(o.Dish, o.DishCount, lead, fryer, walk, ref dT, ref fT);
-                    AddDish(o.Side, 1, lead, fryer, walk, ref dT, ref fT);
-                    AddDish(o.Dessert, 1, lead, fryer, walk, ref dT, ref fT);
+                    AddDish(o.Dish, o.DishCount, Speed(o.Dish), lead, fryer, walk, ref dT, ref fT);
+                    AddDish(o.Side, 1, Speed(o.Side), lead, fryer, walk, ref dT, ref fT);
+                    AddDish(o.Dessert, 1, Speed(o.Dessert), lead, fryer, walk, ref dT, ref fT);
                     // step 5B.3: the kids' plate cooks quicker
-                    if (o.Kids == Catalog.HotDog) dT += o.KidsPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor + gx;
-                    else if (o.Kids == Catalog.Burger) dT += o.KidsPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor + gx;
-                    else AddDish(o.Kids, Balance.Needs.KidsCookFactor, lead, fryer, walk, ref dT, ref fT);
+                    if (o.Kids == Catalog.HotDog) dT += o.KidsPre ? warm : GrillSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor * Speed(Catalog.HotDog) + gx;
+                    else if (o.Kids == Catalog.Burger) dT += o.KidsPre ? warm : BurgerSeconds(lead.Cook) * lead.CookMult * Balance.Needs.KidsCookFactor * Speed(Catalog.Burger) + gx;
+                    else AddDish(o.Kids, Balance.Needs.KidsCookFactor, Speed(o.Kids), lead, fryer, walk, ref dT, ref fT);
                     double cook = crew.Fry != null ? Math.Max(dT, fT) : dT + fT;
                     return Math.Max(Balance.Service.MinCookSeconds, cook * (walk != null ? walk.CookPenalty : 1.0));
                 }
@@ -259,14 +260,14 @@ namespace Cafe.Core
             }
         }
 
-        private static void AddDish(string id, double count, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
+        private static void AddDish(string id, double count, double speed, Employee lead, Employee fryer, WalkExtras walk, ref double dT, ref double fT)
         {
             if (id == null) return;
             MenuItemDef d = Catalog.Item(id);
-            if (d.Machine == null) { dT += Balance.Cuisine.TiramisuSeconds; return; }   // no machine (tiramisu, panna cotta, guacamole, tres leches): only plated
+            if (d.Machine == null) { dT += Balance.Cuisine.TiramisuSeconds * speed; return; }   // no machine (tiramisu, panna cotta, guacamole, tres leches): only plated
             bool onFryer = d.Machine == FurnitureDef.MachineFryer;
             Employee who = onFryer ? fryer : lead;
-            double t = CookFactor(id) * count * GrillSeconds(who.Cook) * who.CookMult + (walk != null ? walk.Of(d.Machine) : 0.0);
+            double t = CookFactor(id) * count * speed * GrillSeconds(who.Cook) * who.CookMult + (walk != null ? walk.Of(d.Machine) : 0.0);
             if (onFryer) fT += t; else dT += t;
         }
 
@@ -493,7 +494,7 @@ namespace Cafe.Core
             bool dogOn = !_sim.SwitchedOff(Catalog.HotDog);
             bool fo = _sim.HasFryer && !_sim.SwitchedOff(Catalog.Fries) && !_sim.PowerOff(Catalog.Fries), bo = _sim.HasBurger && !_sim.SwitchedOff(Catalog.Burger);
             double dogP = _sim.GuestPrice(Catalog.HotDog);   // step 5.3: Fine dining guests mind a high price less
-            double friesP = Demand.FriesAddOn(_sim.GuestPrice(Catalog.Fries));
+            double friesP = Demand.FriesAddOn(_sim.GuestPrice(Catalog.Fries)) * _sim.ClassicPick(Catalog.Fries);
 
             bool wDog, wBur = false, wFr;
             if (bo || wagyu)   // step 5.2: with the wagyu on sale the wish for a burger is rolled even without the normal one
@@ -502,14 +503,14 @@ namespace Cafe.Core
                 if (rng.Chance(fOnly)) wDog = false;
                 else
                 {
-                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, bo ? _sim.GuestPrice(Catalog.Burger) : Pricing.Fair(Catalog.Burger), _sim.BurgerCrave));   // step 1.2: autumn x1.15
+                    wBur = rng.Chance(Demand.BurgerChance(fo, dogP, bo ? _sim.GuestPrice(Catalog.Burger) : Pricing.Fair(Catalog.Burger), _sim.BurgerCrave) * _sim.ClassicPick(Catalog.Burger) / _sim.ClassicPick(Catalog.HotDog));   // step 1.2: autumn x1.15
                     wDog = !wBur;
                 }
                 wFr = fo && ((!wDog && !wBur) || rng.Chance(friesP));
             }
             else
             {
-                wDog = !fo || rng.Chance(Balance.Guests.HotDogShareWithFryer);
+                wDog = !fo || rng.Chance(Balance.Guests.HotDogShareWithFryer * _sim.ClassicPick(Catalog.HotDog));
                 wFr = fo && (!wDog || rng.Chance(friesP));
             }
 
@@ -586,21 +587,21 @@ namespace Cafe.Core
             Order od = new Order { Dog = dog, Burger = bur, Fries = fr };
             double qSum = 0;
             bool stale = false;
-            if (dog && spD && sp.Dog > 0) { sp.Dog--; od.Chili = true; od.DogPre = true; qSum += SpecialQuality(Catalog.SpecialDog); _sim.Stats.SpecialsSold++; }
-            else if (dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
-            if (bur) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
-            if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += SpecialQuality(Catalog.SpecialFries); _sim.Stats.SpecialsSold++; }
+            if (dog && spD && sp.Dog > 0) { sp.Dog--; od.Chili = true; od.DogPre = true; qSum += _sim.MasteryQuality(Catalog.HotDog, SpecialQuality(Catalog.SpecialDog)); _sim.Stats.SpecialsSold++; }
+            else if (dog) qSum += _sim.MasteryQuality(Catalog.HotDog, TakeFood(Catalog.HotDog, out od.DogPre, ref stale));
+            if (bur) qSum += _sim.MasteryQuality(Catalog.Burger, TakeFood(Catalog.Burger, out od.BurgerPre, ref stale));
+            if (fr && spF && sp.Fries > 0) { sp.Fries--; od.Loaded = true; od.FriesPre = true; qSum += _sim.MasteryQuality(Catalog.Fries, SpecialQuality(Catalog.SpecialFries)); _sim.Stats.SpecialsSold++; }
             else if (fr)
             {
                 double fq = TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
                 // step 1.2: in spring, with the recipe and herbs in stock, some fries eaters take spring herb fries (dice only rolled then)
-                if (reg == null && _sim.Sellable(Catalog.HerbFries) && stock.Qty(Catalog.HerbFries) > 0 && rng.Chance(_sim.HerbFriesChance()))
+                if (reg == null && _sim.Sellable(Catalog.HerbFries) && stock.Qty(Catalog.HerbFries) > 0 && rng.Chance(_sim.HerbFriesChance() * _sim.ClassicPick(Catalog.HerbFries)))
                 {
                     _sim.State.Ledger.StockUsedCost += stock.TakeOneCost(Catalog.HerbFries);
                     od.Herb = true;
                     fq = Math.Min(Balance.Suppliers.QualityCap, fq + Balance.Seasons.HerbQualityBonus);
                 }
-                qSum += fq;
+                qSum += _sim.MasteryQuality(od.Herb ? Catalog.HerbFries : Catalog.Fries, fq);
             }
             double quality = qSum / Math.Max(1, od.FoodCount);
             f.Stale = stale;
@@ -646,6 +647,7 @@ namespace Cafe.Core
                 else quality = TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
             }
             else return false;
+            quality = _sim.MasteryQuality(od.Dog ? Catalog.HotDog : Catalog.Fries, quality);
             f.Stale = stale;
             if (stale) _sim.Stats.StaleServed++;
             PourDrink(f, od, null, null, Catalog.American);
@@ -670,7 +672,7 @@ namespace Cafe.Core
         private double TakePlate(Order od, ref bool stale)
         {
             MenuItemDef d = Catalog.Item(od.Kids);
-            return d.Uses != null ? TakeDish(d, 1) : TakeFood(d.Id, out od.KidsPre, ref stale);
+            return d.Uses != null ? TakeDish(d, 1) : _sim.MasteryQuality(d.Id, TakeFood(d.Id, out od.KidsPre, ref stale));
         }
 
         /// <summary>Step 5.2: one wagyu burger (a dish), maybe fries and a drink. Never a combo.</summary>
@@ -679,7 +681,7 @@ namespace Cafe.Core
             Order od = new Order { Dish = Catalog.WagyuBurger };
             double quality = TakeDish(Catalog.Item(Catalog.WagyuBurger), 1);
             bool stale = false;
-            if (fries) { od.Fries = true; quality = (quality + TakeFood(Catalog.Fries, out od.FriesPre, ref stale)) / 2.0; }
+            if (fries) { od.Fries = true; quality = (quality + _sim.MasteryQuality(Catalog.Fries, TakeFood(Catalog.Fries, out od.FriesPre, ref stale))) / 2.0; }
             f.Stale = stale;
             if (stale) _sim.Stats.StaleServed++;
             PourDrink(f, od, null, null, Catalog.American);
@@ -692,9 +694,9 @@ namespace Cafe.Core
         {
             double qSum = 0;
             bool stale = false;
-            if (od.Dog) qSum += TakeFood(Catalog.HotDog, out od.DogPre, ref stale);
-            if (od.Burger) qSum += TakeFood(Catalog.Burger, out od.BurgerPre, ref stale);
-            if (od.Fries) qSum += TakeFood(Catalog.Fries, out od.FriesPre, ref stale);
+            if (od.Dog) qSum += _sim.MasteryQuality(Catalog.HotDog, TakeFood(Catalog.HotDog, out od.DogPre, ref stale));
+            if (od.Burger) qSum += _sim.MasteryQuality(Catalog.Burger, TakeFood(Catalog.Burger, out od.BurgerPre, ref stale));
+            if (od.Fries) qSum += _sim.MasteryQuality(Catalog.Fries, TakeFood(Catalog.Fries, out od.FriesPre, ref stale));
             if (od.Dish != null) qSum += TakeDish(Catalog.Item(od.Dish), od.DishCount);
             if (od.Side != null) qSum += TakeDish(Catalog.Item(od.Side), 1);
             if (od.Dessert != null) qSum += TakeDish(Catalog.Item(od.Dessert), 1);
@@ -963,7 +965,8 @@ namespace Cafe.Core
                     _sim.State.Ledger.StockUsedCost += cost;
                 }
             double mean = q / (count * d.Uses.Length);
-            return OwnDishState.IsOwnId(d.Id) ? _sim.OwnQuality(d.Id, mean) : mean;   // step 6.14: only that dish
+            if (OwnDishState.IsOwnId(d.Id)) mean = _sim.OwnQuality(d.Id, mean);   // step 6.14: only that dish
+            return _sim.MasteryQuality(d.Id, mean);   // step 11.2: likewise
         }
 
         /// <summary>Menu pack 12: agua fresca is wanted more in summer.</summary>

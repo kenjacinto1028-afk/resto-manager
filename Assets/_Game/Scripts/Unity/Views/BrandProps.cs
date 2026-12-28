@@ -99,18 +99,33 @@ namespace Cafe.Unity
             int h = 17, n = 0;
             for (int i = 0; i < items.Length && n < 4; i++)
                 if (Sells(sim, items[i])) { h = unchecked((h * 31 + items[i].Id.GetHashCode()) * 31 + sim.State.Prices.Get(items[i].Id).GetHashCode()); n++; }
+            MenuItemDef star = Signature(sim);
+            if (star != null) h = unchecked((h * 31 + star.Id.GetHashCode()) * 31 + sim.State.Prices.Get(star.Id).GetHashCode());
             return h;
         }
 
-        /// <summary>The first four dishes you sell now, with their prices. With no game, the stand's first dishes.</summary>
+        /// <summary>Step 11.2: the signature dish when it counts and is on sale, else null.</summary>
+        private static MenuItemDef Signature(Simulation sim)
+        {
+            MenuItemDef d = sim == null || !sim.IsSignature(sim.State.Owner.Signature) ? null : Catalog.Item(sim.State.Owner.Signature);
+            return d != null && Sells(sim, d) ? d : null;
+        }
+
+        /// <summary>The first four dishes you sell now, with their prices, the signature dish first and marked. With no game, the stand's first dishes.</summary>
         public static void Dishes(Simulation sim, List<string> names, List<string> prices)
         {
             names.Clear();
             prices.Clear();
             MenuItemDef[] items = Catalog.Items;
+            MenuItemDef star = Signature(sim);
+            if (star != null)
+            {
+                names.Add(BrandArt.StarMark + star.Name);
+                prices.Add(Wallet.Money(sim.State.Prices.Get(star.Id)));
+            }
             for (int i = 0; i < items.Length && names.Count < 4; i++)
             {
-                if (sim != null ? !Sells(sim, items[i]) : i >= 4) continue;
+                if (sim != null ? !Sells(sim, items[i]) || items[i] == star : i >= 4) continue;
                 names.Add(items[i].Name);
                 prices.Add(Wallet.Money(sim != null ? sim.State.Prices.Get(items[i].Id) : items[i].DefaultPrice));
             }

@@ -958,6 +958,12 @@
 .food-pair > .food-col { margin-right: 4px; }
 .food-share { margin: 8px 0 2px 0; }
 .food-mix { min-height: 22px; }
+.sig-line { align-items: center; }
+.sig-star { width: 14px; height: 14px; margin-left: 4px; -unity-background-image-tint-color: var(--gold); }
+.mastery-head { align-items: center; min-height: 22px; }
+.mastery-name { margin-left: 8px; }
+.mastery-bar { flex-grow: 0; flex-shrink: 0; margin: 2px 0 4px 0; }
+.mastery-chip { align-self: flex-start; }
 .food-mix-name { width: 112px; flex-shrink: 0; margin: 0; padding: 0; }
 .food-mix > .bar { flex-shrink: 1; margin: 0 6px; }
 .food-mix-pct { width: 40px; flex-shrink: 0; margin: 0; padding: 0; }
