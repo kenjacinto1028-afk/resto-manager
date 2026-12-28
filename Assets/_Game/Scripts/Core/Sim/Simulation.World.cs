@@ -353,7 +353,7 @@ namespace Cafe.Core
             return false;
         }
 
-        private bool NeverHad(string id) { StockEntry e = State.Stock.Get(id); return e.Qty == 0 && e.AvgCost <= 0; }
+        private bool NeverHad(string id) { StockEntry e = State.Stock.Get(id); return e.Qty == 0 && e.AvgCost <= 0 && !e.Had; }
 
         // ---------- goals ----------
 

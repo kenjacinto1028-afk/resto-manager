@@ -224,6 +224,8 @@ namespace UiPreview
         private static void Click(string text)
         {
             List<VisualElement> shown = _doc.Descendants().Where(Visible).ToList();
+            bool last = text.EndsWith("$");   // "Goals$": the last button with that text (a side card, not the bottom bar)
+            if (last) { text = text.Substring(0, text.Length - 1); shown.Reverse(); }
             Func<Func<string, bool>, Button> button = same => shown.OfType<Button>().FirstOrDefault(b => b.enabledInHierarchy && Texts(b).Any(same));
             Button hit = button(s => s == text) ?? button(s => s.StartsWith(text, StringComparison.OrdinalIgnoreCase));
             if (hit != null) hit.Click();

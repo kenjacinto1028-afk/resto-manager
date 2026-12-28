@@ -35,6 +35,7 @@ namespace Cafe.Core
         [JsonProperty("qty")] public int Qty;
         [JsonProperty("avgQuality")] public double AvgQuality;
         [JsonProperty("avgCost")] public double AvgCost;
+        [JsonProperty("had", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Had;   // empty now, and the last of it was free
         // step 2.4: batches, oldest first. Missing in an old save (then the pile is one batch with full nights).
         [JsonProperty("batches", NullValueHandling = NullValueHandling.Ignore)] public List<BatchSave> Batches;
     }

@@ -260,6 +260,12 @@ namespace CoreCheck
             foreach (Employee e in k.State.Staff.People) e.Cook = 3;
             Check("9.4: sushi needs a cook with Cook 3 on duty", no == "No sushi cook today" && !sold && k.SushiReason("nigiri") == null && k.Sellable("nigiri") && k.SushiReason("yakitori") == null, no);
 
+            Simulation gift = WoIn(9246, "neon");
+            bool never = !gift.Sellable("tuna_roll") && gift.WaitsForNoodles("tuna_roll");
+            foreach (string id in new[] { "kira_sushi_rice", "kira_tuna" }) { gift.State.Stock.Receive(id, 5, 4, 0); gift.State.Stock.Get(id).Qty = 0; }
+            Check("9.3: a city dish stays on the menu (sold out) when the last of its groceries was a gift, also after a load",
+                never && !gift.WaitsForNoodles("tuna_roll") && !SiLoad(SiNow(gift)).WaitsForNoodles("tuna_roll") && SiLoad(SiNow(gift)).WaitsForNoodles("nigiri"), "");
+
             // Alpenhof
             Simulation a = WoIn(9242, "village");
             int shut = Enumerable.Range(57, 1000).First(World.PassClosed);
