@@ -18,6 +18,13 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **11.3 check in Unity (Kenneth):** branch `wip-trips`. New game > Sandbox > **Set up** > **Tester** (Chapter 4 or later). You need a hired cook with Cooking 3 or higher.
+  1. **Book:** at midnight open Team > **Trips**. Click a city, pick the person, pick a recipe or a spice crate, then **Send**. You can **Take back** until the day starts.
+  2. **While away:** Team > Hours shows a small suitcase on their hours, and the Team list says where they are.
+  3. **Postcard:** on the second morning a card pops up with two answers (or **Later**).
+  4. **Home:** a card shows what they brought. **Put on the menu**, then order its ingredients under Stock. Look at Food > Recipes > **Rare** and Guests > Scrapbook > **Trips**.
+  5. Look at the new dishes on the tables, and send the first red Console line.
+  - **Guesses:** trip prices are $100 to $175 (lowered from the plan so a recipe pays back in about 16 days); postcard texts; dish prices.
 - **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. Not yet run in real Unity.
 - **9.1 to 9.5 new neighbourhoods, world map and five cities, check in Unity (Kenneth):** branch `claude/project-thread-moihqj`. New game > Sandbox > **Set up** > **Tester**, then turn **All cities open** on under Game > Rules.
   1. **Map:** Town > City > **World**. Click a pin, look at About, Streets, People and Goals, then **See its streets**.
@@ -142,6 +149,12 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Phase 5 plan: `docs/specs/5.0-phase5-plan.md`. 5.1 (second location, Manager, Chapter 6), menu pack 7 (Vietnamese) and 5.2 (importer and agency), 5.3 (Chef's kitchen, Bistro and Fine dining) and 5.4 (own building, inside walls, doors, windows, paint) and menu pack 8 (Middle Eastern) , 5.5 (franchising, Chapter 8) and 5.6 (late-game balance) built: Phase 5 is finished. 5B.1 (owner skills), 5B.2 (ingredient prices) and 5B.3 (guest needs) built too: Phase 5B is finished. The game modes (7.1 to 7.4) are built too. Next is Kenneth's play test, then Phase 6 (look and sound), which needs Kenneth's choice of style.** The plan for Phases 6, 8 and 9 is on branch `claude/project-thread-u3hz3t` (PR 28).
 - **Phase 4 plan: `docs/specs/4.0-phase4-plan.md`. 4.1, 4.2 and 4.3 built, menu pack 2 (Filipino) built, 4.4 (rivals and critics per street) built, menu pack 3 (Chinese) built, 4.5a (moments, events, upgrades) built, 4.5b (5 regulars per street) built, menu pack 4 (Korean) built, 4.6 (changing neighbourhoods, two new streets) built; menu pack 5 (Indian) built, 4.7 (Japanese ramen and small plates) built, 4.7b (cosmetics) built, 4.7c (roof and wall toggles) built, 4.8 (Pub food and the alcohol licence) built; menu pack 6 (Thai) built; 4.9 (Phase 4 balance pass) done, so Phase 4 is complete. Kenneth also asked (2026-12-22) for a visual and UI overhaul with better models (Blender where free ones are not good enough) after the current updates.**
 - **Balance:** do not tune Marco, rain or lingering until real playtesting.
+
+## 2026-12-28 · Step 11.3 Food trips (branch `wip-trips`, on top of the cities)
+- Team > Trips: send a cook for 3 or 4 days to bring home one of ten rare recipes or a 7 day spice crate. Postcard, homecoming card, scrapbook page, suitcase on the hours grid. Off in challenges.
+- New: `Core/Trips/`, `Core/Sim/Simulation.Trips.cs`, `Unity/UI/Views/TripViews.cs`, `tools/PropMaker/dishes_g.py`, `tools/CoreCheck/TripChecks.cs`, `BalanceSim trips`. Optional save block `trips`, no version bump.
+- Changed from the spec: trip prices (BalanceSim: about $8 extra a day per recipe); five dish prices lowered so food cost stays at 12% or more.
+- **Guesses:** a found dish starts off the menu; "Later" on the postcard, free answer at closing; weekend-only staff, truck crew and stand staff cannot go; a raise request waits during the 7 calm days; schnitzel half fits "Comfort food" in the cook-off. The balance numbers come from one small restaurant and are noisy per dish (fishcakes earned nothing extra).
 
 ## 2026-12-24 · Steps 9.1 to 9.5 New neighbourhoods, world map and five cities (branch `claude/project-thread-moihqj`, on top of `claude/project-thread-gyrnyw`)
 - **Home (9.1):** Old town, University quarter, Harbour market, Stadium district and Suburb mall, each with its own rhythm (match days, market days, holidays), regulars and rival.
