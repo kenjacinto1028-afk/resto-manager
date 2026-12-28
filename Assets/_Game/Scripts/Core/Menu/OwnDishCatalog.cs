@@ -140,7 +140,7 @@ namespace Cafe.Core
         };
 
         /// <summary>The restaurant cuisines an own dish can belong to (all but Chef's kitchen).</summary>
-        public static readonly string[] Cuisines = Array.FindAll(Catalog.DishCuisines, c => c != Catalog.Chef);
+        public static readonly string[] Cuisines = Array.FindAll(Catalog.DishCuisines, c => c != Catalog.Chef && c != Catalog.Local);
 
         public static OwnPart BasePart(string id) { return Find(Bases, id); }
         public static OwnPart MainPart(string id) { return Find(Mains, id); }

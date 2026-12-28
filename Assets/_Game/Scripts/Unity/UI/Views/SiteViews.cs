@@ -197,7 +197,11 @@ namespace Cafe.Unity
             }
             double crew = sim.CrewCount(place);
             string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " people, needs " + sim.CrewNeed(place) : crew.ToString("0.#") + " people";
+            double road = sim.CrewOnTheWay(place), extra = crew + road - sim.CrewNeed(place);
+            if (road > 0) team += ", " + road.ToString("0.#") + " on the way";
             Ui.KeyValue(card, "Team", team + (sim.ManagerOf(place) != null ? " and a manager" : ""), "People who work there against how many it needs, not counting the manager. Part-timers count half.");
+            if (sim.ParkedSite(place) != null && sim.SiteDaysKnown(place) >= Balance.Sites.MinHistoryDays && extra >= 1)
+                card.Add(Ui.Text((int)extra + " more than it needs: they cost wages but sell nothing extra. Move them to another place.", "t-small", "t-warn", "t-wrap"));
         }
 
         private static string EarnText(SiteEstimate e)
@@ -395,6 +399,7 @@ namespace Cafe.Unity
                 for (int i = 0; i < people.Count; i++) if (!_leaveComing.Contains(people[i].Id)) l.Add(people[i].Id);
                 return l;
             };
+            TripLine(c, card, target, () => _leaveComing);   // step 9.2
             Label forecast = Ui.Text("", "t-wrap");
             forecast.style.marginTop = 6;
             c.Text(forecast, () => "Without you, " + hereName + " should earn: " + EarnText(c.Sim.SiteForecast("", staying())));
@@ -438,7 +443,8 @@ namespace Cafe.Unity
             {
                 root.Add(Ui.SectionTitle("Your other places"));
                 VisualElement card = Ui.Card();
-                for (int i = 0; i < r.SiteLines.Count; i++) card.Add(Ui.Text(r.SiteLines[i], "t-wrap"));
+                if (r.Sites.Exists(s => World.CityOf(s.Place) != Balance.World.Home)) ReportByCity(c, card, r);   // step 9.2
+                else for (int i = 0; i < r.SiteLines.Count; i++) card.Add(Ui.Text(r.SiteLines[i], "t-wrap"));
                 root.Add(card);
             }
             BuildPlanCard(c, root);
@@ -473,7 +479,7 @@ namespace Cafe.Unity
             {
                 SortKey = e => Catalog.PlaceName(PlaceIdOf(c.Sim, e)),
                 Text = e => e.AtStand ? "The stand" : e.OnTruck ? "The truck" : Catalog.PlaceName(PlaceIdOf(c.Sim, e)),
-                Sub = e => e.MovesTo.Length > 0 ? "moves tonight" : e.SiteId.Length > 0 ? "" : StatusText(c.Sim, e),
+                Sub = e => e.MovesTo.Length > 0 ? "moves tonight" : e.Travelling ? c.Sim.TravelText(e) : e.SiteId.Length > 0 ? "" : StatusText(c.Sim, e),
                 Tip = "Where this person works."
             };
         }
@@ -493,8 +499,9 @@ namespace Cafe.Unity
             {
                 string place = places[i];
                 if (place == PlaceIdOf(c.Sim, e)) continue;
-                Button b = ReasonBtn(c, "Move to " + Catalog.PlaceName(place), () => c.Sim.MoveStaff(id, place), () => c.Sim.MoveReason(id, place), "",
-                    c.Sim.Phase == DayPhase.Midnight ? "Moves them right now." : "They move at the end of tonight.");
+                Button b = ReasonBtn(c, "Move to " + Catalog.PlaceName(place) + (c.Sim.StaffTripCost(e, place) > 0 ? " (" + Simulation.Dollars(c.Sim.StaffTripCost(e, place)) + ")" : ""), () => c.Sim.MoveStaff(id, place), () => c.Sim.MoveReason(id, place), "",
+                    c.Sim.StaffTripCost(e, place) > 0 ? "Another city: " + Simulation.Dollars(c.Sim.StaffTripCost(e, place)) + " and " + Balance.World.StaffDays + " days on the way."
+                    : c.Sim.Phase == DayPhase.Midnight ? "Moves them right now." : "They move at the end of tonight.");
                 b.AddToClassList("btn-small");
                 b.style.alignSelf = Align.FlexStart;
                 col.Add(b);
@@ -507,6 +514,7 @@ namespace Cafe.Unity
         {
             card.Add(Ui.SectionTitle("Place"));
             card.Add(Ui.Text("Works at " + (e.AtStand ? "the stand" : e.OnTruck ? "the truck" : Catalog.PlaceName(PlaceIdOf(c.Sim, e))) + ".", "t-soft"));
+            if (e.Travelling) card.Add(Ui.Text(c.Sim.TravelText(e) + ". Half pay until then.", "t-warn", "t-wrap"));   // step 9.2
             card.Add(MoveButtons(c, e, true));
         }
     }

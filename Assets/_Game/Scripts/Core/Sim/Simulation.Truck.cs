@@ -110,6 +110,7 @@ namespace Cafe.Core
         {
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (!Truck.Owned) return "Buy a truck first.";
+            if (CityHere != Balance.World.Home) return "The truck is at home. Go back there to book.";   // step 9.2
             TruckEventDef ev = TruckEvents.Get(eventId);
             if (ev == null || !ev.IsOn(day) || (ev == TruckEvents.TruckDay && !TruckDayOn(day))) return "That event is not on that day.";
             if (day <= State.Day) return "Book at least a day ahead.";
@@ -306,6 +307,7 @@ namespace Cafe.Core
         private string TruckStaysHomeReason(TruckEventDef ev)
         {
             if (!Truck.Owned) return "you have no truck";
+            if (CityHere != Balance.World.Home) return "you are in " + World.Name(CityHere);   // step 9.2
             if (!ev.IsOn(State.Day)) return "the event is not on today";
             List<Employee> crew = TruckCrewPeople();
             string r = null;

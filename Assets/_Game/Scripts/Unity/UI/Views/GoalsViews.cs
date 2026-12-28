@@ -266,7 +266,21 @@ namespace Cafe.Unity
         // ------------------------------------------------------------------ step 4.4: all the rivals
 
         private const string MarcoId = "marco";
-        private static readonly string[] RivalRows = { MarcoId, Catalog.RivalBigBun, Catalog.RivalTina, Catalog.RivalAurelie, Catalog.RivalQuickTrack, Catalog.RivalVelvet };
+        private static readonly string[] AllRivalRows = MakeRivalRows();
+
+        private static string[] MakeRivalRows()
+        {
+            string[] rows = new string[Catalog.StreetRivals.Length + 1];
+            rows[0] = MarcoId;
+            for (int i = 1; i < rows.Length; i++) rows[i] = Catalog.StreetRivals[i - 1].Id;
+            return rows;
+        }
+
+        /// <summary>Marco and the rivals at home, and those of a city once it is open to you (step 9.2).</summary>
+        private static string[] RivalRowsNow(Simulation sim)
+        {
+            return Array.FindAll(AllRivalRows, id => id == MarcoId || sim.CityOpen(Catalog.Place(Catalog.StreetRivals[Array.IndexOf(AllRivalRows, id) - 1].Spots[0].Street).City));
+        }
 
         private static double MarcoSteal(Simulation sim) { return sim.MarcoHere ? sim.RivalStealChance : 0.0; }
 
@@ -287,13 +301,13 @@ namespace Cafe.Unity
 
         private static bool RivalIsOpen(Simulation sim, string id) { string s = RivalStatus(sim, id); return s != "Not here yet" && s != "Opens tomorrow"; }
 
-        private static string RivalShop(string id) { return id == MarcoId ? Rival.ShopName : Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Shop; }
+        private static string RivalShop(string id) { return id == MarcoId ? Rival.ShopName : Catalog.StreetRivals[Array.IndexOf(AllRivalRows, id) - 1].Shop; }
 
         private static string RivalWhere(string id)
         {
             if (id == MarcoId) return "Corner street";
             if (id == Catalog.RivalTina) return "Lower-rent 10-19, Nightlife 20-close, events";
-            return Catalog.Place(Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Spots[0].Street).Name;
+            return Catalog.Place(Catalog.StreetRivals[Array.IndexOf(AllRivalRows, id) - 1].Spots[0].Street).Name;
         }
 
         private static string RivalPrice(Simulation sim, string id)
@@ -338,7 +352,7 @@ namespace Cafe.Unity
             t.Col(new Column<string>("Won-lost", 90) { Right = true, DescFirst = true, SortKey = id => RivalWins(c.Sim, id), Text = id => RivalWins(c.Sim, id) + "-" + RivalLosses(c.Sim, id), Tip = "Days you won and lost against them." });
             t.Col(new Column<string>("Now", 140) { SortKey = id => RivalStatus(c.Sim, id), Text = id => RivalStatus(c.Sim, id) });
             t.Detail(id => id, BuildRivalCard);
-            root.Add(t.Build(c, () => RivalRows));
+            root.Add(t.Build(c, () => RivalRowsNow(c.Sim)));
         }
 
         private static void BuildRivalCard(UiCtx c, string id, VisualElement root)
@@ -350,7 +364,7 @@ namespace Cafe.Unity
             else BuildStreetRival(c, id, root, root);
         }
 
-        private static string RivalStyle(string id) { return id == MarcoId ? "Hot dog stand" : Catalog.StreetRivals[Array.IndexOf(RivalRows, id) - 1].Style; }
+        private static string RivalStyle(string id) { return id == MarcoId ? "Hot dog stand" : Catalog.StreetRivals[Array.IndexOf(AllRivalRows, id) - 1].Style; }
 
         /// <summary>End of day: the rival you competed with today, or Marco at the corner.</summary>
         private static void BuildRivalToday(UiCtx c, VisualElement root)

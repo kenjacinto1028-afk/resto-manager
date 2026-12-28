@@ -93,6 +93,7 @@ namespace UnityEngine
     public static class Mathf
     {
         public static float Abs(float v) { return Math.Abs(v); }
+        public static float MoveTowards(float a, float b, float d) { return Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d; }
         public static int Abs(int v) { return Math.Abs(v); }
         public static float Min(float a, float b) { return Math.Min(a, b); }
         public static int Min(int a, int b) { return Math.Min(a, b); }
@@ -245,7 +246,16 @@ namespace UnityEngine
         public static void OpenURL(string u) { }
     }
 
-    public static class Screen { public static int width = 1600, height = 900; }
+    public static class Screen
+    {
+        public static int width = 1600, height = 900;
+        public static bool fullScreen = true;
+        public static Resolution currentResolution { get { return new Resolution { width = width, height = height }; } }
+        public static void SetResolution(int w, int h, FullScreenMode mode) { fullScreen = mode != FullScreenMode.Windowed; }
+    }
+    public struct Resolution { public int width, height; }
+    public enum FullScreenMode { FullScreenWindow, Windowed }
+    public static class QualitySettings { public static int vSyncCount = 1; }
 
     public static class PlayerPrefs
     {
@@ -260,5 +270,6 @@ namespace UnityEngine
         public static void Save() { }
     }
 
-    public enum KeyCode { None, Return, KeypadEnter, Escape, Backspace, Space, Tab, UpArrow, DownArrow, LeftArrow, RightArrow }
+    public enum KeyCode { None, Return, KeypadEnter, Escape, Backspace, Space, Tab, UpArrow, DownArrow, LeftArrow, RightArrow, M, S, W }
+    public class Event { public KeyCode keyCode; public void Use() { } }
 }

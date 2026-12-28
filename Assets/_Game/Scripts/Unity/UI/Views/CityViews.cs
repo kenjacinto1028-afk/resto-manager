@@ -27,6 +27,7 @@ namespace Cafe.Unity
             w.Help = "City: the neighbourhoods you can rent a restaurant in, or buy a lot on. Rent is $0 for the first 7 nights, then every night; your own building costs no rent. Press C to open this.";
             w.Subtitle = () => Sim.AtRestaurant ? (TwoPlaces(Sim) ? "You run " + Sim.SiteCount + " restaurants. You are in " : "You work in ") + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
+            w.Tab("world", "World", BuildWorldMap, SigCity);   // step 9.2
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
             w.Tab("changes", "Changes", BuildCityChanges, SigCity);
             w.Tab("mine", "Your places", BuildCityMine, SigCity);
@@ -48,6 +49,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _cityStandPick.Count; i++) sb.Append(_cityStandPick[i]).Append(',');
             sb.Append('|').Append(sim.State.UnlockChapters).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
+            SigWorld(sb);   // step 9.2
             SigFranchise(sb);   // step 5.5
             sb.Append(sim.Bonds.Places.Count);   // step 8.3
             sb.Append(sim.OwnerHas(OwnerCatalog.Ty3)).Append(sim.OwnerHas(OwnerCatalog.Ty4));   // step 5B.1: rent and wages shown
@@ -59,22 +61,29 @@ namespace Cafe.Unity
         private static void BuildCityMap(UiCtx c, VisualElement root)
         {
             // step 4.6: drawn from the grid cells in the catalogue, so new streets only need data
+            string city = CityShown(c.Sim);   // step 9.2: one city at a time
+            BuildCityPath(c, root, city);
             int cols = 0, rows = 0;
-            foreach (PlaceDef p in Catalog.Neighbourhoods) { cols = Mathf.Max(cols, p.MapX + 1); rows = Mathf.Max(rows, p.MapY + 1); }
+            foreach (PlaceDef p in World.Streets(city)) { cols = Mathf.Max(cols, p.MapX + 1); rows = Mathf.Max(rows, p.MapY + 1); }
             for (int y = 0; y < rows; y++)
             {
                 VisualElement line = Ui.Row("city-street");
                 for (int x = 0; x < cols; x++)
                 {
                     VisualElement cell = null;
-                    foreach (PlaceDef p in Catalog.Neighbourhoods)
+                    foreach (PlaceDef p in World.Streets(city))
                         if (p.MapX == x && p.MapY == y) cell = p.IsCorner ? CornerCard(c) : MapCard(c, p.Id);
                     if (cell == null) cell = Ui.El("city-gap");
                     line.Add(cell);
                 }
                 root.Add(line);
             }
-            BuildEdgeOfMap(c, root);   // step 5.5
+            if (city == Balance.World.Home) BuildEdgeOfMap(c, root);   // step 5.5
+            else   // step 9.2
+            {
+                root.Add(Ui.SectionTitle("Goals of " + World.Name(city)));
+                CityGoals(c, root, city);
+            }
 
             // the card beside the map: it opens with the tab and survives a rebuild
             WindowManager wm = c.Root.Windows;
@@ -82,14 +91,19 @@ namespace Cafe.Unity
             if (open != null ? open.StartsWith("city/") : wm.FreshBuild && !wm.DetailOpen)
             {
                 if (FranchiseState.SpotById(_frPick) != null) ShowSpot(c, _frPick);
-                else ShowPlace(c, c.Sim.PlaceNow(_cityPick) != null ? _cityPick : "office");
+                else
+                {
+                    if (World.CityOf(_cityPick) != city) PickPlace(World.Streets(city).Find(p => !p.IsCorner).Id);
+                    ShowPlace(c, c.Sim.PlaceNow(_cityPick) != null ? _cityPick : "office");
+                }
             }
         }
 
         /// <summary>A street's picture, or a tile in the street's colour.</summary>
         private static VisualElement PlacePic(string id)
         {
-            string colour = id == "office" ? "blue" : id == "nightlife" ? "purple" : id == "station" ? "gold" : id == "park" ? "green" : id == "theatre" ? "pink" : id == Balance.City.CornerId ? "red" : "orange";
+            string colour = id == "office" ? "blue" : id == "nightlife" ? "purple" : id == "station" ? "gold" : id == "park" ? "green" : id == "theatre" ? "pink" : id == Balance.City.CornerId ? "red"
+                : id == "campus" || id == "marina" || id == "towers" || id == "lift" ? "blue" : id == "quay" || id == "riverside" || id == "boardwalk" ? "mint" : id == "stadium" || id == "village" ? "green" : id == "neon" ? "purple" : id == "suburbs" || id == "piazza" ? "pink" : id == "oldtown" ? "gold" : "orange";
             return Ui.Pic("place_" + id, colour, id == Balance.City.CornerId ? "shop" : "building");
         }
 
@@ -148,6 +162,8 @@ namespace Cafe.Unity
             col.Add(Ui.Text(p.Crowd, "t-small", "t-soft", "t-wrap"));
             col.Add(Ui.BoldText(c.Sim.OwnsPlace(id) ? Simulation.Dollars(Balance.Lot.Upkeep) + " upkeep a night" : Simulation.Dollars(c.Sim.RentNow(p.RentPerNight)) + " a night", "t-small"));   // step 5B.1
             col.Add(TownChips(PlaceChips(c.Sim, p).ToArray()));
+            string rhythm = c.Sim.StreetRhythmText(id);   // step 9.1
+            if (rhythm.Length > 0) col.Add(Ui.BoldText(rhythm, "t-small", "t-wrap"));
             string change = c.Sim.StreetChangeText(id);
             if (change.Length > 0) col.Add(Ui.Text(change, "t-small", ChangeClass(c.Sim, id), "t-wrap"));
             VisualElement card = TownBlock(id, p.Name, col);
@@ -208,6 +224,8 @@ namespace Cafe.Unity
 
             TownCardTop(root, PlacePic(p.Id), p.Name, p.Crowd + ". Good for: " + p.GoodFor + ".");
             root.Add(TownChips(PlaceChips(sim, p).ToArray()));
+            string rhythm = sim.StreetRhythmText(p.Id);   // step 9.1
+            if (rhythm.Length > 0) root.Add(Ui.BoldText(rhythm + ".", "t-wrap"));
             foreach (StreetChange ch in sim.StreetChanges.All)
                 if (ch.Street == p.Id)
                     root.Add(Ui.Text(ch.Def.Name + " (day " + ch.From + " to " + ch.Until + "): " + ch.Def.Effect + "." + (owned ? "" : " Rent " + Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(Catalog.Place(p.Id), ch.Def))) + " a night while it lasts."), ch.Def.Good ? "t-good" : "t-bad", "t-small", "t-wrap"));
@@ -415,6 +433,12 @@ namespace Cafe.Unity
             t.Filter("Cheap rent", p => p.RentPerNight <= 70);
             t.Filter("Families", p => p.Weekend >= 1.3);
             t.Filter("Commuters", p => p.Commute >= 1.0);
+            if (c.Sim.CitiesOpen > 0)   // step 9.2
+            {
+                t.SubFilter("Every city", p => true);
+                t.SubFilter("Home", p => p.City == Balance.World.Home);
+                foreach (CityDef d in World.Cities) if (c.Sim.CityOpen(d.Id)) { string id = d.Id; t.SubFilter(d.Name, p => p.City == id); }
+            }
             t.Detail(p => p.Id, (cx, p, card) => BuildPlaceCard(cx, card, p.Id));
             t.RowClick = p => PickPlace(p.Id);
             t.Col(new Column<PlaceDef>("Neighbourhood")
@@ -429,8 +453,8 @@ namespace Cafe.Unity
             t.Col(new Column<PlaceDef>("Price sense", 90) { Right = true, DescFirst = true, SortKey = p => p.PriceSense, Text = p => p.PriceSense > 1.05 ? "Careful" : p.PriceSense < 0.95 ? "Relaxed" : "Normal", Tip = "How much guests mind a high price here." });
             root.Add(t.Build(c, () =>
             {
-                PlaceDef[] now = new PlaceDef[Catalog.Neighbourhoods.Length];
-                for (int i = 0; i < now.Length; i++) now[i] = c.Sim.PlaceNow(Catalog.Neighbourhoods[i].Id);
+                List<PlaceDef> now = new List<PlaceDef>();
+                foreach (PlaceDef p in Catalog.Neighbourhoods) if (c.Sim.CityOpen(p.City)) now.Add(c.Sim.PlaceNow(p.Id));   // step 9.2: no street you cannot reach yet
                 return now;
             }));
         }
