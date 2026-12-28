@@ -83,7 +83,8 @@ namespace Cafe.Unity
         private float _homeZoom, _homeYaw, _homePitch, _awayZoom;
         private bool _away;
 
-        public bool Away { get { return _away; } }
+        /// <summary>The view is away from home and in this part of the world (a rush hour looks away too, but stays at your place).</summary>
+        public bool AwayAt(Vector3 area) { return _away && Mathf.Approximately(_area.x, area.x); }
 
         public void LookAway(Vector3 area, Vector3 target, float zoom)
         {

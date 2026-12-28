@@ -18,7 +18,7 @@ namespace Cafe.Unity
         private static TruckSceneView _instance;
 
         /// <summary>The camera is at the truck.</summary>
-        public static bool Watching { get { return _instance != null && _instance._rig != null && _instance._rig.Away; } }
+        public static bool Watching { get { return _instance != null && _instance._rig != null && _instance._rig.AwayAt(Offset); } }
 
         public static void ToggleWatch()
         {

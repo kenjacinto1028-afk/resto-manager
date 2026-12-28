@@ -189,6 +189,7 @@ namespace Cafe.Unity
             PageDef report = eod.Page(EndOfDay, "Report");
             report.Tab(TabReport, "Report", BuildReport, SigReport);
             report.Tab("bank", "Bank", BuildBank, SigBank);
+            report.Tab("skills", "My skills", BuildSkills, SigSkills);   // step 5B.1: starting again is for midnight
             report.Tab("places", "Places", BuildCityMine, SigCity).Available = () => Sim.City.HasLease;   // step 5.1: move and end leases at midnight
 
             PageDef restock = eod.Page(EndOfDay, "Restock");
@@ -196,10 +197,12 @@ namespace Cafe.Unity
             restock.Tab("standing", "Standing orders", BuildStanding, SigStanding);   // step 3.6
             restock.Tab("market", "Market", BuildMarket, SigMarket);   // step 5B.2
             restock.Tab("kitchen", "Kitchen", BuildPrep, SigPrep);
+            restock.Tab("menu", "Menu", BuildPrices, SigPrices);   // step 11.2: the signature dish is picked at midnight
 
             PageDef shifts = eod.Page(EndOfDay, "Shifts");
             shifts.Tab("hours", "Hours", BuildHours, SigHours);
             shifts.Tab("staff", "Team and hire", BuildTeamAndHire, SigTeamAndHire);
+            shifts.Tab("trips", "Trips", BuildTrips, SigTrips).Available = () => Sim.TripsOn;   // step 11.3: midnight is when you book
 
             PageDef news = eod.Page(EndOfDay, "News");
             news.Tab("news", "News", BuildNews, null);

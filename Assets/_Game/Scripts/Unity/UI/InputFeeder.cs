@@ -103,7 +103,7 @@ namespace Cafe.Unity
                 case KeyCode.Alpha3: case KeyCode.Keypad3: _runner.SetSpeed(3); e.Use(); break;
                 case KeyCode.Alpha4: case KeyCode.Keypad4: _runner.SetSpeed(4); e.Use(); break;
                 case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
-                case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
+                case KeyCode.Space: if (_runner.Sim.JumpInResultNow == null) _runner.TogglePause(); e.Use(); break;   // step 11.1: a press just after the rush ends is not a pause
                 case KeyCode.X: ViewToggles.ToggleRoof(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c (the key is X since 6.15: R and F tilt)
                 case KeyCode.V: ViewToggles.ToggleWalls(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c: also in the Shop
                 case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;

@@ -69,7 +69,7 @@ namespace Cafe.Core
             if (State.UnlockChapters < Balance.Trips.UnlockChapters) return "Finish Chapter " + Balance.Trips.UnlockChapters + " first.";
             if (!City.HasLease) return "Rent a restaurant first.";
             if (State.Trips.On) { Employee e = Traveller; return (e == null ? "Somebody" : e.Name) + (State.Day < State.Trips.LeaveDay ? " is booked already." : " is away already. One trip at a time."); }
-            return Phase == DayPhase.Midnight ? null : "You can book a trip at midnight.";
+            return Phase == DayPhase.Midnight ? null : "You can book a trip at midnight, under Shifts.";
         }
 
         /// <summary>Why this person cannot go to this city (null = they can). Does not look at money or the goal.</summary>

@@ -24,14 +24,15 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **11.2 dish mastery, check in Unity (Kenneth):** branch `claude/project-thread-gwy43x`. Every food you sell now gets better with practice: New, Practised (40 sold), Skilled (150), Expert (400), Mastered (1,000). Better means it cooks a little faster, and from Skilled it also tastes a little better. An old save starts with what it already knows it sold.
   1. **Food > Menu:** there is a new **Mastery** column with four stars and a **Not mastered yet** button. Click a dish: you see a bar, how many more to the next level and what you get.
   2. **After midnight:** the night report says which food went up a level.
-  3. **Signature dish:** open a Mastered food just after midnight and press **Make signature dish**. It gets a star on the menu board (the board only shows if you have your own brand).
+  3. **Signature dish:** at midnight open step 2 (Restock) > **Menu**, click a Mastered food and press **Make signature dish**. It gets a star on the menu board (the board only shows if you have your own brand).
   4. **Sandbox:** Game > Rules has a **Dish mastery** switch. Challenges never use it.
 - **11.3 check in Unity (Kenneth):** branch `claude/project-thread-gwy43x`. New game > Sandbox > **Set up** > **Tester** (Chapter 4 or later). You need a hired cook with Cooking 3 or higher.
-  1. **Book:** at midnight open Team > **Trips**. Click a city, pick the person, pick a recipe or a spice crate, then **Send**. You can **Take back** until the day starts.
+  1. **Book:** at midnight open step 3 (Shifts) > **Trips**. Click a city, pick the person, pick a recipe or a spice crate, then **Send**. You can **Take back** until the day starts.
   2. **While away:** Team > Hours shows a small suitcase on their hours, and the Team list says where they are.
   3. **Postcard:** on the second morning a card pops up with two answers (or **Later**).
   4. **Home:** a card shows what they brought. **Put on the menu**, then order its ingredients under Stock. Look at Food > Recipes > **Rare** and Guests > Scrapbook > **Trips**.
   5. Look at the new dishes on the tables, and send the first red Console line.
+  - **Tried in real Unity (commit `3cdbed7`):** rush hour, mastery and a Port Sol trip work, no red errors from the game. **Fixed after that, not yet seen in Unity:** trips, the signature dish and starting your skills again could not be reached at midnight (new tabs in the night report); the camera did not move to the window in a rush; Space could pause the game as a rush ended.
   - **Guesses:** trip prices are $100 to $175 (lowered from the plan so a recipe pays back in about 16 days); postcard texts; dish prices.
 - **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. **Run in real Unity (commit `fff67d3`):** no compile errors, start menu, world map and one street in each of the five cities work.
   - **Second run (commit `5e5e881`):** the seat error, guests crossing trees at 8x, gifted city groceries and the Goals text are fixed in Unity. All ten city streets, a winter day in Port Sol and Alpenhof, the Winter market, opening Port Sol in Story (Chapter 7 set by script) and a copy of the day 6 save work.

@@ -106,7 +106,7 @@ namespace CoreCheck
 
             s.State.ChaptersCompleted = 3; string chapters = s.TripsReason(); s.State.ChaptersCompleted = 4;
             SiDaytime(s); string day = s.TripsReason(); SiMidnight(s);
-            Check("11.3: not before Chapter 4, not during the day", chapters == "Finish Chapter 4 first." && day == "You can book a trip at midnight.", chapters + " / " + day);
+            Check("11.3: not before Chapter 4, not during the day", chapters == "Finish Chapter 4 first." && day == "You can book a trip at midnight, under Shifts.", chapters + " / " + day);
             Simulation stand = CMidnight(11302);
             stand.State.ChaptersCompleted = 4;
             Check("11.3: not without a restaurant", stand.TripsReason() == "Rent a restaurant first.", stand.TripsReason());

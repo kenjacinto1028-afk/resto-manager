@@ -1206,7 +1206,7 @@
 .trip-now { flex-direction: row; align-items: center; }
 .trip-now > .pic { margin-right: 10px; }
 .trip-now > .col { flex-shrink: 1; }
-.trip-pick { margin: 0 6px 6px 0; }
+.detail .wrap > .trip-pick { margin: 0 6px 6px 0; }
 .trip-dish { width: 96px; }
 .trip-head { align-items: center; margin-bottom: 8px; }
 .trip-head > .pic { width: 72px; height: 72px; margin-right: 12px; flex-shrink: 0; }

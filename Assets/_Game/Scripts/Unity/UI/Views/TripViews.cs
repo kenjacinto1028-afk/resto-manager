@@ -226,7 +226,7 @@ namespace Cafe.Unity
                 string why = machine != null ? "You need a " + machine.Name.ToLowerInvariant() + " before you can sell it." : sim.OnMenuBlockReason(h.Pick, true);
                 if (why == null)
                 {
-                    card.Add(Ui.Text("If you have none of its ingredients yet, order them under Stock.", "t-small", "t-soft", "t-wrap"));
+                    card.Add(Ui.Text("If you have none of its ingredients yet, order them at midnight.", "t-small", "t-soft", "t-wrap"));
                     foot.Add(Ui.Btn("Put on the menu", () => { Sim.SetOnMenu(h.Pick, true); Sim.CloseTripHome(); UiRoot.MarkDirty(); }, "primary"));
                 }
                 else card.Add(Ui.Text(why, "t-small", "t-warn", "t-wrap"));
