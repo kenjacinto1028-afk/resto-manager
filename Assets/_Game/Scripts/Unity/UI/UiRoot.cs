@@ -355,6 +355,7 @@ namespace Cafe.Unity
             ToastLayer.EnableInClassList("toasts-window", docked && !brand && !Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-detail", docked && !brand && Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-brand", brand);
+            ToastLayer.EnableInClassList("toasts-rush", sim.JumpInRunning && !docked);   // step 11.1: above the rush panel
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
         }
