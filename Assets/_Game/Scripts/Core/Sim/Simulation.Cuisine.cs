@@ -91,8 +91,7 @@ namespace Cafe.Core
         public bool WaitsForNoodles(string itemId)
         {
             if (itemId != Catalog.Udon) return WaitsForCityGoods(Catalog.Item(itemId));   // step 9.3
-            StockEntry e = State.Stock.Get(Catalog.UdonNoodles);
-            return e.Qty == 0 && e.AvgCost <= 0;
+            return NeverHad(Catalog.UdonNoodles);
         }
 
         /// <summary>menu pack 11: the first udon noodles have arrived. If udon does not fit on the menu it starts off.</summary>

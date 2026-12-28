@@ -30,6 +30,7 @@ namespace Cafe.Core
         // what the shelf looked like when it was last full: shown for an empty item (menu cost column), as before step 2.4
         internal double LastQuality = 3.0;
         internal double LastCost = 0.0;
+        internal bool Had;   // it has been on this shelf, a free sample too (which leaves no cost behind)
 
         public int Qty
         {
@@ -142,6 +143,7 @@ namespace Cafe.Core
         {
             if (portions <= 0) return;
             StockEntry e = Get(itemId);
+            e.Had = true;
             SpoilGroup group = Catalog.GroupOf(itemId);
             int n = nights <= 0 ? group.Nights : Math.Min(nights, MaxNights(group));
             double per = totalCost / portions;
@@ -280,6 +282,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, StockEntry> kv in _items)
             {
                 StockSave ss = new StockSave { Qty = kv.Value.Qty, AvgQuality = kv.Value.AvgQuality, AvgCost = kv.Value.AvgCost, Batches = new List<BatchSave>() };
+                ss.Had = kv.Value.Had && ss.Qty == 0 && ss.AvgCost <= 0;   // else the numbers say so
                 for (int i = 0; i < kv.Value.Batches.Count; i++)
                 {
                     Batch b = kv.Value.Batches[i];
@@ -301,6 +304,7 @@ namespace Cafe.Core
                 e.Batches.Clear();
                 e.LastQuality = ss.AvgQuality;
                 e.LastCost = ss.AvgCost;
+                e.Had = ss.Had || ss.Qty > 0 || ss.AvgCost > 0;
                 if (ss.Batches == null)
                 {
                     // an old save: the whole pile is one batch with the full nights

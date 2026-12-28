@@ -18,7 +18,9 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
-- **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. Not yet run in real Unity.
+- **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. **Run in real Unity (commit `fff67d3`):** no compile errors, start menu, world map and one street in each of the five cities work.
+  - **Fixed after that run, not yet seen in Unity:** a red error when you moved while guests were still seated; guests drawn through trees at high speed after getting up; city dishes vanishing from the menu when the last groceries were a gift; overlapping text on a city's Goals tab; open umbrellas indoors.
+  - **Not tested yet:** the second street of each city, winter and festivals, opening cities through Story, saves from before the cities.
 - **9.1 to 9.5 new neighbourhoods, world map and five cities, check in Unity (Kenneth):** branch `claude/project-thread-moihqj`. New game > Sandbox > **Set up** > **Tester**, then turn **All cities open** on under Game > Rules.
   1. **Map:** Town > City > **World**. Click a pin, look at About, Streets, People and Goals, then **See its streets**.
   2. **A city street:** rent a place there. Look at the trees, the ground and the big thing behind your shop (Ferris wheel, neon tower and gate, ski lift, fountain, clock tower). Kirabashi rooms are half as deep.

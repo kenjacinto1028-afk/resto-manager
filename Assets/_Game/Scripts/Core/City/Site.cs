@@ -262,7 +262,7 @@ namespace Cafe.Core
                 Prep = t.Prep, Schedule = t.Schedule, OpenMin = t.OpenMin, CloseWantMin = t.CloseWantMin, LingeredYesterday = t.LingeredYesterday
             };
             foreach (KeyValuePair<string, StockSave> kv in t.Stock)
-                if (kv.Value.Qty > 0 || kv.Value.AvgCost != 0 || kv.Value.AvgQuality != 3.0) r.Stock[kv.Key] = kv.Value;   // never-bought shelves are not worth storing
+                if (kv.Value.Qty > 0 || kv.Value.AvgCost != 0 || kv.Value.AvgQuality != 3.0 || kv.Value.Had) r.Stock[kv.Key] = kv.Value;   // never-bought shelves are not worth storing
             for (int i = 0; t.Furniture != null && i < t.Furniture.Items.Count; i++)
                 if (t.Furniture.Items[i].Area != null) r.Furniture.Add(t.Furniture.Items[i]);
             site.Room = r;

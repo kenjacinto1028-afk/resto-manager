@@ -253,8 +253,9 @@ namespace Cafe.Unity
             VisualElement row = Ui.Row();
             row.style.marginTop = 10;
             row.Add(Ui.BoldText(name, "grow"));
-            row.Add(done ? Ui.Chip("Done", "check", "good") : Ui.Text(value));
+            if (done) row.Add(Ui.Chip("Done", "check", "good"));
             root.Add(row);
+            if (!done) root.Add(Ui.Text(value, "t-small", "t-soft", "t-wrap"));
             root.Add(Ui.Bar(Mathf.Clamp01(done ? 1f : share), done ? "good" : "warm"));
         }
 

@@ -69,6 +69,7 @@ namespace Cafe.Unity
         private int _generation = -1;
         private CharacterRig _musician;
 
+        private const float MaxBehind = 2f;   // at 8x their real spot is 10 m on before the hop ends: drawn that far off the path they cross the trees
         private const float SitClip = 0.8f, UpClip = 0.667f;   // seconds of Sit_Down and Sit_Up
         private const float SidewalkZ = 4.6f, StreetZ = 3.45f, KerbZ = 7.05f;    // in front of the wall, and the edge of the sidewalk
         private readonly List<Entry> _crowd = new List<Entry>();
@@ -422,7 +423,7 @@ namespace Cafe.Unity
         private void Walking(Entry e, Guest g)
         {
             string food, drink;
-            if (g.Umbrella)
+            if (g.Umbrella && RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z) <= 0f)
             {
                 e.Rig.Hold("Umbrella", Umbrella(e, g));
                 e.Rig.Walk(e.Speed, "Walk_Umbrella");
@@ -458,7 +459,7 @@ namespace Cafe.Unity
                 if (food != null || drink != null) HoldSnack(e, food ?? drink); else e.Rig.Drop();
                 Play(e, "Stand_Eat");
             }
-            else if (g.Umbrella)
+            else if (g.Umbrella && RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z) <= 0f)
             {
                 e.Rig.Hold("Umbrella", Umbrella(e, g));
                 Play(e, "Stand_Umbrella");
@@ -586,7 +587,7 @@ namespace Cafe.Unity
                 e.UpT = -1f;
                 if (!e.WasSeated) { e.SitT = 0f; e.SitFrom = e.Holding ? e.Held : drawn; e.SeatWas = g.Seat; e.Sided = BesideSeat(g.Seat, e.SitFrom, out e.Beside); e.Holding = false; }
                 e.Behind = Vector3.zero;
-                if (e.Sided && e.SitT == 0f && (e.SitFrom - e.Beside).sqrMagnitude > 0.0004f)
+                if (e.Sided && e.SitT == 0f && g.Seat >= 0 && g.Seat < _runner.Sim.Seats.Count && (e.SitFrom - e.Beside).sqrMagnitude > 0.0004f)
                 {
                     // first around the chair to its side: from the back they would go through the backrest, from the front through the table
                     Vector3 was = e.SitFrom;
@@ -637,11 +638,11 @@ namespace Cafe.Unity
                     e.Rig.Drop();
                     Play(e, "Sit_Up", false);
                     t.position = Vector3.Lerp(e.SitFrom, e.Sided ? e.Beside : pos, Mathf.SmoothStep(0f, 1f, (e.UpT / UpClip - 0.15f) / 0.5f));
-                    if (e.UpT >= UpClip) { e.UpT = -1f; e.Behind = t.position - pos; e.Behind.y = 0f; }
+                    if (e.UpT >= UpClip || (t.position - pos).sqrMagnitude > MaxBehind * MaxBehind) { e.UpT = -1f; e.Behind = t.position - pos; e.Behind.y = 0f; }
                 }
                 else
                 {
-                    e.Behind = Vector3.MoveTowards(e.Behind, Vector3.zero, dt * 2f);   // catch up with their real spot
+                    e.Behind = Vector3.MoveTowards(e.Behind, Vector3.zero, dt * 2f * Mathf.Max(1f, (float)_runner.SpeedMultiplier));   // catch up with their real spot
                     t.position = pos + e.Behind;
                     if (e.Moving && !hold) Walking(e, g); else Standing(e, g);
                 }
