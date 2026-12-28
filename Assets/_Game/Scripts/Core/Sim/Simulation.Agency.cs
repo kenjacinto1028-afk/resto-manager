@@ -204,6 +204,7 @@ namespace Cafe.Core
         private bool AwayTomorrow(Employee e)
         {
             bool day = Phase == DayPhase.Open;
+            if (State.Trips.Away(e.Id, State.Day + 1)) return true;   // step 11.3
             if (e.ForcedRest > (day && e.RestToday == 3 ? 1 : 0) || e.OffTomorrow || (e.TrainSkill != "" && !e.InTraining)) return true;
             int after = GrowthRules.RestAfter(e.RestSetting);
             if (after <= 0) return false;

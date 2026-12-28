@@ -109,7 +109,8 @@ namespace Cafe.Core
             for (int i = 0; i < State.Staff.People.Count; i++)
             {
                 Employee e = State.Staff.People[i];
-                if (e.IsRelative || e.IsTemp || e.SiteId.Length > 0 || e.DaysWorked < Balance.Moments2.RaiseAfterDaysWorked || e.RaiseAsk > 0) continue;
+                if (e.IsRelative || e.IsTemp || e.SiteId.Length > 0 || e.DaysWorked < Balance.Moments2.RaiseAfterDaysWorked || e.RaiseAsk > 0
+                    || State.Trips.Calm.ContainsKey(e.Id) || State.Trips.Away(e.Id, State.Day)) continue;
                 if (e.LastRaiseAskDay > 0 && State.Day - e.LastRaiseAskDay < Balance.Moments2.RaiseAskGapDays) continue;
                 res.Add(e);
             }

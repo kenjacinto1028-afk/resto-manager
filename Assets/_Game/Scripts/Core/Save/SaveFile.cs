@@ -798,6 +798,7 @@ namespace Cafe.Core
         [JsonProperty("cookoff", NullValueHandling = NullValueHandling.Ignore)] public JToken CookOff;   // step 8.7
         [JsonProperty("pet", NullValueHandling = NullValueHandling.Ignore)] public JToken Pet;   // step 8.8
         [JsonProperty("world", NullValueHandling = NullValueHandling.Ignore)] public JToken World;   // step 9.2
+        [JsonProperty("trips", NullValueHandling = NullValueHandling.Ignore)] public JToken Trips;   // step 11.3
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

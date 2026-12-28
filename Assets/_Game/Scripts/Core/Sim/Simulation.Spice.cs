@@ -140,7 +140,7 @@ namespace Cafe.Core
             {
                 MenuItemDef d = Catalog.Items[i];
                 if (d.Uses == null || Array.IndexOf(d.Uses, p.ItemId) < 0) continue;
-                if (d.City != null) { if (OwnsItem(d.Id)) return false; continue; }   // step 9.3
+                if (d.City != null || d.FoundIn != null) { if (OwnsItem(d.Id)) return false; continue; }   // steps 9.3 and 11.3
                 if (d.Cuisine != Catalog.Thai && d.Cuisine != Catalog.Vietnamese && d.Cuisine != Catalog.Chef && d.Cuisine != Catalog.Cafe && d.Cuisine != Catalog.American && !IsPack11(d.Id) && !IsPack12(d.Id) && !IsPack13(d.Id) && !IsPack14(d.Id)) return false;   // step 5.3, menu packs 9 and 10   // chicken, pork belly and tofu are older
                 if (OwnsItem(d.Id)) return false;
                 isNew = true;

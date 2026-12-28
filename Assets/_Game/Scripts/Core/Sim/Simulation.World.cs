@@ -278,7 +278,7 @@ namespace Cafe.Core
         {
             if (cuisine != Catalog.Local) return Appeal(cuisine);
             double sum = 0;
-            for (int i = 0; i < mains.Count; i++) sum += InCity(mains[i].City) ? Balance.World.LocalHere : Balance.World.LocalAway;
+            for (int i = 0; i < mains.Count; i++) sum += InCity(mains[i].City ?? mains[i].FoundIn) ? Balance.World.LocalHere : Balance.World.LocalAway;
             return mains.Count == 0 ? Balance.World.LocalAway : sum / mains.Count;
         }
 

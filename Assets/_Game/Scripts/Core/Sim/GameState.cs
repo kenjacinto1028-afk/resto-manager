@@ -115,6 +115,19 @@ namespace Cafe.Core
         /// <summary>Step 8.1: where the story cards have got to.</summary>
         public readonly StoryState Stories = new StoryState();
         public readonly BondState Bonds = new BondState();   // step 8.3
+        /// <summary>Step 11.3: food trips.</summary>
+        public readonly TripState Trips = new TripState();
+
+        /// <summary>A traveller who is not there ends the trip and the price comes back; one who is away today is put down as away.</summary>
+        private void LoadTrips(Newtonsoft.Json.Linq.JToken token)
+        {
+            Trips.Load(token, Day);
+            if (!Trips.On) return;
+            Employee e = Staff.Find(Trips.Who);
+            if (e == null || e.IsRelative || e.IsTemp || Trips.City == "") { Wallet.Add(Trips.Paid); Trips.ClearTrip(); }
+            else if (Trips.Away(e.Id, Day)) e.RestToday = 6;
+        }
+
         public readonly CookOffState CookOff = new CookOffState();   // step 8.7
         public readonly PetState Pet = new PetState();               // step 8.8
         /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
@@ -235,6 +248,7 @@ namespace Cafe.Core
             s.CookOff = CookOff.Write();   // step 8.7
             s.Pet = Pet.Write();   // step 8.8
             s.World = World.Write();   // step 9.2
+            s.Trips = Trips.Write();   // step 11.3
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -277,6 +291,7 @@ namespace Cafe.Core
             g.Stories.Load(s.Stories, g.Day);   // step 8.1
             g.Bonds.Load(s.Bonds, g.Staff, g.Day);   // step 8.3
             g.CookOff.Load(s.CookOff, g.Day);   // step 8.7
+            g.LoadTrips(s.Trips);   // step 11.3 (after the staff)
             g.Pet.Load(s.Pet, g.Day);   // step 8.8
             g.Rival.Load(s);
             g.StreetRivals.Load(s);

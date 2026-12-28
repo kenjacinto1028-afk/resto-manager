@@ -32,6 +32,7 @@ namespace Cafe.Core
         public string Kind = "main"; // "main", "side", "dessert", "drink"
         public string City;          // step 9.3: the city it comes from (null = home): yours while that city is open
         public double CityCook;      // step 9.3: cook factor of a city dish
+        public string FoundIn;       // step 11.3: a rare dish, yours once a trip to this city found it (null = not rare); CityCook is its cook factor
     }
 
     /// <summary>Step 3.7: an ingredient of Italian or Mexican dishes. Not on the menu; its stock lives in the Inventory keyed by id.</summary>
@@ -916,7 +917,7 @@ namespace Cafe.Core
             new MenuItemDef { Id = DuckConfit, Name = "Duck confit", DefaultPrice = Balance.Pack14.DuckPrice, MinPrice = Balance.Pack14.DuckMin, MaxPrice = Balance.Pack14.DuckMax, IsDrink = false, RequiresUpgrade = UpDuckConfit, RushLabel = "duck confit", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { Duck, Vegetables, Cream } },
             new MenuItemDef { Id = BeefWellington, Name = "Beef Wellington", DefaultPrice = Balance.Pack14.WellingtonPrice, MinPrice = Balance.Pack14.WellingtonMin, MaxPrice = Balance.Pack14.WellingtonMax, IsDrink = false, RequiresUpgrade = UpWellington, RushLabel = "beef Wellington", Cuisine = Chef, Kind = "main", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { PuffBeef, Vegetables } },
             new MenuItemDef { Id = Fondant, Name = "Chocolate fondant", DefaultPrice = Balance.Pack14.FondantPrice, MinPrice = Balance.Pack14.FondantMin, MaxPrice = Balance.Pack14.FondantMax, IsDrink = false, RequiresUpgrade = UpFondant, RushLabel = "chocolate fondant", Cuisine = Chef, Kind = "dessert", RestaurantOnly = true, TableOnly = true, MinGroup = Balance.Chef.TableGroupMin, Machine = FurnitureDef.MachineRange, Uses = new[] { CakeMix, Eggs, Cream } }
-        }, CityGoods.Items());
+        }, PlaceData.After(CityGoods.Items(), TripCatalog.Items()));
 
         /// <summary>Step 1.1 suppliers. The first four are open from the start; the others open when a chapter is completed.</summary>
         public static readonly SupplierDef[] Suppliers = PlaceData.After(new[]
@@ -1744,7 +1745,7 @@ namespace Cafe.Core
             if (id == PorkBones) return "Used for: broth";   // step 4.7: no dish takes them straight
             if (id == BeerKeg) return "Used for: Draft beer";   // step 4.8: tapped into the drinks
             if (id == HouseKeg) return "Used for: House brew";
-            for (int i = 0; i < Items.Length; i++) if (Items[i].Uses != null && Array.IndexOf(Items[i].Uses, id) >= 0) l.Add(Items[i].Id == Tacos ? "Tacos" : Items[i].Name);
+            for (int i = 0; i < Items.Length; i++) if (Items[i].FoundIn == null && Items[i].Uses != null && Array.IndexOf(Items[i].Uses, id) >= 0) l.Add(Items[i].Id == Tacos ? "Tacos" : Items[i].Name);
             return l.Count == 0 ? "" : "Used by: " + string.Join(", ", l.ToArray());
         }
 

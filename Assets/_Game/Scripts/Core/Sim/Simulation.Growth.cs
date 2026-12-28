@@ -74,6 +74,7 @@ namespace Cafe.Core
                 Employee e = st.People[i];
                 if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
                 if (!Rules.StaffMood) CalmDown(e);   // step 7.2
+                if (State.Trips.Away(e.Id, State.Day)) { e.RestToday = 6; continue; }   // step 11.3: on a trip (no sick roll)
                 if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; continue; }   // step 8.2
                 if (e.IsRelative || e.IsTemp || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
                 if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
@@ -102,7 +103,7 @@ namespace Cafe.Core
         private bool SomeoneElseRests(Employee me)
         {
             List<Employee> p = State.Staff.People;
-            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].RestToday != 5 && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
+            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].RestToday != 5 && p[i].RestToday != 6 && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
             return false;
         }
 
@@ -115,6 +116,7 @@ namespace Cafe.Core
                 if (p[i].RestToday == 2) Stats.StaffLines.Add(p[i].Name + " called in sick today.");
                 else if (p[i].RestToday == 3) Stats.StaffLines.Add(p[i].Name + " is resting today (burned out).");
                 else if (p[i].RestToday == 4) Stats.StaffLines.Add(p[i].Name + " is at training today.");   // step 3.5
+                else if (p[i].RestToday == 6) Stats.StaffLines.Add(p[i].Name + " is away on a trip.");   // step 11.3
             }
         }
 
@@ -131,7 +133,8 @@ namespace Cafe.Core
                 double hours = e.WorkedMinutes / 60.0;
                 bool worked = e.WorkedMinutes >= 1.0;
                 bool training = e.InTraining;   // step 3.5: not a rest day; streak and stress stay as they are
-                bool rested = e.Resting && !training && e.RestToday != 5;
+                bool away = e.RestToday == 6;   // step 11.3: like training, not a day off
+                bool rested = e.Resting && !training && !away && e.RestToday != 5;
                 bool forced = e.RestToday == 3;
 
                 // morale
@@ -152,7 +155,7 @@ namespace Cafe.Core
                 if (Rules.StaffMood) e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
 
                 // days in a row, hours of the week
-                if (worked) e.Streak++; else if (!training) e.Streak = 0;
+                if (worked) e.Streak++; else if (!training && !away) e.Streak = 0;
                 e.Hours7.Add(worked ? hours : 0.0);
                 while (e.Hours7.Count > 7) e.Hours7.RemoveAt(0);
                 e.TotalHours += hours;
@@ -190,7 +193,7 @@ namespace Cafe.Core
                         Stats.StaffLines.Add(e.Name + " got no answer about the raise (counts as declined).");
                     }
                 }
-                if (e.LevelsPending > 0)
+                if (e.LevelsPending > 0 && !State.Trips.Calm.ContainsKey(e.Id))   // step 11.3: no raise talk for a week after a recipe trip (it waits)
                 {
                     bool fresh = e.RaiseAsk <= 0;
                     e.RaiseAsk += Balance.Growth.RaisePerLevel * e.LevelsPending;

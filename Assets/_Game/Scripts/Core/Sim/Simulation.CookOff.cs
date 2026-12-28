@@ -172,6 +172,7 @@ namespace Cafe.Core
             BindOwn();
             if (!CookOffOpen) return "Entry is closed.";
             if (State.CookOff.Entered) return "You have entered already.";
+            if (State.Trips.Away(cookId, State.CookOff.Day)) return State.Staff.Find(cookId).Name + " is on a trip that day.";   // step 11.3
             return CookReason(cookId, State.Staff.Schedule) ?? DishReason(dishId) ?? (State.Wallet.CanAfford(CookOffFee) ? null : "You need " + Dollars(CookOffFee) + ".");
         }
 
@@ -218,6 +219,7 @@ namespace Cafe.Core
             Employee cook = State.Staff.Find(s.Cook);
             MenuItemDef dish = Catalog.Item(s.Dish);
             string why = cook == null ? "Your cook has left."
+                : State.Trips.Away(cook.Id, State.Day) ? cook.Name + " is away on a trip."
                 : cook.Resting ? cook.Name + " is resting today."
                 : CookReason(s.Cook, State.Staff.Today) ?? DishReason(s.Dish) ?? (Avail(s.Dish) <= 0 ? "You are out of " + dish.Name.ToLowerInvariant() + "." : null);
             if (why != null)
@@ -266,7 +268,7 @@ namespace Cafe.Core
                     Events.RaiseNotice(cook.Name + " is off to the cook-off.");
                 }
             }
-            if (CookOffNow != null || PendingMoment != null || StoryCardNow != null || StoryHold) return;
+            if (CookOffNow != null || PendingMoment != null || StoryCardNow != null || StoryHold || PostcardAsking) return;
             if (!clock.Closed && (clock.Minute < Balance.CookOff.BackHour * 60 || !QuietNow())) return;
             OpenCookOff();
         }

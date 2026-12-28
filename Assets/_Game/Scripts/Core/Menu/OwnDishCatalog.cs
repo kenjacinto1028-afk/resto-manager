@@ -236,7 +236,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.BuiltInItems.Length; i++)
                 {
                     MenuItemDef it = Catalog.BuiltInItems[i];
-                    if (it.Cuisine == d.Cuisine && it.Uses != null && Array.IndexOf(it.Uses, part) >= 0) { n++; break; }
+                    if (it.Cuisine == d.Cuisine && it.FoundIn == null && it.Uses != null && Array.IndexOf(it.Uses, part) >= 0) { n++; break; }
                 }
             return n >= Balance.OwnDish.HomeParts;
         }
