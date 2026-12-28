@@ -321,6 +321,13 @@
 0.395
 ]
 },
+"Own/Food/cacciatore": {
+"size": [
+0.505,
+0.1,
+0.38
+]
+},
 "Own/Food/calamansi": {
 "size": [
 0.365,
@@ -391,6 +398,13 @@
 0.274
 ]
 },
+"Own/Food/chicken_nanban": {
+"size": [
+0.418,
+0.093,
+0.418
+]
+},
 "Own/Food/chirashi": {
 "size": [
 0.382,
@@ -445,6 +459,13 @@
 0.323,
 0.211,
 0.249
+]
+},
+"Own/Food/coconut_shrimp": {
+"size": [
+0.418,
+0.061,
+0.418
 ]
 },
 "Own/Food/coffee": {
@@ -559,6 +580,13 @@
 0.274
 ]
 },
+"Own/Food/fishcakes": {
+"size": [
+0.456,
+0.062,
+0.327
+]
+},
 "Own/Food/flat_white": {
 "size": [
 0.32,
@@ -613,6 +641,13 @@
 0.351,
 0.196,
 0.351
+]
+},
+"Own/Food/gnocchi": {
+"size": [
+0.373,
+0.12,
+0.373
 ]
 },
 "Own/Food/granita": {
@@ -725,6 +760,13 @@
 0.441,
 0.194,
 0.266
+]
+},
+"Own/Food/jerk_chicken": {
+"size": [
+0.456,
+0.13,
+0.319
 ]
 },
 "Own/Food/karaage": {
@@ -949,6 +991,13 @@
 0.473,
 0.114,
 0.426
+]
+},
+"Own/Food/omurice": {
+"size": [
+0.418,
+0.161,
+0.418
 ]
 },
 "Own/Food/onigiri": {
@@ -1189,6 +1238,13 @@
 0.312
 ]
 },
+"Own/Food/schnitzel": {
+"size": [
+0.433,
+0.062,
+0.433
+]
+},
 "Own/Food/scone": {
 "size": [
 0.38,
@@ -1208,6 +1264,13 @@
 0.258,
 0.313,
 0.258
+]
+},
+"Own/Food/shepherds_pie": {
+"size": [
+0.426,
+0.124,
+0.251
 ]
 },
 "Own/Food/shoyu_ramen": {
@@ -1250,6 +1313,13 @@
 0.409,
 0.106,
 0.403
+]
+},
+"Own/Food/spaetzle": {
+"size": [
+0.448,
+0.121,
+0.357
 ]
 },
 "Own/Food/spaghetti": {
