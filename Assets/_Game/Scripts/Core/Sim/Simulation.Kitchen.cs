@@ -81,6 +81,8 @@ namespace Cafe.Core
             GameClock c = State.Clock;
             return t.PrepAhead
                 && OwnsItem(t.ItemId)
+                && !PowerOff(t.ItemId)      // step 4.5: the fryer has no power
+                && !SwitchedOff(t.ItemId)   // step 4.2: nothing is made for a dish that is off the menu
                 && !c.Closed
                 && c.Minute < c.CloseMinute - Balance.Warmer.StopBeforeCloseMinutes
                 && t.Count < t.Target
@@ -133,7 +135,7 @@ namespace Cafe.Core
             if (fry != null)
             {
                 Order o = serving ? Service.Current.Order : null;
-                bool fryingOrder = serving && Service.Phase == ServicePhase.Cook && o != null && o.Fries && !o.FriesPre;
+                bool fryingOrder = serving && Service.Phase == ServicePhase.Cook && o != null && ((o.Fries && !o.FriesPre) || o.Dessert == Catalog.Churros);
                 if (wantF && !fryingOrder) PrepStep(fr, fry, dt);
                 else if (!wantF) fr.CookTimer = 0;
             }

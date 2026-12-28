@@ -41,7 +41,7 @@ Quality 4. Food cost by hand: shawarma 16%, falafel 14%, hummus 20%, manakish 14
 Role `rotisserie`, `m_rotisserie`, $750, 2 x 1 cells, big, needs the Mediterranean importer. Placeholder: a steel stand, a tall brown cone on a spit, an orange glowing panel behind it. Shop text: "Shawarma, carved in seconds. Falafel needs the fryer."
 
 ## 4. Ordering
-- Joins the cuisine die **last**. Weight = Appeal 0.9 x Crave x fans 1.3 x price factor. Crave (Breakfast, Lunch, Afternoon, Dinner, Late): 0.3, 1.0, 0.7, 1.1, 1.8.
+- Joins the cuisine die **last**. Weight = Appeal 0.9 x Crave x fans 1.3 x price factor. Crave (Breakfast, Lunch, Afternoon, Dinner, Late): 0.3, 0.9, 0.6, 1.0, 2.4 (tuned after the bot, see section 9).
 - Drink: a Middle Eastern order rolls 40% for mint tea, any other order 5%, last in line.
 - Cook factors: shawarma 0.4, falafel 0.8, manakish 0.9, mixed grill 1.7, knafeh 0.8. Hummus and baklava: 0.35 s of plating.
 - **Fans:** Nightlife street and Station square (a guess: late trains and bars).
@@ -56,3 +56,32 @@ Bot, 3 seeds, 14 days: within 25% of the other cuisines' average, and best of al
 
 ## 7. Left for later
 Shawarma on the food truck, Ramadan and Eid evenings (needs moving dates and care with the texts), food models (Phase 6).
+
+## 8. Checked against the code (after step 5.4b)
+- Totals and dice go through the cuisines in list order, so `mideast` goes **after Chef** in `Cuisines`, `CuisineNames`, `DishCuisines` and the cuisine die. Items, ingredients, products, upgrades, suppliers, furniture and `KitchenRoles` are also added at the end of their lists or groups, the way packs 5 and 7 did it.
+- Only mains and sides carry the vegetarian flag (pack 5 rule): falafel wrap, manakish and hummus. Baklava, knafeh and mint tea are not flagged.
+- Recipes follow the pack 5 pattern: they need the `medit` supplier open, the falafel recipe also needs the fryer, and Mixed grill needs supplier level Regular (1).
+- Mint tea in a Middle Eastern order is one 40% die (`MintTeaChance`), only rolled when it can be sold and is in stock. The 5% for other orders (`MintTeaAnyChance`) sits after Vietnamese iced coffee in `PickNewDrink`, before alcohol and coffee, like every pack drink ("last in line" of the pack drinks).
+- The "supplier rep drops by" moment picks from every open supplier, so a new one would change old games. The Mediterranean importer's rep only hands out goods that a Middle Eastern dish you own needs (`UsedInOwnMideast`), like the packs before it.
+- With none of this bought, no new die is rolled: same seed, 10 days, same money.
+
+## 9. Balance result
+BalanceSim `city`, 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, average of the six streets, profit per day without one-time purchases. "After 22:00" is sales per day on Nightlife street (a new column in the bot's output).
+
+| | Profit/day | After 22:00 |
+|---|---|---|
+| Vietnamese | $794 | $148 |
+| Korean | $716 | $160 |
+| Japanese | $710 | $150 |
+| Chinese | $694 | $162 |
+| Indian | $645 | $147 |
+| Pub | $644 | $176 |
+| Thai | $631 | $145 |
+| Filipino | $620 | $136 |
+| Mexican | $590 | $139 |
+| Italian | $548 | $143 |
+| **Average of these** | **$659** | |
+| Middle Eastern, first numbers | $837 (+27%) | $175 |
+| **Middle Eastern, craving tuned** | **$820 (+24%)** | **$191** |
+
+With the first craving (0.3, 1.0, 0.7, 1.1, 1.8) both goals were narrowly missed, so guests now want it a little less by day and more late at night. Prices are unchanged. It is the best earner of all, just inside the goal; look again in 5.6.

@@ -48,6 +48,19 @@ namespace Cafe.Core
         [JsonProperty("nights")] public int Nights = 1;
     }
 
+    /// <summary>Step 6.10: your brand. "off" lists only the places switched off.</summary>
+    public sealed class BrandSave
+    {
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("shape")] public string Shape;
+        [JsonProperty("picture")] public string Picture;
+        [JsonProperty("letters")] public string Letters;
+        [JsonProperty("main")] public string Main;
+        [JsonProperty("second")] public string Second;
+        [JsonProperty("board")] public string Board;
+        [JsonProperty("off", NullValueHandling = NullValueHandling.Ignore)] public List<string> Off;
+    }
+
     /// <summary>The bank block (RULES §21).</summary>
     public sealed class BankSave
     {
@@ -97,6 +110,27 @@ namespace Cafe.Core
         [JsonProperty("raiseDays")] public int RaiseDays;
         /// <summary>0 working, 1 day off, 2 sick, 3 burned out: who rests this morning (so a loaded morning matches the saved one).</summary>
         [JsonProperty("restToday")] public int RestToday;
+        // step 3.5 contracts and training: all optional (old saves keep these defaults)
+        [JsonProperty("contract")] public string Contract = "full";
+        [JsonProperty("contractDays")] public int ContractDays = Balance.Hr.ContractDays;
+        [JsonProperty("renew")] public bool Renew = true;
+        [JsonProperty("trainSkill")] public string TrainSkill = "";
+        /// <summary>Levels gained at a training day's midnight, still to be turned into a raise request.</summary>
+        [JsonProperty("levelsPending")] public int LevelsPending;
+        // step 4.5: left out while zero
+        [JsonProperty("daysWorked", DefaultValueHandling = DefaultValueHandling.Ignore)] public int DaysWorked;
+        [JsonProperty("lastRaiseAskDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastRaiseAskDay;
+        // step 5.1: the parked restaurant this person works at; left out for where you are
+        [JsonProperty("siteId", NullValueHandling = NullValueHandling.Ignore)] public string SiteId;
+        // step 5.2: a one-day temp; left out for everybody else
+        [JsonProperty("temp", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Temp;
+    }
+
+    /// <summary>Step 5.2: temps booked for tomorrow.</summary>
+    public sealed class AgencySave
+    {
+        [JsonProperty("cooks")] public int Cooks;
+        [JsonProperty("servers")] public int Servers;
     }
 
     /// <summary>The warmer settings of one item (Phase 0.2b). The food in the tray is not saved.</summary>
@@ -200,6 +234,18 @@ namespace Cafe.Core
         [JsonProperty("midStreak")] public int MidStreak;
         [JsonProperty("star45")] public bool Star45;
         [JsonProperty("bestCrewHours")] public double BestCrewHours;
+        [JsonProperty("truckTrips", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TruckTrips;      // step 4.2
+        [JsonProperty("truckStar", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool TruckStar;       // step 4.2
+        // step 5.1, Chapter 6: left out while zero
+        [JsonProperty("secondNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int SecondNights;
+        [JsonProperty("managerRan", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool ManagerRan;
+        [JsonProperty("bothProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool BothProfit;
+        // step 5.4, Chapter 7: left out while zero
+        [JsonProperty("ownNights", DefaultValueHandling = DefaultValueHandling.Ignore)] public int OwnNights;
+        [JsonProperty("bestTotalProfit", DefaultValueHandling = DefaultValueHandling.Ignore)] public double BestTotalProfit;
+        // step 5.5: left out while empty
+        [JsonProperty("rating14", NullValueHandling = NullValueHandling.Ignore)] public List<double> Rating14;
+        [JsonProperty("franchiseGood", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool FranchiseGood;
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>
@@ -278,6 +324,64 @@ namespace Cafe.Core
         [JsonProperty("morningLines", NullValueHandling = NullValueHandling.Ignore)] public List<string> MorningLines;
     }
 
+    /// <summary>Step 3.6: one standing order line. Days is a 7-bit mask (bit 0 Monday ... bit 6 Sunday).</summary>
+    public sealed class StandingLineSave
+    {
+        [JsonProperty("product")] public string Product = "";
+        [JsonProperty("packs")] public int Packs = 1;
+        [JsonProperty("tier")] public int Tier;
+        [JsonProperty("days")] public int Days = Balance.Standing.AllDays;
+    }
+
+    /// <summary>Step 3.6: standing orders. Optional: missing means none.</summary>
+    public sealed class StandingSave
+    {
+        [JsonProperty("paused")] public bool Paused;
+        [JsonProperty("lines")] public List<StandingLineSave> Lines = new List<StandingLineSave>();
+        /// <summary>This morning's delivery: how many standing lines it held and what their packs cost (for the day report).</summary>
+        [JsonProperty("deliveredLines")] public int DeliveredLines;
+        [JsonProperty("deliveredCost")] public double DeliveredCost;
+    }
+
+    /// <summary>Step 3.7: the sales of the last 7 days per cuisine, and what you are known as.</summary>
+    public sealed class MenuMixSave
+    {
+        [JsonProperty("days")] public List<SortedDictionary<string, int>> Days = new List<SortedDictionary<string, int>>();
+        [JsonProperty("label")] public string Label = "";
+        [JsonProperty("name")] public string Name = "";
+        [JsonProperty("chef", NullValueHandling = NullValueHandling.Ignore)] public ChefSave Chef;   // step 5.3
+    }
+
+    /// <summary>Step 5.3: the weekly special and the last week's quality and waiters. Missing means nothing yet.</summary>
+    public sealed class ChefSave
+    {
+        [JsonProperty("special", NullValueHandling = NullValueHandling.Ignore)] public string Special;
+        [JsonProperty("offers", NullValueHandling = NullValueHandling.Ignore)] public List<string> Offers;
+        [JsonProperty("week", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Week;
+        [JsonProperty("until", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Until;
+        [JsonProperty("picked", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Picked;
+        [JsonProperty("days", NullValueHandling = NullValueHandling.Ignore)] public List<ChefDaySave> Days;
+        [JsonProperty("missed", DefaultValueHandling = DefaultValueHandling.Ignore)] public int Missed;
+    }
+
+    /// <summary>Step 5.3: one day for the Bistro and Fine dining rules.</summary>
+    public sealed class ChefDaySave
+    {
+        [JsonProperty("q")] public double Quality;   // sum over the served orders
+        [JsonProperty("n")] public int Orders;
+        [JsonProperty("w")] public bool Waiter;
+    }
+
+    /// <summary>Step 4.7: the stock pot. Missing means an empty pot with "keep the broth going" on.</summary>
+    public sealed class BrothSave
+    {
+        [JsonProperty("bowls")] public int Bowls;
+        [JsonProperty("minutes")] public double Minutes;
+        [JsonProperty("quality")] public double Quality;
+        [JsonProperty("cost")] public double Cost;
+        [JsonProperty("auto")] public bool Auto = true;
+    }
+
     /// <summary>Step 2.5: the health inspector's plan and the grade sticker.</summary>
     public sealed class InspectorSave
     {
@@ -314,6 +418,46 @@ namespace Cafe.Core
         [JsonProperty("standMode")] public string StandMode = Balance.City.ModeYou;
         [JsonProperty("standStaff")] public List<string> StandStaff = new List<string>();
         [JsonProperty("standHistory")] public List<double> StandHistory = new List<double>();
+        [JsonProperty("lot", NullValueHandling = NullValueHandling.Ignore)] public LotSave Lot;   // step 5.4: left out when rented
+    }
+
+    /// <summary>Step 5.4: an own building: what the lot cost and the floor, one string of 0 and 1 per row (no rows before you moved in).</summary>
+    public sealed class LotSave
+    {
+        [JsonProperty("paid")] public double Paid;
+        [JsonProperty("kitchen", NullValueHandling = NullValueHandling.Ignore)] public List<string> Kitchen;
+        [JsonProperty("dining", NullValueHandling = NullValueHandling.Ignore)] public List<string> Dining;
+
+        // step 5.4b: all left out without walls, names or paint
+        [JsonProperty("down", NullValueHandling = NullValueHandling.Ignore)] public List<string> Down;
+        [JsonProperty("across", NullValueHandling = NullValueHandling.Ignore)] public List<string> Across;
+        [JsonProperty("rooms", NullValueHandling = NullValueHandling.Ignore)] public List<RoomSave> Rooms;
+        [JsonProperty("paint", NullValueHandling = NullValueHandling.Ignore)] public string Paint;
+
+        /// <summary>The block for this lot (null when rented).</summary>
+        internal static LotSave Of(double paid, FloorPlan plan)
+        {
+            if (paid <= 0) return null;
+            LotSave l = new LotSave { Paid = paid, Kitchen = plan == null ? null : plan.KitchenRows(), Dining = plan == null ? null : plan.DiningRows() };
+            if (plan != null) plan.SaveExtras(l);   // step 5.4b
+            return l;
+        }
+
+        /// <summary>What was paid, kept between 0 (rented) and the street's price.</summary>
+        internal static double PaidOf(LotSave l, string place)
+        {
+            return l == null || double.IsNaN(l.Paid) || double.IsInfinity(l.Paid) ? 0.0 : Math.Max(0.0, Math.Min(Balance.Lot.Price(place), l.Paid));
+        }
+    }
+
+    /// <summary>Step 5.4b: the look of one room, held by a dining cell of it.</summary>
+    public sealed class RoomSave
+    {
+        [JsonProperty("x")] public int X;
+        [JsonProperty("z")] public int Z;
+        [JsonProperty("name")] public string Name = "";
+        [JsonProperty("style")] public string Style = "";
+        [JsonProperty("color")] public int Color;
     }
 
     /// <summary>Step 3.1: everything placed at the stand, in placement order.</summary>
@@ -340,6 +484,7 @@ namespace Cafe.Core
         [JsonProperty("minute")] public int Minute;
         [JsonProperty("filter")] public string Filter = "none";
         [JsonProperty("pinnedTo")] public string PinnedTo;
+        [JsonProperty("pet", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Pet;   // step 8.8
     }
 
     /// <summary>Step 1.4: story levels (regular id to highest hearts ever, 0-5), clippings and photo records.</summary>
@@ -368,6 +513,144 @@ namespace Cafe.Core
         [JsonProperty("flags")] public List<string> Flags = new List<string>();
     }
 
+    /// <summary>Step 4.1: the food truck. Optional: missing means no truck and nothing booked.</summary>
+    public sealed class TruckBookingSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("event")] public string Event = "";
+    }
+
+    public sealed class TruckBuzzSave
+    {
+        [JsonProperty("untilDay")] public int UntilDay;
+        [JsonProperty("pct")] public double Pct;
+    }
+
+    public sealed class TruckTripSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("event")] public string Event = "";
+        [JsonProperty("served")] public int Served;
+        [JsonProperty("sales")] public double Sales;
+        [JsonProperty("profit")] public double Profit;
+        [JsonProperty("stars")] public double Stars;
+    }
+
+    public sealed class DeliverySave
+    {
+        [JsonProperty("on")] public bool On;
+        [JsonProperty("reviews")] public List<double> Reviews = new List<double>();
+        [JsonProperty("total")] public int Total;
+    }
+
+    public sealed class TruckSave
+    {
+        [JsonProperty("model")] public string Model = "";
+        [JsonProperty("menu")] public List<string> Menu = new List<string>();
+        [JsonProperty("load")] public SortedDictionary<string, int> Load = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("crew")] public List<string> Crew = new List<string>();
+        [JsonProperty("level")] public double Level = Balance.Truck.LevelDefault;
+        [JsonProperty("bookings")] public List<TruckBookingSave> Bookings = new List<TruckBookingSave>();
+        [JsonProperty("buzz")] public List<TruckBuzzSave> Buzz = new List<TruckBuzzSave>();
+        [JsonProperty("history")] public List<TruckTripSave> History = new List<TruckTripSave>();
+    }
+
+    /// <summary>Step 4.4: one street rival.</summary>
+    public sealed class StreetRivalSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("announced")] public bool Announced;
+        [JsonProperty("active")] public bool Active;
+        [JsonProperty("opensDay")] public int OpensDay;
+        [JsonProperty("daysSeen")] public int DaysSeen;
+        [JsonProperty("level")] public double Level;
+        [JsonProperty("rating")] public double Rating;
+        [JsonProperty("signature")] public string Signature = "";
+        [JsonProperty("known")] public bool Known;
+        [JsonProperty("wins")] public int Wins;
+        [JsonProperty("losses")] public int Losses;
+        [JsonProperty("streak")] public int Streak;
+        [JsonProperty("bestStreak")] public int BestStreak;
+        [JsonProperty("hasLast")] public bool HasLast;
+        [JsonProperty("lastWon")] public bool LastWon;
+        [JsonProperty("lastMine")] public double LastMine;
+        [JsonProperty("lastTheirs")] public double LastTheirs;
+        [JsonProperty("lastLost")] public int LastLost;
+        [JsonProperty("lastLevel")] public double LastLevel;
+        [JsonProperty("lastWhere")] public string LastWhere = "";
+    }
+
+    /// <summary>Step 4.5: a multi-day event (road works, school holidays) and the days it runs, both included.</summary>
+    public sealed class SpellSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("fromDay")] public int FromDay;
+        [JsonProperty("untilDay")] public int UntilDay;
+    }
+
+    /// <summary>Step 4.7b: an item and one of its colours.</summary>
+    public sealed class StylePickSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("color")] public int Color;
+    }
+
+    /// <summary>Step 4.7b: an extra that is up, or has a colour chosen.</summary>
+    public sealed class StyleExtraSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("on")] public bool On;
+        [JsonProperty("color")] public int Color;
+    }
+
+    /// <summary>Step 4.7b: the cosmetics bought and in use. Every part is left out while it is default.</summary>
+    public sealed class StyleSave
+    {
+        [JsonProperty("owned", NullValueHandling = NullValueHandling.Ignore)] public List<string> Owned;
+        [JsonProperty("cook", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Cook;
+        [JsonProperty("counter", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Counter;
+        [JsonProperty("waiter", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Waiter;
+        [JsonProperty("awning", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Awning;
+        [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Truck;
+        [JsonProperty("room", NullValueHandling = NullValueHandling.Ignore)] public StylePickSave Room;
+        [JsonProperty("extras", NullValueHandling = NullValueHandling.Ignore)] public List<StyleExtraSave> Extras;
+    }
+
+    /// <summary>Step 4.6: one change on one street, days both included.</summary>
+    public sealed class StreetChangeSave
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("street")] public string Street = "";
+        [JsonProperty("from")] public int From;
+        [JsonProperty("until")] public int Until;
+    }
+
+    /// <summary>Step 4.5: what manager moments leave behind.</summary>
+    public sealed class Moments2Save
+    {
+        [JsonProperty("boostDay")] public int BoostDay;
+        [JsonProperty("boostStop")] public double BoostStop;
+        [JsonProperty("catFed")] public int CatFed;
+        [JsonProperty("roadSign")] public bool RoadSign;
+    }
+
+    /// <summary>Step 4.4: one critic's review.</summary>
+    public sealed class ReviewSave
+    {
+        [JsonProperty("day")] public int Day;
+        [JsonProperty("critic")] public string Critic = "";
+        [JsonProperty("stars")] public int Stars;
+        [JsonProperty("delta")] public double Delta;
+        [JsonProperty("until")] public int Until;
+    }
+
+    /// <summary>Step 4.4: planned critic visits and the reviews.</summary>
+    public sealed class CriticsSave
+    {
+        [JsonProperty("next")] public SortedDictionary<string, int> Next = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        [JsonProperty("reviews")] public List<ReviewSave> Reviews = new List<ReviewSave>();
+    }
+
     /// <summary>
     /// Everything needed to restart a morning. Each system (stock, prices, bank, ...) has a
     /// Save(SaveState)/Load(SaveState) pair that fills / reads its own part of this object.
@@ -393,10 +676,14 @@ namespace Cafe.Core
         [JsonProperty("bank")] public BankSave Bank = new BankSave();
         [JsonProperty("lifetime")] public LifetimeSave Lifetime = new LifetimeSave();
         [JsonProperty("chaptersCompleted")] public int ChaptersCompleted;
+        // step 7.1: the game mode and its rules; left out for Story
+        [JsonProperty("mode", NullValueHandling = NullValueHandling.Ignore)] public JToken Mode;
         [JsonProperty("staff")] public List<EmployeeSave> Staff = new List<EmployeeSave>();
         [JsonProperty("applicants")] public List<EmployeeSave> Applicants = new List<EmployeeSave>();
         [JsonProperty("pendingAd")] public string PendingAd = "";
         [JsonProperty("nextStaffNumber")] public int NextStaffNumber = 1;
+        /// <summary>HR office level 0-3 (step 3.5).</summary>
+        [JsonProperty("hrLevel")] public int HrLevel;
         /// <summary>Station id to 24 person ids ("" = nobody). Null in saves from before the schedule existed.</summary>
         [JsonProperty("schedule")] public SortedDictionary<string, List<string>> Schedule;
 
@@ -411,8 +698,32 @@ namespace Cafe.Core
         /// <summary>The rival stand (Phase 0.3). Null in older saves: no rival yet.</summary>
         [JsonProperty("rival")] public RivalSave Rival;
 
+        /// <summary>Step 4.4: the rivals of the rented streets. Null while all of them are untouched.</summary>
+        [JsonProperty("streetRivals", NullValueHandling = NullValueHandling.Ignore)] public List<StreetRivalSave> StreetRivals;
+        /// <summary>Step 4.4: critic visits and reviews. Null while there are none.</summary>
+        [JsonProperty("critics", NullValueHandling = NullValueHandling.Ignore)] public CriticsSave Critics;
+
         /// <summary>Goals and achievements (Phase 0.3). Null in older saves: nothing ticked.</summary>
         [JsonProperty("progress")] public ProgressSave Progress;
+
+        /// <summary>Step 5.5: brand and franchises. Null without any.</summary>
+        [JsonProperty("franchise", NullValueHandling = NullValueHandling.Ignore)] public FranchiseSave Franchise;
+        /// <summary>Step 6.10: your own brand. Null without one.</summary>
+        [JsonProperty("brand", NullValueHandling = NullValueHandling.Ignore)] public BrandSave Brand;
+        /// <summary>Step 6.10: the day 2 invitation was opened or closed without making a brand. Missing otherwise.</summary>
+        [JsonProperty("brandInviteClosed", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool BrandInviteClosed;
+        /// <summary>Step 5B.1: the owner's skills. Null without any.</summary>
+        [JsonProperty("owner", NullValueHandling = NullValueHandling.Ignore)] public OwnerSave Owner;
+        /// <summary>Step 5B.2: the supplier market. Null until prices start to move.</summary>
+        [JsonProperty("market", NullValueHandling = NullValueHandling.Ignore)] public MarketSave Market;
+        /// <summary>Step 5B.3: guest needs. Null while there is nothing to keep.</summary>
+        [JsonProperty("needs", NullValueHandling = NullValueHandling.Ignore)] public NeedsSave Needs;
+        /// <summary>Step 6.12: saved room layouts. Null while there is none.</summary>
+        [JsonProperty("layouts", NullValueHandling = NullValueHandling.Ignore)] public List<LayoutSave> Layouts;
+        /// <summary>Step 6.14: your own dishes (OwnDishesSave, kept loose so a broken block cannot stop the load). Null while unused.</summary>
+        [JsonProperty("ownDishes", NullValueHandling = NullValueHandling.Ignore)] public Newtonsoft.Json.Linq.JToken OwnDishes;
+        /// <summary>Step 6.13: the Trends days (TrendsSave, kept loose so a broken block cannot stop the load). Null while empty.</summary>
+        [JsonProperty("trends", NullValueHandling = NullValueHandling.Ignore), JsonConverter(typeof(OneLineJson))] public Newtonsoft.Json.Linq.JToken Trends;
 
         /// <summary>Today's rain (Phase 0.3e). Null: dry all day.</summary>
         [JsonProperty("weather", NullValueHandling = NullValueHandling.Ignore)] public WeatherSave Weather;
@@ -431,6 +742,22 @@ namespace Cafe.Core
         /// <summary>Step 2.3: supplier loyalty and bad batches. Null in older saves: 0 points everywhere, nothing pending.</summary>
         [JsonProperty("suppliers", NullValueHandling = NullValueHandling.Ignore)] public SuppliersSave Suppliers;
 
+        /// <summary>Step 3.6: standing orders. Null in older saves: none.</summary>
+        [JsonProperty("standing", NullValueHandling = NullValueHandling.Ignore)] public StandingSave Standing;
+
+        /// <summary>Step 3.7: dishes switched off the menu, and the "known as" mix. Null in older saves: all on, no label.</summary>
+        [JsonProperty("menuOff", NullValueHandling = NullValueHandling.Ignore)] public List<string> MenuOff;
+        [JsonProperty("menuMix", NullValueHandling = NullValueHandling.Ignore)] public MenuMixSave MenuMix;
+
+        /// <summary>Step 4.7: the stock pot. Null while it is empty and "keep it going" is on (and in older saves).</summary>
+        [JsonProperty("broth", NullValueHandling = NullValueHandling.Ignore)] public BrothSave Broth;
+
+        /// <summary>Menu pack 6: spicy dish id to "mild" or "hot". Left out when every dish is Medium.</summary>
+        [JsonProperty("spice", NullValueHandling = NullValueHandling.Ignore)] public SortedDictionary<string, string> Spice;
+
+        /// <summary>Step 4.8: the trivia night weekday (1-7). Missing while it is off.</summary>
+        [JsonProperty("triviaDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int TriviaDay;
+
         /// <summary>Step 2.5: health inspector. Null in older saves: nothing planned, no sticker.</summary>
         [JsonProperty("inspector", NullValueHandling = NullValueHandling.Ignore)] public InspectorSave Inspector;
 
@@ -440,12 +767,35 @@ namespace Cafe.Core
         /// <summary>Step 3.2: city map and renting. Null in older saves: at the corner, nothing rented.</summary>
         [JsonProperty("city", NullValueHandling = NullValueHandling.Ignore)] public CitySave City;
 
+        /// <summary>Step 5.1: parked restaurants and the current one's history. Null when there are neither.</summary>
+        [JsonProperty("sites", NullValueHandling = NullValueHandling.Ignore)] public SitesSave Sites;
+
+        /// <summary>Step 5.2: booked temps. Null while none are booked.</summary>
+        [JsonProperty("agency", NullValueHandling = NullValueHandling.Ignore)] public AgencySave Agency;
+
         /// <summary>Guests who lingered at the tables yesterday (+2% stop chance each today, max +15%).</summary>
         [JsonProperty("lingeredYesterday")] public int LingeredYesterday;
 
         /// <summary>The tutorial (Phase 0.3e). Null in older saves.</summary>
         [JsonProperty("tutorial")] public TutorialSave Tutorial;
 
+        /// <summary>Step 4.1: the food truck. Null when there is none.</summary>
+        [JsonProperty("truck", NullValueHandling = NullValueHandling.Ignore)] public TruckSave Truck;
+        /// <summary>Step 4.3: the delivery app. Null when it was never switched on.</summary>
+        [JsonProperty("delivery", NullValueHandling = NullValueHandling.Ignore)] public DeliverySave Delivery;
+        /// <summary>Step 4.5: the multi-day event that is running. Null when nothing runs.</summary>
+        [JsonProperty("spell", NullValueHandling = NullValueHandling.Ignore)] public SpellSave Spell;
+        /// <summary>Step 4.5: tomorrow's passerby boost, the cat and the road works sign. Null while all are zero.</summary>
+        [JsonProperty("moments2", NullValueHandling = NullValueHandling.Ignore)] public Moments2Save Moments2;
+        /// <summary>Step 4.6: street changes, planned or running. Null while there are none.</summary>
+        [JsonProperty("streetChanges", NullValueHandling = NullValueHandling.Ignore)] public List<StreetChangeSave> StreetChanges;
+        /// <summary>Step 4.7b: cosmetics. Null while everything is default.</summary>
+        [JsonProperty("style", NullValueHandling = NullValueHandling.Ignore)] public StyleSave Style;
+        /// <summary>Step 8.1: the story cards (StoryState, kept loose so a broken block cannot stop the load). Null while unused.</summary>
+        [JsonProperty("stories", NullValueHandling = NullValueHandling.Ignore)] public JToken Stories;
+        [JsonProperty("bonds", NullValueHandling = NullValueHandling.Ignore)] public JToken Bonds;   // step 8.3
+        [JsonProperty("cookoff", NullValueHandling = NullValueHandling.Ignore)] public JToken CookOff;   // step 8.7
+        [JsonProperty("pet", NullValueHandling = NullValueHandling.Ignore)] public JToken Pet;   // step 8.8
         /// <summary>Blocks this version does not know about (kept so nothing is lost).</summary>
         [JsonExtensionData] public Dictionary<string, JToken> Extra = new Dictionary<string, JToken>();
     }

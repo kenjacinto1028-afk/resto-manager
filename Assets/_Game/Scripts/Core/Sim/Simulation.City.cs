@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Cafe.Core
 {
     /// <summary>
-    /// Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md): five neighbourhoods, renting a finished restaurant, rent each midnight,
+    /// Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md): the neighbourhoods, renting a finished restaurant, rent each midnight,
     /// ending the lease, and the stand while you work at the restaurant (closed, or run by one or two of your team). Every action has a reason
     /// text that says why it is refused (null = allowed). The numbers live in <see cref="Balance.City"/> and <see cref="Catalog.Neighbourhoods"/>.
     /// </summary>
@@ -13,7 +13,7 @@ namespace Cafe.Core
     {
         public CityState City { get { return State.City; } }
         /// <summary>The neighbourhood you work in now (the corner street at the stand).</summary>
-        public PlaceDef HerePlace { get { return State.City.HerePlace; } }
+        public PlaceDef HerePlace { get { return PlaceNow(State.City.Here) ?? Catalog.CornerStreet; } }   // step 4.6: with any street change
         public bool AtRestaurant { get { return State.City.AtRestaurant; } }
         /// <summary>People who may wait in the line: 4 at the stand, 6 at a restaurant.</summary>
         public int MaxQueue { get { return AtRestaurant ? Balance.City.RestaurantMaxQueue : Balance.Guests.MaxQueue; } }
@@ -36,14 +36,25 @@ namespace Cafe.Core
         /// <summary>Why you cannot rent this neighbourhood now (null = you can). Staff is only looked at when <paramref name="keepStand"/> is true.</summary>
         public string CityRentReason(string id, bool keepStand = false, IList<string> staff = null)
         {
+            return CityRentReason(id, keepStand, staff, null);
+        }
+
+        /// <summary>Step 5.1: the same, with the people who would come along to a second restaurant.</summary>
+        public string CityRentReason(string id, bool keepStand, IList<string> staff, IList<string> coming)
+        {
             PlaceDef p = Catalog.Place(id);
             if (p == null) return "Unknown neighbourhood.";
             if (p.IsCorner) return "That is your own stand.";
             if (Phase == DayPhase.GameOver) return "The game is over.";
-            if (City.HasLease) return "You already rent a restaurant.";
+            if (City.HasLease)
+            {
+                string second = SecondLeaseReason(p, coming);   // step 5.1
+                if (second != null) return second;
+                keepStand = false;                              // the stand stays as it is
+            }
             if (RescueOpen) return "Sort out the money trouble first.";
-            if (State.ChaptersCompleted < Balance.City.ChaptersNeeded) return "Finish Chapter " + Balance.City.ChaptersNeeded + " first.";
-            if (State.Day <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
+            if (State.UnlockChapters < p.UnlockChapters) return "Finish Chapter " + p.UnlockChapters + " first.";
+            if (DaysPlayed <= 1 && Phase == DayPhase.Open) return "Finish your first day first.";
             if (CashNotCountingLoans < Balance.City.SignCost - 1e-9) return "You need " + Dollars(Balance.City.SignCost) + " not counting loans.";
             if (keepStand) return StandStaffReason(staff);
             return null;
@@ -52,20 +63,38 @@ namespace Cafe.Core
         /// <summary>Rent a restaurant: pay the $2,000 (first week + deposit) and move in next morning. <paramref name="keepStand"/> false closes the stand; true lets the chosen people run it.</summary>
         public bool RentRestaurant(string id, bool keepStand, IList<string> staff = null)
         {
-            if (CityRentReason(id, keepStand, staff) != null) return false;
-            PlaceDef p = Catalog.Place(id);
+            return RentRestaurant(id, keepStand, staff, null);
+        }
+
+        /// <summary>
+        /// Step 5.1: the same, with the people who come along. For a second restaurant you move at the end of tonight (at midnight: at once),
+        /// and <paramref name="keepStand"/> and <paramref name="staff"/> are ignored: the stand stays as it is.
+        /// </summary>
+        public bool RentRestaurant(string id, bool keepStand, IList<string> staff, IList<string> coming)
+        {
+            if (CityRentReason(id, keepStand, staff, coming) != null) return false;
+            PlaceDef p = PlaceNow(id);
             State.Wallet.Spend(Balance.City.SignCost);
             State.Ledger.Equipment += Balance.City.SignCost;   // "Ads and equipment": the rent and deposit are not a loss of profit twice
+            if (City.HasLease) { SignSecondLease(p, coming); return true; }   // step 5.1
+            SignFirstLease(p, keepStand, staff, p.DepositAmount);
+            return true;
+        }
+
+        /// <summary>Write the lease of your first restaurant (the money and the checks are the caller's). You move in tomorrow.</summary>
+        private void SignFirstLease(PlaceDef p, bool keepStand, IList<string> staff, double deposit)
+        {
             CityState c = City;
+            State.Sites.Active.Clear();
+            State.Sites.ActiveSigned = 0;
             c.Rented = p.Id;
             c.MovesInDay = State.Day + 1;
             c.NightsRented = 0;
-            c.Deposit = p.DepositAmount;
+            c.Deposit = deposit;
             c.StandMode = keepStand ? Balance.City.ModeStaff : Balance.City.ModeClosed;
             c.StandStaff.Clear();
             if (keepStand) AddStaffIds(staff);
-            Events.RaiseNotice("You rented a restaurant in the " + p.Name + ". You move in tomorrow morning.");
-            return true;
+            Events.RaiseNotice("You rented a restaurant in " + p.TheName + ". You move in tomorrow morning.");
         }
 
         private void AddStaffIds(IList<string> staff)
@@ -84,8 +113,10 @@ namespace Cafe.Core
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (!City.HasLease) return "You do not rent a restaurant.";
-            if (Phase != DayPhase.Midnight) return "You can only end the lease at midnight.";
-            if (City.NightsRented < Balance.City.MinNightsToLeave) return "The first week is already paid: you can leave after night " + Balance.City.MinNightsToLeave + ".";
+            if (Phase != DayPhase.Midnight) return City.LotPaid > 0 ? SellAtMidnightText : "You can only end the lease at midnight.";   // step 5.4
+            if (City.LotPaid <= 0 && City.NightsRented < Balance.City.MinNightsToLeave) return "The first week is already paid: you can leave after night " + Balance.City.MinNightsToLeave + ".";
+            if (State.Sites.Parked.Count > 0 && State.Sites.MovedTonight) return MovedTonightText;   // step 5.1: you would have to move again
+            if (City.LotPaid > 0 && State.Sites.Parked.Count == 0 && OwesMoney) return PayLoanFirstText;   // step 5.4
             return null;
         }
 
@@ -96,21 +127,29 @@ namespace Cafe.Core
         public bool EndLease()
         {
             if (EndLeaseReason() != null) return false;
+            if (State.Sites.Parked.Count > 0) return EndActiveLease();   // step 5.1: you go to the other restaurant, not to the stand
             double back = City.Deposit;
+            double lot = LotMoneyBack(City.LotPaid, State.Furniture.Plan);   // step 5.4
+            bool owned = City.LotPaid > 0;
             double furniture = 0;
             FurnitureState f = State.Furniture;
             if (f.AtRestaurant)
             {
-                for (int i = 0; i < f.Items.Count; i++) furniture += f.Items[i].Paid * Balance.Build.SellBackFactor;
+                for (int i = 0; i < f.Items.Count; i++) furniture += BuildCost(f.Items[i].Paid * Balance.Build.SellBackFactor);
                 f.Items.Clear();
                 _undo.Clear(); _redo.Clear();
+                State.Furniture.Plan = null;   // step 5.4
                 FurnitureChanged();
             }
-            State.Wallet.Add(back + furniture);
-            string place = HerePlace.Name;
+            DropRestaurantPacks();   // step 3.7
+            State.Broth.Empty();   // step 4.7: the pot goes with the kitchen
+            State.Wallet.Add(back + furniture + lot);
+            State.Ledger.Property -= lot;   // step 5.4: not profit
+            string place = HerePlace.TheName;
             City.ClearLease();
+            State.Sites.Active.Clear();   // step 5.1
             SyncStand();
-            Events.RaiseNotice("The lease in the " + place + " is over. You get " + Dollars(back) + " back" + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ". You move back to the stand tomorrow.");
+            Events.RaiseNotice((owned ? "You sold your building in " + place + ". You get " + Dollars(lot) + " back" : "The lease in " + place + " is over. You get " + Dollars(back) + " back") + (furniture > 0 ? " and " + Dollars(furniture) + " for the furniture" : "") + ". You move back to the stand tomorrow.");
             return true;
         }
 
@@ -137,6 +176,11 @@ namespace Cafe.Core
                 Employee e = State.Staff.Find(staff[i]);
                 if (e == null) return "Unknown person.";
                 if (e.IsRelative) return "Your relative comes with you.";
+                if (e.IsTemp) return TempOnlyText;   // step 5.2
+                if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
+                if (e.SiteId.Length > 0) return e.Name + " works at " + Catalog.PlaceName(e.SiteId) + ".";   // step 5.1
+                if (e.MovesTo.Length > 0) return e.Name + " already moves tonight.";
+                if (e.Contract == Contracts.Part) return e.Name + " is part-time: the stand needs full days.";   // step 3.5
                 n++;
             }
             if (n == 0) return "Pick one or two people to run the stand.";
@@ -212,21 +256,25 @@ namespace Cafe.Core
         private void CityMorning()
         {
             CityState c = City;
-            // "Here != Rented" (not "!AtRestaurant"): a lease ended and a new one signed at the same midnight must still move you in
-            if (c.HasLease && c.Here != c.Rented && c.MovesInDay > 0 && State.Day >= c.MovesInDay)
+            // MovesInDay is only set while you have not moved in (so a lease or lot signed where one ended the same midnight moves you in too, step 5.4)
+            if (c.HasLease && c.MovesInDay > 0 && State.Day >= c.MovesInDay)
             {
                 PlaceDef p = Catalog.Place(c.Rented);
                 c.Here = p.Id;
                 c.MovesInDay = 0;
                 c.NightsRented = 0;
+                State.Sites.Active.Clear();   // step 5.1: a new kitchen has no history
                 ResetKnown();
-                State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned);
-                Events.RaiseNotice("You moved into your restaurant in the " + p.Name + ".");
+                State.Broth.Empty();   // step 4.7: the old kitchen (and its pot) is left behind
+                State.Furniture.EnterRestaurant(Balance.City.AreaPrefix + p.Id, State.Owned, c.LotPaid > 0 ? FloorPlan.Starter() : null);
+                if (c.LotPaid <= 0 && State.Progress.OwnNights > 0) { FurnitureChanged(); FitNewItems(new HashSet<string>()); }   // step 5.4: a menu from your own building must fit
+                Events.RaiseNotice("You moved into your restaurant in " + p.TheName + ".");
             }
             else if (!c.HasLease && c.AtRestaurant)
             {
                 c.Here = Balance.City.CornerId;
                 ResetKnown();
+                State.Broth.Empty();   // step 4.7: the lease is over, the pot is poured away
                 State.Furniture.LeaveRestaurant();
                 Events.RaiseNotice("You are back at the stand.");
             }
@@ -256,6 +304,7 @@ namespace Cafe.Core
                 if (Stats.Served > 0) c.RecordStandDay(l.Sales - l.StockUsedCost);   // days with nobody served are skipped
                 return;
             }
+            RecordSiteDay();   // step 5.1: before the stand and the other restaurants add their money
             SyncStand();
             if (c.StandMode == Balance.City.ModeStaff)
             {
@@ -264,7 +313,7 @@ namespace Cafe.Core
                 {
                     double share = staff.Count >= 2 ? Balance.City.StandTwoPeople : Balance.City.StandOnePerson;
                     bool bad = State.TodayEvent.Rain || State.TodayEvent.Snow || State.Weather.AnyRainToday;
-                    double sales = Math.Max(0.0, Math.Round(c.Baseline * share * (bad ? Balance.City.StandBadWeather : 1.0) * State.TodayEvent.GuestMultiplier, 2));
+                    double sales = Math.Max(0.0, Math.Round(c.Baseline * share * (bad ? Balance.City.StandBadWeather : 1.0) * (State.TodayEventId == Catalog.EventRoadWorks ? 1.0 : State.TodayEvent.GuestMultiplier), 2));   // step 4.5: road works only dig up your own street
                     State.Wallet.Add(sales);
                     l.StandIncome += sales;
                     Stats.StandSales = sales;
@@ -273,31 +322,39 @@ namespace Cafe.Core
                     {
                         // 8 hours at the stand like a normal day: pay, XP and stress (they are off the restaurant's grid, so nothing else pays them)
                         Employee e = staff[i];
-                        double pay = e.Wage * Balance.City.StandHours;
+                        double pay = PayNow(e.Wage * Balance.City.StandHours);   // step 5B.1
                         State.Wallet.Spend(pay);
                         l.Wages += pay;
+                        Stats.StandPay += pay;   // step 6.13
                         e.WorkedMinutes += Balance.City.StandHours * 60.0;
                         GainXp(e, 0, Balance.City.StandHours * GrowthRules.PersonalityXp(e.Personality) * Balance.Growth.XpPerHour);
                     }
                 }
             }
             else Stats.StandLine = "Stand closed";
+            SitesMidnight();   // step 5.1: the restaurants you are not in, in the order their leases were signed
             c.NightsRented++;
-            if (c.NightsRented >= Balance.City.RentFromNight)
+            if (c.LotPaid > 0)   // step 5.4: your own building costs upkeep, not rent, from the first night
             {
-                double rent = HerePlace.RentPerNight;
+                State.Wallet.Spend(Balance.Lot.Upkeep);
+                l.Upkeep += Balance.Lot.Upkeep;
+            }
+            else if (c.NightsRented >= Balance.City.RentFromNight)
+            {
+                double rent = RentNow(HerePlace.RentPerNight);   // step 5B.1
                 State.Wallet.Spend(rent);
                 l.Rent += rent;
             }
         }
 
         /// <summary>What the rent will be tonight (0 before the 8th night).</summary>
-        public double RentTonight { get { return City.AtRestaurant && City.NightsRented + 1 >= Balance.City.RentFromNight ? HerePlace.RentPerNight : 0.0; } }
+        public double RentTonight { get { return City.AtRestaurant && City.LotPaid <= 0 && City.NightsRented + 1 >= Balance.City.RentFromNight ? RentNow(HerePlace.RentPerNight) : 0.0; } }
 
         /// <summary>"Rent is taken every midnight from night 8" and the lease facts for the Your places card.</summary>
         public string RentRuleText(PlaceDef p)
         {
-            return "Rent " + Dollars(p.RentPerNight) + " every midnight from night " + Balance.City.RentFromNight + ".";
+            if (OwnsPlace(p.Id)) return OwnedRuleText;   // step 5.4
+            return "Rent " + Dollars(RentNow(p.RentPerNight)) + " every midnight from night " + Balance.City.RentFromNight + ".";
         }
 
         // ---------- the City window's numbers ----------

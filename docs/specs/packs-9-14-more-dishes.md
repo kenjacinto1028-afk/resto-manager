@@ -66,7 +66,7 @@ Turns the stand's own food into a full diner menu.
 | (own stock) root beer and ice cream | G | `corner_root_beer` | Corner store | 20 | $18 |
 
 **Rules**
-- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.6, 0.2 x number of these mains) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all.
+- **American orders are special:** a guest who wants American runs the old classic path (hot dog, burger, fries). New: when at least one pack 10 main can be sold, one **own** die decides first: chance = min(0.45, 0.2 x number of these mains; it was 0.6 before the balance run below) x their average price factor (at most 1). Hit: `RollDishOrder` with cuisine `american`. Miss: the classic path, unchanged. None on sale: no die at all. **All classics switched off:** a miss would send the guest away with nothing, so every American guest orders from the diner menu and no die is rolled.
 - `AvailableMains(american)` must leave out the wagyu burger (it has its own path since 5.2). `CuisineWeight(american)` is no longer 0 when only pack 10 mains are left; `NewMainLeft` counts them.
 - Regulars and critics keep their classic orders.
 - **Corn dog** uses the hot dog's own stock (id `hotdog`) plus batter: check that `Avail`, the storage view, `FlagsOf` (needs meat and gluten in `Adds`) and "Used for" accept a menu item as an ingredient.
@@ -79,8 +79,8 @@ More than ramen: curry, tempura and street snacks. Sushi comes with Kirabashi (s
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
 | `udon` | Udon soup | main | $10 | noodle | udon noodles, broth, eggs, bok choy |  | 1.1 | noodle boiler + stock pot | 16% |
-| `katsu_curry` | Katsu curry | main | $12 | fryer | chicken, breadcrumbs, jasmine rice, curry spices |  | 1.6 | $160 | 14% |
-| `okonomiyaki` | Okonomiyaki | main | $10 | grill | takoyaki batter, pork belly, eggs |  | 1.4 | $150 | 25% |
+| `katsu_curry` | Katsu curry | main | $11 | fryer | chicken, breadcrumbs, jasmine rice, curry spices |  | 1.6 | $160 | 14% |
+| `okonomiyaki` | Okonomiyaki | main | $9 | grill | takoyaki batter, pork belly, eggs |  | 1.4 | $150 | 25% |
 | `tempura` | Shrimp tempura | side | $8 | fryer | shrimp, breadcrumbs |  | 0.9 | $110 | 18% |
 | `takoyaki` | Takoyaki | side | $6 | grill | takoyaki batter |  | 0.9 | $100 | 18% |
 | `onigiri` | Onigiri | side | $4 | none | jasmine rice, miso |  | plating | $50 | 15% |
@@ -104,7 +104,7 @@ The two first restaurant cuisines get a second round.
 
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
-| `risotto` | Mushroom risotto | main | $12 | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 14% |
+| `risotto` | Mushroom risotto | main | $11 (was $12) | pasta | risotto rice, cream, vegetables | yes | 1.9 | $160 | 15% |
 | `lasagna` | Lasagna | main | $13 | oven | lasagna sheets, taco meat, tomato sauce, mozzarella |  | 2.0 | $200 | 21% |
 | `arancini` | Arancini | side | $6 | fryer | risotto rice, mozzarella | yes | 0.9 | $110 | 25% |
 | `focaccia` | Focaccia | side | $4 | oven | pizza dough | yes | 0.9 | $60 | 20% |
@@ -160,12 +160,12 @@ Heartier pub plates, cocktails, and showpieces for Fine dining.
 
 | Id | Name | Kind | Price | Machine | Uses | Veg | Cook factor | How you get it | Food cost |
 |---|---|---|---|---|---|---|---|---|---|
-| `bangers_mash` | Bangers and mash | main | $11 | grill | sausages, mashing potatoes |  | 1.1 | $130 | 15% |
-| `beef_pie` | Beef and ale pie | main | $13 | oven | stewing beef, butter pastry, vegetables |  | 1.7 | $180 | 21% |
+| `bangers_mash` | Bangers and mash | main | $10 (was $11) | grill | sausages, mashing potatoes |  | 1.1 | $130 | 15% |
+| `beef_pie` | Beef and ale pie | main | $12 (was $13) | oven | stewing beef, butter pastry, vegetables |  | 1.7 | $180 | 21% |
 | `loaded_wedges` | Loaded wedges | side | $6 | fryer | mashing potatoes, pancetta, mozzarella |  | 0.8 | $90 | 37% |
 | `cocktail` | Cocktail | drink | $9 | none | own stock |  | plating | $150 | 25% |
-| `duck_confit` | Duck confit | main | $24 | range | roast duck, vegetables, cream |  | 1.7 | $280 | 15% |
-| `beef_wellington` | Beef Wellington | main | $38 | range | beef fillet, vegetables |  | 2.2 | $450 | 28% |
+| `duck_confit` | Duck confit | main | $22 (was $24) | range | roast duck, vegetables, cream |  | 1.7 | $280 | 15% |
+| `beef_wellington` | Beef Wellington | main | $36 (was $38) | range | beef fillet, vegetables |  | 2.2 | $450 | 28% |
 | `chocolate_fondant` | Chocolate fondant | dessert | $9 | range | cake mix, eggs, cream |  | 0.7 | $150 | 17% |
 
 | New ingredient | Group | Product id | Supplier | Portions | Price |
@@ -196,6 +196,119 @@ After adding rows run the `owndish` mode again: no part may be in more than half
 
 ## Goal for pack 9 (Café)
 A full Café menu earns **$560-700** a day averaged over the six streets, best on Park side and Office block, and sells most before 15:00.
+
+## Pack 9 balance result
+BalanceSim `city`, `CITYMENU=cafe`, 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. The bot buys the pizza oven, espresso machine, cocoa pot and every Café recipe, and switches the oven's three Italian starter dishes off. Hot dogs, burgers and fries stay on, as for the other cuisines.
+
+| Street | First run | **Final** | Sales before 15:00 | Café only (`FOCUS=1`) | Plain American |
+|---|---|---|---|---|---|
+| Park side | $615 | **$691** | 51% | $854 | $408 |
+| Office block | $582 | **$656** | 53% | $861 | $434 |
+| Theatre row | $586 | **$646** | 49% | $797 | $425 |
+| Station square | $620 | **$638** | 52% | $824 | $443 |
+| Lower-rent block | $557 | **$627** | 49% | $793 | $453 |
+| Nightlife street | $552 | **$604** | 47% | $782 | $438 |
+| **Average** | **$586** | **$644** | **50%** | **$818** | **$433** |
+
+- "First run" still had the oven's pizzas and garlic bread on the menu (a bot mistake, not a game number). **No price, weight or factor was changed.**
+- Goal $560-700: met. Best on Park side, then Office block: met.
+- "Sells most before 15:00": only just. About half of the day's sales come before 15:00 (plain American: 46-52%). The time of day mostly follows how many people walk by, so the craving numbers cannot move it much.
+- A player who drops the hot dogs, burgers and fries and sells Café food only earns about $820, above the goal. The same switch raises other cuisines too (Middle Eastern $700 to $865, Italian $546 to $604). Left as it is.
+- "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
+- **It needs the walk-in cooler:** eggs, cream, cream cheese and chicken fill the normal fridge. Selling Café food only, on Station square from 9 to 21, the bot earns about $150 a day without the walk-in and about $690 with it (2 seeds).
+- An own dish in place of the bagel, 8 seeds: profit -13% (limit +12%).
+
+## Pack 10 balance result
+BalanceSim `city`, `CITYMENU=diner` against `CITYMENU=american`, 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases. The diner bot buys the fryer and all seven recipes and keeps hot dogs, burgers and fries on.
+
+| Street | Plain American | First run (cap 0.6) | **Final (cap 0.45)** |
+|---|---|---|---|
+| Park side | $408 | $748 | **$678** |
+| Office block | $434 | $731 | **$648** |
+| Theatre row | $425 | $750 | **$678** |
+| Station square | $443 | $702 | **$628** |
+| Lower-rent block | $453 | $707 | **$661** |
+| Nightlife street | $438 | $744 | **$700** |
+| **Average** | **$433** | **$730** | **$665** |
+
+- Goal $560-680 on average: missed on the first run, met after one change: the diner chance cap went from **0.6 to 0.45** (still 0.2 per main, so it is reached at three mains). No price or cooking time was changed.
+- Nightlife street alone is above the range, Park side and Theatre row are at its top.
+- The diner mains sell about evenly (16-20% of the pack's items each), corn dog and mac and cheese about 10%, root beer float 7%.
+- "Create your own dish" after the new rows: no part is in more than 36% of the 200 best recipes (limit half).
+
+## Pack 11 balance result
+BalanceSim `city`, `CITYMENU=japanese2` (with the pack) against `CITYMENU=japanese` (without), both with `NOSTAND=1 FOCUS=1` as in pack 12, so the whole Japanese menu fits in 16 places. 3 seeds, 14 days, full restaurant with walk-in, open 7-24, delivery off, profit per day without one-time purchases.
+
+| Street | Without pack | With pack, spec prices | Katsu curry $11 | **Katsu curry $11, okonomiyaki $9** |
+|---|---|---|---|---|
+| Park side | $769 | $859 | $855 | **$822** |
+| Office block | $732 | $872 | $893 | **$856** |
+| Theatre row | $774 | $890 | $864 | **$801** |
+| Station square | $760 | $886 | $882 | **$852** |
+| Lower-rent block | $727 | $868 | $840 | **$798** |
+| Nightlife street | $712 | $873 | $848 | **$798** |
+| **Average** | **$746** | **$875 (+17%)** | **$864 (+16%)** | **$821 (+10%)** |
+
+- Goal (at most +15%): missed with the spec's prices, met with **katsu curry $12 to $11 and okonomiyaki $10 to $9**.
+- An earlier run showed only +5%, but miso ramen had dropped off the menu there because lemonade cannot be switched off. This table replaces it.
+- With all dishes on, okonomiyaki, karaage and katsu curry sell best (11-12% of the Japanese items each).
+- "Create your own dish" after the new rows: no main is in more than 43% of the 200 best recipes and no extra in more than 28% (limit half).
+
+## Pack 12 balance result
+BalanceSim `city`, `CITYMENU=italian2` / `mexican2` (with the pack) against `CITYMENU=italian` / `mexican` (without), all with `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases.
+
+The full menu with pack 1 and pack 12 does not fit in 16 places next to the stand's food, so **both arms** sell no hot dogs, burgers, fries or lemonade (`NOSTAND=1`; lemonade cannot be switched off, so the bot does not own it). The bot also starts with $7,000 instead of $5,000 (taken back out of the profit): with $5,000 one pack seed on Lower-rent block could not pay its first order and went bankrupt.
+
+| Street | Italian | + pack 12, first ($12 risotto) | **+ pack 12, final ($11)** | Mexican | **+ pack 12** |
+|---|---|---|---|---|---|
+| Park side | $512 | $618 | **$601** | $432 | **$575** |
+| Office block | $538 | $632 | **$616** | $510 | **$565** |
+| Theatre row | $550 | $631 | **$618** | $580 | **$637** |
+| Station square | $575 | $635 | **$601** | $548 | **$642** |
+| Lower-rent block | $487 | $601 | **$589** | $510 | **$580** |
+| Nightlife street | $471 | $583 | **$554** | $523 | **$514** |
+| **Average** | **$522** | **$617 (+18%)** | **$596 (+14%)** | **$517** | **$585 (+13%)** |
+
+- Goal (at most +15% per cuisine): Italian missed on the first run and met after one change, the risotto price from **$12 to $11**. Mexican met on the first run. The margin is small (about 1 to 2 points) and single streets are above 15% (Mexican Park side is +33%).
+- "Create your own dish" after the new rows: no main is in more than 47% of the 200 best recipes and no extra in more than 27% (limit half).
+- Found on the way: the pack 11 run above meant to switch lemonade off, but lemonade cannot be switched off, so one of its Japanese dishes (miso ramen) was off instead. It was run again after this pack; the table above has the new numbers.
+
+## Pack 13 balance result
+BalanceSim `city`, `CITYMENU=filipino2` / `chinese2` (with the pack) against `CITYMENU=filipino` / `chinese` (without), with the pack 12 settings `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases. Both Filipino arms buy the pizza oven (bibingka's machine) and switch its Italian starters off. Bibingka is winter only and the normal 14 days have no winter, so Filipino was run a second time with `PREDAYS=42` (the 14 days fall in winter).
+
+| Street | Filipino | + pack 13 | Filipino, winter | **+ pack 13, winter** | Chinese | **+ pack 13** |
+|---|---|---|---|---|---|---|
+| Park side | $562 | $585 | $601 | $532 | $754 | $728 |
+| Office block | $588 | $571 | $523 | $497 | $779 | $801 |
+| Theatre row | $599 | $597 | $553 | $530 | $794 | $819 |
+| Station square | $604 | $585 | $602 | $525 | $775 | $788 |
+| Lower-rent block | $576 | $569 | $543 | $576 | $720 | $731 |
+| Nightlife street | $524 | $514 | $544 | $492 | $707 | $764 |
+| **Average** | **$576** | **$570 (-1%)** | **$561** | **$525 (-6%)** | **$755** | **$772 (+2%)** |
+
+- Goal (at most +15% per cuisine): met on the first run. **No price, weight or cooking time was changed.**
+- The pack does not earn much by itself: the longer menu sells about the same number of meals and the extra ingredients cost more (in winter, Filipino loses 6%).
+- All seven dishes were on the menu and sold. Share of the cuisine's items sold: longsilog 6%, kare-kare 8%, ube cake 6%, bibingka 5% (winter run), sweet and sour pork 9%, wonton soup 8%, congee 5%.
+- "Create your own dish": with sweet and sour sauce tagged sweet and sour (W A) as in the table above, white fish was in 59% of the 200 best recipes (limit half; 47% before this pack). The sauce is tagged **savoury (U)** instead: now no main is in more than 45% and no extra in more than 41%.
+
+## Pack 14 balance result
+BalanceSim `city`, `CITYMENU=pub2` / `chef2` / `finedining2` (with the pack) against `pub` / `chef` / `finedining` (without), all with `PACK=1 NOSTAND=1 FOCUS=1 WALKIN=1`, `CITYLAYOUT=full`, 3 seeds, 14 days, open 7-24, delivery off, profit per day without one-time purchases. Pub arms use `CHAPTERS=5` (the importer sells the cocktails) and both buy the pizza oven, with its Italian starters off. Chef arms use `WAITERALL=1`. Portions sold come from `SOLDCOUNTS=1`.
+
+| Street | Pub | + pack 14, first | second | **final** | Chef | **+ pack 14** | Fine dining | + pack 14, first | **final** |
+|---|---|---|---|---|---|---|---|---|---|
+| Park side | $854 | $970 | $944 | **$913** | $461 | **$439** | $674 | $867 | **$829** |
+| Office block | $800 | $981 | $957 | **$935** | $431 | **$389** | $684 | $687 | **$631** |
+| Theatre row | $903 | $1,053 | $1,015 | **$1,025** | $451 | **$474** | $682 | $753 | **$712** |
+| Station square | $856 | $1,051 | $1,026 | **$994** | $476 | **$479** | $665 | $794 | **$765** |
+| Lower-rent block | $788 | $946 | $931 | **$859** | $449 | **$500** | $652 | $809 | **$805** |
+| Nightlife street | $849 | $989 | $979 | **$940** | $394 | **$437** | $616 | $768 | **$727** |
+| **Average** | **$842** | **$998 (+19%)** | **$975 (+16%)** | **$944 (+12%)** | **$444** | **$453 (+2%)** | **$662** | **$780 (+18%)** | **$745 (+12%)** |
+
+- Goal (at most +15% per cuisine): Pub and Fine dining missed with the spec's prices. Changed: **beef and ale pie $13 to $12, duck confit $24 to $22, Beef Wellington $38 to $36** (second run), then **bangers and mash $11 to $10** (final). Chef with the spec's prices was $477 (+7%); its column shows the final prices.
+- Beef Wellington is 12% of the Chef mains sold (limit 15%).
+- All seven dishes were on the menu and sold. Share of the items sold: Pub: bangers and mash 17%, beef and ale pie 17%, loaded wedges 10%, cocktail 4%. Chef: duck confit 13%, Wellington 8%, chocolate fondant 6%.
+- Single streets are above 15% (Pub up to +17%, Fine dining up to +23%), and on Office block Chef and Fine dining are below the plain menu.
+- "Create your own dish" after the new rows: no main is in more than 43% of the 200 best recipes and no extra in more than 39% (limit half).
 
 ## Guesses to list in PROGRESS
 All prices, weights and factors; which cuisine a dish belongs to (loaded wedges, club sandwich); that desserts go under Café instead of getting their own "Dessert" cuisine, as UNITY-PLAN Part F once had it.

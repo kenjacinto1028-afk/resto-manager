@@ -24,6 +24,7 @@ namespace Cafe.Core
             if (_buskUntil <= State.Clock.Minute && State.Clock.Minute < State.Clock.CloseMinute - Balance.Cozy.MusicianNeedsMinutesLeft) ok.Add(MomentIds.Musician);
             if (!TablesTidy) ok.Add(MomentIds.Sweep);
             if (IdeaCandidates().Count > 0) ok.Add(MomentIds.Idea);
+            AddNewMoments(ok);   // step 4.5
             ok.Remove(_lastMomentId);
             return ok;
         }
@@ -38,7 +39,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.LateUntil > State.Clock.Minute) continue;
+                if (e.IsRelative || e.IsTemp || e.LateUntil > State.Clock.Minute) continue;
                 if (st.Today.IsBusy(e.Id, h) && !st.Today.IsBusy(e.Id, h - 1)) res.Add(e);
             }
             return res;
@@ -47,7 +48,7 @@ namespace Cafe.Core
         private List<Regular> IdeaCandidates()
         {
             List<Regular> res = new List<Regular>();
-            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !State.Regulars.All[i].Wished) res.Add(State.Regulars.All[i]);
+            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !State.Regulars.All[i].Wished && !IsAway(State.Regulars.All[i].Def.Id)) res.Add(State.Regulars.All[i]);
             return res;
         }
 
@@ -80,10 +81,11 @@ namespace Cafe.Core
         {
             double cash = State.Wallet.Cash;
             if (id == MomentIds.TrickOrTreat || id == MomentIds.Gifts) return BuildHolidayMoment(id);
+            if (IsNewMoment(id)) return BuildNewMoment(id);   // step 4.5
             switch (id)
             {
                 case MomentIds.RivalVisit:
-                    if (!State.Rival.Active) return null;
+                    if (!MarcoHere) return null;
                     OfferRivalVisit();
                     Moment rv = PendingMoment;
                     PendingMoment = null;
@@ -163,6 +165,7 @@ namespace Cafe.Core
             GameState st = State;
             if (m.Id == MomentIds.BadBatch) { ApplyBadBatch(index); return; }   // step 2.3
             if (ApplyHolidayMoment(m, index)) return;
+            if (IsNewMoment(m.Id)) { ApplyNewMoment(m, index); return; }   // step 4.5
             switch (m.Id)
             {
                 case MomentIds.StaffLate:

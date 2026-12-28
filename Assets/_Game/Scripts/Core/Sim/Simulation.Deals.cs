@@ -12,7 +12,7 @@ namespace Cafe.Core
     {
         public DealsState Deals { get { return State.Deals; } }
 
-        public bool DealsUnlocked { get { return State.ChaptersCompleted >= Balance.Deals.UnlockChapter; } }
+        public bool DealsUnlocked { get { return State.UnlockChapters >= Balance.Deals.UnlockChapter; } }
         public string DealsLockedText { get { return "Unlocks with Chapter " + Balance.Deals.UnlockChapter; } }
 
         /// <summary>The card is on and unlocked: it counts stamps and the multipliers apply.</summary>
@@ -108,7 +108,7 @@ namespace Cafe.Core
         public double ComboMaxPrice(Combo c) { return DealsState.MaxPrice(ComboTotal(c)); }
 
         /// <summary>The price a guest pays now (the saved price kept inside today's limits, which move with the menu prices).</summary>
-        public double ComboPriceNow(Combo c) { return DealsState.ClampPrice(ComboTotal(c), c.Price); }
+        public double ComboPriceNow(Combo c) { double p = DealsState.ClampPrice(ComboTotal(c), c.Price); return Rules.MaxPrice > 0 ? Math.Min(Rules.MaxPrice, p) : p; }
 
         public double ComboSaving(Combo c) { return DealsState.Saving(ComboTotal(c), ComboPriceNow(c)); }
 
@@ -121,6 +121,8 @@ namespace Cafe.Core
             if (!c.On || !DealsUnlocked) return false;
             if (c.Fries && !HasFryer) return false;
             if (c.Main == Catalog.Burger && !HasBurger) return false;
+            if (SwitchedOff(c.Main) || (c.Fries && SwitchedOff(Catalog.Fries))) return false;
+            if (c.Fries && PowerOff(Catalog.Fries)) return false;   // step 4.5   // step 4.2: part of it is off the menu
             return true;
         }
 
@@ -140,7 +142,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.IsDrink && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;
+                if (d.IsDrink && !d.Alcohol && d.Id != Catalog.CraftSoda && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;   // step 4.8: never alcohol in a combo
             }
             return false;
         }

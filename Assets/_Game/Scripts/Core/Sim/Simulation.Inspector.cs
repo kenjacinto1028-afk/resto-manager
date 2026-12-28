@@ -44,9 +44,11 @@ namespace Cafe.Core
         /// <summary>Plan the next visit 12-20 days after this day, at a random time between 11:00 and 16:00.</summary>
         private void InspectorPlan(int fromDay)
         {
+            if (!Rules.Inspector) return;   // step 7.2: nothing is planned; the grade you have stays
             Rng rng = InspectorDice(fromDay, 0x7A3B1D55u);
             InspectorState ins = State.Inspector;
             ins.NextDay = fromDay + rng.Int(Balance.Inspector.MinGapDays, Balance.Inspector.MaxGapDays);
+            if (Rules.InspectorEvery > 0) ins.NextDay = fromDay + Rules.InspectorEvery;   // step 7.3
             ins.NextMinute = rng.Int(Balance.Inspector.FromMinute, Balance.Inspector.ToMinute);
             ins.MovedSooner = false;
         }
@@ -54,14 +56,14 @@ namespace Cafe.Core
         /// <summary>Chapter 2 is done and nothing is planned yet: plan the first visit.</summary>
         private void InspectorChapterCheck()
         {
-            if (State.Inspector.NextDay == 0 && State.ChaptersCompleted >= Balance.Inspector.UnlockChapter) InspectorPlan(State.Day);
+            if (State.Inspector.NextDay == 0 && State.UnlockChapters >= Balance.Inspector.UnlockChapter) InspectorPlan(State.Day);
         }
 
         /// <summary>A cleanliness complaint or a used bad batch: a visit more than 8 days away comes 5-8 days from now. Once per planned visit.</summary>
         internal void InspectorSooner()
         {
             InspectorState ins = State.Inspector;
-            if (ins.NextDay <= 0 || ins.MovedSooner || ins.NextDay - State.Day <= Balance.Inspector.SoonThresholdDays) return;
+            if (Rules.InspectorEvery > 0 || ins.NextDay <= 0 || ins.MovedSooner || ins.NextDay - State.Day <= Balance.Inspector.SoonThresholdDays) return;
             Rng rng = InspectorDice(State.Day, 0x5C0FFEE1u);
             ins.NextDay = State.Day + rng.Int(Balance.Inspector.SoonMinDays, Balance.Inspector.SoonMaxDays);
             ins.MovedSooner = true;
@@ -72,8 +74,9 @@ namespace Cafe.Core
         {
             _inspectorToday = false;
             _closedByInspector = false;
-            InspectorChapterCheck();
             InspectorState ins = State.Inspector;
+            if (!Rules.Inspector) { ins.NextDay = 0; ins.NextMinute = 0; ins.MovedSooner = false; return; }   // step 7.2
+            InspectorChapterCheck();
             if (ins.NextDay <= 0) return;
             if (ins.NextDay < State.Day) ins.NextDay = State.Day;
             if (ins.NextDay != State.Day) return;
@@ -120,6 +123,7 @@ namespace Cafe.Core
             InspectionResult res = ComputeInspection();
             InspectorState ins = State.Inspector;
             ins.Grade = res.Grade;
+            if (Mode.Run != null) Mode.Run.AStreak = res.Grade == "A" ? Mode.Run.AStreak + 1 : 0;   // step 7.3
             ins.LastDay = State.Day;
             Stats.Inspection = res;
             if (res.Failed)
@@ -205,10 +209,12 @@ namespace Cafe.Core
             int old = 0;
             for (int i = 0; i < Catalog.Items.Length; i++) if (UsesCooler(Catalog.Items[i].Id)) old += State.Stock.Get(Catalog.Items[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
             for (int i = 0; i < Catalog.Extras.Length; i++) if (UsesCooler(Catalog.Extras[i].Id)) old += State.Stock.Get(Catalog.Extras[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) if (UsesCooler(Catalog.Ingredients[i].Id)) old += State.Stock.Get(Catalog.Ingredients[i].Id).QtyWithNights(Balance.Storage.UseTodayNights);
             r.OldStock = old > Balance.Inspector.OldStockPortions;
             double oldPen = r.OldStock ? Balance.Inspector.OldStockPenalty : 0.0;
 
-            score = score - messPen - stalePen - badPen - oldPen;
+            double petPen = PetInKitchen ? Balance.Pet.InspectorPenalty : 0.0;   // step 8.8
+            score = score - messPen - stalePen - badPen - oldPen - petPen;
             r.Score = (int)Math.Round(Math.Max(0.0, Math.Min(100.0, score)));
             r.Grade = InspectionResult.GradeFor(r.Score);
 
@@ -218,6 +224,7 @@ namespace Cafe.Core
             r.Parts.AddRange(staleParts);
             if (r.BadBatch) r.Parts.Add("a bad batch used");
             if (r.OldStock) r.Parts.Add("old stock in the cooler");
+            if (petPen > 0) r.Parts.Add("an animal in the kitchen");
 
             // the two biggest reasons for the notice
             List<KeyValuePair<double, string>> why = new List<KeyValuePair<double, string>>();
@@ -227,6 +234,7 @@ namespace Cafe.Core
             if (stalePen > 0) why.Add(new KeyValuePair<double, string>(stalePen, "stale " + (r.StaleItem == Catalog.Fries ? "fries" : (r.StaleItem == Catalog.Burger ? "burgers" : "hot dogs")) + " in the warmer"));
             if (badPen > 0) why.Add(new KeyValuePair<double, string>(badPen, "the bad batch you used"));
             if (oldPen > 0) why.Add(new KeyValuePair<double, string>(oldPen, "old stock in the cooler"));
+            if (petPen > 0) why.Add(new KeyValuePair<double, string>(petPen, "an animal in the kitchen"));
             for (int i = 0; i < why.Count; i++)   // stable sort, biggest first
                 for (int j = i + 1; j < why.Count; j++)
                     if (why[j].Key > why[i].Key) { KeyValuePair<double, string> t = why[i]; why[i] = why[j]; why[j] = t; }

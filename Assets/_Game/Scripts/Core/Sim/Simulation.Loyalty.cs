@@ -16,13 +16,14 @@ namespace Cafe.Core
         // ---------- levels ----------
 
         /// <summary>Do levels, discounts and tiers work yet? (Chapter 2 done.)</summary>
-        public bool LoyaltyOn { get { return State.ChaptersCompleted >= Balance.Loyalty.UnlockChapter; } }
+        public bool LoyaltyOn { get { return State.UnlockChapters >= Balance.Loyalty.UnlockChapter; } }
 
         public int SupplierPoints(string supplierId) { return State.Suppliers.Points(supplierId); }
 
         /// <summary>The level that counts right now: 0 New customer ... 3 Partner (always 0 before Chapter 2).</summary>
         public int SupplierLevel(string supplierId)
         {
+            if (Rules.AllUnlocked) return Balance.Loyalty.ReserveLevel;   // step 7.2: everything unlocked = Partner
             return LoyaltyOn ? SupplierBook.LevelForPoints(SupplierPoints(supplierId)) : 0;
         }
 
@@ -48,7 +49,7 @@ namespace Cafe.Core
         /// <summary>The chance that one delivered product line from this supplier is a bad batch (before the day and gap rules).</summary>
         public double BadBatchChance(string supplierId)
         {
-            double b = supplierId == Balance.Loyalty.BadBulkSupplier ? Balance.Loyalty.BadBulk : Balance.Loyalty.BadBase;
+            double b = Balance.Loyalty.IsWholesale(supplierId) ? Balance.Loyalty.BadBulk : Balance.Loyalty.BadBase;
             return b * Balance.Loyalty.BadFactor[SupplierLevel(supplierId)];
         }
 
@@ -59,15 +60,19 @@ namespace Cafe.Core
         {
             if (p == null || tier <= 0) return null;
             if (tier >= Balance.Loyalty.TierPrice.Length) return "Unknown tier.";
-            if (!LoyaltyOn) return "Loyalty levels unlock with Chapter 2";
-            int need = tier == 1 ? Balance.Loyalty.SelectLevel : Balance.Loyalty.ReserveLevel;
-            if (SupplierLevel(p.SupplierId) < need) return tier == 1 ? "Valued customers only" : "Partners only";
+            if (p.SupplierId == Balance.CashCarry.Supplier) return "Standard only";   // step 3.6
+            if (!OwnsBuilding)   // step 5.4: with a building of your own every tier is open at any level
+            {
+                if (!LoyaltyOn) return "Loyalty levels unlock with Chapter 2";
+                int need = tier == 1 ? Balance.Loyalty.SelectLevel : Balance.Loyalty.ReserveLevel;
+                if (SupplierLevel(p.SupplierId) < need) return tier == 1 ? "Valued customers only" : "Partners only";
+            }
             if (p.Quality >= 5) return "Already 5 stars";
             return null;
         }
 
         /// <summary>True when this product has any tier to choose from (so the picker is useful).</summary>
-        public bool HasTierChoice(ProductDef p) { return p != null && p.Quality < 5; }
+        public bool HasTierChoice(ProductDef p) { return p != null && p.Quality < 5 && p.SupplierId != Balance.CashCarry.Supplier; }
 
         /// <summary>The tier picked for tonight's order (0 Standard, 1 Select, 2 Reserve).</summary>
         public int TierOf(string productId)
@@ -92,11 +97,16 @@ namespace Cafe.Core
             return Math.Min(5, p.Quality + Balance.Loyalty.TierStars[Math.Max(0, Math.Min(Balance.Loyalty.TierStars.Length - 1, tier))]);
         }
 
-        /// <summary>The pack price at a tier: price x tier factor, then the level discount, in whole cents.</summary>
-        public double PackPriceFor(ProductDef p, int tier)
+        /// <summary>The pack price at a tier: price x tier factor x tonight's market, then the level discount, in whole cents.</summary>
+        public double PackPriceFor(ProductDef p, int tier) { return PackPriceFor(p, tier, 0.0); }
+
+        private double PackPriceFor(ProductDef p, int tier, double extraDiscount) { return PackPriceFor(p, tier, extraDiscount, MarketFactor(p)); }
+
+        private double PackPriceFor(ProductDef p, int tier, double extraDiscount, double market)
         {
-            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))];
-            return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId)), 2, MidpointRounding.AwayFromZero);
+            double price = p.PackPrice * Balance.Loyalty.TierPrice[Math.Max(0, Math.Min(Balance.Loyalty.TierPrice.Length - 1, tier))] * market;   // step 5B.2
+            double haggle = OwnerHas(OwnerCatalog.Ty1) ? Balance.Owner.OrderDiscount : 0.0;   // step 5B.1
+            return Math.Round(price * (1.0 - SupplierDiscount(p.SupplierId) - extraDiscount - haggle), 2, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>The pack price tonight (with the picked tier and the level discount).</summary>
@@ -105,7 +115,7 @@ namespace Cafe.Core
         // ---------- ordering: points, fading, level-ups ----------
 
         /// <summary>1 point per dollar paid to Bulk Foods Co., 2 per dollar to local suppliers (dollars actually paid to each supplier on tonight's order (day = the night's day number).</summary>
-        private void LoyaltyEarn(List<KeyValuePair<string, int>> lines, int day)
+        private void LoyaltyEarn(List<KeyValuePair<string, int>> lines, int day, Dictionary<string, double> cost)
         {
             Dictionary<string, double> paid = new Dictionary<string, double>();
             for (int i = 0; i < lines.Count; i++)
@@ -114,12 +124,12 @@ namespace Cafe.Core
                 if (p == null) continue;
                 double d;
                 paid.TryGetValue(p.SupplierId, out d);
-                paid[p.SupplierId] = d + PackPriceFor(p, TierOf(p.Id)) * lines[i].Value;
+                paid[p.SupplierId] = d + cost[p.Id];
             }
             foreach (KeyValuePair<string, double> kv in paid)
             {
                 SupplierRel r = State.Suppliers.Get(kv.Key);
-                double rate = kv.Key == Balance.Loyalty.BadBulkSupplier ? Balance.Loyalty.PointsPerDollar : Balance.Loyalty.LocalPointsPerDollar;
+                double rate = Balance.Loyalty.IsWholesale(kv.Key) ? Balance.Loyalty.PointsPerDollar : Balance.Loyalty.LocalPointsPerDollar;
                 r.Points += (int)Math.Floor(kv.Value * rate + 1e-9);
                 r.LastOrderDay = day;
             }
@@ -184,12 +194,12 @@ namespace Cafe.Core
 
         /// <summary>
         /// Roll the bad batch for the delivery of the morning of <paramref name="morningDay"/>: each product line may be bad.
-        /// Never in the first 5 days, never during the tutorial, at most 1 per supplier per 5 days, at most 1 per morning.
+        /// Never in your first 5 days, never during the tutorial, at most 1 per supplier per 5 days, at most 1 per morning.
         /// Returns the held-back line, or null. Marks the supplier's last bad day.
         /// </summary>
-        internal PendingBad PickBadBatch(List<KeyValuePair<string, int>> lines, int morningDay)
+        internal PendingBad PickBadBatch(List<KeyValuePair<string, int>> lines, int morningDay, Dictionary<string, double> cost = null)
         {
-            if (morningDay < Balance.Loyalty.BadFirstDay || State.Tutorial.On) return null;
+            if (morningDay - State.Mode.FirstDay + 1 < Balance.Loyalty.BadFirstDay || State.Tutorial.On) return null;   // days played
             for (int si = 0; si < Catalog.Suppliers.Length; si++)
             {
                 SupplierDef s = Catalog.Suppliers[si];
@@ -207,7 +217,7 @@ namespace Cafe.Core
                     if (!dice.Chance(chance)) continue;
                     State.Suppliers.Get(s.Id).LastBadDay = morningDay;
                     int tier = TierOf(p.Id);
-                    return new PendingBad { Product = p.Id, Packs = packs, Tier = tier, Paid = Math.Round(PackPriceFor(p, tier) * packs, 2, MidpointRounding.AwayFromZero) };
+                    return new PendingBad { Product = p.Id, Packs = packs, Tier = tier, Paid = Math.Round(cost != null ? cost[p.Id] : OrderLineCost(p.Id, packs), 2, MidpointRounding.AwayFromZero) };
                 }
             }
             return null;
@@ -226,7 +236,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (p.SupplierId != supplierId || !CanOrderProduct(p)) continue;
+                if (p.SupplierId != supplierId || !CanOrderProduct(p) || IdleGrocery(p)) continue;   // step 4.7
                 if (best == null || p.PackPrice < best.PackPrice) best = p;
             }
             return best;
@@ -238,10 +248,15 @@ namespace Cafe.Core
             int night = State.Day;
             int morning = night + 1;
             bool any = false;
-            LoyaltyEarn(lines, night);
+            // step 3.6: what each line costs is worked out once, before any level-up, so payment, points and stock cost agree
+            Dictionary<string, double> cost = new Dictionary<string, double>();
+            for (int i = 0; i < lines.Count; i++)
+                if (Catalog.Product(lines[i].Key) != null) cost[lines[i].Key] = OrderLineCost(lines[i].Key, lines[i].Value);
+            NoteStandingDelivery(lines);
+            LoyaltyEarn(lines, night, cost);
             State.Suppliers.MorningLines.Clear();   // the lines of the overnight delivery (saved with the morning)
             LoyaltyCheckLevels(State.Suppliers.MorningLines);
-            State.Suppliers.Pending = PickBadBatch(lines, morning);
+            State.Suppliers.Pending = PickBadBatch(lines, morning, cost);
             if (lines.Count > 0) State.Suppliers.LastTiers.Clear();   // the tiers go with LastOrder, which only changes when something was ordered
             for (int i = 0; i < lines.Count; i++)
             {
@@ -251,7 +266,7 @@ namespace Cafe.Core
                 any = true;
                 if (tier > 0) State.Suppliers.LastTiers[p.Id] = tier;
                 if (State.Suppliers.Pending != null && State.Suppliers.Pending.Product == p.Id) continue;   // held back until the player answers
-                AcceptStock(p.ItemId, p.Portions * lines[i].Value, TierQuality(p, tier), PackPriceFor(p, tier) * lines[i].Value);
+                AcceptStock(p.ItemId, p.Portions * lines[i].Value, TierQuality(p, tier), cost[p.Id]);
             }
             State.PendingTiers.Clear();
             for (int si = 0; si < Catalog.Suppliers.Length; si++)
@@ -324,6 +339,7 @@ namespace Cafe.Core
                 AcceptStock(p.ItemId, portions - toss, stars, net * (portions - toss) / portions, HalfNights(p.ItemId));
                 Stats.Tossed += toss;
                 Stats.TossedCost += net * toss / portions;
+                Stats.BadBatchCost += net * toss / portions;   // step 6.13
                 SupplierRel r = State.Suppliers.Get(s.Id);
                 r.Points = Math.Max(0, r.Points - Balance.Loyalty.DiscountPointsLost);
                 line = "Bad batch from " + s.Name + ": got " + Wallet.Money(refund) + " back, " + toss + " thrown out.";

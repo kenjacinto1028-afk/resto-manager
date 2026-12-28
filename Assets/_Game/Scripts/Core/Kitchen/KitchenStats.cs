@@ -10,7 +10,7 @@ namespace Cafe.Core
     /// </summary>
     public sealed class KitchenStats
     {
-        public readonly int[,] Heat = new int[Balance.Kitchen.CellsX, Balance.Kitchen.CellsZ];
+        public readonly int[,] Heat = new int[KitchenMap.CellsX, KitchenMap.CellsZ];
         public readonly Dictionary<string, int> Trips = new Dictionary<string, int>();
         public readonly Dictionary<string, int> Tiles = new Dictionary<string, int>();
         public readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();   // extra seconds those trips added
@@ -36,7 +36,7 @@ namespace Cafe.Core
             get
             {
                 int m = 0;
-                for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) m = Math.Max(m, Heat[x, z]);
+                for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) m = Math.Max(m, Heat[x, z]);
                 for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) m = Math.Max(m, DiningHeat[x, z]);   // step 3.4: waiters count too
                 return m;
             }
@@ -44,7 +44,7 @@ namespace Cafe.Core
 
         public void Clear()
         {
-            for (int z = 0; z < Balance.Kitchen.CellsZ; z++) for (int x = 0; x < Balance.Kitchen.CellsX; x++) Heat[x, z] = 0;
+            for (int z = 0; z < KitchenMap.CellsZ; z++) for (int x = 0; x < KitchenMap.CellsX; x++) Heat[x, z] = 0;
             Trips.Clear(); Tiles.Clear(); Seconds.Clear();
             TripsByUid.Clear(); TilesByUid.Clear(); SecondsByUid.Clear();
             for (int z = 0; z < DiningMap.CellsZ; z++) for (int x = 0; x < DiningMap.CellsX; x++) DiningHeat[x, z] = 0;
@@ -84,5 +84,19 @@ namespace Cafe.Core
     public sealed class WalkExtras
     {
         public double Grill, Fryer, Drinks;
+        /// <summary>Step 3.7: the big machines, by role.</summary>
+        public readonly Dictionary<string, double> Big = new Dictionary<string, double>();
+        /// <summary>Step 3.7: the cook step is this many times longer (a muddled "Food Court" menu).</summary>
+        public double CookPenalty = 1.0;
+
+        /// <summary>The walk to the machine with this role (0 when there is none).</summary>
+        public double Of(string role)
+        {
+            if (role == FurnitureDef.MachineGrill) return Grill;
+            if (role == FurnitureDef.MachineFryer) return Fryer;
+            if (role == FurnitureDef.MachineDrinks) return Drinks;
+            double s;
+            return role != null && Big.TryGetValue(role, out s) ? s : 0.0;
+        }
     }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -15,11 +16,19 @@ namespace Cafe.Unity
         private GameRunner _runner;
         private IsoCameraRig _rig;
         private Transform[] _streaks;
+        private Renderer[] _renderers;
         private float[] _ox, _oz, _y, _speed;
         private int _shown;
         private bool _built;
 
         public void Bind(GameRunner runner) { _runner = runner; }
+
+        /// <summary>Step 6.15: indoors (or under the stand's roof) nothing falls, so the close view has no rain in your face.</summary>
+        internal static bool Sheltered(Simulation sim, Vector3 p)
+        {
+            if (sim.AtRestaurant) return p.y < 2.4f && RestaurantView.BetweenWalls(p);
+            return ViewToggles.RoofOn && p.y < 2.6f && p.x > -2.4f && p.x < 2.4f && p.z > -0.7f && p.z < 3.1f;
+        }
 
         /// <summary>Makes the streaks (hidden until it rains).</summary>
         public void Build()
@@ -30,6 +39,7 @@ namespace Cafe.Unity
             Material mat = PlaceholderFactory.MakeUniqueMaterial(c);
             MakeTransparent(mat);
             _streaks = new Transform[Count];
+            _renderers = new Renderer[Count];
             _ox = new float[Count]; _oz = new float[Count]; _y = new float[Count]; _speed = new float[Count];
             for (int i = 0; i < Count; i++)
             {
@@ -41,6 +51,7 @@ namespace Cafe.Unity
                 s.transform.rotation = Quaternion.Euler(0f, 0f, 8f);   // a slight slant
                 s.SetActive(false);
                 _streaks[i] = s.transform;
+                _renderers[i] = r;
                 // fixed pseudo-random spread (no random numbers: same rain every time)
                 _ox[i] = (Mathf.Repeat(i * 0.6180339f, 1f) - 0.5f) * Area;
                 _oz[i] = (Mathf.Repeat(i * 0.7548777f, 1f) - 0.5f) * Area;
@@ -80,7 +91,9 @@ namespace Cafe.Unity
             {
                 _y[i] -= _speed[i] * dt;
                 if (_y[i] < 0f) _y[i] += Height;
-                _streaks[i].position = new Vector3(centre.x + _ox[i], _y[i], centre.z + _oz[i]);
+                Vector3 at = new Vector3(centre.x + _ox[i], _y[i], centre.z + _oz[i]);
+                _streaks[i].position = at;
+                _renderers[i].enabled = !Sheltered(_runner.Sim, at);
             }
         }
     }

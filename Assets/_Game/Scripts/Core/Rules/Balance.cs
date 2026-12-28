@@ -331,6 +331,7 @@ namespace Cafe.Core
             public const double PatienceMultiplier = 1.5;         // RULES §6: regulars x1.5
             public const double StopBoostPerFriend = 0.04;        // RULES §6: each regular at 4+ hearts +4% stop chance
             public const int FriendHearts = 4;
+            public static readonly int[] StreetStoryHearts = { 2, 4, 5 };   // step 4.5b: story lines (the spec's 2 / 4 / 6; hearts stop at 5)
             // rating bonuses (RULES §9 / §12)
             public const int HeartsBonusFrom = 3;                 // +0.3 if 3+ hearts
             public const double HeartsBonus = 0.3;
@@ -363,6 +364,8 @@ namespace Cafe.Core
         {
             public const int WordOfMouthChapter = 2;             // Chapter 2 done: +5% guests for good
             public const double WordOfMouthMultiplier = 1.05;
+            public const int TruckStarServed = 50;                 // step 4.2 goal "a truck day at 4 stars with 50+ served"
+            public const double TruckStarStars = 4.0;
         }
 
         /// <summary>RULES §11 rain showers and RULES §15 cozy systems (Phase 0.3e).</summary>
@@ -530,6 +533,37 @@ namespace Cafe.Core
             public const double AtRivalMinSeconds = 4.0, AtRivalMaxSeconds = 7.0;
         }
 
+        /// <summary>Step 4.4 street rivals (spec docs/specs/4.4-rivals-critics.md). The rest of the numbers are <see cref="Rival"/>'s.</summary>
+        public static class StreetRival
+        {
+            public const double LevelStep = 0.05;                // price level step at midnight
+            public const double RatingSpread = 0.7;              // rating stays within home +-0.7 (and 1-5)
+            public const int OpenAfterNights = 3;                // nights in their street before they are announced
+            public const int FastLine = 4;                       // Big Bun: with this many in your line...
+            public const double FastBonus = 0.10;                // ...their steal chance +0.10 (before the cap)
+            public const int MinMinutes = 60;                    // open this long in your hours = they competed
+            public const double EventChance = 0.40;              // Taco Tina at your truck's event
+            public const double PricePenalty = 0.8;              // step 4.9: my appeal - 0.8 x (my level / theirs - 1); at the corner Marco keeps 1.2
+            public const double DishBonus = 0.03;                // step 4.9: +0.03 per restaurant dish (main, side, dessert) on the menu...
+            public const double DishBonusMax = 0.30;             // ...at most +0.30
+        }
+
+        /// <summary>Step 4.4 street and festival critics.</summary>
+        public static class StreetCritic
+        {
+            public const int FirstMin = 3, FirstMax = 6;         // nights after moving in
+            public const int GapMin = 12, GapMax = 16;           // days between visits
+            public const double SpecialistGap = 0.7;             // a Specialist is reviewed sooner
+            public const double FestivalChance = 0.35;           // per truck event day
+            public const int FestivalAfterMinutes = 60;          // first arrival after opening + 1 h
+            public const int ReviewDays = 7;
+            public const double StarDelta = 0.1;                 // per star above or below 3
+            public const double MissedDelta = -0.1;
+            public const double MaxDelta = 0.2;
+            public const double SumCap = 0.3;
+            public const int ReviewsKept = 30;
+        }
+
         /// <summary>RULES §10 Staff and hiring (Phase 0.2).</summary>
         public static class Staff
         {
@@ -552,7 +586,6 @@ namespace Cafe.Core
             public const double SkillPerHrLevel = 0.5;
             public const double SkillSpread = 1.4;
             public const double ReputationBaseline = 3.0;         // RULES §10: (reputation - 3)
-            public const int HrLevel = 0;                         // RULES §10: HR level is 0 in the demo
             public const int SkillMin = 1;
             public const int SkillMax = 5;
             public const double WageBase = 2.0;                   // RULES §10: wage/h = 2.0 + 0.5 x (Cook+Service+Charm) +-0.5
@@ -566,6 +599,27 @@ namespace Cafe.Core
             public const double PaperAdCost = 20.0;               // RULES §10: newspaper ad $20, 3-5 applicants
             public const int PaperAdMin = 3;
             public const int PaperAdMax = 5;
+        }
+
+        /// <summary>Step 3.5 HR tab, job fair and contracts (docs/specs/3.5-hr-contracts.md). Playtest starting points.</summary>
+        public static class Hr
+        {
+            public const int UnlockChapter = 3;                   // HR unlocks when Chapter 3 is done
+            public const int ContractDays = 14;                   // a contract runs this long
+            public const int WarnDays = 2;                        // the to-do list shows contracts with this many days left or fewer
+            public const int PartHours = 4;                       // part-time: at most 4 hours a day
+            public const double PartPlace = 0.5;                  // ...and half a place in the team limit
+            public const double NightWage = 0.5;                  // night contract: +$0.50/h
+            public const double MinFee = 10.0;                    // leaving early: one day's pay, at least this
+            public const double TrainingCost = 40.0;
+            public const double TrainingXp = 8.0;                 // XP (hours) in one skill, times the personality factor
+            public const int MoraleTraining = 3;
+            public const double FairCost = 60.0;                  // job fair
+            public const int FairMin = 5;
+            public const int FairMax = 8;
+            public const double FairSkill = 0.5;                  // ...applicants are this much better
+            public const double LevelCost = 300.0;                // HR office, per level
+            public const int MaxLevel = 3;                        // each level: SkillPerHrLevel on new applicants
         }
 
         /// <summary>Step 2.1 staff growth (docs/specs/2.1-staff-growth.md). All numbers are playtest starting points.</summary>
@@ -648,7 +702,7 @@ namespace Cafe.Core
             public const double HeadQuality = 0.3;
             public const int ManagerSkill = 4;
             public const double ManagerHours = 150;
-            public const double ManagerWage = 4.0;
+            public const double ManagerWage = 6.0;
         }
 
         /// <summary>RULES §21 Bank.</summary>
@@ -663,6 +717,71 @@ namespace Cafe.Core
         public static class Events
         {
             public const double QuietDayChance = 0.25;            // RULES §11: 25% chance of "Quiet day"
+        }
+
+        /// <summary>Step 4.5 manager moments (spec docs/specs/4.5-moments-events-upgrades.md).</summary>
+        public static class Moments2
+        {
+            public const int UnlockChapters = 3;                  // everything new starts with Chapter 4
+            public const int RaiseAfterDaysWorked = 7;
+            public const int RaiseAskGapDays = 14;
+            public const double RaiseBig = 1.0, RaiseSmall = 0.5;
+            public const int RaiseBigMorale = 15, RaiseSmallMorale = 5, RaiseNoMorale = -10;
+            public const int InfluencerAfterServed = 20;
+            public const double InfluencerFreeChance = 0.70, InfluencerFreeStop = 1.15;
+            public const double InfluencerHalfChance = 0.50, InfluencerHalfStop = 1.10;
+            public const double BoostStopMax = 1.2;
+            public const int NoiseAfterMinute = 21 * 60, NoiseCloseFromMinute = 23 * 60;
+            public const double NoiseSlotChance = 0.25;           // a late second moment slot, so the neighbour can knock at all
+            public const double NoiseSlotSpreadMinutes = 60.0;    // ...between 21:00 and 22:00
+            public const double NoiseAlcoholFactor = 2.0;         // step 4.8: x this while you sell alcohol
+            public const double NoiseDessertCost = 6.0, NoiseFineChance = 0.35, NoiseFine = 40.0;
+            public const int WalletAfterServed = 10;
+            public const int WalletBackMin = 60, WalletBackMax = 180;
+            public const double WalletTip = 10.0;
+            public const double CharityCost = 20.0, CharityStop = 1.08;
+            public const int FilmFromMinute = 10 * 60, FilmToMinute = 16 * 60;
+            public const double FilmFee = 60.0, FilmWalkers = 0.7, FilmMinutes = 120.0;
+            public const int TourFromMinute = 11 * 60, TourToMinute = 15 * 60;
+            public const int TourGuests = 8;
+            public const double RestStress = 10.0, WashCleanliness = 10.0, WashStress = 15.0;
+            public const int BirthdayAfterServed = 5;
+            public const double BirthdayRegularChance = 0.5;
+            public const int SampleBeforeMinute = 12 * 60;
+            public const int SamplePortions = 6, SampleQuality = 5;
+            public const double RegularTreatCost = 5.0;
+            public const double UmbrellaCost = 15.0, UmbrellaRating = 0.2, UmbrellaStop = 1.1;
+            public const double CatRating = 0.1;
+            public const int CatLivesHereAfter = 3;
+            public const int OfficeFromMinute = 10 * 60, OfficeToMinute = 12 * 60;
+            public const int OfficePortions = 10;
+            public const double OfficeDiscount = 0.8, OfficeFullPriceChance = 0.5;
+            public const double TipCleanliness = 85.0, TipCost = 25.0, TipClean = 20.0;
+            public const double SignCost = 25.0;
+            public const double GeneratorCost = 60.0;
+            public const double LionCost = 30.0, LionStop = 1.2, LionRating = 0.2;
+        }
+
+        /// <summary>Step 4.5 new events (the numbers of each one are in Catalog.NewEvents).</summary>
+        public static class Events2
+        {
+            public const double NewEventChance = 0.15;
+            public const double AfternoonFromHour = 13.0, AfternoonToHour = 17.0;
+            public const double OfficeLunchFromHour = 11.0, OfficeLunchToHour = 14.0;
+            public const double RoadWorksWalkers = 0.7;           // also the GuestMultiplier of the event
+            public const double RoadWorksSignWalkers = 0.8;
+            public const string OfficePlace = "office", NightlifePlace = "nightlife";
+        }
+
+        /// <summary>Step 4.5 upgrades: the awning, patio heater, neon sign and music speaker. Each works once per area.</summary>
+        public static class Upgrades2
+        {
+            public const int UnlockChapters = Moments2.UnlockChapters;
+            public const double AwningPrice = 180, HeaterPrice = 150, NeonPrice = 220, SpeakerPrice = 140;
+            public const double ShadeWalkers = 1.1, ShadeRating = 0.2, ShelterWalkers = 1.1;
+            public const double HeaterWalkers = 1.1, HeaterRating = 0.2, HeaterGas = 3.0;
+            public const double NeonFromHour = 20.0, NeonWalkers = 1.2;
+            public const double SpeakerStay = 1.15, SpeakerRating = 0.15;
         }
 
         /// <summary>Step 3.2 city map and renting (spec docs/specs/3.2-city-renting.md). Playtest starting points; 3.8 does the balance pass.</summary>
@@ -697,6 +816,49 @@ namespace Cafe.Core
             public const string ModeStaff = "staff";
         }
 
+        /// <summary>Step 5.1 second location, the Manager and Chapter 6 (spec docs/specs/5.1-second-location.md).</summary>
+        public static class Sites
+        {
+            public const int UnlockChapters = 5;          // Chapter 5 done: a second restaurant
+            public const int ThirdChapters = 6;           // Chapter 6 done: a third
+            public const int MaxSecond = 2;               // restaurants you can rent at once...
+            public const int MaxThird = 3;                // ...and after Chapter 6
+            public const int MaxParked = 2;               // the ones you are not in
+            public const int MinHistoryDays = 3;          // days you must have run a place before it runs without you
+            public const int HistoryMax = 7;
+            public const double AwayShare = 0.80;         // your own presence is worth something (0.90 in the plan; the bot then made 69% of what you make yourself, the goal is 35-60%)
+            public const double NoManagerFactor = 0.9;
+            public const double NoManagerStars = 0.3;
+            public const int MinCrew = 2;
+            public const double Hours = 8.0;              // a day's work at a parked place (part-timers: their contract's hours)
+            public const double RainFactor = 0.8;         // rain or snow
+            public const double WeekendFactor = 1.25;
+            public const double Swing = 0.05;             // sales x 0.95 to 1.05
+            public const double CleanManaged = 88.0;      // cleanliness moves toward this with a manager: grade A (85), or franchising would refuse the place (5.6, was 80)...
+            public const double CleanUnmanaged = 55.0;    // ...and toward this without
+            public const double CleanStep = 5.0;
+            public const double CookXpShare = 0.5;        // the day's XP: half Cook, half Service
+            public const int ManagerSkill = 4;            // Service and Charm
+            public const double ManagerHours = 150.0;
+            public const double ChapterCash = 3000.0;     // Chapter 6
+            public const int GoalNights = 21;             // 5.6: was 14
+            public const double GoalCash = 20000.0;        // 5.6: was 15,000
+            public const string ModeRun = "run";
+            public const string ModeClosed = "closed";
+        }
+
+        /// <summary>Step 4.6 changing neighbourhoods (spec docs/specs/4.6-changing-neighbourhoods.md).</summary>
+        public static class StreetChange
+        {
+            public const int ChaptersNeeded = 4;        // nothing changes before Chapter 5
+            public const int AnnounceDayOfSeason = 7;   // planned a week before the next season starts
+            public const double TwoChangesChance = 0.5;
+            public const int MaxSeasons = 3;
+            public const int RoadDays = 7;
+            public const double RentSwing = 0.15;       // rent follows traffic, at most 15% up or down
+            public const double RentStep = 5.0;
+        }
+
         /// <summary>Step 3.3 restaurant interior and layout efficiency (spec docs/specs/3.3-restaurant-interior.md). Playtest starting points.</summary>
         public static class Kitchen
         {
@@ -704,7 +866,6 @@ namespace Cafe.Core
             public const double X0 = -4.5, X1 = 3.0;             // kitchen floor x -4.5 to 3.0 (15 cells)
             public const double Z0 = -6.0, Z1 = 1.5;             // machines go at z -6.0 to 1.5 (15 cells)
             public const double AisleZ1 = 2.0;                   // the aisle z 1.5 to 2.0 is walkable but nothing is placed there (the counter is at z 2.0 to 2.6)
-            public const int CellsX = 15, CellsZ = 16;           // the walk grid: the kitchen plus the aisle, 0.5 m cells
             public const double PassX0 = 0.0, PassZ0 = 1.5;      // the pass: the cell x 0.0 to 0.5, z 1.5 to 2.0, where food is handed over (the old stand window)
             public const double SecondsPerTile = 0.3;            // UNITY-PLAN C3: each tile of walking past the free ones adds 0.3 s per trip
             public const int FreeTiles = 2;                      // the first two tiles cost nothing
@@ -721,6 +882,91 @@ namespace Cafe.Core
             public const double Till2X = -1.75, Till2Z = 2.25;   // the till: one cell at x -2.0 to -1.5, z 2.0 to 2.5 (fixed: no move, no turn)
             public const double Pass2X0 = -2.0, Pass2Z0 = 1.5;   // window 2's pass: the aisle cell behind the till
             public const double Window2X = -1.75;                // guests are served at window 2 here (street side, same z as window 1)
+        }
+
+        /// <summary>Step 5.4a your own building (spec docs/specs/5.4-own-building.md). Playtest starting points.</summary>
+        public static class Lot
+        {
+            public const int UnlockChapters = 5;                  // Chapter 5 done: lots are for sale
+            public const double Upkeep = 15.0;                    // a night, no rent (a guess, so owning is not entirely free)
+            public const double SellShare = 0.80;                 // selling gives back 80% of the lot price...
+            public const double FloorBack = 0.5;                  // ...and removing or selling floor gives back half
+            public const double KitchenCellPrice = 20.0, DiningCellPrice = 15.0;
+            public const int SeatCap = 120;                       // safety limit only
+            public const int MaxWaiters = 5;
+            public const int MaxCopies = 3;                       // grills and fryers in an own kitchen
+            public const int MenuSlots = int.MaxValue;            // no limit
+            public const int MorningMinutes = 30;                 // you can still build this long after opening, while nobody is there
+            // both walk grids are always the size of the largest lot (D1): the kitchen x -8.5 to 3.0, z -10 to 2.0 (with the aisle);
+            // the dining room x 3.5 to 16.0, z -10 to 2.5, plus the door row
+            public const double KitchenX0 = -8.5, KitchenZ0 = -10.0;
+            public const int KitchenCellsX = 23, KitchenCellsZ = 24;
+            public const double DiningX0 = 3.5, DiningZ0 = -10.0;
+            public const int DiningCellsX = 25, DiningCellsZ = 26;   // 25 deep + the door row
+            public const int DoorCellsX = 4;                      // the cells inside the door that stay (4 x 2)
+            public const double WalkInWidth = 2.0, WalkInDepth = 1.5;
+            // step 5.4b: inside walls (an edge is one cell side of 0.5 m; a door and a window are two edges)
+            public const double WallPrice = 10.0, HalfWallPrice = 8.0, DoorPrice = 60.0, WindowPrice = 40.0;
+            public const double WallBack = 0.5;                   // removed, replaced, dropped or sold: half back
+            public const double PickDistance = 0.75;              // a door or window goes to the nearest pair of edges within this
+            public const double WindowCozy = 0.5;                 // cozy points a window...
+            public const int WindowsMax = 6;                      // ...for this many windows
+            public const int PrivateSeatsMin = 4, PrivateSeatsMax = 20, PrivateRoomsMax = 2;
+            public const double PrivateRating = 0.1;              // a guest who sat in a private room
+            public const int RoomNameMax = 20;
+            public const double DoorGapX0 = 3.0, DoorGapX1 = 4.6; // the gap in the front wall
+            public const double HideZ0 = -11.8;                   // street things are hidden from here (the walk-in) to the front, over the whole lot
+            // Chapter 7 "Builder"
+            public const double ChapterCash = 5000.0;
+            public const int GoalNights = 40, GoalSeats = 50;   // 5.6: 40 nights was 14
+            public const int GoalServed = 140;                    // the spec's 180 was not reachable: 90% of the best day found (161), rounded down
+            public const double GoalProfit = 2500.0;            // 5.6: was 1,000, reached before the chapter began
+
+            /// <summary>The price of the lot on a street (fixed, not moved by step 4.6; raised in 5.6); 0 = no lot there.</summary>
+            public static double Price(string place)
+            {
+                switch (place)
+                {
+                    case "office": return 27000.0;
+                    case "lowrent": return 22000.0;
+                    case "nightlife": return 30000.0;
+                    case "park": return 24000.0;
+                    case "station": return 26000.0;
+                    case "theatre": return 29000.0;
+                    default: return 0.0;
+                }
+            }
+        }
+
+        /// <summary>Step 5.5 franchising (spec docs/specs/5.5-franchising.md, D16). Tuned with "BalanceSim franchise".</summary>
+        public static class Franchise
+        {
+            public const int UnlockChapters = 7;
+            public const int MinPlaces = 2, RatingDays = 14;
+            public const double MinRating = 4.3;
+            public const double SignPrice = 5000.0;              // the new owner pays you this once
+            public const int SignEveryDays = 7, OpenAfterDays = 3;
+            public const int MinItems = 4, MaxItems = 10;
+            public const double FeeShare = 0.06;
+            public const double StartQuality = 3.8, MinQuality = 1.0, MaxQuality = 5.0;
+            public const int HistoryDays = 14;
+            public const double Pull = 0.10;                      // the share of the way to the target each night
+            public const double Step = 0.25;                      // the random step, plus or minus
+            public static readonly double[] Target = { 3.2, 3.7, 4.4 };          // Relaxed, Good, Strict
+            public static readonly double[] StandardSales = { 1.15, 1.0, 0.88 };
+            public const double PriceTarget = 0.1, PriceSales = 0.05;            // High: sales +5%, target -0.1; Low the other way
+            public const double SalesBase = 0.6, SalesPerStar = 0.1, Weekend = 1.2, SalesSwing = 0.1;
+            public const double MinBase = 400.0, MaxBase = 1500.0;
+            public const double AirportFactor = 1.3, HarbourFactor = 1.0, UniversityFactor = 0.9, MallFactor = 1.2, NextTownFactor = 0.8;
+            public const double PatchQuality = 2.8, PatchStars = 0.1;
+            public const int PatchDays = 7, CloseNights = 21, CloseWarning = 2;
+            public const double VisitPrice = 150.0, VisitGain = 0.6;
+            public const int VisitEveryDays = 3;
+            public const double MenuChangeCost = 0.2;
+            // Chapter 8 "Brand"
+            public const double ChapterCash = 10000.0;
+            public const int GoalCount = 3, GoodCount = 3, GoalServed = 22000;   // 5.6: was 25,000
+            public const double GoodStars = 4.0, GoalCash = 100000.0;           // 5.6: cash was 50,000
         }
 
         /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
@@ -787,6 +1033,9 @@ namespace Cafe.Core
             public const double PatioX0 = 3.5, PatioZ0 = -2.5;
             public const double PatioWidth = 5.5, PatioDepth = 5.0;
             public const int StandSeatCap = 40;                  // safety limit only (space decides how many seats fit); benches could in theory reach it
+            public const int LayoutsMax = 12;                    // step 6.12: saved room layouts
+            public const int LayoutNameMax = 24;                 // characters in a layout name
+            public const int LayoutItemsMax = 200;               // pieces in one layout
             public const double RecolourPrice = 10.0;
             public const double SellBackFactor = 0.5;            // selling gives back 50% of what was paid (recolours are not refunded)
             public const int MaxColors = 3;                      // colour choices per item
@@ -855,7 +1104,9 @@ namespace Cafe.Core
             public const double SampleChance = 0.10;             // a Partner adds a free pack of their cheapest product each morning
             public const double BadBase = 0.02;                  // per delivered product line
             public const double BadBulk = 0.04;                  // Bulk Foods Co.
-            public const string BadBulkSupplier = "bulk";
+
+            /// <summary>Step 3.6: wholesale suppliers (Bulk Foods Co. and Cash &amp; Carry): 1 point per dollar and the wholesale bad-batch chance.</summary>
+            public static bool IsWholesale(string supplierId) { return supplierId == "bulk" || supplierId == CashCarry.Supplier; }
             public const int BadFirstDay = 6;                    // never on days 1-5
             public const int BadGapDays = 5;                     // at most one per supplier per 5 days
             public const double DiscountRefund = 0.5;            // "ask for a discount": half the line back
@@ -866,6 +1117,31 @@ namespace Cafe.Core
         }
 
         /// <summary>Step 2.4 storage and spoilage: how long food keeps, and how much the stand cooler holds.</summary>
+        public static class Trends
+        {
+            public const int WeekDays = 7;               // RULES §21 (step 6.13): the short range, and the days the tips read
+            public const int TipDays = 3;                // RULES §21 (step 6.13): days of data before there are tips
+            public const int MaxTips = 3;                // RULES §21 (step 6.13)
+            public const double LineShare = 0.10;        // RULES §21 (step 6.13): lost to line or tables, of served + lost
+            public const double SoldOutShare = 0.05;     // RULES §21 (step 6.13): found sold out, of served + sold out
+            public const double WasteShare = 0.08;       // RULES §21 (step 6.13): thrown away, of sales
+            public const double ThinShare = 0.45;        // RULES §21 (step 6.13): cost of a dish, of its price
+            public const int ThinSold = 10;              // RULES §21 (step 6.13): ...when at least this many sold
+            public const double SlowShare = 0.02;        // RULES §21 (step 6.13): of all dishes sold
+            public const int SlowMenu = 5;               // RULES §21 (step 6.13): ...with at least this many on the menu
+            public const int QuietDays = 3;              // RULES §21 (step 6.13): open this many days in the hour
+            public const double QuietGuests = 1.0;       // RULES §21 (step 6.13): served in that hour, on average
+            public const double LowStars = 3.5;          // RULES §21 (step 6.13)
+            // weekly cost estimates, only used to order the tips
+            public const double SalePerGuest = 5.0;      // RULES §21 (step 6.13): a lost guest, without sales to average
+            public const double SlowDishCost = 5.0;      // RULES §21 (step 6.13)
+            public const double QuietHourCost = 8.0;     // RULES §21 (step 6.13): one quiet hour's pay
+            public const double SalesPerStar = 0.2;      // RULES §21 (step 6.13): share of sales one missing star costs
+            // silly numbers in a save are dropped
+            public const double MaxMoney = 1e9;          // RULES §21 (step 6.13)
+            public const int MaxCount = 1000000;         // RULES §21 (step 6.13)
+        }
+
         public static class Storage
         {
             public const int CoolerPortions = 160;               // the stand cooler: groups A-F (nights in the fridge) share this space
@@ -880,6 +1156,37 @@ namespace Cafe.Core
             public const int NightsG = 30;                       // G. pantry and freezer (shelf, no limit at the stand)
             public const int NightsH = 60;                       // H. drinks and dry goods (shelf, no limit at the stand)
             public const int UseTodayNights = 1;                 // 1 night left = "use today"
+
+            // step 3.6: the walk-in cooler of a rented restaurant
+            public const int WalkInPrice = 1200;
+            public const int WalkInPortions = 500;               // added to the cooler
+            public const int WalkInNightsA = 2;                  // nights new food keeps while you have the walk-in
+            public const int WalkInNightsB = 3;
+            public const int WalkInNightsC = 5;
+            public const int WalkInNightsD = 8;
+            public const int WalkInNightsE = 9;
+            public const int WalkInNightsF = 10;
+            public const int WalkInNightsG = NightsG;            // shelf food does not change
+            public const int WalkInNightsH = NightsH;
+            public const double WalkInX = -3.0, WalkInZ = -6.75; // behind the kitchen's back wall: x -4.0 to -2.0, z -7.5 to -6.0
+        }
+
+        /// <summary>Step 3.6: the Cash &amp; Carry warehouse (about 15% below the cheapest wholesale price per portion).</summary>
+        public static class CashCarry
+        {
+            public const string Supplier = "cashcarry";
+            public const int Quality = 3;                        // standard quality only
+            public const int HotDogPortions = 48, BurgerPortions = 48, FriesPortions = 60, SodaPortions = 48;
+            public const double HotDogPrice = 51.00, BurgerPrice = 61.20, FriesPrice = 25.50, SodaPrice = 23.80;
+        }
+
+        /// <summary>Step 3.6: standing orders.</summary>
+        public static class Standing
+        {
+            public const double PartnerExtraDiscount = 0.02;     // added to the level discount on the packs a standing line covers
+            public const int MinPacks = 1;
+            public const int MaxPacks = Stock.MaxPacksPerProduct;
+            public const int AllDays = 127;                      // bit 0 Monday ... bit 6 Sunday
         }
 
         /// <summary>Step 2.5 health inspector (spec docs/specs/2.5-health-inspector.md).</summary>
@@ -913,7 +1220,654 @@ namespace Cafe.Core
             public const int MaxAheadDays = 20;                  // silly saved values are pulled back to this
         }
 
+        /// <summary>Step 3.7 Italian and Mexican food, menu slots and "known as" labels (spec docs/specs/3.7-italian-mexican.md). Playtest starting points.</summary>
+        public static class Cuisine
+        {
+            public const int RestaurantSlots = 16;               // the restaurant menu holds 16 items (§5)
+            // the big machines (§4)
+            public const double OvenPrice = 1500.0, PastaPrice = 500.0, PlanchaPrice = 600.0, SteamerPrice = 300.0;
+            // cuisine pick (§6): weight = appeal x craving x fans x price factor
+            public const double AppealAmerican = 1.0, AppealItalian = 0.9, AppealMexican = 0.9;
+            public static readonly double[] CraveItalian = { 0.2, 1.0, 0.7, 1.3, 0.6 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public static readonly double[] CraveMexican = { 0.3, 1.0, 0.8, 1.1, 1.4 };
+            public const double FanWeight = 1.3;
+            public const double PriceExponent = 1.5;             // (fair / price) ^ (1.5 x the place's price sense)
+            public const double PriceFactorMin = 0.2, PriceFactorMax = 1.5;
+            public const double SideChance = 0.30;               // garlic bread / nachos
+            public const double DessertChance = 0.20;            // tiramisu / churros
+            public const double TacoTwoChance = 0.60;            // 2 tacos, else 3
+            public const int TacosFew = 2, TacosMany = 3;
+            public const double HorchataChance = 0.35;           // a Mexican order
+            public const double HorchataAnyChance = 0.08;        // any other order
+            // cooking (§7): x grill seconds of the lead cook
+            public const double MargheritaFactor = 1.8, PepperoniFactor = 1.8, CalzoneFactor = 2.0, GarlicBreadFactor = 0.8, SpaghettiFactor = 1.3;   // step 4.9: pizzas were 2.0, calzone 2.2, spaghetti 1.5
+            public const double TacoFactor = 0.5, NachosFactor = 0.7, QuesadillaFactor = 0.9, BurritoFactor = 1.2, ChurrosFactor = 1.0;
+            public const double TiramisuSeconds = 0.35;          // plating, no machine (every dish with no machine: tiramisu, panna cotta, guacamole, tres leches)
+            // menu pack 1 (docs/specs/pack-1-italian-mexican-extras.md)
+            public const double CarbonaraFactor = 1.4, MinestroneFactor = 1.2, BruschettaFactor = 0.7;
+            public const double EnchiladasFactor = 1.3, TamalesFactor = 1.4, EloteFactor = 0.6;
+            // menu pack 2: Filipino (docs/specs/pack-2-filipino.md)
+            public const double WokPrice = 700.0;
+            public const double AppealFilipino = 0.85;
+            public static readonly double[] CraveFilipino = { 0.5, 1.1, 0.8, 1.2, 0.9 };   // Breakfast, Lunch, Afternoon, Dinner, Late (silog moves it, see below)
+            public const double SilogMorningWalkers = 1.25;      // 06-10 with tapsilog on sale: early birds come for silog
+            public const double SilogMorningWeight = 4.0;        // tapsilog against the other Filipino mains, 06-10
+            public const double SilogLaterWeight = 0.4;          // ... the rest of the day
+            public const double FilipinoGroupWeight = 1.25;      // a guest with company: big shared plates
+            public const double FilipinoWinterWeight = 1.15;     // Christmas season
+            public const double CalamansiChance = 0.35;          // a Filipino order
+            public const double CalamansiAnyChance = 0.08;       // any other order
+            public const double AdoboFactor = 1.4, PancitFactor = 1.2, LumpiaFactor = 0.8, GarlicRiceFactor = 0.5;
+            public const double LechonKawaliFactor = 1.8, SisigFactor = 1.1, SinigangFactor = 1.5, TapsilogFactor = 1.0;
+            // menu pack 3: Chinese (docs/specs/pack-3-chinese.md)
+            public const double BambooPrice = 600.0;
+            public const double AppealChinese = 0.9;
+            public static readonly double[] CraveChinese = { 0.3, 1.2, 0.8, 1.2, 1.0 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double DimSumWeekendWeight = 1.3;      // weekend lunch and afternoon, dim sum basket on sale and a waiter on shift (the carts)
+            public const double JasmineTeaChance = 0.4;         // a Chinese order
+            public const double JasmineTeaAnyChance = 0.05;     // any other order
+            public const double DumplingsFactor = 1.1, FriedRiceFactor = 0.6, ChowMeinFactor = 1.2, SpringRollsFactor = 0.8;
+            public const double MapoTofuFactor = 1.2, PekingDuckFactor = 2.0, CharSiuBaoFactor = 0.9, DimSumFactor = 1.5;
+            // menu pack 4: Korean (docs/specs/pack-4-korean.md)
+            public const double KoreanGrillPrice = 750.0;
+            public const double VentilationPrice = 450.0;       // table ventilation: needed for the Korean BBQ recipe
+            public const double AppealKorean = 0.9;
+            public static readonly double[] CraveKorean = { 0.2, 1.0, 0.7, 1.4, 1.3 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double BarleyTeaChance = 0.4;          // a Korean order
+            public const double BarleyTeaAnyChance = 0.05;      // any other order
+            public const double BibimbapFactor = 1.6, KimchiFriedRiceFactor = 1.1, TteokbokkiFactor = 0.9, KoreanChickenFactor = 1.8;
+            public const double BulgogiFactor = 1.7, JapchaeFactor = 1.5;
+            public const double KoreanBbqFactor = 0.6;          // only cutting and plating: the guests cook it themselves
+            public const int KoreanBbqMinGroup = 2;             // table grills are for company
+            public const double KoreanBbqWeight = 2.5;          // ...who pick it this much more often than another Korean main
+            public const double KoreanBbqStay = 2.0;            // eating time x this: they grill at the table
+            // menu pack 5: Indian (docs/specs/pack-5-indian.md)
+            public const double TandoorPrice = 800.0;
+            public const double AppealIndian = 0.9;
+            public static readonly double[] CraveIndian = { 0.3, 1.2, 0.7, 1.4, 0.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double IndianDrinkChance = 0.4;        // an Indian order: lassi in spring and summer, chai in autumn and winter
+            public const double IndianDrinkAnyChance = 0.05;    // any other order
+            public const double ButterChickenFactor = 1.6, DalFactor = 1.1, NaanFactor = 0.6, SamosasFactor = 0.9;
+            public const double BiryaniFactor = 1.7, PaneerTikkaFactor = 1.3, ThaliFactor = 1.8;
+            // step 4.7: Japanese (docs/specs/4.7-japanese.md)
+            public const double StockPotPrice = 800.0;
+            public const double NoodlePrice = 700.0;
+            public const double AppealJapanese = 0.9;
+            public static readonly double[] CraveJapanese = { 0.2, 1.2, 0.6, 1.4, 1.1 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double JapaneseWetWinterWeight = 1.4;  // while it rains, and all winter (once)
+            public const double GreenTeaChance = 0.4;           // a Japanese order
+            public const double GreenTeaAnyChance = 0.05;       // any other order
+            public const double ShoyuRamenFactor = 1.4, MisoRamenFactor = 1.5, KaraageFactor = 1.7, GyozaFactor = 0.8;   // step 4.9: were 1.2, 1.3, 1.2, 0.7
+            // step 4.8: pub (docs/specs/4.8-pub.md)
+            public const double BarPrice = 500.0;
+            public const double TapsPrice = 1200.0;
+            public const double AppealPub = 0.9;
+            public static readonly double[] CravePub = { 0.05, 0.7, 0.7, 1.4, 1.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double PubDrinkBonus = 0.2;            // a Pub order, while alcohol is on hand
+            public const double PubAlcoholChance = 0.7;         // a Pub order
+            public const double ChimaekChance = 0.4;            // Korean fried chicken or Korean BBQ
+            public const double AlcoholAnyChance = 0.04;        // any other order
+            public const double AlcoholEveningChance = 0.10;    // ...from AlcoholEveningHour
+            public const double AlcoholEveningHour = 17.0;
+            public const double AlcoholFromHour = 12.0;
+            public const double WingsFactor = 1.2, FishChipsFactor = 1.4, PubFriesFactor = 0.7;
+            // menu pack 6: Thai (docs/specs/pack-6-thai.md)
+            public const double AppealThai = 0.9;
+            public static readonly double[] CraveThai = { 0.2, 1.2, 0.7, 1.3, 1.1 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double ThaiSummerWeight = 1.15;        // cold tea weather
+            public const double ThaiDeliveryWeight = 1.5;       // a delivery order weighs Thai this much more
+            public const double ThaiDeliveryRate = 1.15;        // with a Thai main to sell, the app brings this many more orders
+            public const double ThaiIcedTeaChance = 0.45;       // a Thai order's drink
+            public const double ThaiIcedTeaAnyChance = 0.05;    // any other order
+            public const double PadThaiFactor = 1.2, GreenCurryFactor = 1.4, TomYumFactor = 1.2, MassamanFactor = 1.7, SatayFactor = 0.8;
+
+            // menu pack 7: Vietnamese (docs/specs/pack-7-vietnamese.md)
+            public const double AppealVietnamese = 0.9;
+            public static readonly double[] CraveVietnamese = { 0.5, 1.5, 0.8, 1.1, 0.7 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double VietCoffeeChance = 0.40;        // a Vietnamese order's drink
+            public const double VietCoffeeAnyChance = 0.05;     // any other order
+            public const double PhoFactor = 1.2, BanhMiFactor = 0.5, BunChaFactor = 1.6, BanhXeoFactor = 1.5;   // banh mi: the fast lunch
+
+            // menu pack 8: Middle Eastern (docs/specs/pack-8-middle-eastern.md)
+            public const double RotisseriePrice = 750.0;
+            public const double AppealMideast = 0.9;
+            public static readonly double[] CraveMideast = { 0.2, 0.7, 0.5, 0.9, 2.8 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double MintTeaChance = 0.40;           // a Middle Eastern order's drink
+            public const double MintTeaAnyChance = 0.05;        // any other order
+            public const double ShawarmaFactor = 0.48, FalafelWrapFactor = 1.2, ManakishFactor = 1.3, MixedGrillFactor = 2.0, KnafehFactor = 1.0;   // shawarma is carved, not cooked to order
+            // menu pack 9: Caf\u00e9 and bakery (docs/specs/packs-9-14-more-dishes.md)
+            public const double AppealCafe = 0.9;
+            public static readonly double[] CraveCafe = { 1.6, 1.0, 1.1, 0.3, 0.2 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double CafeCoffeeFactor = 2.0, CafeCoffeeCap = 0.9;   // a Caf\u00e9 order takes coffee this much more often
+            public const double MatchaChance = 0.25;            // a Caf\u00e9 order's drink
+            public const double MatchaAnyChance = 0.04;         // any other order
+            public const double BrunchWeight = 1.3;             // weekend mornings and lunch
+            public const int BrunchDishes = 2;                  // Caf\u00e9 mains (or Pancakes) on sale for brunch
+            public const double QuicheFactor = 1.4, ClubSandwichFactor = 0.8, CroissantFactor = 0.6, BrownieFactor = 0.7, BananaBreadFactor = 0.8;
+
+            // menu pack 10: American diner (docs/specs/packs-9-14-more-dishes.md)
+            public const double DinerChancePerMain = 0.2;       // an American guest takes a diner order, per diner main on sale
+            public const double DinerChanceCap = 0.45;
+            public const double RootBeerChance = 0.20;          // a diner dish order's drink
+            public const double RootBeerAnyChance = 0.03;       // any other order
+            public const double PancakeMorningWeight = 1.5;     // pancakes against the other diner mains
+            public const double PancakeUntilHour = 11.0;
+            public const double NanaStewFactor = 1.5, FriedChickenFactor = 1.6, BbqRibsFactor = 2.0, CheesesteakFactor = 1.2, PancakesFactor = 1.0, CornDogFactor = 0.8;
+
+            // menu pack 11: Japanese home cooking (docs/specs/packs-9-14-more-dishes.md)
+            public const double OnigiriBusyWeight = 2.0;        // onigiri's share of the side pick on a delivery or at breakfast
+            public const double UdonFactor = 1.1, KatsuCurryFactor = 1.6, OkonomiyakiFactor = 1.4, TempuraFactor = 0.9, TakoyakiFactor = 0.9, TaiyakiFactor = 0.7;
+
+            // menu pack 12: Italian and Mexican, part 2 (docs/specs/packs-9-14-more-dishes.md)
+            public const double AguaFrescaChance = 0.35;        // a Mexican order, after horchata missed
+            public const double AguaFrescaAnyChance = 0.04;     // any other order
+            public const double AguaFrescaSummerFactor = 1.5;   // both chances in summer
+            public const double AffogatoWeight = 1.5;           // affogato's weight in the dessert pick ...
+            public const double AffogatoFromHour = 11.0, AffogatoUntilHour = 16.0;   // ... between these hours
+            public const double RisottoFactor = 1.9, LasagnaFactor = 2.0, AranciniFactor = 0.9, FocacciaFactor = 0.9, PozoleFactor = 1.6, TortasFactor = 1.0;
+
+            // menu pack 13: Filipino and Chinese, part 2 (docs/specs/packs-9-14-more-dishes.md). Longsilog uses the Silog numbers above.
+            public const double BibingkaHolidayWeight = 2.0;    // bibingka's weight in the dessert pick on the winter holidays
+            public const double CongeeWeight = 1.5;             // congee's weight in the side pick at breakfast (06-10) or in rain, once even when both
+            public const double LongsilogFactor = 1.0, KareKareFactor = 1.8, BibingkaFactor = 0.8, SweetSourPorkFactor = 1.2, WontonSoupFactor = 1.1;
+
+            // menu pack 14: Pub and Chef, part 2 (prices are in Balance.Pack14)
+            public const double BangersMashFactor = 1.1, BeefPieFactor = 1.7, LoadedWedgesFactor = 0.8, DuckConfitFactor = 1.7, WellingtonFactor = 2.2, FondantFactor = 0.7;
+
+            public const double FoodCourtCookPenalty = 0.08;     // per cuisine beyond the second
+            // "known as" (§8)
+            public const int LabelChapter = 3;                   // labels start once this chapter is done
+            public const int MixDays = 7;
+            public const int MinSales = 30;
+            public const double SpecialistShare = 0.75;
+            public const double PairShare = 0.80;
+            public const double CountShare = 0.10;               // a cuisine "counts" from this share
+            public const int FoodCourtCuisines = 4;
+            public const double SpecialistStop = 1.15, PairStop = 1.10, FoodCourtStop = 0.9;
+            public const double SpecialistRating = 0.2, PairRating = 0.1, PoorPairRating = -0.1, FoodCourtRating = -0.2;
+            public const double SpecialistWalkers = 1.05;
+            public const double SpecialistFanStop = 1.05;        // on top, when the neighbourhood likes that cuisine
+            public const int FoodCourtCommentEvery = 3;          // every 3rd rating mentions the muddled menu
+        }
+
+        /// <summary>Step 4.8 pub: the licence, kegs and trivia night (docs/specs/4.8-pub.md).</summary>
+        public static class Pub
+        {
+            public const double LicencePrice = 500.0;
+            public const int LicenceChapters = 4;       // opens with Chapter 5
+            public const int GlassesPerKeg = 40;
+            public const double TriviaKitPrice = 150.0;
+            public const double TriviaFromHour = 18.0, TriviaToHour = 22.0;
+            public const double TriviaWalkers = 1.3;
+        }
+
+        /// <summary>Menu pack 6 spice levels (docs/specs/pack-6-thai.md §4).</summary>
+        public static class Spice
+        {
+            public const double MildWeight = 0.9;        // a Mild dish among the mains (or sides)
+            public const double HotDrinkBonus = 0.15;    // Hot food: wants a drink more often (still under DrinkCap)
+            public const double TooHotChance = 0.2;      // 1 in 5 guests with Hot food
+            public const double TooHotRating = -0.5;
+            public const double LoveHotRating = 0.1;     // everybody else
+            public const double TooHotStars = 0.5;       // taken off an app review
+            public const double RangeWeight = 1.1;       // a Mild and a Hot Thai main: Thai wanted more
+        }
+
+        /// <summary>Step 4.7 ramen broth (docs/specs/4.7-japanese.md §4).</summary>
+        public static class Broth
+        {
+            public const int BowlsPerPot = 60;          // one bone portion = one bowl
+            public const int MinBones = 10;
+            public const double SimmerMinutes = 360.0;  // 6 game hours, only while you are open
+            public const int AutoBelow = 30;            // "keep the broth going" starts a pot under this many bowls
+        }
+
+        /// <summary>Step 4.1 food truck (docs/specs/4.1-food-truck.md).</summary>
+        /// <summary>Step 4.3 delivery apps (spec docs/specs/4.3-delivery-apps.md).</summary>
+        public static class Delivery
+        {
+            public const string AppName = "Hungry Hop";
+            public const int ChaptersNeeded = 3;                 // Chapter 3 done + a rented restaurant
+            public const double FeeShare = 0.25;                 // the app keeps 25% of the bill
+            public const double AppPrice = 1.30;                 // step 4.9: the whole bill is 30% higher on the app (customers expect it, no lost stars), which makes up for the fee
+            public static readonly double[] OrdersPerHour =      // base orders per hour of the day, 0-23
+            {
+                0, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5
+            };
+            public const double WetMultiplier = 1.3;             // rain or snow
+            public const double RepStep = 0.1, RepMin = 0.8, RepMax = 1.2;   // x(1 + 0.1 x (reputation - 3)), clamped
+            public const double LowRating = 3.5, LowMultiplier = 0.5;
+            public const double TopRating = 4.5, TopMultiplier = 1.2;
+            public const double StartRating = 4.0;               // shown as "New" until the first review
+            public const int ReviewsKept = 30;
+            public const int MaxOpen = 6;
+            public const double LastOrderMinutes = 15.0;
+            public const double PackSeconds = 1.0;               // step 4.9: was 1.5; sim seconds, x the packer's serve factor
+            public const double LateMinutes = 25.0, VeryLateMinutes = 40.0;   // game minutes, order in -> bag packed (spec said 20; bot: 19-24% late at 20, 9-16% at 25)
+            public const double CourierMinMinutes = 8.0, CourierMaxMinutes = 16.0;
+            public const double GoodFood = 3.5, OkFood = 2.5;    // review: food quality under these gives 4 / 3 stars
+            public const double StalePenalty = 1.0, LatePenalty = 1.5, VeryLatePenalty = 3.0;
+        }
+
+        public static class Truck
+        {
+            public const int ChaptersNeeded = 4;                 // step 4.2: Chapter 4 done (reaching Chapter 5 "Talk of the town", with the Seasonal market)
+            public const string Used = "used";
+            public const string New = "new";
+            public const double PriceUsed = 4500.0;
+            public const double PriceNew = 9000.0;
+            public const double SellBackFactor = 0.5;
+            public const int FoodMenuUsed = 3;
+            public const int FoodMenuNew = 4;
+            public const int DrinkMenu = 2;
+            public const int CarryUsed = 150;
+            public const int CarryNew = 200;
+            public const double NewOrderFactor = 0.85;           // the new truck serves 15% faster
+            public const double Upkeep = 15.0;                   // fuel + parking, per trip day
+            public const int UsedSpoilNights = 1;                // no fridge: leftovers lose this many extra nights
+            public const int CrewMin = 2;
+            public const int CrewMax = 3;
+            public const double CrewSetupHours = 1.0;            // paid on top of the event hours
+            public const int BookAheadMax = 14;
+            public const double LevelMin = 1.0;
+            public const double LevelMax = 1.6;
+            public const double LevelStep = 0.1;
+            public const double LevelDefault = 1.2;
+            public const double PriceRound = 0.25;
+            public const int FillStep = 5;                       // the - / + step of a load row
+            public const int FoodShare = 2;                      // "Fill evenly": a food item gets twice a drink's share
+            public const int DrinkShare = 1;
+            public const double MaxStepSimSeconds = 0.1;
+            public const double BaseGuestsPerHour = 12.0;
+            public const double RepBase = 0.85;
+            public const double RepPerStar = 0.05;
+            public const double RepMiddle = 3.0;
+            public const double RepMin = 0.7;
+            public const double RepMax = 1.0;
+            public const double GapMin = 0.6;
+            public const double GapMax = 1.4;
+            public const int LineMax = 8;
+            public const double LikedWeight = 2.0;
+            public const double PriceFactorExponent = 1.3;
+            public const double PriceFactorMin = 0.2;
+            public const double PriceFactorMax = 1.25;
+            public const double BuyBase = 0.8;
+            public const double BuyMax = 0.95;
+            public const double DrinkOnlyChance = 0.3;
+            public const double DrinkAddOnChance = 0.5;
+            public const double DrinkLikedBoost = 1.5;
+            public const double OrderSecondsTwo = 1.9;
+            public const double OrderSecondsThree = 1.4;
+            public const double LeadServiceStep = 0.04;
+            public const int LeadServiceMiddle = 3;
+            public const double LeadFactorMin = 0.8;
+            public const double LeadFactorMax = 1.2;
+            public const double ExtraItemSeconds = 0.3;
+            public const double LikedRatingBonus = 0.3;
+            public const double GoodFoodPerStar = 0.2;           // farmers' market: per star of quality above 3
+            public const double GoodFoodBaseline = 3.0;
+            public const int BuzzGuests = 20;
+            public const double BuzzStars = 3.0;
+            public const double BuzzPct = 0.02;
+            public const int BuzzDays = 3;
+            public const double BuzzCap = 0.06;
+            public const int HistoryMax = 10;
+            public const double EatMin = 6.0;                    // seconds a guest stands and eats by the truck
+            public const double EatMax = 9.0;
+        }
+
+        /// <summary>Step 5.2 specialty importer (docs/specs/5.2-importer-agency.md §1).</summary>
+        public static class Import
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const int WagyuPortions = 8;
+            public const double WagyuPackPrice = 40.0;
+            public const int CraftSodaPortions = 12;
+            public const double CraftSodaPackPrice = 18.0;
+            public const int Quality = 5;
+            public const double BurgerPrice = 16.0, BurgerMin = 6.0, BurgerMax = 36.0;
+            public const double SodaPrice = 5.0, SodaMin = 1.5, SodaMax = 12.0;
+            public const double BurgerRecipe = 200.0;
+            public const double SodaRecipe = 60.0;
+            public const double WagyuCookFactor = 1.1;
+            public const double WagyuShare = 0.35;            // of American burger wishes, x the price factor
+            public const double CraftSodaShare = 0.30;        // of sodas while both are there, x the price factor
+            public const double WagyuRating = 0.1;            // "5 stars+"
+        }
+
+        /// <summary>Step 5.2 hiring agency and one-day temps (spec §2, §3, §7).</summary>
+        public static class Agency
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const double AdCost = 150.0;
+            public const int Applicants = 3;
+            public const int StarSkill = 4;                   // each agency applicant has one skill of this or more
+            public const int StarSkillHigh = 5;
+            public const double StarSkillHighChance = 0.25;
+            public const int TempSkill = 4;                   // Cook (cook temp) or Service (server temp)
+            public const int TempOtherSkill = 2;
+            public const double TempWageFactor = 2.0;
+            public const int TempMax = 2;                     // booked for one day
+            public const int TempHours = 8;                   // a full day on the grid
+            public const double GraceMinutes = 5;   // a temp who stays this long past a full hour is not billed for the next one
+        }
+
+        /// <summary>Menu pack 14: Pub and Chef, part 2 (docs/specs/packs-9-14-more-dishes.md).</summary>
+        public static class Pack14
+        {
+            public const double BangersPrice = 10.0, BangersMin = 3.5, BangersMax = 25.0, BangersRecipe = 130.0;
+            public const double PiePrice = 12.0, PieMin = 4.0, PieMax = 30.0, PieRecipe = 180.0;
+            public const double WedgesPrice = 6.0, WedgesMin = 2.0, WedgesMax = 15.0, WedgesRecipe = 90.0;
+            public const double CocktailPrice = 9.0, CocktailMin = 3.0, CocktailMax = 22.5, CocktailRecipe = 150.0;
+            public const double DuckPrice = 22.0, DuckMin = 7.5, DuckMax = 55.0, DuckRecipe = 280.0;
+            public const double WellingtonPrice = 36.0, WellingtonMin = 12.0, WellingtonMax = 90.0, WellingtonRecipe = 450.0;
+            public const double FondantPrice = 9.0, FondantMin = 3.0, FondantMax = 22.5, FondantRecipe = 150.0;
+
+            public const int SausagePortions = 20, MashPortions = 30, CocktailPortions = 24, PuffBeefPortions = 6;
+            public const double SausagePack = 24.0, MashPack = 12.0, CocktailPack = 54.0, PuffBeefPack = 60.0;
+
+            public const double WellingtonWeight = 0.5;          // Beef Wellington's weight in the pick between Chef mains
+            public const double CocktailEveningHour = 20.0;      // from then ...
+            public const double CocktailEveningWeight = 1.5;     // ... the cocktail counts this much in the pick between alcoholic drinks
+        }
+
+        /// <summary>Step 5.3 Chef's kitchen, Bistro and Fine dining (docs/specs/5.3-chefs-kitchen.md).</summary>
+        public static class Chef
+        {
+            public const int UnlockChapters = 5;              // Chapter 5 done
+            public const double RangePrice = 2000.0, WineFridgePrice = 800.0;
+            public const double FineSetPrice = 320.0, FineSetCozy = 3.0;
+            public const double SteakRecipe = 250.0, SpecialRecipe = 300.0, BruleeRecipe = 120.0;
+            // dishes: price, lowest, highest
+            public const double SoupPrice = 8.0, SoupMin = 3.0, SoupMax = 18.0;
+            public const double ChickenPrice = 18.0, ChickenMin = 7.0, ChickenMax = 40.0;
+            public const double SteakPrice = 24.0, SteakMin = 9.0, SteakMax = 52.0;
+            public const double WinePrice = 9.0, WineMin = 3.0, WineMax = 20.0;
+            public const double SpecialPrice = 26.0, SpecialMin = 10.0, SpecialMax = 56.0;
+            public const double BruleePrice = 8.0, BruleeMin = 3.0, BruleeMax = 18.0;
+            public const double SoupFactor = 0.6, ChickenFactor = 1.6, SteakFactor = 1.5, SpecialFactor = 1.8, BruleeFactor = 0.5;   // cook factors
+            public const int TableGroupMin = 1;               // Chef food: any party a waiter serves (Korean BBQ: 2)
+            // products: portions, pack price
+            public const int SteakPortions = 10, ImportSteakPortions = 8, ChickenPortions = 10, VegetablePortions = 30, WineGlasses = 30;
+            public const double SteakPack = 58.0, ImportSteakPack = 56.0, ChickenPack = 36.0, VegetablePack = 15.0, WinePack = 66.0;
+            // demand
+            public const double Appeal = 0.8;
+            public static readonly double[] Crave = { 0.05, 0.6, 0.4, 1.6, 0.7 };   // Breakfast, Lunch, Afternoon, Dinner, Late
+            public const double WineChance = 0.5;             // a Chef order that wants a drink, with wine in stock
+            // the weekly special
+            public const int Offers = 3;
+            public const int DaysPerWeek = 7;                 // day 1 is a Monday
+            public const int NewDays = 2;                     // Monday and Tuesday...
+            public const double NewRating = 0.1;              // ...are "new this week"
+            // Bistro and Fine dining
+            public const int LabelDays = 7;
+            public const int WaiterDays = 5;                  // ...of the last LabelDays
+            public const int LoseAfterNights = 2;
+            public const int BistroCuisines = 3;
+            public const double BistroShare = 0.15;
+            public const double BistroQuality = 4.0, FineQuality = 4.6;
+            public const int FineMaxFoods = 10;               // drinks not counted
+            public const int HeadCookSkill = 5;
+            public const double FinePriceRatio = 1.15;        // average price / fair
+            public const double CozyShare = 0.70;             // of Balance.Build.RatingMax
+            public const double BistroStop = 1.1, FineStop = 0.8;
+            public const double BistroRating = 0.2, FineRating = 0.3;
+            public const double FineCozyCap = 2.0;            // x Balance.Build.RatingMax
+            public const double FineFeltRatio = 1.6;          // guests accept this much over fair before it hurts
+            public const int FineCriticGap = 7;               // days between the street critic's visits
+        }
+
+        /// <summary>Step 5B.1: owner skills (docs/specs/5b.1-owner-skills.md).</summary>
+        public static class Owner
+        {
+            public static readonly int[] GuestMilestones = { 250, 1000, 2500, 5000, 10000, 20000 };   // one point each, plus one per finished chapter
+            public static readonly int[] Costs = { 1, 1, 2, 2, 3 };       // by rung, the same on all three paths
+            public const double ResetPrice = 250;
+            public const int ResetEveryDays = 14;
+            public const double CookTimeFactor = 0.92;                    // chef1
+            public const double TasteQuality = 0.2;                       // chef2
+            public const int ExtraNights = 1;                             // chef3
+            public const int ExtraSlots = 2;                              // chef4
+            public const double SignatureQuality = 0.5;                   // chef5
+            public const double SignatureWeight = 1.5;
+            public const double PatienceFactor = 1.25;                    // host1
+            public const double RegularFactor = 1.25;                     // host2
+            public const int SmoothedPerDay = 5;                          // host3
+            public const int SmoothMaxStars = 2;
+            public const double StopFactor = 1.15;                        // host4
+            public const double RatingBonus = 0.30;                       // host5
+            public const double OrderDiscount = 0.03;                     // ty1
+            public const double AppFeeShare = 0.18;                       // ty2
+            public const double RentFactor = 0.90;                        // ty3
+            public const double PayFactor = 0.96;                         // ty4
+            public const double WalkerFactor = 1.06;                      // ty5
+        }
+
+        /// <summary>Step 5B.2: living ingredient prices (docs/specs/5b.2-ingredient-prices.md). Groups and shocks are in MarketCatalog.</summary>
+        public static class Market
+        {
+            public const double Pull = 0.15;                 // how strongly a drift returns to 1 each night
+            public const double DriftMin = 0.90;
+            public const double DriftMax = 1.10;
+            public const int MinPercent = 75;                // drift x season x shock stays in here
+            public const int MaxPercent = 145;
+            public const double CashCarryShare = 0.5;        // Cash & Carry moves half as much
+            public const double ShockChance = 0.09;          // each midnight with no shock running or announced
+            public const int NoticeNights = 2;               // a shock starts this many midnights after the warning
+            public const int HistoryNights = 14;
+            public const int LockNights = 14;                // tonight included
+            public const int LockExtra = 3;                  // points on top of tonight's price
+            public const int MaxLocks = 2;
+            public const int BigMove = 5;                    // points since last night that make the report
+            public const int ShowAbove = 5;                  // red above +5%, green below -5%
+            public const double PriceNote = 0.03;            // Restock says "usually" from a 3% difference
+            public const double DearShare = 0.45;            // Menu hint: ingredients over 45% of your price...
+            public const double DearExtra = 0.03;            // ...and 3% or more dearer than usual
+        }
+
+        /// <summary>Step 5B.3: guest needs (docs/specs/5b.3-guest-needs.md). The needs are listed in Needs.cs.</summary>
+        public static class Needs
+        {
+            // share of walkers at a restaurant
+            // half the spec shares: at the full ones a meat-only menu lost about 20% of its profit in BalanceSim (target 3 to 8%)
+            public const double VegetarianShare = 0.04;
+            public const double VeganShare = 0.015;
+            public const double GlutenShare = 0.015;
+            public const double DairyShare = 0.015;
+            public const double FamilyShare = 0.04;
+            public const double FamilyWeekendShare = 0.07;
+            public const double FoodieShare = 0.02;
+
+            /// <summary>Street factors on the shares (the other streets and needs: 1).</summary>
+            public static double StreetFactor(string placeId, string needId)
+            {
+                if (needId == Core.Needs.Family) return placeId == "park" ? 1.8 : placeId == "theatre" ? 0.5 : placeId == "nightlife" ? 0.2 : placeId == "station" ? 0.6 : 1.0;
+                if (needId == Core.Needs.Foodie) return placeId == "office" ? 1.5 : placeId == "theatre" ? 2.0 : 1.0;
+                return 1.0;
+            }
+
+            public const int CoveredFits = 3;                // this many fitting mains...
+            public const double CoveredStop = 1.35;          // ...and those guests stop x this
+            public const double CornerStop = 1.15;           // gluten and milk allergy, with the allergy-safe corner
+            public const double KidsMenuStop = 1.3;
+            public const double NoKidsMenuStop = 0.7;
+            public const double FoodieGoodQuality = 4.3;
+            public const double FoodieGoodStop = 1.3;
+            public const double FoodiePoorQuality = 3.5;
+            public const double FoodiePoorStop = 0.6;
+            public const double NothingBubbleChance = 0.5;
+
+            public const double KidsPlatePrice = 0.6;        // of the dish's price (and of its fair price)
+            public const double KidsCookFactor = 0.7;
+            public const double KidSize = 0.7;               // how big the kid is drawn
+
+            public const double FoodieRecommendQuality = 4.5;
+            public const double FoodieRecommendRating = 0.4;
+            public const double FoodieLetDownRating = -0.5;  // under FoodieGoodQuality
+            public const double BuzzPerFoodie = 0.01;        // walkers tomorrow
+            public const int BuzzMax = 5;
+            public const double FitRating = 0.2;             // a food need served a dish that fits
+
+            public const double MistakeChance = 0.04;        // gluten and milk allergy
+            public const double CornerPrice = 300.0;
+            public const int CornerChapters = 3;
+
+            public const int HistoryDays = 7;
+            public const int CountMax = 9999;                // for silly saves
+            public const int HintDishes = 2;
+        }
+
         /// <summary>RULES §20 and ARCHITECTURE §4 saves.</summary>
+        /// <summary>Step 7.1 game modes (docs/specs/7.1-modes-sandbox.md).</summary>
+        public static class Modes
+        {
+            public const double UnlimitedCash = 999999.0;        // unlimited money: the cash always reads this
+            public const double MinStartCash = 100.0, MaxStartCash = 100000.0;
+            public static readonly double[] CashChoices = { 100, 120, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000 };
+            public static readonly double[] GuestChoices = { 0.5, 0.75, 1.0, 1.5, 2.0, 3.0 };
+            public const int KitchenFromChapter = 3;             // starting here or later gives the fryer, burger and lemonade
+            public const string RainEvent = "rain";             // the event behind "always rain"
+            public const double LowestMaxPrice = 3.0;            // step 7.3: a price limit is never below this
+            public const int ChallengeInspectMinute = 720;       // the first planned visit of "inspector every N days"
+            public const double TruckLeadWage = 8.0, TruckHelperWage = 6.5;
+            public const int BronzeAwningMedals = 3, SilverAwningMedals = 6, GoldAwningMedals = 9;
+        }
+
+        /// <summary>Step 7.4: the weekly challenge.</summary>
+        public static class Weekly
+        {
+            public const int WeeksKept = 8;
+            public const int CornerChapter = 1, StreetChapter = 3;
+            public const double CornerCash = 300, StreetCash = 3000;
+            public const int RatingGuests = 100;                 // an average rating counts from this many guests
+            public const double HardFactor = 0.85;               // medals per hard twist
+            public const double StarStep = 0.3, HardStars = 0.1, MaxStars = 4.9;
+
+            /// <summary>The bot's median by street, for 7 and 10 days: money made, guests served, average rating. tools/BalanceSim "challenge".</summary>
+            public static double Base(string place, ChallengeScore score, int days)
+            {
+                double[] r = place == "office" ? new[] { 560.0, 1210, 370, 600, 2.5 }
+                    : place == "lowrent" ? new[] { 570.0, 1170, 380, 590, 2.8 }
+                    : place == "nightlife" ? new[] { 660.0, 1290, 410, 640, 2.6 }
+                    : place == "park" ? new[] { 640.0, 1260, 370, 590, 2.7 }
+                    : place == "station" ? new[] { 680.0, 1350, 410, 650, 2.4 }
+                    : place == "theatre" ? new[] { 780.0, 1520, 400, 630, 2.2 }
+                    : new[] { 160.0, 110, 350, 550, 4.4 };
+                return score == ChallengeScore.Profit ? (days <= 7 ? r[0] : Math.Max(r[0], r[1])) : score == ChallengeScore.Guests ? r[days <= 7 ? 2 : 3] : r[4];   // ten days never ask less than seven
+            }
+        }
+
+        /// <summary>Step 6.14: create your own dish (docs/specs/6.14-own-dish.md).</summary>
+        public static class OwnDish
+        {
+            public static readonly int[] SlotsAt = { 3, 5, 6, 8 };   // chapters done for places 1 to 4
+            public const double TestPrice = 40, AddPrice = 150, ChangePrice = 75;
+            public const int MaxExtras = 3, TestsKept = 20, NameMin = 2, NameMax = 24;
+            // the taste score
+            public const int ScoreBase = 45, PairBonus = 7, MaxPairs = 5, ClashPenalty = 9, FreeRepeats = 2, RepeatPenalty = 6, StyleBonus = 6, HomeBonus = 5, HomeParts = 2, SecretSpread = 6;
+            // quality: (score - 60) / 70 stars, kept between these
+            public const double QualityMiddle = 60, QualityDivisor = 70, QualityMin = -0.5, QualityMax = 0.4;
+            // how often it is picked
+            public const double WeightBase = 0.7, WeightPerScore = 0.7, NewWeight = 1.3;
+            public const int NewDays = 7;
+            // fair price = (7 + 0.94 x cost) x (0.9 + score / 500): about the same money a plate whatever the parts, so dear ones are not the only good choice (BalanceSim owndish)
+            public const double FairBase = 7, FairPerCost = 0.94, FairScoreBase = 0.9, FairScoreDivisor = 500, MinPriceShare = 1.0 / 3.0, MaxPriceShare = 2.5;
+            public const double ExtraCookFactor = 0.1;
+            // being talked about
+            public const double RegularLineChance = 0.25, CriticStars = 0.25;
+            public const int CriticGreat = 80, CriticGood = 70, CriticFair = 45, BigSeller = 500, InventorSold = 100;
+        }
+
+        public static class Pet
+        {
+            // step 8.8, docs/specs/8.8-cafe-pet.md (all guesses)
+            public const int StartMood = 70, HappyFrom = 50, NameMax = 12;
+            public const int FedMood = 10, HungryMood = 25, PetMood = 5, CrowdMood = 5, Crowd = 40, BasketMood = 3, NeighbourAfter = 5;
+            public const double Cozy = 4.0, StayFactor = 1.05, Rating = 0.05, RegularRating = 0.1;
+            public const double CatMess = 3.0, DogMess = 4.0, AutoFood = 3.0, HandFood = 2.0;
+            public const double WelcomePrice = 40.0, GetPrice = 60.0;
+            public const int DogChapters = 4, DogHearts = 5, SitHearts = 4;
+            public const double SitChance = 0.6, WalkSpeed = 0.5, InspectorPenalty = 2.0;
+            public const int StoriesFromDay = 14, BoostDays = 3, SausageMood = 10, SausageSulk = 5, PosterMood = 10;
+            public const double StoryChance = 0.10, SausageMess = 2.0, PosterPull = 1.05, WindowPull = 1.08, PostcardCost = 20.0, PostcardIncome = 90.0;
+        }
+
+        public static class Stories
+        {
+            // step 8.1 and 8.2, docs/specs/8.1-story-engine.md
+            public static readonly StoryGroup[] Offered = { StoryGroup.Family, StoryGroup.Rivals, StoryGroup.Town, StoryGroup.Regulars, StoryGroup.Staff };
+            // step 8.4 to 8.6, docs/specs/8.4-8.6-rivals-family-town.md
+            public const int RivalNights = 14, TinaTrips = 5;     // how well you know a street rival before their story starts
+            public const int MarcoShare = 60;                     // a day, as his partner (printed on marco_4)
+            public const double CornerShowWalkers = 1.05;         // passersby at the corner once he is bought out, or keeps fighting
+            public const int NanaHearts = 3;
+            public const double NanaRating = 0.2;
+            public const int ChangeSeasons = 2;                   // a street change a story starts
+            public const int UnlockChapters = 3;                  // chapters done, unless a card asks for more
+            public const int FirstHearts = 5, LaterHearts = 4;    // a regular's first card, and the ones after
+            public const int LetterDays = 14;                     // ready this long without a visit: it comes by post
+            public const int SnoozeDays = 3;                      // "Not now"
+            public const int DaysBetween = 2;                     // one card a day at most, and a day without
+            public const int BusyLine = 4;                        // no card while this many wait...
+            public const double MaxWaitSeconds = 30;              // ...or somebody waits longer than this
+            public const int QuietFirstDays = 3;                  // none on days 1-3 of a new game
+            public const int BigFromChapters = 5, BigFactor = 3, HugeFromChapters = 7, HugeFactor = 8, MoneyStep = 5;   // money size
+            public const string FixedFirstOptionCard = "fam_6";   // amounts never multiplied: its first choice...
+            public static readonly string[] FixedCards = { "marco_4", "tina_3", "one_advance", "one_dream" };   // ...and these cards
+            public const double BoostCap = 1.2, RateCap = 0.2;    // strongest passersby and rating boost
+            public const string PostcardFrom = "okafor";          // sends a card each New Year's Eve if away for good
+            public const double TheoWage = 0.9, MiloWage = 0.8, MiloLearn = 1.5;
+            public const int ApplicantDays = 7;
+            public const int MaxDaysAhead = 400;                  // saved days further off than this are silly
+
+            // step 8.3 staff friendships and stories, docs/specs/8.3-staff-stories.md
+            public const int BondMin = -100, BondMax = 100;
+            public const int SharedHours = 2;                     // hours together at one place that count as a shared shift
+            public const int BondGoodMorale = 70, BondLowMorale = 30, BondHighStress = 70;
+            public const int BondFadeDays = 7;                    // apart: 1 step towards 0 every so many days
+            public const int FriendsFrom = 40, ClashFrom = -30;
+            public const int BondMorale = 3;                      // morale a day for friends (+) and for a clash (-)
+            public const double StaffCardChance = 0.10;           // a day, when a staff card fits
+            public const int HouseFrom = 70, LessonFrom = 30, LessonGap = 2, ClashAgainDays = 28;
+            public const int ExamDays = 14, AdvanceDays = 21, AdvanceMorale = 40, MumDays = 28, SongCharm = 4, SongDays = 14, SongAgainDays = 56;
+            public const int DreamCook = 5, DreamDays = 84, DreamChapters = 5, DreamAgainDays = 112;
+            public const int LoanDays = 5, MaxLoan = 80;
+            public const double StayRaise = 3.0;
+            public const int StayMorale = 20;
+            public const int MaxFriendPlaces = 2;
+            public const double FriendPlacePay = 25.0, FriendPlaceSwing = 0.2;
+            public const int SmallRivalDays = 56;
+            public const double SmallRivalShare = 0.03;
+        }
+
+        public static class CookOff
+        {
+            // step 8.7, docs/specs/8.7-cook-offs.md
+            public const int UnlockChapters = 3;                 // chapters done
+            public const int DayOfSeason = 6;                    // the contest
+            public const int AnnounceDayOfSeason = 1;            // that night's paper, 4 days before (read on day 2)
+            public const int LeaveHour = 14, BackHour = 17;      // the cook is away, then the jury
+            public const int Fee = 40;                           // x the story size factor: 40 / 120 / 320
+            public const int CookPoints = 8, QualityPoints = 6, FullFit = 12, HalfFit = 5, Die = 6;
+            public const int Safe = 2, BigWin = 7, BigLoss = 3, Listen = 4, ListenMorale = 70;
+            public const int Borrow = 2, ChangePlanWin = 4, ChangePlanLoss = 2, SkillNeeded = 4;
+            public const int ServeNow = 1, TellStory = 4, LendSalt = 1;
+            public const double LendPull = 1.03;
+            public const int LendDays = 3;
+            public const double OwnQualityScore = 25.0;          // an own dish: 1 + score / 25, at most 5
+            public const double RivalSwing = 8.0;                // normal, around the rival's strength
+            public const int RivalPerWin = 2, RivalWinsMost = 8, WinsLookBack = 4;
+            public const double FirstPrize = 6.0, SecondPrize = 2.5, ThirdPrize = 1.0;   // x the fee
+            public const double FirstPull = 1.12, SecondPull = 1.06;
+            public const int FirstPullDays = 5, SecondPullDays = 3;
+            public const int FirstMorale = 15, SecondMorale = 8, ThirdMorale = 5, LostMorale = 3;
+            public const double FirstXp = 8.0;                   // cooking hours for the winner
+            public const double MedalWeight = 1.1;               // the winning dish is wanted more...
+            public const int MedalDays = 14;
+            public const int LuxuryMain = 18, FineMain = 13, StreetMain = 10;   // prices for the themes
+            public const int HistoryKept = 200;
+        }
+
         public static class Save
         {
             public const string Format = "isocafe-save";

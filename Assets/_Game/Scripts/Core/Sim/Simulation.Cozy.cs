@@ -60,8 +60,11 @@ namespace Cafe.Core
         }
 
         /// <summary>Extra stars for every rating right now (RULES §9): tidy tables +0.3, tipped musician +0.2, sing-along +0.4.</summary>
-        internal double CozyRatingBonus()
+        internal double CozyRatingBonus(List<RatingReason> why = null)
         {
+            if (TablesTidy) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.TidyRating, "Tidy tables");   // step 6.11
+            if (MusicianPlaying && _buskTip) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.MusicianTipRating, "Nice music");
+            if (SingAlongOn) RatingReason.Add(why, RatingReason.Place, Balance.Cozy.SingRating, "The sing-along");
             return (TablesTidy ? Balance.Cozy.TidyRating : 0.0)
                 + (MusicianPlaying && _buskTip ? Balance.Cozy.MusicianTipRating : 0.0)
                 + (SingAlongOn ? Balance.Cozy.SingRating : 0.0);
@@ -127,6 +130,7 @@ namespace Cafe.Core
             else if (!on && w.On)
             {
                 w.On = false;
+                _umbrellasOut = false;   // step 4.5: the shower is over
                 if (!State.Clock.Closed) Events.RaiseNotice("The rain stops. The street fills up again.");
                 for (int i = 0; i < GuestList.Count; i++)
                 {
@@ -222,11 +226,11 @@ namespace Cafe.Core
             }
             g.State = GuestState.Lingering;
             g.Path.Clear();
-            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : snowing ? Balance.Seasons.SnowLingerFactor : 1.0);
+            g.LingerTimer = Rng.Range(Balance.Cozy.LingerMin, Balance.Cozy.LingerMax) * (raining ? Balance.Cozy.LingerRainFactor : snowing ? Balance.Seasons.SnowLingerFactor : 1.0) * StayFactor;   // step 4.5: music
             g.RainLinger = raining;
             if (paper)
             {
-                g.LingerTimer = Rng.Range(Balance.Cozy.PaperMin, Balance.Cozy.PaperMax);
+                g.LingerTimer = Rng.Range(Balance.Cozy.PaperMin, Balance.Cozy.PaperMax) * StayFactor;
                 g.ReadingPaper = true;
                 g.LingerText = "Reading the morning paper";
                 Say(g, "\"" + TodayEvent.Headline + "\"... well I never!", 3.2);
@@ -320,9 +324,11 @@ namespace Cafe.Core
             c.Order = g.Order != null ? g.Order.Text : null;
             c.Stars = g.RatingGiven;
             if (!g.IsInspector && !string.IsNullOrEmpty(g.Taste)) c.Taste = "Likes " + g.Taste + " decor";   // step 3.1
+            if (g.Need != null) c.Need = g.Need == Needs.Family ? "Here with a kid" : Needs.Of(g.Need).Name;   // step 5B.3
             if (g.Regular != null && g.Regular.Met) c.Note = g.Regular.Def.Blurb + ". " + g.Regular.Hearts + " of 5 hearts.";
-            else if (g.IsCritic) c.Note = "Writes for The Daily Bite. Serve them fast and well.";
+            else if (g.IsCritic) c.Note = "Writes for " + (Critic.Def == null ? "The Daily Bite" : Critic.Def.Outlet) + ". Serve them fast and well.";
             else if (g.DuckedIn) c.Note = "Ducked in out of the rain.";
+            FillThoughts(c, g);   // step 6.11
             return c;
         }
 
@@ -340,7 +346,7 @@ namespace Cafe.Core
                 case GuestState.EatingStanding: return "Eating standing up";
                 case GuestState.Lingering: return g.LingerText ?? "Lingering at the table";
                 case GuestState.ToRival:
-                case GuestState.AtRival: return "Trying " + Rival.ShopName;
+                case GuestState.AtRival: return "Trying " + (RivalShopNow.Length > 0 ? RivalShopNow : "the place across the street");
                 default: return g.Order != null ? "Heading off" : "Walking on";
             }
         }
@@ -359,5 +365,11 @@ namespace Cafe.Core
         public string Note;
         /// <summary>Step 3.1: "Likes rustic decor" (null for the inspector).</summary>
         public string Taste;
+        /// <summary>Step 5B.3: "Vegetarian", "Here with a kid"... (null without a need).</summary>
+        public string Need;
+        /// <summary>Step 6.11: price, wait, food and cleanliness as they see them now (empty for people who did not stop).</summary>
+        public readonly List<GuestThought> Thoughts = new List<GuestThought>();
+        /// <summary>Step 6.11: what moved their stars, largest first, at most 5 (null before they rate).</summary>
+        public List<RatingReason> Why;
     }
 }

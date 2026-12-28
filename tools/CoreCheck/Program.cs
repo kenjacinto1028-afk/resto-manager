@@ -28,10 +28,23 @@ namespace CoreCheck
 
         private static string F(double v) { return v.ToString("0.00", CultureInfo.InvariantCulture); }
 
-        private static int Main()
+        /// <summary>No argument runs everything. "dotnet run -- CheckStreetRegulars" runs only the check groups named (full method names).</summary>
+        private static int Main(string[] args)
         {
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+            if (args.Length > 0)
+            {
+                foreach (string name in args)
+                {
+                    System.Reflection.MethodInfo m = typeof(Program).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static, null, Type.EmptyTypes, null);
+                    if (m == null) { Console.WriteLine("No check group called " + name); return 2; }
+                    m.Invoke(null, null);
+                }
+                Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed (only: " + string.Join(", ", args) + ").");
+                return _fail == 0 && _pass > 0 ? 0 : 1;
+            }
 
             Console.WriteLine("=== Number checks ===");
             CheckLoans();
@@ -118,6 +131,40 @@ namespace CoreCheck
             CheckScrapbook();
 
             Console.WriteLine();
+            Console.WriteLine("=== Story cards (steps 8.1 and 8.2) ===");
+            CheckStoryData();
+            CheckStoryWalk();
+            CheckStoryUnmoved();
+            CheckStoryPace();
+            CheckStoryLetters();
+            CheckStoryEffects();
+            CheckStoryAway();
+            CheckStoryHires();
+            CheckStorySaves();
+            CheckBonds();
+            CheckStaffCards();
+            CheckStaffDreams();
+            CheckBondSaves();
+            CheckRivalStories();
+            CheckMarcoEndings();
+            CheckTruckDay();
+            CheckNanaStew();
+            CheckTownStories();
+            CheckCookOffOdds();   // step 8.7
+            CheckCookOffThemes();
+            CheckCookOffFlow();
+            CheckCookOffWithdrawn();
+            CheckCookOffOff();
+            Console.WriteLine("=== Caf\u00e9 pet checks (step 8.8) ===");
+            CheckPetNone();
+            CheckPetArrives();
+            CheckPetCare();
+            CheckPetMove();
+            CheckPetStories();
+            CheckPetNoBlock();
+            CheckPetSave();
+
+            Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
             CheckSeated();
 
@@ -148,6 +195,8 @@ namespace CoreCheck
             Console.WriteLine();
             Console.WriteLine("=== The Shop at the stand (step 3.1) ===");
             CheckBuild();
+            CheckLayouts();
+            CheckPurchases();
             Console.WriteLine();
             Console.WriteLine("=== City map and renting (step 3.2) ===");
             CheckCity();
@@ -157,8 +206,174 @@ namespace CoreCheck
             CheckWaiters();
 
             Console.WriteLine();
+            Console.WriteLine("=== HR, job fair and contracts (step 3.5) ===");
+            CheckHr();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Hours draft and applicants (step 6.18) ===");
+            CheckHoursDraft();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Walk-in cooler, Cash & Carry and standing orders (step 3.6) ===");
+            CheckCooler36();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Italian and Mexican food, big machines and \"known as\" (step 3.7) ===");
+            CheckCuisine37();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Food truck and events (step 4.1) ===");
+            CheckTruck41();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Delivery apps (step 4.3) ===");
+            CheckDelivery43();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Rivals and critics per street (step 4.4) ===");
+            CheckStreets44();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Chapters 4 and 5, menu switches for the classic food (step 4.2) ===");
+            CheckChapters42();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 1: Italian and Mexican extras ===");
+            CheckPack1();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 2: Filipino ===");
+            CheckPack2();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 3: Chinese ===");
+            CheckPack3();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 4: Korean ===");
+            CheckPack4();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 5: Indian ===");
+            CheckPack5();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Japanese food and the broth (step 4.7) ===");
+            CheckJapanese();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Pub food and the alcohol licence (step 4.8) ===");
+            CheckPub();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 6: Thai ===");
+            CheckPack6();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 7: Vietnamese ===");
+            CheckPack7();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 8: Middle Eastern ===");
+            CheckPack8();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 9: Caf\u00e9 and bakery ===");
+            CheckPack9();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 10: American diner ===");
+            CheckPack10();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 11: Japanese home cooking ===");
+            CheckPack11();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 12: Italian and Mexican, part 2 ===");
+            CheckPack12();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 13: Filipino and Chinese, part 2 ===");
+            CheckPack13();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Menu pack 14: Pub and Chef, part 2 ===");
+            CheckPack14();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Changing neighbourhoods (step 4.6) ===");
+            CheckStreetChanges();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Moments, events and upgrades (step 4.5) ===");
+            CheckStep45();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Street regulars (step 4.5b) ===");
+            CheckStreetRegulars();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Cosmetics (step 4.7b) ===");
+            CheckStyle();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Phase 4 balance (step 4.9) ===");
+            CheckBalance49();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Second location, Manager and Chapter 6 (step 5.1) ===");
+            CheckSites51();
+            Console.WriteLine();
+            Console.WriteLine("=== Specialty importer, hiring agency and temps (step 5.2) ===");
+            CheckImportAgency();
+            Console.WriteLine();
+            Console.WriteLine("=== Chef's kitchen, Bistro and Fine dining (step 5.3) ===");
+            CheckChef();
+            Console.WriteLine();
+            Console.WriteLine("=== Your own building (step 5.4a) ===");
+            CheckLot54();
+            Console.WriteLine();
+            Console.WriteLine("=== Make it yours: walls, rooms, windows and paint (step 5.4b) ===");
+            CheckLot54b();
+            Console.WriteLine();
+            Console.WriteLine("=== Franchising (step 5.5) ===");
+            CheckFranchise55();
+            CheckOwner5B1();
+            CheckMarket();   // step 5B.2
+
+            Console.WriteLine();
+            Console.WriteLine("=== Guest needs checks (step 5B.3) ===");
+            CheckNeeds();
+
+            CheckTrends();
+
+            // step 6.14: create your own dish
+            CheckOwnDishNone();
+            CheckOwnDishScore();
+            CheckOwnDishRules();
+            CheckOwnDishOrders();
+            CheckOwnDishClean();
+            CheckOwnDishPlaces();
+            CheckOwnDishTalk();
+            CheckOwnDishSaves();
+
+            Console.WriteLine();
             Console.WriteLine("=== Save checks ===");
             CheckSaves();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Game mode checks ===");
+            CheckModes();
+            CheckChallenges();
+            CheckFollow();
+            Console.WriteLine();
+            Console.WriteLine("=== Free camera (step 6.15) ===");
+            CheckCamera();
+
+            Console.WriteLine();
+            Console.WriteLine("=== Own brand (step 6.10) ===");
+            CheckBrand();
 
             Console.WriteLine();
             Console.WriteLine("=== 20-day bot ===");

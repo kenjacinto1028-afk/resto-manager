@@ -25,7 +25,21 @@ namespace Cafe.Core
         }
 
         /// <summary>The keepsake of this regular is at the stand (part 5 heard).</summary>
-        public bool HasKeepsake(string regularId) { return StoryLevel(regularId) >= Balance.Scrapbook.StoryParts; }
+        public bool HasKeepsake(string regularId) { return StoryCatalog.ForRegular(regularId) != null && StoryLevel(regularId) >= Balance.Scrapbook.StoryParts; }
+
+        /// <summary>Step 4.5b: how many of a street regular's 3 story lines are unlocked (0 for the corner five).</summary>
+        public int StreetStoryLines(string regularId)
+        {
+            RegularDef d = RegularCatalog.ById(regularId);
+            return d == null || d.Story == null ? 0 : LinesAt(StoryLevel(regularId));
+        }
+
+        private static int LinesAt(int hearts)
+        {
+            int n = 0;
+            for (int i = 0; i < Balance.Regulars.StreetStoryHearts.Length; i++) if (hearts >= Balance.Regulars.StreetStoryHearts[i]) n++;
+            return n;
+        }
 
         public int StoriesFinished
         {
@@ -47,6 +61,13 @@ namespace Cafe.Core
             int hearts = Math.Min(Balance.Scrapbook.StoryParts, reg.Hearts);
             if (hearts <= level) return;
             State.Scrapbook.StoryLevel[reg.Def.Id] = hearts;
+            if (reg.Def.Street != null)   // step 4.5b: three lines, no keepsake
+            {
+                if (LinesAt(hearts) == LinesAt(level)) return;
+                Stats.NewStories.Add("New story: " + reg.Name + ", part " + LinesAt(hearts));
+                Events.RaiseNotice(reg.Name + " told you something new. See Guests, Scrapbook.");
+                return;
+            }
             Stats.NewStories.Add("New story: " + reg.Name + ", part " + hearts);
             Events.RaiseNotice(reg.Name + " told you something. Open the Scrapbook.");
             if (hearts >= Balance.Scrapbook.StoryParts)
@@ -60,7 +81,7 @@ namespace Cafe.Core
 
         private static bool IsClipSection(string section)
         {
-            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review";
+            return section == "Grand opening" || section == "Critic's corner" || section == "Milestones" || section == "Around town" || section == "Year in review" || section == "Cook-off";
         }
 
         /// <summary>Midnight: keep the listed stories of tonight's paper, plus a holiday clipping.</summary>
@@ -89,14 +110,14 @@ namespace Cafe.Core
         // ---------- photos ----------
 
         /// <summary>Photo mode is open once the tutorial is finished or skipped, or from day 3.</summary>
-        public bool PhotoModeUnlocked { get { return !State.Tutorial.On || State.Day >= Balance.Scrapbook.PhotoUnlockDay; } }
+        public bool PhotoModeUnlocked { get { return !State.Tutorial.On || DaysPlayed >= Balance.Scrapbook.PhotoUnlockDay; } }
 
         /// <summary>Record a photo the Unity side just saved. An unknown filter becomes "none".</summary>
         public PhotoRecord AddPhoto(string file, string filter)
         {
             if (string.IsNullOrEmpty(file)) return null;
             List<PhotoRecord> list = State.Scrapbook.Photos;
-            PhotoRecord p = new PhotoRecord { File = file, Day = State.Day, Minute = (int)Math.Floor(State.Clock.Minute) % (24 * 60), Filter = ScrapbookState.IsFilter(filter) ? filter : "none" };
+            PhotoRecord p = new PhotoRecord { File = file, Day = State.Day, Minute = (int)Math.Floor(State.Clock.Minute) % (24 * 60), Filter = ScrapbookState.IsFilter(filter) ? filter : "none", Pet = PetHere };
             list.Add(p);
             ScrapbookState.TrimPhotos(list, p);
             return p;
@@ -105,7 +126,7 @@ namespace Cafe.Core
         /// <summary>Pin a photo to one regular's page (replaces an earlier pin).</summary>
         public bool PinPhoto(PhotoRecord p, string regularId)
         {
-            if (p == null || StoryCatalog.ForRegular(regularId) == null || !State.Scrapbook.Photos.Contains(p)) return false;
+            if (p == null || RegularCatalog.ById(regularId) == null || !State.Scrapbook.Photos.Contains(p)) return false;
             p.PinnedTo = regularId;
             return true;
         }

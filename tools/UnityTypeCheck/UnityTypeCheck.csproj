@@ -23,4 +23,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
   </ItemGroup>
+  <!-- the built-in Unity modules the code uses must be in Packages/manifest.json -->
+  <Target Name="CheckModules" AfterTargets="Build" Condition="'$(OS)' != 'Windows_NT'">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/modules.py&quot; &quot;$(TargetPath)&quot;" />
+  </Target>
 </Project>

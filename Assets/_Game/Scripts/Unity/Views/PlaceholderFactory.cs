@@ -84,6 +84,54 @@ namespace Cafe.Unity
             return Primitive(PrimitiveType.Cube, name, parent, localPos, size, color, false);
         }
 
+        /// <summary>
+        /// Step 6.2: a box with a repeating picture on it (brick, planks, paving...). The picture is laid out in metres from the world's corner,
+        /// so neighbouring boxes join up. <paramref name="metres"/> = how many metres one picture covers. The box must not be turned or scaled.
+        /// </summary>
+        public static GameObject TexBox(string name, Transform parent, Vector3 localPos, Vector3 size, string texture, Color colour, float metres)
+        {
+            GameObject go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            Mesh mesh = BoxMesh(localPos, size, 1f / metres);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = ArtLibrary.TextureMaterial(texture, colour);
+            go.AddComponent<OwnMesh>().Mesh = mesh;
+            return go;
+        }
+
+        private static Mesh BoxMesh(Vector3 at, Vector3 size, float k)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3[] v = new Vector3[24], n = new Vector3[24];
+            Vector2[] uv = new Vector2[24];
+            int[] tri = new int[36];
+            for (int f = 0; f < 6; f++)
+            {
+                int axis = f / 2;
+                float sign = (f & 1) == 0 ? 1f : -1f;
+                Vector3 nor = axis == 0 ? new Vector3(sign, 0f, 0f) : axis == 1 ? new Vector3(0f, sign, 0f) : new Vector3(0f, 0f, sign);
+                Vector3 up = axis == 1 ? new Vector3(0f, 0f, 1f) : new Vector3(0f, 1f, 0f);
+                Vector3 side = Vector3.Cross(up, nor);
+                for (int c = 0; c < 4; c++)
+                {
+                    float a = c == 0 || c == 3 ? -1f : 1f, b = c < 2 ? -1f : 1f;
+                    Vector3 p = Vector3.Scale(nor + side * a + up * b, h);
+                    int i = f * 4 + c;
+                    v[i] = p;
+                    n[i] = nor;
+                    Vector3 w = p + at;
+                    uv[i] = (axis == 0 ? new Vector2(w.z, w.y) : axis == 1 ? new Vector2(w.x, w.z) : new Vector2(w.x, w.y)) * k;
+                }
+                int t = f * 6, q = f * 4;
+                tri[t] = q; tri[t + 1] = q + 1; tri[t + 2] = q + 2; tri[t + 3] = q; tri[t + 4] = q + 2; tri[t + 5] = q + 3;   // clockwise seen from outside
+            }
+            Mesh m = new Mesh { name = "Textured box" };
+            m.vertices = v; m.normals = n; m.uv = uv; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
         /// <summary>A cylinder with the given radius and height, centred at localPos.</summary>
         public static GameObject Cylinder(string name, Transform parent, Vector3 localPos, float radius, float height, Color color)
         {
@@ -113,5 +161,12 @@ namespace Cafe.Unity
             go.transform.localPosition = localPos;
             return go.transform;
         }
+    }
+
+    /// <summary>Throws a mesh made in code away together with its object.</summary>
+    public sealed class OwnMesh : MonoBehaviour
+    {
+        public Mesh Mesh;
+        private void OnDestroy() { if (Mesh != null) Destroy(Mesh); }
     }
 }

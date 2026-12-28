@@ -26,6 +26,7 @@ namespace Cafe.Core
         public void StepPrice(string itemId, int steps)
         {
             if (Phase == DayPhase.GameOver || !OwnsItem(itemId)) return;
+            if (steps > 0 && PriceUpBlockReason(State.Prices.Get(itemId)) != null) return;   // step 7.3
             double before = State.Prices.Get(itemId);
             State.Prices.Step(itemId, steps);
             if (itemId == Catalog.HotDog && State.Prices.Get(itemId) != before) State.Tutorial.Note(Tutorial.FlagPrice);
@@ -45,11 +46,13 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return;
             GameClock c = State.Clock;
             int wanted = Math.Max(Balance.Time.EarliestCloseHour, Math.Min(24, hour));
+            if (Rules.OpenUntil > 0) wanted = Math.Min(wanted, Rules.OpenUntil);   // step 7.3
             c.WantedCloseMinute = wanted * 60;
             if (Phase == DayPhase.Open && !c.Closed)
             {
                 int minClose = Math.Max(Balance.Time.EarliestCloseHour, (int)Math.Floor(c.Hour) + 1);
                 int h = Math.Min(MaxCloseHour, Math.Max(minClose, wanted));
+                if (Rules.OpenUntil > 0) h = Math.Min(h, Rules.OpenUntil);
                 c.CloseMinute = h * 60;
             }
         }
@@ -58,7 +61,7 @@ namespace Cafe.Core
         public void SetOpenHour(int hour)
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Clock.PlannedOpenMinute = Math.Max(0, Math.Min(11, hour)) * 60;
+            State.Clock.PlannedOpenMinute = Math.Max(EarliestOpenHour, Math.Min(LatestOpenHour, hour)) * 60;
         }
 
         // ---------- staff, hiring and the schedule (RULES §10) ----------
@@ -78,7 +81,10 @@ namespace Cafe.Core
         public int Shifts { get { return Roster.ShiftsNeeded(PlannedHours); } }
         /// <summary>The most people you can have: 1 per piece of equipment per shift (your relative counts).</summary>
         public int TeamMax { get { return Roster.TeamMax(PlannedHours, HasFryer, State.Staff.ExtraStations.Count) + StandStaffCount; } }   // step 3.2: plus the people who run the stand
-        public int TeamCount { get { return State.Staff.People.Count; } }
+        /// <summary>Places taken: relative and full or night contracts 1, part-time half (step 3.5).</summary>
+        public double TeamCount { get { return State.Staff.TeamPlaces; } }
+        /// <summary>"3.5 / 5".</summary>
+        public string TeamText { get { return Contracts.PlacesText(TeamCount) + " / " + TeamMax; } }
         public Roster Staff { get { return State.Staff; } }
 
         /// <summary>Why a job ad cannot be run now, or null when it can.</summary>
@@ -86,6 +92,8 @@ namespace Cafe.Core
         {
             AdDef ad = StaffCatalog.Ad(adId);
             if (ad == null) return "Unknown ad.";
+            if (State.UnlockChapters < ad.UnlockChapters) return "Unlocks with Chapter " + ad.UnlockChapters;   // step 5.2
+            if (ad.NeedsHr && !HrUnlocked) return HrLockedText;   // step 3.5
             if (Phase != DayPhase.Open) return "You can only place an ad during the day.";
             if (State.Staff.PendingAdId != "") return "An ad is already running. Applicants arrive tomorrow morning.";
             if (ad.Cost > 0 && (State.Wallet.Cash < 0 || !State.Wallet.CanAfford(ad.Cost))) return "Not enough cash.";
@@ -109,22 +117,38 @@ namespace Cafe.Core
         }
 
         /// <summary>Why this applicant cannot be hired now, or null when they can.</summary>
-        public string HireBlockReason(string applicantId)
+        public string HireBlockReason(string applicantId, string contract = Contracts.Full)
         {
             if (State.Staff.FindApplicant(applicantId) == null) return "That applicant is gone.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
-            if (TeamCount >= TeamMax)
+            if (!Contracts.IsType(contract)) return "Unknown contract.";
+            if (contract != Contracts.Full && !HrUnlocked) return HrLockedText;   // step 3.5: before that everybody is full-time
+            if (StaffCapReason() != null) return StaffCapReason();   // step 7.3
+            if (TeamCount + Contracts.PlaceOf(contract) > TeamMax + 1e-9)
                 return "Team is full (" + TeamMax + "): 1 person per equipment per shift. Plan longer hours, buy equipment or move to a bigger venue for more.";
             return null;
         }
 
-        public bool Hire(string applicantId)
+        public bool Hire(string applicantId, string contract = Contracts.Full)
         {
-            if (HireBlockReason(applicantId) != null) return false;
+            if (HireBlockReason(applicantId, contract) != null) return false;
             Employee e = State.Staff.Hire(applicantId);
             if (e == null) return false;
-            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Staff, Hours.");
+            e.Contract = contract;   // step 3.5
+            e.ContractDays = Balance.Hr.ContractDays;
+            e.Renew = true;
+            e.TrainSkill = "";
+            e.Wage += Contracts.WageExtra(contract);
+            if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; State.Staff.MarkTodayDirty(); }   // step 8.2
+            Events.RaiseNotice(e.Name + " joined the team. Put them on the schedule in Team, Hours.");
             return true;
+        }
+
+        /// <summary>Take an applicant off the list for good (step 6.18).</summary>
+        public bool DismissApplicant(string applicantId)
+        {
+            if (Phase == DayPhase.GameOver) return false;
+            return State.Staff.Applicants.RemoveAll(a => a.Id == applicantId) > 0;
         }
 
         /// <summary>Why this person cannot be let go, or null when they can.</summary>
@@ -134,6 +158,8 @@ namespace Cafe.Core
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Your relative is family: they stay.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             return null;
         }
 
@@ -142,7 +168,14 @@ namespace Cafe.Core
             if (LetGoBlockReason(empId) != null) return false;
             Employee e = State.Staff.Find(empId);
             string name = e.Name;
+            double fee = LetGoFee(empId);
+            if (e.TrainSkill != "" && !e.InTraining) RefundTraining(e);   // step 3.5
             bool ok = State.Staff.LetGo(empId);
+            if (ok && fee > 0)
+            {
+                State.Wallet.Spend(fee);   // step 3.5: may go below $0, as with any bill
+                State.Ledger.Wages += fee;
+            }
             if (ok) { SyncStand(); AfterScheduleChange(); Events.RaiseNotice(name + " packs up and leaves. They look pretty sad about it."); }
             return ok;
         }
@@ -192,13 +225,14 @@ namespace Cafe.Core
         public void AutoFillSchedule()
         {
             if (Phase == DayPhase.GameOver) return;
-            State.Staff.AutoFill(State.Clock.PlannedOpenMinute / 60, HasFryer);
+            State.Staff.AutoFill(LiveOpenHour, HasFryer, LiveCloseHour);
             AfterScheduleChange();
         }
 
         /// <summary>
         /// You can only be open while someone is scheduled: if a change to the grid leaves today's
         /// closing time beyond the staffed hours, the stand closes at the end of the current hour.
+        /// Shifts added later move closing back up towards the time you asked for (step 6.18).
         /// </summary>
         private void AfterScheduleChange()
         {
@@ -208,6 +242,10 @@ namespace Cafe.Core
             int minClose = ((int)Math.Floor(c.Minute / 60.0) + 1) * 60;
             int limit = Math.Max(cover, minClose);
             if (c.CloseMinute > limit) c.CloseMinute = limit;
+            // the inspector's closing sets Closed, which returned above
+            int asked = Math.Min(cover, c.WantedCloseMinute);
+            if (Rules.OpenUntil > 0) asked = Math.Min(asked, Rules.OpenUntil * 60);
+            if (asked > c.Minute && asked > c.CloseMinute) c.CloseMinute = asked;
         }
 
         // ---------- upgrades and recipes (RULES §5) ----------
@@ -219,10 +257,18 @@ namespace Cafe.Core
             if (u == null) return "Unknown item.";
             if (Owns(upgradeId)) return "Already owned.";
             if (upgradeId == Catalog.UpTable && Phase == DayPhase.Open && ExtraTableBlockReason() != null) return ExtraTableBlockReason();
-            if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier))
+            if ((u.NeedsSupplier == Catalog.SupDeli || u.NeedsSupplier == Catalog.SupMercado || u.NeedsSupplier == Catalog.SupSariSari || u.NeedsSupplier == Catalog.SupAsian || u.NeedsSupplier == Catalog.SupKorean || u.NeedsSupplier == Catalog.SupSpice || u.NeedsSupplier == Catalog.SupBrewery || u.NeedsSupplier == Catalog.SupFish || u.NeedsSupplier == Catalog.SupImport || u.NeedsSupplier == Catalog.SupMedit || u.NeedsRestaurant) && !AtRestaurant) return "Only at a restaurant.";   // step 3.7, menu packs 2-5 and 8, step 4.8
+            if (u.UnlockChapters > 0)   // step 4.8: the alcohol licence
+            {
+                if (!AtRestaurant) return "Only at a restaurant.";
+                if (State.UnlockChapters < u.UnlockChapters) return "Opens after Chapter " + u.UnlockChapters + ".";
+            }
+            if (upgradeId == Catalog.UpTrivia && !HasBar) return "Needs the Bar counter first.";   // step 4.8
+            if (u.NeedsSupplier != null && !SupplierUnlocked(u.NeedsSupplier)) return SupplierNeedText(u.NeedsSupplier);
+            if (u.NeedsSupplierLevel > 0 && SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel)   // menu pack 1: family recipes
             {
                 SupplierDef sup = Catalog.Supplier(u.NeedsSupplier);
-                return "Needs the " + sup.Name + " (Chapter " + sup.UnlockChapters + " done).";
+                return "Needs the " + sup.Name + " to count you as " + LevelName(u.NeedsSupplierLevel) + " (" + SupplierPoints(u.NeedsSupplier) + " / " + Balance.Loyalty.LevelPoints[u.NeedsSupplierLevel] + " points).";
             }
             if (u.NeedsUpgrade != null && !Owns(u.NeedsUpgrade))
             {
@@ -231,7 +277,8 @@ namespace Cafe.Core
             }
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
-            if (!State.Wallet.CanAfford(u.Price)) return "Not enough cash.";
+            if (System.Array.IndexOf(Rules.BlockedUpgrades, upgradeId) >= 0) return (Mode.IsSandbox ? "These rules do" : "This challenge does") + " not allow this.";   // step 7.3
+            if (!State.Wallet.CanAfford(UpgradeCost(u))) return "Not enough cash.";
             return null;
         }
 
@@ -240,14 +287,25 @@ namespace Cafe.Core
         {
             if (BuyBlockReason(upgradeId) != null) return false;
             UpgradeDef u = Catalog.Upgrade(upgradeId);
-            State.Wallet.Spend(u.Price);
-            State.Ledger.Equipment += u.Price;
+            State.Wallet.Spend(UpgradeCost(u));
+            State.Ledger.Equipment += UpgradeCost(u);
+            HashSet<string> before = SellableSet();   // step 3.7: new dishes may not fit on the menu
             State.Owned.Add(upgradeId);
+            if (upgradeId == Catalog.UpSpecial) EnsureSpecial();   // step 5.3: offers at once
+            HashSet<string> foods = FoodsNowOn();   // step 7.3: a new food starts off when the menu is full
+            if (upgradeId == Catalog.UpTable) BuyExtraTable();   // step 3.1: a classic table where the second table stood
+            else GiveBundle(upgradeId);
+            Events.RaiseNotice(u.Name + " bought.");
+            FitNewItems(before);
+            FitMenuCap(foods);
+            return true;
+        }
+
+        /// <summary>The starting stock (and machine) that comes with a new piece of equipment.</summary>
+        private void GiveBundle(string upgradeId)
+        {
             switch (upgradeId)
             {
-                case Catalog.UpTable:
-                    BuyExtraTable();   // step 3.1: a classic table where the second table stood
-                    break;
                 case Catalog.UpLemonade:
                     AcceptStock(Catalog.Lemonade, Balance.Upgrades.LemonadeBundleCups, Balance.Upgrades.LemonadeBundleQuality, Balance.Upgrades.LemonadeBundleCost);
                     break;
@@ -265,19 +323,18 @@ namespace Cafe.Core
                     AcceptStock(Catalog.Coffee, Balance.Suppliers.EspressoBundleCoffees, Balance.Suppliers.EspressoBundleQuality, Balance.Suppliers.EspressoBundleCost);
                     break;
             }
-            Events.RaiseNotice(u.Name + " bought.");
-            return true;
         }
 
         /// <summary>What you still need before you can rent a restaurant (the Recipes window and the City window show it).</summary>
         public string VenueStatusText()
         {
-            bool chapter = State.ChaptersCompleted >= Balance.City.ChaptersNeeded;
+            bool chapter = State.UnlockChapters >= Balance.City.ChaptersNeeded;
             bool money = CashNotCountingLoans >= Balance.City.SignCost;
-            if (City.HasLease) return "You rent a restaurant. See City.";
-            if (chapter && money) return "Ready: open City and rent a restaurant.";
-            return "Needs: " + (chapter ? "[done]" : "[ ]") + " Chapter " + Balance.City.ChaptersNeeded + " done, "
-                + (money ? "[done]" : "[ ]") + " " + Dollars(Balance.City.SignCost) + " cash not counting loans.";
+            if (City.HasLease) return "You rent a restaurant. See Town.";
+            if (chapter && money) return "Ready: open Town and rent a restaurant.";
+            string need = chapter ? "" : "Chapter " + Balance.City.ChaptersNeeded + " finished";
+            if (!money) need += (need.Length > 0 ? " and " : "") + Dollars(Balance.City.SignCost) + " cash, not counting loans";
+            return "Needs " + need + ".";
         }
 
         // ---------- rush delivery (RULES §4) ----------
@@ -321,8 +378,46 @@ namespace Cafe.Core
         /// <summary>Can this product be ordered? Its supplier must be open, and it must be for a menu item you own or for an extra (buns, cheese).</summary>
         public bool CanOrderProduct(ProductDef p)
         {
-            return p != null && SupplierUnlocked(p.SupplierId) && (OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId))
+            return p != null && SupplierUnlocked(p.SupplierId) && WalkInNeededReason(p) == null && OnOffer(p)
                 && Catalog.InSeason(p.OnlyIn, DeliverySeason);   // step 1.2: seasonal stock only for a delivery in its season
+        }
+
+        /// <summary>Is this product for something you stock: a menu item you own, an extra, or (at a restaurant) an ingredient? Step 3.7: restaurant-only packs need the restaurant.</summary>
+        private bool OnOffer(ProductDef p)
+        {
+            if (p.RestaurantOnly && !AtRestaurant) return false;
+            if (p.Id == Catalog.NanaStewPack && !Owns(Catalog.UpNanaStew)) return false;   // step 8.5
+            if (Catalog.IsIngredient(p.ItemId)) return AtRestaurant;
+            return OwnsItem(p.ItemId) || Catalog.IsExtra(p.ItemId);
+        }
+
+        /// <summary>Step 3.7: the lease is over: the restaurant's groceries come out of tonight's order.</summary>
+        private void DropRestaurantPacks()
+        {
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                ProductDef p = Catalog.Products[i];
+                if (p.RestaurantOnly || Catalog.IsIngredient(p.ItemId) || p.ItemId == Catalog.Horchata || p.ItemId == Catalog.Calamansi || p.ItemId == Catalog.JasmineTea || p.ItemId == Catalog.BarleyTea || p.ItemId == Catalog.MangoLassi || p.ItemId == Catalog.MasalaChai || p.ItemId == Catalog.GreenTea || p.ItemId == Catalog.ThaiIcedTea || p.ItemId == Catalog.VietCoffee || p.ItemId == Catalog.MintTea) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+            }
+        }
+
+        /// <summary>Step 3.7: an ingredient you have never had ("New" in Restock).</summary>
+        public bool NeverBought(string itemId) { return Catalog.IsIngredient(itemId) && State.Stock.Qty(itemId) == 0 && State.Stock.AvgCost(itemId) <= 0; }
+
+        /// <summary>Step 3.6: Cash &amp; Carry's cooler packs are too big without the walk-in cooler.</summary>
+        public string WalkInNeededReason(ProductDef p)
+        {
+            return p != null && p.SupplierId == Balance.CashCarry.Supplier && UsesCooler(p.ItemId) && !HasWalkIn ? "Needs the walk-in cooler." : null;
+        }
+
+        /// <summary>Step 3.6: the walk-in went (sold, lease over): its packs come out of tonight's order.</summary>
+        private void DropWalkInPacks()
+        {
+            for (int i = 0; i < Catalog.Products.Length; i++)
+            {
+                ProductDef p = Catalog.Products[i];
+                if (WalkInNeededReason(p) != null) { State.PendingOrder.Remove(p.Id); State.PendingTiers.Remove(p.Id); }
+            }
         }
 
         /// <summary>The products that are on offer: supplier open, and the item is on your menu (or it is an extra).</summary>
@@ -343,8 +438,8 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Products.Length; i++)
             {
                 ProductDef p = Catalog.Products[i];
-                if (!OwnsItem(p.ItemId) && !Catalog.IsExtra(p.ItemId)) continue;
-                string locked = SupplierLockedReason(p.SupplierId);
+                if (!OnOffer(p)) continue;
+                string locked = SupplierLockedReason(p.SupplierId) ?? WalkInNeededReason(p);
                 if (locked == null && !Catalog.InSeason(p.OnlyIn, DeliverySeason)) locked = "Only for " + Calendar.Name(p.OnlyIn.Value).ToLowerInvariant() + " deliveries";
                 l.Add(new RestockRow { Product = p, Locked = locked });
             }
@@ -402,13 +497,13 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in State.PendingOrder)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p != null) t += PackPriceFor(p, TierOf(p.Id)) * kv.Value;
+                if (p != null) t += OrderLineCost(p.Id, kv.Value);   // step 3.6: with the standing bonus
             }
             return t;
         }
 
         /// <summary>True when "Open tomorrow" is possible (it is midnight and the order is affordable).</summary>
-        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
+        public bool CanStartNextDay { get { return Phase == DayPhase.Midnight && !ChallengeFinished && (OrderTotal() <= 0 || OrderTotal() <= State.Wallet.Cash + 1e-9) && OrderBlockReason() == null; } }
 
         // ---------- the bank (RULES §21) ----------
 
@@ -417,8 +512,9 @@ namespace Cafe.Core
             LoanDef d = Catalog.Loan(loanId);
             if (d == null) return "Unknown loan.";
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
+            if (Rules.NoLoans) return RulesSay + " no loans.";   // step 7.3
             if (State.Bank.HasLoan) return "One loan at a time.";
-            return State.Bank.LockedReason(d, State.Day, State.ChaptersCompleted);
+            return State.Bank.LockedReason(d, DaysPlayed, State.UnlockChapters);
         }
 
         /// <summary>Borrow money. Works during the day and on the end-of-day screen.</summary>
@@ -426,7 +522,7 @@ namespace Cafe.Core
         {
             if (LoanBlockReason(loanId) != null) return false;
             LoanDef d = Catalog.Loan(loanId);
-            bool ok = State.Bank.Take(d, State.Day, State.ChaptersCompleted, State.Wallet, State.Ledger);
+            bool ok = State.Bank.Take(d, DaysPlayed, State.UnlockChapters, State.Wallet, State.Ledger);
             if (ok) Events.RaiseNotice(d.Name + ": " + Wallet.Money(d.Amount) + " added to your cash.");
             return ok;
         }
@@ -471,7 +567,7 @@ namespace Cafe.Core
             GainHeart(r);
             State.Regulars.Greetings++;
             Stats.Greetings++;
-            if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See the Regulars window.");
+            if (first) Events.RaiseNotice("You met " + r.Name + ". " + r.Def.Blurb + ". See Guests, Regulars.");
             Say(g, first ? "Oh, hello! I'm " + r.Name + ". Nice to meet you!" : Rng.Pick(new[] { "You remembered me!", "Hello to you too!", "Always a warm welcome here." }), 2.8);
             return true;
         }

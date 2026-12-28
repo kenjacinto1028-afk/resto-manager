@@ -31,7 +31,7 @@ namespace Cafe.Core
             }
         }
 
-        private readonly Guest[] _seatMap = new Guest[64];
+        private readonly Guest[] _seatMap = new Guest[Balance.Lot.SeatCap];
         private bool _seatMapOn;
 
         /// <summary>Another seated guest at the same table, or null.</summary>
@@ -122,7 +122,7 @@ namespace Cafe.Core
             SetActivity(g, SeatActivity.Eat, secs);
         }
 
-        private void TickSeatActivities(double dt)
+        internal void TickSeatActivities(double dt)
         {
             Array.Clear(_seatMap, 0, _seatMap.Length);
             for (int i = 0; i < GuestList.Count; i++)

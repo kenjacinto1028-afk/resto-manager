@@ -25,7 +25,7 @@ Easiest way, with GitHub Desktop:
 1. At the bottom, in the **Project** panel, you'll see `Assets`. You don't need to open any scene.
 2. Press the **Play ▶** button at the top middle.
 3. The game builds the street, the stand, the people and the windows by itself.
-4. Controls: keys **1-5** = speed, **Space** = pause, **R** = hide the roof, **mouse wheel** = zoom, **arrow keys / WASD** = move the camera, **Esc** = close a window, **Backspace** = back to the previous window. The buttons along the bottom open the windows.
+4. Controls: keys **1-5** = speed, **Space** = pause, **X** = hide the roof, **mouse wheel** = zoom, **arrow keys / WASD** = move the camera, **Q / E** = turn it, **R / F** = tilt it, **Home** = normal view, **Esc** = close a window, **Backspace** = back to the previous window. The buttons along the bottom open the windows.
 6. If the new windows don't show up (or look broken), press **F12** to switch to the old plain panel, and send the first red Console line.
 5. Press **Play** again to stop.
 
@@ -35,3 +35,4 @@ In GitHub Desktop click **Fetch origin** → **Pull**. Then go back to Unity; it
 ## If something goes wrong
 - Red errors in the **Console** tab (bottom): copy the first red line and send it to Claude.
 - Where saves live: Unity menu **Help → Show Logs** opens a folder near it; saves are in the game's "persistent data" folder under `saves/`.
+- Testing later chapters: instead of editing a save file, use the shortcut. Quicker: New game > Sandbox > Tester (Chapter 5, $20,000, everything unlocked; your Story saves are not touched).

@@ -28,7 +28,7 @@ namespace CoreCheck
         private static void CheckStorageGroups()
         {
             bool all = true; string missing = "";
-            for (int i = 0; i < Catalog.Items.Length; i++) if (!Catalog.HasGroup(Catalog.Items[i].Id)) { all = false; missing += Catalog.Items[i].Id + " "; }
+            for (int i = 0; i < Catalog.Items.Length; i++) if (Catalog.Items[i].Uses == null && !Catalog.HasGroup(Catalog.Items[i].Id)) { all = false; missing += Catalog.Items[i].Id + " "; }
             for (int i = 0; i < Catalog.Extras.Length; i++) if (!Catalog.HasGroup(Catalog.Extras[i].Id)) { all = false; missing += Catalog.Extras[i].Id + " "; }
             Check("Every menu item and every extra has a spoilage group", all, missing);
             bool prods = true;
@@ -348,7 +348,7 @@ namespace CoreCheck
             Simulation sl = Simulation.FromSave(svc.FromJson(silly).State);
             List<Batch> sb = sl.State.Stock.Batches(Catalog.HotDog);
             Check("Silly values: negative and zero batches dropped (2 left)", sb.Count == 2 && sl.State.Stock.Qty(Catalog.HotDog) == 11, sb.Count + "");
-            Check("...nights clamped to 1 .. 5, quality to 1-5, cost not below 0", sb[0].Nights == 5 && sb[1].Nights == 1 && Near(sb[0].Quality, 5.0, 1e-9) && Near(sb[1].Quality, 1.0, 1e-9) && sb[0].Cost >= 0, sb[0].Nights + "/" + sb[1].Nights);
+            Check("...nights clamped to 1 .. 8 (the walk-in nights, step 3.6), quality to 1-5, cost not below 0", sb[0].Nights == 8 && sb[1].Nights == 1 && Near(sb[0].Quality, 5.0, 1e-9) && Near(sb[1].Quality, 1.0, 1e-9) && sb[0].Cost >= 0, sb[0].Nights + "/" + sb[1].Nights);
         }
 
         // ------------------------------------------------------------------ bot

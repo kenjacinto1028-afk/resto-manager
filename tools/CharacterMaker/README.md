@@ -18,3 +18,8 @@ Needs Python 3.11 and the `bpy` package (Blender as a Python module): `python3.1
 
 FBX export settings that matter (they make the file match KayKit's own): `add_leaf_bones=False`,
 `apply_scale_options='FBX_SCALE_UNITS'`, armature object named `Rig_Medium`.
+
+## Staff uniforms (step 4.7b)
+- `uniforms.py`: the 12 `Crew_*` uniforms (hat, apron, trimmings on top of the toy person). One uniform = one entry in `CREW` + one branch in `dress()`.
+- `export_all.py -- toy <Art/People folder> Crew_Diner Crew_Cat` rebuilds only the named people.
+- `pictures.py -- one <UI/Style folder>` renders the see-through shop pictures; `pictures.py -- all look.png` renders everyone together.

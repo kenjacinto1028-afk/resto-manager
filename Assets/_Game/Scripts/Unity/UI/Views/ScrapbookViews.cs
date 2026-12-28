@@ -17,22 +17,37 @@ namespace Cafe.Unity
         private static string _sbPhoto;                // file name of the photo in the big view, or null
         private static bool _sbConfirmDelete;
 
-        private static void RegisterScrapbook(WindowManager wm)
+        private static void RegisterScrapbook(WindowDef guests)
         {
-            WindowDef sb = new WindowDef { Id = Scrapbook, Title = "Scrapbook", Icon = "book", Wide = true, Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took." };
-            sb.Subtitle = () => "Stories " + TotalStoryParts() + " of " + (StoryCatalog.All.Length * Balance.Scrapbook.StoryParts) + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
+            PageDef sb = guests.Page(Scrapbook, "Scrapbook");
+            sb.Help = "Scrapbook: your regulars' stories, newspaper clippings and the photos you took.";
+            sb.Subtitle = () => "Story parts " + TotalStoryParts() + " of " + StoryPartCount() + ", " + Sim.Scrapbook.Clips.Count + " clippings, " + Sim.Scrapbook.Photos.Count + " photos";
             sb.Tab("regulars", "Regulars", BuildScrapbookRegulars, SigScrapbookRegulars);
+            sb.Tab("stories", "Stories", BuildStories, SigStories);   // step 8.1
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
-            wm.Register(sb);
+            sb.Tab("cookoffs", "Cook-offs", BuildScrapbookCookOffs, SigScrapbookCookOffs).Available = () => Sim.CookOff.History.Count > 0;   // step 8.7
+            sb.Tab("pet", "Pet", BuildScrapbookPet, SigScrapbookPet).Available = () => Sim.HasPet;   // step 8.8
+            sb.Tab("franchises", "Franchises", BuildScrapbookFranchises, SigScrapbookFranchises).Available = () => Sim.State.Franchise.List.Count > 0;   // step 5.5
         }
 
         private static int TotalStoryParts()
         {
             int n = 0;
             for (int i = 0; i < StoryCatalog.All.Length; i++) n += Sim.StoryLevel(StoryCatalog.All[i].RegularId);
+            for (int i = 0; i < RegularCatalog.All.Length; i++) n += Sim.StreetStoryLines(RegularCatalog.All[i].Id);   // step 4.5b
             return n;
         }
+
+        private static int StoryPartCount()
+        {
+            int n = StoryCatalog.All.Length * Balance.Scrapbook.StoryParts;
+            for (int i = 0; i < RegularCatalog.All.Length; i++) if (RegularCatalog.All[i].Story != null) n += RegularCatalog.All[i].Story.Length;
+            return n;
+        }
+
+        /// <summary>Step 4.5b: the Scrapbook lists the corner five always, a street regular once you have met them.</summary>
+        private static bool InScrapbook(Regular r) { return r.Def.Street == null || r.Met; }
 
         // ------------------------------------------------------------------ Regulars
 
@@ -51,73 +66,81 @@ namespace Cafe.Unity
         private static void BuildScrapbookRegulars(UiCtx c, VisualElement root)
         {
             Simulation sim = c.Sim;
-            VisualElement row = Ui.Row();
-            row.style.alignItems = Align.FlexStart;
-            row.style.marginTop = 8;
+            VisualElement row = Ui.Row("sb-split");
 
             VisualElement list = Ui.Col("sb-list");
-            for (int i = 0; i < sim.State.Regulars.All.Count; i++)
-            {
-                Regular r = sim.State.Regulars.All[i];
-                string id = r.Def.Id;
-                Button b = new Button();
-                b.AddToClassList("btn");
-                b.AddToClassList("sb-pick");
-                b.text = "";
-                Label name = new Label(r.Met ? r.Name : "???");
-                name.AddToClassList("btn-label");
-                name.pickingMode = PickingMode.Ignore;
-                b.Add(name);
-                b.EnableInClassList("on", id == _sbRegular);
-                b.clicked += () => { Ui.Click(); _sbRegular = id; UiRoot.MarkDirty(); };
-                list.Add(b);
-            }
+            List<Regular> people = sim.State.Regulars.All.FindAll(InScrapbook);
+            for (int pass = 0; pass < 2; pass++)
+                foreach (Regular r in people)
+                {
+                    if (r.Met != (pass == 0)) continue;
+                    string id = r.Def.Id;
+                    Button b = Ui.Btn(r.Met ? r.Name : "???", () => _sbRegular = id);
+                    b.AddToClassList("who-pick");
+                    b.EnableInClassList("sel", id == _sbRegular);
+                    VisualElement face = PersonTile(r.Def, r.Met);
+                    face.AddToClassList("pic-small");
+                    face.pickingMode = PickingMode.Ignore;
+                    b.Insert(0, face);
+                    list.Add(b);
+                }
             row.Add(list);
 
-            VisualElement page = Ui.Col("grow");
+            VisualElement page = Ui.Col("sb-page");
             Regular reg = sim.State.Regulars.Get(_sbRegular) ?? sim.State.Regulars.All[0];
             StoryDef story = StoryCatalog.ForRegular(reg.Def.Id);
-            VisualElement card = Ui.Card();
-            if (!reg.Met)
+
+            VisualElement card = Ui.Card("sb-head");
+            VisualElement face2 = PersonTile(reg.Def, reg.Met);
+            face2.AddToClassList("who-big");
+            card.Add(face2);
+            VisualElement who = Ui.Col("grow");
+            who.Add(Ui.TitleText(reg.Met ? reg.Name : "???", "detail-title"));
+            who.Add(Ui.Text(reg.Met ? reg.Def.Blurb : "You have not met this person yet. Keep the stand open and they may walk up.", "t-soft", "t-wrap"));
+            if (reg.Met)
             {
-                card.Add(Ui.BoldText("???", "t-big"));
-                card.Add(Ui.Text("You have not met this person yet. Keep the stand open and they may walk up.", "t-soft", "t-wrap"));
-                page.Add(card);
-                row.Add(page);
-                root.Add(row);
-                return;
+                VisualElement hearts = Ui.Hearts(reg.Hearts, Balance.Regulars.MaxHearts);
+                hearts.AddToClassList("hearts-big");
+                who.Add(hearts);
             }
-            card.Add(Ui.BoldText(reg.Name, "t-big"));
-            card.Add(Ui.Text(reg.Def.Blurb, "t-soft", "t-wrap"));
-            VisualElement hearts = Ui.Hearts(reg.Hearts, Balance.Regulars.MaxHearts);
-            hearts.style.marginTop = 6;
-            hearts.style.marginBottom = 6;
-            card.Add(hearts);
-            Ui.KeyValue(card, "Usual order", RegularRules.UsualText(reg.Def, sim.HasFryer), "What they ask for when they walk up.");
-            Ui.KeyValue(card, "Cares about", RegularCatalog.CaresText(reg.Def.Cares), "What matters most to them.");
-            Ui.KeyValue(card, "Favourite seat", sim.FavSeatText(reg.Def), "Where they like to sit.");
+            card.Add(who);
             page.Add(card);
+            row.Add(page);
+            root.Add(row);
+            if (!reg.Met) return;
+
+            VisualElement facts = Ui.Row("sb-facts");
+            Fact(facts, "Usual order", sim.UsualText(reg.Def), "What they ask for when they walk up.");
+            Fact(facts, "Cares about", RegularCatalog.CaresText(reg.Def.Cares), "What matters most to them.");
+            Fact(facts, "Favourite seat", sim.FavSeatText(reg.Def), "Where they like to sit.");
+            if (reg.Def.WeekendsOnly) Fact(facts, "Comes", "Weekends", "Only on days 6 and 7 of each week.");   // step 4.5b
+            page.Add(facts);
 
             page.Add(Ui.SectionTitle("Their story"));
+            VisualElement parts = Ui.Row("sb-parts");
             int level = sim.StoryLevel(reg.Def.Id);
-            for (int p = 1; p <= Balance.Scrapbook.StoryParts; p++)
+            if (story == null)   // step 4.5b: a street regular: three lines and no keepsake
             {
-                VisualElement part = Ui.Card("card-sunken", "sb-part");
-                part.Add(Ui.BoldText("Part " + p, "t-small", "t-soft"));
-                if (p <= level) part.Add(Ui.Text("“" + story.Parts[p - 1] + "”", "sb-quote"));
-                else part.Add(Ui.Text("Unlocks at " + p + (p == 1 ? " heart" : " hearts"), "t-faint"));
-                page.Add(part);
+                int lines = sim.StreetStoryLines(reg.Def.Id);
+                for (int p = 0; p < reg.Def.Story.Length; p++)
+                    parts.Add(StoryPage(p + 1, p < lines ? reg.Def.Story[p] : null, Balance.Regulars.StreetStoryHearts[p]));
             }
-
-            page.Add(Ui.SectionTitle("Keepsake"));
-            VisualElement keep = Ui.Card("card-sunken");
-            if (level >= Balance.Scrapbook.StoryParts)
+            else
+                for (int p = 1; p <= Balance.Scrapbook.StoryParts; p++)
+                    parts.Add(StoryPage(p, p <= level ? story.Parts[p - 1] : null, p));
+            if (story != null)
             {
-                keep.Add(Ui.BoldText(story.KeepsakeName, "t-wrap"));
-                keep.Add(Ui.Text("It " + story.KeepsakeSpot + ". Just for the look: it changes nothing in the game.", "t-soft", "t-wrap"));
+                VisualElement keep = Ui.Card("sb-sheet", "card-tip");
+                keep.Add(Ui.Text("Keepsake", "clip-section"));
+                if (level >= Balance.Scrapbook.StoryParts)
+                {
+                    keep.Add(Ui.BoldText(story.KeepsakeName, "t-wrap"));
+                    keep.Add(Ui.Text("It " + story.KeepsakeSpot + ". Just for the look: it changes nothing in the game.", "t-soft", "t-wrap"));
+                }
+                else keep.Add(Ui.Text("Hear all " + Balance.Scrapbook.StoryParts + " parts of their story to get a keepsake.", "t-soft", "t-wrap"));
+                parts.Add(keep);
             }
-            else keep.Add(Ui.Text("Hear all 5 parts of their story to get a keepsake.", "t-faint", "t-wrap"));
-            page.Add(keep);
+            page.Add(parts);
 
             page.Add(Ui.SectionTitle("Photos"));
             List<PhotoRecord> pinned = sim.PinnedPhotos(reg.Def.Id);
@@ -134,8 +157,23 @@ namespace Cafe.Unity
                 }
                 page.Add(thumbs);
             }
-            row.Add(page);
-            root.Add(row);
+        }
+
+        /// <summary>One part of a story as a page; a locked page says how many hearts it needs.</summary>
+        private static VisualElement StoryPage(int number, string text, int hearts)
+        {
+            VisualElement page = Ui.Card("sb-sheet");
+            if (text == null) page.AddToClassList("locked");
+            page.Add(Ui.Text("Part " + number, "clip-section"));
+            if (text != null) page.Add(Ui.Text("\u201C" + text + "\u201D", "sb-quote"));
+            else
+            {
+                VisualElement need = Ui.Row();
+                need.Add(Ui.Icon("lock", "icon-small", "icon-soft"));
+                need.Add(Ui.Text("Needs " + Plural(hearts, "heart", "hearts"), "t-soft"));
+                page.Add(need);
+            }
+            return page;
         }
 
         // ------------------------------------------------------------------ Moments
@@ -149,15 +187,18 @@ namespace Cafe.Unity
         private static void BuildScrapbookMoments(UiCtx c, VisualElement root)
         {
             List<Clipping> clips = c.Sim.Scrapbook.Clips;
-            VisualElement bar = Ui.Row();
-            bar.style.marginTop = 8;
-            bar.Add(Ui.Segmented(null, new[] { "Newest first", "Oldest first" }, i => (i == 1) == _sbOldestFirst, i => _sbOldestFirst = i == 1, true));
-            root.Add(bar);
             if (clips.Count == 0)
             {
-                root.Add(Ui.Note("No clippings yet. Big moments from the evening paper are saved here: the grand opening, the critic's visit, milestones, new suppliers, holidays and the year in review."));
+                EmptyBox(root, "news", "No clippings yet. Big moments from the evening paper are saved here: the grand opening, the critic's visit, milestones, new suppliers, holidays and the year in review.",
+                    Ui.Btn("Back to the day", () => c.Root.Windows.Close(), "primary"));
                 return;
             }
+            VisualElement order = Ui.Segmented(null, new[] { "Newest first", "Oldest first" }, i => (i == 1) == _sbOldestFirst, i => _sbOldestFirst = i == 1, true);
+            root.Add(order);
+            VisualElement cols = Ui.Row("clip-cols");
+            VisualElement left = Ui.Col("clip-col"), right = Ui.Col("clip-col");
+            cols.Add(left);
+            cols.Add(right);
             for (int k = 0; k < clips.Count; k++)
             {
                 Clipping cl = clips[_sbOldestFirst ? k : clips.Count - 1 - k];
@@ -169,8 +210,30 @@ namespace Cafe.Unity
                 el.Add(top);
                 el.Add(Ui.Bold(Ui.Text(cl.Headline, "clip-head")));
                 if (!string.IsNullOrEmpty(cl.Text)) el.Add(Ui.Text(cl.Text, "clip-text"));
-                root.Add(el);
+                (k % 2 == 0 ? left : right).Add(el);
             }
+            root.Add(cols);
+        }
+
+        /// <summary>An empty page: an icon, what to do next and the button for it.</summary>
+        private static void EmptyBox(VisualElement root, string icon, string text, VisualElement next)
+        {
+            VisualElement box = Ui.Card("empty-box");
+            box.Add(Ui.Icon(icon, "icon-big", "icon-soft"));
+            box.Add(Ui.Text(text, "empty-text", "t-soft", "t-wrap"));
+            box.Add(next);
+            root.Add(box);
+        }
+
+        private static Button TakePhotosButton()
+        {
+            return Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
+        }
+
+        private static string PhotoBlockReason(Simulation sim)
+        {
+            return !sim.PhotoModeUnlocked ? "Photo mode opens when the tutorial is finished or skipped, or on day " + Balance.Scrapbook.PhotoUnlockDay + "."
+                : sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : sim.Asking ? "Answer the question first." : null;
         }
 
         // ------------------------------------------------------------------ Photos
@@ -221,10 +284,18 @@ namespace Cafe.Unity
             if (sel != null) { BuildPhotoBig(c, root, sel); return; }
 
             List<PhotoRecord> shown = sim.ShownPhotos();
-            root.Add(Ui.Note(sim.PhotoModeUnlocked
-                ? "Press P to take photos. This page shows the latest " + Balance.Scrapbook.ShownPhotos + " and every photo you pinned. Click one to see it large."
-                : "Photo mode opens when the tutorial is finished or skipped, or on day " + Balance.Scrapbook.PhotoUnlockDay + "."));
-            if (shown.Count == 0) { root.Add(Ui.Text("No photos yet.", "t-faint")); return; }
+            Button take = TakePhotosButton();
+            VisualElement why = Ui.Why(c, take, () => PhotoBlockReason(c.Sim));
+            if (shown.Count == 0)
+            {
+                EmptyBox(root, "camera", "No photos yet. Take one and it shows up here.", why);
+                return;
+            }
+            VisualElement bar = Ui.Row("photo-tools");
+            Label hint = Ui.Text("The latest " + Balance.Scrapbook.ShownPhotos + " and every pinned photo. Click one to see it large.", "t-soft", "t-wrap", "grow");
+            bar.Add(hint);
+            bar.Add(why);
+            root.Add(bar);
             VisualElement grid = Ui.El("photo-grid");
             for (int i = 0; i < shown.Count; i++)
             {
@@ -266,8 +337,9 @@ namespace Cafe.Unity
             for (int i = 0; i < sim.State.Regulars.All.Count; i++)
             {
                 Regular r = sim.State.Regulars.All[i];
+                if (!InScrapbook(r)) continue;
                 string id = r.Def.Id;
-                Button b = Ui.Btn(r.Met ? r.Name : "???", () => sim.PinPhoto(p, id), p.PinnedTo == id ? "primary" : "");
+                Button b = Ui.Btn(r.Met ? r.Name : "???", () => sim.PinPhoto(p, id), p.PinnedTo == id ? "warm" : "");
                 b.style.marginRight = 6;
                 b.style.marginBottom = 4;
                 b.SetEnabled(r.Met);

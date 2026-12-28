@@ -8,7 +8,8 @@ namespace Cafe.Unity
     /// Builds the whole static scene (street, buildings, stand, tables, props) from Art/scene_dressing.json.
     /// Each entry is a KayKit model or a plain box. Entries with a "when" tag (roof, sign, fryer, nofryer,
     /// lemonade, table2, specials, rival) are only shown while that flag is on: the views call
-    /// <see cref="SetFlag"/> every frame from the game state. Edit the layout with tools/ScenePreview.
+    /// <see cref="SetFlag"/> every frame from the game state. Entries with a "layer" (roof, wall, city) can also be hidden
+    /// by the view switches in <see cref="ViewToggles"/> (step 4.7c); a layer only ever hides further. Edit the layout with tools/ScenePreview.
     /// </summary>
     public sealed class SceneDressing : MonoBehaviour
     {
@@ -16,10 +17,14 @@ namespace Cafe.Unity
         {
             public GameObject Root;
             public string[] When;     // null = always shown
+            public string Layer;      // step 4.7c: "roof", "wall", "city" or null
             public Vector3 Pos;
             public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
             public bool Hidden;
         }
+
+        // step 4.7b: the stripes of the stand's roof, painted by the awning you chose
+        private readonly List<Renderer> _stripeA = new List<Renderer>(), _stripeB = new List<Renderer>();
 
         private Vector4[] _hideRects;   // step 3.2: (x0, z0, x1, z1) areas whose small items are hidden (the stand while you work in a restaurant)
 
@@ -27,11 +32,14 @@ namespace Cafe.Unity
         private readonly Dictionary<string, bool> _flags = new Dictionary<string, bool>();
         private readonly List<Vector3> _lampHeads = new List<Vector3>();
         private bool _dirty = true;
+        // step 4.7c: which layers are shown now
+        private bool _roofShown = true, _wallsShown = true, _cityShown = true;
+        private Camera _cam;
 
         /// <summary>True once <see cref="Build"/> worked.</summary>
         public bool Loaded { get; private set; }
 
-        /// <summary>Where the light of each street lamp should be (3.8 m above its foot).</summary>
+        /// <summary>Where the light of each street lamp should be (just under the lamp at the end of its arm).</summary>
         public IReadOnlyList<Vector3> StreetlightHeads { get { return _lampHeads; } }
 
         /// <summary>
@@ -89,7 +97,14 @@ namespace Cafe.Unity
                     string tint = (string)it["tint"];
                     GameObject go = ArtLibrary.Spawn(model, holder.transform, pos, yaw, scale, tint);
                     if (go != null) modelsOk++;
-                    if (go != null && model == "City/streetlight") _lampHeads.Add(pos + Vector3.up * 3.8f);
+                    if (go != null && model == "Own/Building/stand_awning_a" && tint == null) _stripeA.AddRange(go.GetComponentsInChildren<Renderer>());   // step 6.2
+                    if (go != null && model == "Own/Building/stand_awning_b" && tint == null) _stripeB.AddRange(go.GetComponentsInChildren<Renderer>());
+                    if (go != null && model == "City/streetlight")   // the lamp hangs at the end of its arm, with a glowing glass under it
+                    {
+                        Vector3 head = pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.74f, 4.03f, 0f);
+                        ArtLibrary.Spawn("Own/Street/lamp_glass", holder.transform, head, yaw, Vector3.one);
+                        _lampHeads.Add(head - Vector3.up * 0.25f);
+                    }
                 }
                 else if (prim == "box" || prim == "cyl")
                 {
@@ -102,6 +117,7 @@ namespace Cafe.Unity
                 if (prim == "box") { Vector3 sz = ReadVector(it["size"], Vector3.one); item.Big = sz.x >= 6f || sz.z >= 6f; }
                 string when = (string)it["when"];
                 if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
+                item.Layer = (string)it["layer"];
                 _items.Add(item);
             }
         }
@@ -113,12 +129,22 @@ namespace Cafe.Unity
                 Debug.LogWarning("SceneDressing: only " + modelsOk + " of " + models + " models loaded; using the placeholder scene instead.");
                 for (int i = 0; i < _items.Count; i++) Object.Destroy(_items[i].Root);
                 _items.Clear();
+                _stripeA.Clear();
+                _stripeB.Clear();
                 _lampHeads.Clear();
                 return;
             }
             Loaded = true;
             _dirty = true;
             Refresh();
+        }
+
+        /// <summary>Step 4.7b: paint the roof stripes. Materials are swapped, never changed, so other things that share them keep their colour.</summary>
+        public void SetAwning(Color a, Color b)
+        {
+            Material ma = ArtLibrary.OwnPaint(a), mb = ArtLibrary.OwnPaint(b);
+            for (int i = 0; i < _stripeA.Count; i++) if (_stripeA[i] != null) _stripeA[i].sharedMaterial = ma;
+            for (int i = 0; i < _stripeB.Count; i++) if (_stripeB[i] != null) _stripeB[i].sharedMaterial = mb;
         }
 
         private static void BuildPrim(JObject it, Transform parent, Vector3 pos, string prim)
@@ -128,7 +154,12 @@ namespace Cafe.Unity
             bool shadow = it["shadow"] == null || (bool)it["shadow"];
             // "pos" of a prim is its BOTTOM centre, the box itself is centred
             GameObject go;
-            if (prim == "box")
+            string tex = (string)it["tex"];   // step 6.2: a repeating picture from Art/Own/Textures; "metres" = how much ground one picture covers
+            if (prim == "box" && tex != null)
+            {
+                go = PlaceholderFactory.TexBox("Ground", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size, tex, colour, it["metres"] != null ? (float)it["metres"] : 2f);
+            }
+            else if (prim == "box")
             {
                 go = PlaceholderFactory.Box("Box", parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size, colour);
             }
@@ -196,7 +227,29 @@ namespace Cafe.Unity
             return _flags.TryGetValue(flag, out v) && v;
         }
 
-        private void LateUpdate() { Refresh(); }
+        private bool LayerShown(string layer)
+        {
+            if (layer == "roof") return _roofShown;
+            if (layer == "wall") return _wallsShown;
+            if (layer == "city") return _cityShown;
+            return true;
+        }
+
+        private void LateUpdate()
+        {
+            // step 4.7c, 6.15: the row behind your place goes while the camera is behind or in it, looking toward +z
+            if (_cam == null) _cam = Camera.main;
+            bool roof = ViewToggles.RoofOn, walls = ViewToggles.WallsOn;
+            bool city = _cam == null || _cam.transform.position.z >= -7f || _cam.transform.forward.z <= 0.1f;
+            if (roof != _roofShown || walls != _wallsShown || city != _cityShown)
+            {
+                _roofShown = roof;
+                _wallsShown = walls;
+                _cityShown = city;
+                _dirty = true;
+            }
+            Refresh();
+        }
 
         private void Refresh()
         {
@@ -207,7 +260,7 @@ namespace Cafe.Unity
                 Item it = _items[i];
                 bool show = it.When == null;
                 if (it.When != null) for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
-                if (show && IsHidden(it)) show = false;
+                if (show && (IsHidden(it) || !LayerShown(it.Layer))) show = false;
                 if (it.Root.activeSelf != show) it.Root.SetActive(show);
             }
         }

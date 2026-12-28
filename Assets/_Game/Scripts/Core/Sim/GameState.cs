@@ -10,9 +10,28 @@ namespace Cafe.Core
     /// around, the line, the cooking timer) lives in <see cref="Simulation"/> instead, because a save
     /// is always a "start of the morning" snapshot.
     /// </summary>
-    public sealed class GameState
+    public sealed partial class GameState
     {
         public int Day = 1;
+        /// <summary>Step 7.1: the game mode and its rules. Left out of a Story save.</summary>
+        public ModeState Mode = new ModeState();
+        /// <summary>How long you have played: 1 on the first day (a sandbox game may begin in a later season).</summary>
+        public int DaysPlayed { get { return Day - Mode.FirstDay + 1; } }
+        /// <summary>Chapters done, for "is this open yet?" only: all of them with "everything unlocked".</summary>
+        public int UnlockChapters { get { return Mode.Rules.AllUnlocked ? ProgressCatalog.Chapters.Length : ChaptersCompleted; } }
+
+        /// <summary>Hand today's rules to the parts that keep their own switch.</summary>
+        internal void ApplyRuleFlags()
+        {
+            ModeRules r = Mode.Rules;
+            if (Wallet.Unlimited != r.UnlimitedMoney) Wallet.SetUnlimited(r.UnlimitedMoney);
+            Market.RuleOff = !r.NeedsAndMarket;
+            Needs.RuleOff = !r.NeedsAndMarket;
+            Staff.MoodOff = !r.StaffMood;
+            Prices.Cap = r.MaxPrice;
+            Specials.Cap = r.MaxPrice;
+            Staff.RelativeAnyHour = r.OpenFrom > 0;
+        }
         public readonly GameClock Clock = new GameClock();
         public readonly Wallet Wallet = new Wallet();
         public readonly Ledger Ledger = new Ledger();
@@ -33,7 +52,17 @@ namespace Cafe.Core
         public readonly Specials Specials = new Specials();
         public RegularBook Regulars = RegularBook.NewGame();
         public readonly Rival Rival = new Rival();
+        /// <summary>The rivals of the rented streets, and the critics' visits and reviews (step 4.4).</summary>
+        public readonly StreetRivalBook StreetRivals = new StreetRivalBook();
+        public readonly CriticBook Critics = new CriticBook();
         public readonly Progress Progress = new Progress();
+        /// <summary>Step 4.5: the running multi-day event, and what manager moments leave behind.</summary>
+        public readonly Spell Spell = new Spell();
+        /// <summary>Changing neighbourhoods (step 4.6).</summary>
+        public readonly StreetChangeBook StreetChanges = new StreetChangeBook();
+        public readonly Moments2State Moments2 = new Moments2State();
+        /// <summary>Step 4.7b: the cosmetics you own and wear.</summary>
+        public readonly StyleState Style = new StyleState();
         /// <summary>Today's rain (saved with the morning).</summary>
         public readonly Weather Weather = new Weather();
         /// <summary>Tomorrow's rain, planned at midnight with tomorrow's event (the paper hints at a shower).</summary>
@@ -52,10 +81,48 @@ namespace Cafe.Core
         public readonly DealsState Deals = new DealsState();
         /// <summary>Supplier loyalty points, tiers of the last order and a waiting bad batch (step 2.3).</summary>
         public readonly SupplierBook Suppliers = new SupplierBook();
+        /// <summary>Standing orders and the last delivery they were part of (step 3.6).</summary>
+        public readonly StandingBook Standing = new StandingBook();
+        /// <summary>Dishes switched off the menu and the "known as" mix (step 3.7).</summary>
+        public readonly MenuMixState MenuMix = new MenuMixState();
+        /// <summary>Step 4.7: the stock pot.</summary>
+        public readonly BrothState Broth = new BrothState();
+        /// <summary>Step 4.8: the trivia night weekday, 1 (Monday) to 7 (Sunday); 0 = off.</summary>
+        public int TriviaDay;
+        /// <summary>Menu pack 6: the spicy dishes set to Mild or Hot.</summary>
+        public readonly SpiceState Spice = new SpiceState();
         /// <summary>The health inspector's plan and sticker (step 2.5).</summary>
         public readonly InspectorState Inspector = new InspectorState();
         /// <summary>Which place you work in, the lease and the stand while you are away (step 3.2).</summary>
         public readonly CityState City = new CityState();
+        /// <summary>Step 5.1: the restaurants you rent but are not in, and the history of the one you are in.</summary>
+        public readonly SiteBook Sites = new SiteBook();
+        /// <summary>Step 5.5: your brand and the franchises.</summary>
+        public readonly FranchiseState Franchise = new FranchiseState();
+        public readonly BrandState Brand = new BrandState();   // step 6.10
+        /// <summary>Step 6.10: the day 2 invitation was opened or closed.</summary>
+        public bool BrandInviteClosed;
+        /// <summary>Step 5B.1: the owner's skills.</summary>
+        public readonly OwnerState Owner = new OwnerState();
+        /// <summary>Step 5B.2: the supplier market (prices start to move after Chapter 2).</summary>
+        public readonly MarketState Market = new MarketState();
+        /// <summary>Step 5B.3: the kids' menu, the week's guests with needs and the food lovers' buzz.</summary>
+        public readonly NeedsState Needs = new NeedsState();
+        /// <summary>Step 6.12: the saved room layouts.</summary>
+        public readonly LayoutBook Layouts = new LayoutBook();
+        /// <summary>Step 6.14: the dishes you made up, shared by all your places.</summary>
+        public readonly OwnDishState OwnDishes = new OwnDishState();
+        /// <summary>Step 8.1: where the story cards have got to.</summary>
+        public readonly StoryState Stories = new StoryState();
+        public readonly BondState Bonds = new BondState();   // step 8.3
+        public readonly CookOffState CookOff = new CookOffState();   // step 8.7
+        public readonly PetState Pet = new PetState();               // step 8.8
+        /// <summary>Step 6.13: one entry per finished day, for the Trends window.</summary>
+        public readonly TrendBook Trends = new TrendBook();
+        /// <summary>The food truck: what you own, its setup, bookings and trip history (step 4.1).</summary>
+        public readonly TruckState Truck = new TruckState();
+        /// <summary>The delivery app: on or off, its reviews and the orders delivered (step 4.3).</summary>
+        public readonly DeliveryState Delivery = new DeliveryState();
         /// <summary>Tables, benches and decor in the area you are in (step 3.1; the patio at the stand, the dining room at a restaurant).</summary>
         public FurnitureState Furniture = FurnitureState.NewGame();
         /// <summary>The last day a bad batch was used anyway (0 = never). For the inspector in a later step.</summary>
@@ -70,6 +137,7 @@ namespace Cafe.Core
         public static GameState NewGame(uint seed)
         {
             GameState g = new GameState();
+            Catalog.BindOwn(g.OwnDishes);   // step 6.14: a new game has no own dishes, and must not see another game's
             g.Rng = new Rng(seed);
             g.Wallet.Cash = Balance.Start.Cash;
             g.Stock = Inventory.NewGame();
@@ -89,10 +157,11 @@ namespace Cafe.Core
             get
             {
                 int n = Math.Min(Balance.Rating.ReputationDays, RepHistory.Count);
-                if (n == 0) return Balance.Start.StartReputation;
                 double s = 0;
                 for (int i = RepHistory.Count - n; i < RepHistory.Count; i++) s += RepHistory[i];
-                return s / n;
+                double rep = n == 0 ? Balance.Start.StartReputation : s / n;
+                double reviews = Critics.DeltaOn(Day) + Franchise.DeltaOn(Day);   // step 4.4: critics' reviews move it for a week; step 5.5: a franchise's bad patch too
+                return reviews == 0 ? rep : Math.Max(1.0, Math.Min(5.0, rep + reviews));
             }
         }
 
@@ -100,6 +169,7 @@ namespace Cafe.Core
         public void Save(SaveState s)
         {
             s.Day = Day;
+            s.Mode = Mode.Write();   // step 7.1
             s.OpenMin = Clock.PlannedOpenMinute;
             s.CloseWantMin = Clock.WantedCloseMinute;
             s.Cash = Wallet.Cash;
@@ -126,6 +196,11 @@ namespace Cafe.Core
             Specials.Save(s);
             Regulars.Save(s);
             Rival.Save(s);
+            StreetRivals.Save(s);
+            Critics.Save(s);
+            Spell.Save(s);
+            StreetChanges.Save(s);
+            Moments2.Save(s);
             Progress.Save(s);
             Weather.Save(s);
             Tutorial.Save(s);
@@ -136,9 +211,32 @@ namespace Cafe.Core
             Rescue.Save(s);
             Deals.Save(s);
             Suppliers.Save(s);
+            Standing.Save(s);
+            MenuMix.Save(s);
+            Broth.Save(s);   // step 4.7
+            Spice.Save(s);   // menu pack 6
+            s.TriviaDay = TriviaDay;   // step 4.8
             Inspector.Save(s);
             Furniture.Save(s);
             City.Save(s);
+            if (s.City != null && City.LotPaid > 0) s.City.Lot = LotSave.Of(City.LotPaid, Furniture.Plan);   // step 5.4
+            Sites.Save(s);   // step 5.1
+            Franchise.Save(s);   // step 5.5
+            s.Brand = Brand.Write();   // step 6.10
+            s.BrandInviteClosed = BrandInviteClosed && !Brand.Set;
+            Owner.Save(s);   // step 5B.1
+            Market.Save(s);   // step 5B.2
+            Needs.Save(s);   // step 5B.3
+            Layouts.Save(s);   // step 6.12
+            Trends.Save(s);   // step 6.13
+            OwnDishes.Save(s);   // step 6.14
+            s.Stories = Stories.Write();   // step 8.1
+            s.Bonds = Bonds.Write();   // step 8.3
+            s.CookOff = CookOff.Write();   // step 8.7
+            s.Pet = Pet.Write();   // step 8.8
+            Truck.Save(s);
+            Delivery.Save(s);
+            Style.Save(s);   // step 4.7b
             s.Extra.Clear();
             foreach (KeyValuePair<string, Newtonsoft.Json.Linq.JToken> kv in Extra) s.Extra[kv.Key] = kv.Value;
         }
@@ -148,8 +246,10 @@ namespace Cafe.Core
         {
             GameState g = NewGame(s.RngState);
             g.Day = Math.Max(1, s.Day);
+            g.Mode = ModeState.Read(s, g.Day);   // step 7.1: first, so "everything unlocked" keeps its orders and prices
             g.Wallet.Cash = s.Cash;
             g.Rng.State = s.RngState;
+            g.OwnDishes.Load(s, g.Day);   // step 6.14: before prices, menu switches, the signature, the brand and the sites
             g.Prices.Load(s);
             // start from empty shelves, then apply what the file says
             g.Stock = new Inventory();
@@ -172,8 +272,25 @@ namespace Cafe.Core
             g.Warmer.Load(s);
             g.Specials.Load(s);
             g.Regulars.Load(s);
+            g.Stories.Load(s.Stories, g.Day);   // step 8.1
+            g.Bonds.Load(s.Bonds, g.Staff, g.Day);   // step 8.3
+            g.CookOff.Load(s.CookOff, g.Day);   // step 8.7
+            g.Pet.Load(s.Pet, g.Day);   // step 8.8
             g.Rival.Load(s);
+            g.StreetRivals.Load(s);
+            g.Critics.Load(s);
+            g.Spell.Load(s, g.Day);   // step 4.5
+            g.StreetChanges.Load(s, g.Day);   // step 4.6
+            g.Moments2.Load(s);
             g.Progress.Load(s);
+            g.Franchise.Load(s, g.Day, g.Owned);   // step 5.5 (after the upgrades)
+            g.Brand.Load(s.Brand);   // step 6.10
+            g.BrandInviteClosed = s.BrandInviteClosed;
+            g.Owner.Load(s, g.Day, OwnerCatalog.PointsFor(g.ChaptersCompleted, g.LifetimeServed));   // step 5B.1 (after the chapters and guests served)
+            g.Market.Load(s, g.Day, g.UnlockChapters);   // step 5B.2 (after the chapters)
+            g.Needs.Load(s, g.Day);   // step 5B.3
+            g.Layouts.Load(s);   // step 6.12
+            g.Trends.Load(s, g.Day);   // step 6.13
             g.Weather.Load(s);
             // a save from before rain existed, on a rain-forecast day: plan today's rain now (RULES §11)
             if (s.Weather == null && g.TodayEvent.Rain) g.Weather.Plan(g.TodayEvent, new Rng(s.RngState ^ 0x9E3779B9u), 0.0);
@@ -189,18 +306,63 @@ namespace Cafe.Core
             g.Rescue.Load(s);
             g.Deals.Load(s, g);   // after prices and upgrades, so the fixes know them
             g.Suppliers.Load(s);
+            g.Standing.Load(s);
+            g.MenuMix.Load(s);
+            g.Broth.Load(s.Broth);   // step 4.7
+            g.Spice.Load(s);   // menu pack 6
+            g.TriviaDay = Math.Max(0, Math.Min(7, s.TriviaDay));   // step 4.8
             g.Inspector.Load(s, g.Day);
             g.City.Load(s, g.Day);   // step 3.2
-            g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant);   // step 3.1
-            if (g.Furniture.LoadRefund > 0) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
+            g.Truck.Restore(s, g.Staff, g.Day);   // step 4.1 (after the staff)
+            g.Delivery.Restore(s);   // step 4.3
+            g.Style.Load(s);   // step 4.7b
+            FloorPlan plan = g.City.LotPaid > 0 && g.City.AtRestaurant ? FloorPlan.FromSave(s.City.Lot, g.Style) : null;   // step 5.4
+            g.Furniture.Load(s, g.Owned, g.City.HasLease ? Balance.City.AreaPrefix + g.City.Rented : null, g.City.AtRestaurant, plan);   // step 3.1
+            if (g.Furniture.LoadRefund > 0 && !g.Mode.Rules.FreeBuilding) g.Wallet.Add(g.Furniture.LoadRefund);   // step 3.4: a second grill or fryer without the second till is sold back for half
+            g.LoadSites(s);   // step 5.1 (after the team, the city and the furniture)
             g.SyncExtraTable();
+            for (int slot = 1; slot <= Balance.OwnDish.SlotsAt.Length; slot++)   // step 6.14: nothing is left of a dish that is not there
+                if (g.OwnDishes.Find(OwnDish.IdPrefix + slot) == null) g.ForgetOwnDish(OwnDish.IdPrefix + slot);
             g.Tutorial.Load(s);
             g.LingeredYesterday = Math.Max(0, s.LingeredYesterday);
             g.Extra = new Dictionary<string, Newtonsoft.Json.Linq.JToken>(s.Extra);
             g.Clock.StartDay(s.OpenMin, s.OpenMin + 60);
             g.Clock.PlannedOpenMinute = s.OpenMin;
             g.Clock.WantedCloseMinute = s.CloseWantMin;
+            g.ApplyRuleFlags();
             return g;
+        }
+
+        /// <summary>Step 5.1: the parked places; a person whose place is gone (or who runs the stand) comes back to where you are.</summary>
+        private void LoadSites(SaveState s)
+        {
+            Sites.Load(s, City, Style);
+            for (int i = 0; i < Staff.People.Count; i++)
+            {
+                Employee e = Staff.People[i];
+                if (e.SiteId.Length > 0 && (Sites.Find(e.SiteId) == null || City.StandStaff.Contains(e.Id))) e.SiteId = "";
+            }
+            for (int i = 0; i < Sites.Parked.Count; i++)
+                foreach (FurnitureItemSave f in Sites.Parked[i].Room.Furniture)
+                    if (f.Uid >= Furniture.NextUid && f.Uid < int.MaxValue / 32) Furniture.NextUid = f.Uid + 1;   // parked numbers stay taken
+        }
+
+        /// <summary>Step 6.14: take an own dish id out of everything, so the next dish with it starts clean.</summary>
+        internal void ForgetOwnDish(string id)
+        {
+            Prices.Remove(id);
+            Stock.Remove(id);
+            Spice.Set(id, SpiceLevel.Medium);
+            MenuMix.Off.Remove(id);
+            for (int i = 0; i < Sites.Parked.Count; i++)
+            {
+                SiteRoomSave room = Sites.Parked[i].Room;
+                room.Stock.Remove(id);
+                if (room.MenuOff != null && room.MenuOff.Remove(id) && room.MenuOff.Count == 0) room.MenuOff = null;
+            }
+            if (Owner.Signature == id) Owner.Signature = "";
+            Franchise.Items.Remove(id);
+            Trends.Forget(id);
         }
 
         /// <summary>"Extra table" is owned exactly while two or more tables or benches are placed (so achievements and regular comments keep working).</summary>
@@ -222,7 +384,7 @@ namespace Cafe.Core
             foreach (KeyValuePair<string, int> kv in order)
             {
                 ProductDef p = Catalog.Product(kv.Key);
-                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, ChaptersCompleted)) bad.Add(kv.Key);
+                if (p == null || !Catalog.SupplierUnlocked(p.SupplierId, UnlockChapters)) bad.Add(kv.Key);
             }
             for (int i = 0; i < bad.Count; i++) order.Remove(bad[i]);
         }

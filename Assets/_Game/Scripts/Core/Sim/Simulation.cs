@@ -82,6 +82,7 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.NewGame(seed);
+            s._pointsSeen = s.PointsEarned;   // step 5B.1
             s.BeginMorning();
             return s;
         }
@@ -91,6 +92,9 @@ namespace Cafe.Core
         {
             Simulation s = new Simulation();
             s.State = GameState.Load(save);
+            s._pointsSeen = s.PointsEarned;   // step 5B.1: old points are not announced
+            s.NoteLotDropped();   // step 5.4
+            s.FitOldPot();   // menu pack 7
             s.BeginMorning();
             s.SyncStand();   // step 3.2: a stand whose people are not in the team is closed
             return s;
@@ -145,16 +149,30 @@ namespace Cafe.Core
         // ---------- suppliers (step 1.1) ----------
 
         /// <summary>Is this supplier open? Later ones open when enough chapters are completed.</summary>
-        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.ChaptersCompleted); }
+        public bool SupplierUnlocked(string supplierId) { return Catalog.SupplierUnlocked(supplierId, State.UnlockChapters) && !NoRestaurantFor(supplierId) && !NeedsLicence(supplierId); }
+        private bool NeedsLicence(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsUpgrade != null && !Owns(d.NeedsUpgrade); }   // step 4.8
+        private bool NoRestaurantFor(string supplierId) { SupplierDef d = Catalog.Supplier(supplierId); return d != null && d.NeedsRestaurant && !AtRestaurant; }   // step 3.6
 
         /// <summary>Why a supplier is closed ("Unlocks at: Chapter 2 done"), or null when it is open.</summary>
-        public string SupplierLockedReason(string supplierId) { return Catalog.SupplierLockText(supplierId, State.ChaptersCompleted); }
+        public string SupplierLockedReason(string supplierId) { return NoRestaurantFor(supplierId) ? "Unlocks with a rented restaurant" : Catalog.SupplierLockText(supplierId, State.UnlockChapters) ?? (NeedsLicence(supplierId) ? "Needs the alcohol licence" : null); }
+
+        /// <summary>Step 4.8: why a purchase that needs this closed supplier is refused.</summary>
+        private string SupplierNeedText(string supplierId)
+        {
+            SupplierDef d = Catalog.Supplier(supplierId);
+            return Catalog.SupplierUnlocked(supplierId, State.UnlockChapters) && NeedsLicence(supplierId) ? "Needs the alcohol licence." : "Needs the " + d.Name + " (Chapter " + d.UnlockChapters + " done).";
+        }
 
         /// <summary>Is this menu item on the menu? (hot dog and soda always; the rest after the upgrade.)</summary>
         public bool OwnsItem(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
             if (d == null) return false;
+            if (OwnDishState.IsOwnId(itemId) && State.OwnDishes.Find(itemId) == null) return false;   // step 6.14: a removed dish
+            if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
+            if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
+            if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
+            if (d.RequiresUpgrade == Catalog.UpSpecial && d.Id != State.MenuMix.Chef.Special) return false;   // step 5.3: only this week's special
             // the recipe and everything it needs (herb fries need the fryer, even after selling the fryer back)
             for (string up = d.RequiresUpgrade; up != null; )
             {
@@ -168,12 +186,28 @@ namespace Cafe.Core
         /// <summary>True while at least one thing that can be sold as food is left (RULES §6 "sold out").</summary>
         public bool FoodLeft()
         {
-            return Avail(Catalog.HotDog) > 0 || (HasFryer && Avail(Catalog.Fries) > 0) || (HasBurger && Avail(Catalog.Burger) > 0);
+            return ClassicFoodLeft() || NewMainLeft() || WagyuLeft();   // step 5.2
+        }
+
+
+        /// <summary>The food of the stand is left: a hot dog, fries or a burger.</summary>
+        internal bool ClassicFoodLeft()
+        {
+            // step 4.2: an item switched off the menu does not count
+            return (Avail(Catalog.HotDog) > 0 && !SwitchedOff(Catalog.HotDog)) || (HasFryer && Avail(Catalog.Fries) > 0 && !SwitchedOff(Catalog.Fries) && !PowerOff(Catalog.Fries))
+                || (HasBurger && Avail(Catalog.Burger) > 0 && !SwitchedOff(Catalog.Burger));
         }
 
         /// <summary>Portions that can be served right now: on the shelf plus waiting in the warmer.</summary>
         public int Avail(string itemId)
         {
+            MenuItemDef d = Catalog.Item(itemId);
+            if (d != null && d.Uses != null)   // step 3.7: a dish can be made while all its ingredients are in stock
+            {
+                int n = int.MaxValue;
+                for (int i = 0; i < d.Uses.Length; i++) n = Math.Min(n, State.Stock.Qty(d.Uses[i]));
+                return n;
+            }
             Tray t = State.Warmer.Get(itemId);
             return State.Stock.Qty(itemId) + (t == null ? 0 : t.Count);
         }
@@ -181,15 +215,18 @@ namespace Cafe.Core
         /// <summary>Chance a passerby stops right now (before the sign bonus).</summary>
         public double StopChance()
         {
-            return Demand.StopChance(State.Clock.Hour, State.Prices.Get(Catalog.HotDog), HasFryer, HasBurger, BurgerCrave, HerePlace.PriceSense)
-                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.Friends)   // RULES §6: each regular at 4+ hearts +4%
+            return Demand.StopChance(State.Clock.Hour, PriceSenseDog(), HasFryer && !SwitchedOff(Catalog.Fries) && !PowerOff(Catalog.Fries), HasBurger && !SwitchedOff(Catalog.Burger), BurgerCrave, HerePlace.PriceSense)   // step 4.2: items off the menu do not draw people
+                * (1.0 + Balance.Regulars.StopBoostPerFriend * State.Regulars.FriendsAt(State.City.Here))   // RULES §6: each regular at 4+ hearts +4% (step 4.5b: those of this street)
                 * (State.ChaptersCompleted >= Balance.Progress.WordOfMouthChapter ? Balance.Progress.WordOfMouthMultiplier : 1.0)   // RULES §6/§17: Chapter 2 reward x1.05
                 * CozyStopMultiplier()   // RULES §6: lingerers, musician, sing-along, ducking in from a shower
                 * EspressoStopMultiplier()   // step 1.1: the espresso machine draws early birds and night owls
                 * CleanStopMultiplier()   // step 1.3: x0.8 when the stand is a mess (under 40)
                 * InspectorStopMultiplier()   // step 2.5: the health grade sticker
                 * (StampActive ? Balance.Deals.StopMultiplier : 1.0)   // step 2.2: stamp card, passersby stop x1.06
-                * SeasonStopMultiplier();    // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
+                * SeasonStopMultiplier()     // step 1.2: summer food x0.9, a seasonal item on sale x1.05, Halloween candy x1.15
+                * LabelStopMultiplier()      // step 3.7: what you are known as
+                * Moments2StopMultiplier()  // step 4.5: moment boosts
+                * (OwnerHas(OwnerCatalog.Host4) ? Balance.Owner.StopFactor : 1.0);   // step 5B.1
         }
 
         /// <summary>x1.10 in the breakfast (06-10) and late (22-06) bands once the espresso machine is owned, else 1.</summary>
@@ -204,9 +241,18 @@ namespace Cafe.Core
         public double WalkerFactor()
         {
             double f = Demand.Walkers(State.Clock.Hour, HerePlace, State.Known, State.TodayEvent, State.Day);   // step 3.2: this street's traffic, weekends
-            if (State.Rival.PactDays > 0 && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
+            if (State.Rival.PactDays > 0 && !AtRestaurant && Rival.IsLunch(State.Clock.Minute)) f *= Balance.Rival.PactLunchWalkers;   // shared lunch special (RULES §15)
             f *= State.Weather.WalkerMultiplier(State.Clock.Minute);   // a shower: x1.7 at first, then x0.7 (RULES §11)
             f *= SeasonWalkerMultiplier();   // step 1.2: season, summer evenings, holiday late crowd
+            f *= LabelWalkerMultiplier();    // step 3.7: a specialist gets word of mouth
+            f *= TriviaWalkerMultiplier();   // step 4.8
+            f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
+            f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
+            f *= Rules.Guests;   // step 7.2
+            if (!AtRestaurant && (MarcoDeal == "closed" || MarcoDeal == "fight")) f *= Balance.Stories.CornerShowWalkers;   // step 8.4
+            f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
+            f *= BuzzWalkerMultiplier();   // step 5B.3: yesterday's happy food lovers
+            if (OwnerHas(OwnerCatalog.Ty5)) f *= Balance.Owner.WalkerFactor;   // step 5B.1
             return f;
         }
 
@@ -217,17 +263,27 @@ namespace Cafe.Core
         /// </summary>
         public double MyAppeal(bool useToday)
         {
-            int n = Stats.Ratings.Count;
-            double today = n > 0 ? Stats.AverageRating : Reputation;
-            double r = useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
-            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0) + (HasCocoaPot ? 1 : 0) + (HasEspresso ? 1 : 0);
             double ratio = State.Prices.Get(Catalog.HotDog) / State.Rival.Price;
-            return r - Balance.Rival.PricePenalty * (ratio - 1.0) + Balance.Rival.ExtraItemBonus * variety
-                + (State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0);
+            return AppealRating(useToday) - Balance.Rival.PricePenalty * (ratio - 1.0) + AppealVariety() + AppealSpecials();
         }
 
-        /// <summary>Share of interested passersby who go to Marco's right now (0 before he opens).</summary>
-        public double RivalStealChance { get { return State.Rival.StealChance(MyAppeal(false), State.Clock.Minute); } }
+        private double AppealRating(bool useToday)
+        {
+            int n = Stats.Ratings.Count;
+            double today = n > 0 ? Stats.AverageRating : Reputation;
+            return useToday ? today : (n >= Balance.Rival.MyTodayMinRatings ? (Reputation + today) / 2.0 : Reputation);
+        }
+
+        private double AppealVariety()
+        {
+            int variety = (HasFryer ? 1 : 0) + (HasBurger ? 1 : 0) + (HasLemonade ? 1 : 0) + (HasCocoaPot ? 1 : 0) + (HasEspresso ? 1 : 0);
+            return Balance.Rival.ExtraItemBonus * variety;
+        }
+
+        private double AppealSpecials() { return State.Specials.On && State.Specials.Total > 0 ? Balance.Rival.SpecialsBonus : 0.0; }
+
+        /// <summary>Share of interested passersby who go across the road right now (Marco at the corner, the street's rival at a restaurant).</summary>
+        public double RivalStealChance { get { double p; return RivalOpenHere(out p) ? p : 0.0; } }
 
         public PriceLabel PriceLabel { get { return State.Prices.Label(HasFryer); } }
 
@@ -235,18 +291,19 @@ namespace Cafe.Core
         public double CashNotCountingLoans { get { return State.Bank.CashNotCountingLoans(State.Wallet.Cash); } }
 
         /// <summary>Profit so far today, not counting borrowed money (RULES §17).</summary>
-        public double ProfitToday { get { return State.Ledger.ProfitToday(State.Wallet.Cash); } }
+        public double ProfitToday { get { return State.Ledger.ProfitToday(State.Wallet.Book); } }
 
         // ---------- internal helpers used by the guest code ----------
 
         internal int NextGuestId() { return _nextGuestId++; }
 
-        /// <summary>On day 1 the first non-regular passerby after 11:00 is the food critic (RULES §14).</summary>
+        /// <summary>On day 1 the first non-regular passerby after 11:00 is the food critic (RULES §14); step 4.4 street critics work the same way.</summary>
         internal bool TryMakeCritic(Guest g)
         {
-            if (!Critic.Active || Critic.State != CriticState.Waiting || State.Clock.Closed || State.Clock.Minute < Balance.Critic.FromMinute) return false;
+            if (!Critic.Active || Critic.State != CriticState.Waiting || State.Clock.Closed || State.Clock.Minute < Critic.FromMinute) return false;
             Critic.State = CriticState.Sent;
             g.IsCritic = true;
+            if (Critic.Def != null) g.CriticName = Critic.Def.Name;
             g.PatienceLeft *= Balance.Critic.PatienceMultiplier;
             return true;
         }
@@ -307,7 +364,7 @@ namespace Cafe.Core
             if (_inShop) return;   // step 3.1: the game waits while the player is building
             while (simSeconds > 1e-9 && Phase == DayPhase.Open)
             {
-                if (PendingMoment != null) return;   // the game waits for the player's answer
+                if (Asking) return;   // the game waits for the player's answer (a moment, or a story card)
                 double dt = Math.Min(Balance.Time.MaxTickSeconds, simSeconds);
                 Tick(dt);
                 simSeconds -= dt;
@@ -317,6 +374,8 @@ namespace Cafe.Core
         /// <summary>One simulation step of dt (at most 0.1) sim-seconds.</summary>
         public void Tick(double dt)
         {
+            BindOwn();   // step 6.14
+            if (_loadNotice != null) { Events.RaiseNotice(_loadNotice); _loadNotice = null; }   // step 5.4
             if (Phase != DayPhase.Open) return;
             GameClock clock = State.Clock;
 
@@ -329,7 +388,7 @@ namespace Cafe.Core
             if (!clock.FastForward)
             {
                 TickGrowth(Math.Min(23, hourBefore), minutesAdded);   // step 2.1: XP and the day's tallies, same minutes as the wages
-                double pay = State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0;
+                double pay = PayNow(State.Staff.WagesPerHour(Math.Min(23, hourBefore), HasFryer) * minutesAdded / 60.0);   // step 5B.1
                 if (pay > 0)
                 {
                     State.Wallet.Spend(pay);
@@ -338,6 +397,7 @@ namespace Cafe.Core
             }
             if (!clock.Closed && State.Staff.EveryStationStaffed(Math.Min(23, hourBefore), HasFryer)) Stats.FullCrewMinutes += minutesAdded;
             TickWarmer(minutesAdded);
+            TickTruck();   // step 4.1: the truck runs on the same game minutes (its own dice)
             if (clock.FastForward) CloseDrain();
             if (clock.Minute >= Balance.Time.MidnightMinute)
             {
@@ -353,9 +413,13 @@ namespace Cafe.Core
                 Events.RaiseClosingTime();
             }
 
+            if (!clock.Closed) TickBroth(minutesAdded);   // step 4.7: the pot only simmers while you are open
+            if (!clock.Closed) TickPub();   // step 4.8: kegs and the trivia notice
+            if (!clock.Closed && TableServiceOn) Stats.WaiterOnShift = true;   // step 5.3
             TickCozy(dt);
             TickClean(dt);
             _spawnTimer -= dt;
+            if (_spawnTimer <= 0 && StandClosedReason != null) _spawnTimer = 1.0;   // step 7.3: nobody comes to a closed stand
             if (_spawnTimer <= 0)
             {
                 Ai.Spawn();
@@ -366,13 +430,16 @@ namespace Cafe.Core
             TickInspector();   // step 2.5
             TickMoments();
             TickSeasons();
+            TickMoments2();   // step 4.5
+            TickPet(dt);   // step 8.8
             _progressTimer -= dt;
-            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); }
+            if (_progressTimer <= 0) { _progressTimer = 0.5; State.Progress.Check(this); State.Tutorial.Check(this); _storyLook = true; }
             State.Staff.UpdateFactors(Math.Min(23, (int)Math.Floor(clock.Hour)), clock.OpenMinute / 60, HasFryer);
             TickRush(dt);
             Service.Update(dt);
             if (HasTill2) Service2.Update(dt);   // step 3.4: window 2
             if (AtRestaurant) TickTables(dt);   // step 3.4: groups, tickets and waiters (nothing happens without a waiter on duty)
+            TickDelivery(dt, minutesAdded);   // step 4.3: app orders and couriers (nothing while the app is off)
 
             for (int i = GuestList.Count - 1; i >= 0; i--)
             {
@@ -380,11 +447,13 @@ namespace Cafe.Core
                 Ai.Update(GuestList[i], dt);
             }
             FlushRemovals();
+            if (_storyLook) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
         }
 
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
         private void TickRegulars()
         {
+            if (StandClosedReason != null) return;   // step 7.3
             double minute = State.Clock.Minute;
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
@@ -405,6 +474,7 @@ namespace Cafe.Core
                 _momentTimes[0] = (Balance.Cozy.FirstMomentHour + rng.Range(0, Balance.Cozy.FirstMomentSpread)) * 60.0;
                 _momentTimes[1] = (Balance.Cozy.SecondMomentHour + rng.Range(0, Balance.Cozy.SecondMomentSpread)) * 60.0;
             }
+            PlanNoiseSlot();   // step 4.5
             _momentNext = 0;
             PendingMoment = null;
             // Marco comes by in the morning, before the lunch rush (RULES §13)
@@ -421,6 +491,7 @@ namespace Cafe.Core
             if (clock.Closed || clock.FastForward || clock.Minute < _momentTimes[_momentNext] || QueueList.Count > 1 || !ServiceIdle()) return;
             _momentNext++;
             if (TryHolidayMoment()) return;   // step 1.2: trick-or-treat / gifts take the first free slot
+            if (TryEventMoment()) return;     // step 4.5: the road works sign and the generator
             if (rv.Active && rv.StopsByToday) OfferMoment(MomentIds.RivalVisit);
             else OfferRandomMoment();
         }
@@ -482,13 +553,25 @@ namespace Cafe.Core
             clock.Midnight = true;
             CloseDrain();
 
+            DeliveryMidnight();   // step 4.3: before the tickets are cleared below
             AbandonTableGroups();   // step 3.4: tables still waiting for food give up (nothing charged)
+            TruckMidnight();   // step 4.1: the truck comes home: crew paid, leftovers back on the shelves (before the spoil report)
             // guests still eating give their rating now
             for (int i = 0; i < GuestList.Count; i++) if (GuestList[i].Order != null && !GuestList[i].Rated) Ai.Rate(GuestList[i]);
 
+            NeedsMidnight();   // step 5B.3: after the last ratings
+            OwnDishMidnight();   // step 6.14: before the goals, the report and the paper
+
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
+            Moments2Bills();   // step 4.5: the noise fine and the heater's gas, before the bankrupt check
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
+            FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
+            StaffMoneyMidnight();
+            TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
+            PetMidnight();   // step 8.8
+            CookOffMidnight();   // step 8.7: before the bankrupt check (a prize counts) and the paper
+            TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
             if (Stats.Ratings.Count > 0) State.RepHistory.Add(Stats.AverageRating);
 
@@ -511,45 +594,88 @@ namespace Cafe.Core
 
             // the rival: who won the day, how Marco reacts, and the paper announcing him (RULES §13)
             PendingMoment = null;
+            StoryCardNow = null;   // step 8.1 (only possible without the Unity window): not answered, it comes again
             bool rivalWon = false;
-            if (State.Rival.Active)
+            bool marco = MarcoHere;   // step 4.4: he only competes at the corner
+            if (marco)
             {
-                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival);
+                State.Rival.Midnight(Rng, MyAppeal(true), Stats.WentToRival, MarcoDeal != "partner");
                 rivalWon = State.Rival.LastWon;
             }
-            bool rivalAnnounced = State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On);
+            else if (State.Rival.PactDays > 0) State.Rival.PactDays--;   // a shared lunch special still runs out while you are away
+            bool rivalAnnounced = Rules.Rival && !AtRestaurant && State.Rival.MaybeAnnounce(State.Day, State.Tutorial.On, State.DaysPlayed);
+            List<StreetRival> streetAnnounced = new List<StreetRival>();
+            StreetRival competed = StreetRivalsMidnight(streetAnnounced);   // step 4.4
+            if (competed != null) rivalWon = competed.LastWon;
             CleanMidnight();   // step 1.3: closing score and the spotless streak
+            _townNews.Clear();
+            BondsMidnight();   // step 8.3: before the growth, so a clash counts towards handing in notice
             GrowthMidnight();   // step 2.1: morale, stress, raises, notices
+            Moments2Staff();    // step 4.5: days worked, and a rest after going home ill
+            StaffLeftMidnight();   // step 8.3: after the leavers have left
             State.Progress.Midnight(this);   // records, goals, chapter rewards, achievements (after the rival, so his streak counts)
+            int skillPoints = OwnerMidnight();   // step 5B.1: after the chapters
+            string newName = CuisineMidnight();   // step 3.7: today's sales join the 7-day mix; the "known as" label (after the chapters)
+            List<ReviewEffect> reviews = CriticsMidnight();   // step 4.4: after the label (a Specialist is reviewed sooner)
             if (State.Suppliers.Pending != null) ApplyBadBatch(0);   // nobody answered (only possible without the Unity window): sent back
+            StreetChangesMidnight();   // step 4.6: after the chapters, before the paper
             LoyaltyMidnight();   // step 2.3: fading points and level-ups
             InspectorChapterCheck();   // step 2.5: Chapter 2 just done? plan the first visit
 
             RescueRepay();   // step 1.6: the family loan takes its $20 on a good night
-            bool over = State.Bank.CheckBankrupt(State.Wallet.Cash);
+            bool over = Rules.Bankruptcy && State.Bank.CheckBankrupt(State.Wallet.Cash);
+            if (!Rules.Bankruptcy) State.Bank.RedNights = 0;   // step 7.2: no Money trouble either
             RescueAfterCheck(over);   // step 1.6: Money trouble after the first red night
+            if (over) State.Staff.ClearTempBookings();   // step 5.2
+
+            ChallengeMidnight(over);   // step 7.3
+            MarketMidnight(over);   // step 5B.2: tonight's supplier prices, after the chapters and before the paper and the order
 
             if (!over)
             {
                 State.NextEventId = RollEvent(State.Day + 1);   // step 1.2: the season's list; holidays replace it
+                State.NextEventId = NewEventFor(State.Day + 1, State.NextEventId);   // step 4.5: a running spell or a new event replaces it
+                ApplyWeatherLock(Mode.Upcoming, State.Day + 1, ref State.NextEventId, State.NextWeather);   // step 7.2
                 PlanTomorrowWeather();
+                ApplyWeatherLock(Mode.Upcoming, State.Day + 1, ref State.NextEventId, State.NextWeather);
             }
 
             LastReport = BuildReport(over);
+            LastReport.SkillPoints = skillPoints;   // step 5B.1
+            FillOwnDishReport(LastReport);   // step 6.14
             FillSpoilReport(LastReport);   // step 2.4
+            RecordTrendDay(LastReport);   // step 6.13: the finished day goes into Trends
+            LastReport.MarketLine = over ? "" : MarketReportLine();   // step 5B.2
+            LastReport.NeedsLine = NeedsReportLine();   // step 5B.3
             LastReport.StaffLines.AddRange(Stats.StaffLines);
             LastReport.TeamLine = BuildTeamLine(Stats);
             LastReport.Inspection = Stats.Inspection;
             LastReport.InspectionLine = Stats.Inspection != null ? Stats.Inspection.ReportLine : "";
+            LastReport.Truck = _truckReport;   // step 4.1
+            LastReport.TruckLine = _truckReport != null ? _truckReport.Line : "";
             LastReport.RivalAnnounced = rivalAnnounced;
             LastReport.RivalWon = rivalWon;
+            LastReport.MarcoToday = marco;   // step 4.4
+            if (marco && MarcoDeal == "partner") LastReport.RivalWon = false;   // step 8.4: partners have no contest
+            LastReport.StreetRivalId = competed != null ? competed.Id : "";
+            LastReport.RivalActive = (marco && MarcoDeal != "partner") || competed != null;
+            LastReport.RivalName = marco ? Rival.ShopName : competed != null ? competed.Def.Shop : "";
+            for (int i = 0; i < streetAnnounced.Count; i++) LastReport.StreetAnnounced.Add(streetAnnounced[i].Id);
+            LastReport.Reviews.AddRange(reviews);
+            LastReport.KnownAsLine = KnownAsReportLine();   // step 3.7
+            LastReport.CuisineLine = CuisineSoldLine();
+            LastReport.NewKnownAs = newName;
             LastReport.News.AddRange(Newspaper.Build(this, LastReport));
             RescuePaper();   // step 1.6
             ClipPaper(LastReport);   // step 1.4: cuttings for the scrapbook
             if (Calendar.DayOfYear(State.Day) == Calendar.DaysPerYear) State.Year.Clear();   // the year in review is printed: start a new year
-            Phase = over ? DayPhase.GameOver : DayPhase.Midnight;
+            Phase = over ? DayPhase.GameOver : DayPhase.Midnight;   // (a finished challenge stays at midnight)
             State.PendingOrder.Clear();
             State.PendingTiers.Clear();
+            ClearStandingResult();
+            ClearTruckCrewFlags();   // step 4.1: the crew are back for tomorrow's plans
+            if (!over) SitesEndOfNight();   // step 5.1: tonight's planned staff moves and move to another restaurant, before the order is filled
+            if (!over) FillStandingOrders();   // step 3.6: tonight's order starts with the standing lines
             Events.RaiseDayEnded(LastReport);
             if (over) Events.RaiseGameOver();
         }
@@ -559,19 +685,23 @@ namespace Cafe.Core
             Ledger l = State.Ledger;
             DayReport r = new DayReport();
             r.Day = State.Day;
-            r.TodayEventHeadline = State.TodayEvent.Headline;
+            r.TodayEventHeadline = State.TodayEvent.TodayTitle;
             r.Season = Season;
             r.Holiday = Holiday != null ? Holiday.HolidayName : null;
             r.OpenCash = l.OpenCash;
             r.Sales = l.Sales;
             r.Wages = l.Wages;
+            r.LeanTeam = OwnerHas(OwnerCatalog.Ty4);   // step 5B.1
             r.RushDeliveries = l.Rush;
             r.AdsAndEquipment = l.Equipment;
             r.Borrowed = l.Borrowed;
             r.LoanPayment = l.LoanPayment;
             r.Rent = l.Rent;                    // step 3.2
+            r.Upkeep = l.Upkeep; r.Property = l.Property;   // step 5.4
+            r.TruckSales = l.TruckSales; r.TruckCosts = l.TruckCosts; r.TruckWages = l.TruckWages; r.TruckSold = l.TruckSold;   // step 4.1
             r.StandSales = Stats.StandSales;
             r.StandLine = Stats.StandLine ?? "";
+            r.StandingLine = StandingReportLine();   // step 3.6
             r.TilesWalked = Stats.TilesWalked;   // step 3.3
             r.WalkSeconds = Stats.WalkSeconds;
             r.KitchenLine = AtRestaurant ? KitchenReportLine(Stats.TilesWalked, Stats.WalkSeconds) : "";
@@ -579,6 +709,7 @@ namespace Cafe.Core
             r.TableLine = AtRestaurant ? TableServiceLine(Stats) : "";
             r.Window2Line = AtRestaurant && State.Furniture.HasTill2 ? "Window 2 served " + Stats.Window2Served + (Stats.Window2Served == 1 ? " guest." : " guests.") : "";
             r.PlaceName = HerePlace.Name;
+            FillDeliveryReport(r);   // step 4.3
             r.CloseCash = State.Wallet.Cash;
             r.StockUsedAtCost = l.StockUsedCost;
             r.RestockPaidLastNight = l.RestockPaid;
@@ -601,12 +732,14 @@ namespace Cafe.Core
             r.TossedCost = Stats.TossedCost;
             r.SavedForTomorrow = Stats.SavedForTomorrow;
             r.OtherSpending = l.Other;
+            r.ExtraIncome = l.Extra;   // step 4.5
+            r.FriendPlaces = l.FriendPlaces;   // step 8.3
+            r.MarcoShare = l.MarcoShare;   // step 8.4
             r.Rewards = l.Rewards;
             r.GoalsReached.AddRange(State.Progress.GoalsToday);
             r.ChaptersDone.AddRange(State.Progress.ChaptersToday);
             r.Achievements.AddRange(State.Progress.AchievementsToday);
             r.WentToRival = Stats.WentToRival;
-            r.RivalActive = State.Rival.Active;
             r.Greetings = Stats.Greetings;
             r.UsualReady = Stats.UsualReady;
             r.Lingered = Stats.Lingered;
@@ -627,6 +760,13 @@ namespace Cafe.Core
             r.SuppliersLine = SuppliersLine(Stats.SupplierLines);
             r.FreeMealsLine = FreeMealsText(Stats.FreeMeals, Stats.FreeWorth) ?? "";
             r.DealsLine = DealsLine(Stats.CombosTotal, Stats.FreeMeals, Stats.FreeWorth);
+            r.TriviaLine = TriviaReportLine();   // step 4.8
+            r.Sites.AddRange(Stats.SiteRows);   // step 5.1
+            for (int i = 0; i < Stats.SiteRows.Count; i++) r.SiteLines.Add(Stats.SiteRows[i].Line);
+            r.SiteSales = l.SiteSales; r.SiteFood = l.SiteFood; r.SiteWages = l.SiteWages; r.SiteRent = l.SiteRent;
+            r.SpiceLine = SpiceReportLine();   // menu pack 6
+            r.FranchiseFees = l.FranchiseFees; r.FranchiseSigned = l.FranchiseSigned;   // step 5.5
+            r.FranchiseLine = Stats.FranchiseCount > 0 ? "Franchises (" + Stats.FranchiseCount + "): +" + Dollars(l.FranchiseFees) + " fees" : "";
             for (int i = 0; i < State.Regulars.All.Count; i++)
             {
                 Regular rg = State.Regulars.All[i];
@@ -636,19 +776,20 @@ namespace Cafe.Core
                     Note = rg.Note.Length > 0 ? rg.Note : (rg.Came ? "Came" : (rg.Plan ? "Did not make it" : "Not today"))
                 });
             }
-            if (r.InTheRed && !over)
+            if (r.InTheRed && !over && Rules.Bankruptcy)
             {
                 r.RedWarning = "You are " + Wallet.Money(-State.Wallet.Cash) + " in the red. Get back above $0 by tomorrow at midnight, or the stand goes bankrupt and the game is over. "
-                    + (State.Bank.HasLoan ? "Sell more or pay less for stock." : "A loan from the Bank can tide you over.");
+                    + (State.Bank.HasLoan ? "Sell more or pay less for stock." : "A loan from Money, Loans can tide you over.");
             }
             if (over)
             {
                 r.RedWarning = "Day " + State.Day + " ended " + Wallet.Money(-State.Wallet.Cash) + " in the red, the second night in a row. The bank has closed the stand.";
             }
-            r.NextEventHeadline = State.NextEvent.Headline;
+            r.NextEventHeadline = NextHeadline();   // step 4.5: "Road works, day 2 of 3"
             r.NextEventText = State.NextEvent.Text;
             foreach (KeyValuePair<string, int> kv in Stats.SoldByItem) r.SoldByItem[kv.Key] = kv.Value;
             for (int i = 0; i < Catalog.Items.Length; i++) r.StockLeft[Catalog.Items[i].Id] = State.Stock.Qty(Catalog.Items[i].Id);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) r.StockLeft[Catalog.Ingredients[i].Id] = State.Stock.Qty(Catalog.Ingredients[i].Id);
             for (int i = 0; i < Catalog.Extras.Length; i++) r.StockLeft[Catalog.Extras[i].Id] = State.Stock.Qty(Catalog.Extras[i].Id);
             foreach (KeyValuePair<string, int> kv in Stats.ExtrasUsed) r.ExtrasUsed[kv.Key] = kv.Value;
             return r;
@@ -662,12 +803,14 @@ namespace Cafe.Core
         /// </summary>
         public bool StartNextDay()
         {
-            if (Phase != DayPhase.Midnight) return false;
+            BindOwn();   // step 6.14
+            if (Phase != DayPhase.Midnight || ChallengeFinished) return false;
             double total = OrderTotal();
             if (total > 0 && total > State.Wallet.Cash + 1e-9) return false;
             if (OrderBlockReason() != null) return false;   // step 2.4: the cooler is too small for this order
             _rescueOpen = false;   // step 1.6
 
+            ApplyPendingRules();   // step 7.2: rules changed yesterday count from this morning
             AgeStock();   // step 2.4: every batch loses a night; the ones at 0 go in the bin (the report already counted them)
 
             State.Wallet.Spend(total);
@@ -682,17 +825,21 @@ namespace Cafe.Core
 
             if (any) State.Tutorial.Note(Tutorial.FlagRestock);
             State.Day++;
+            State.Sites.MovedTonight = false;   // step 5.1
             CityMorning();   // step 3.2: move into the restaurant, or back to the stand
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);
+            ApplyWeatherLock(Rules, State.Day, ref State.TodayEventId, State.Weather);   // step 7.2
             if (State.TodayEvent.Snow) RainMudAtOpening();
             State.Specials.RollOver();   // last night's leftovers go on the board
             int newApplicants = State.Staff.NewMorning(Rng, State.Reputation);
+            StoryApplicants();   // step 8.2
             GrowthMorning();   // step 2.1: who rests today (sick days roll the dice only for unhappy people)
+            TempMorning();   // step 5.2: booked temps join (after the rests, before the opening time is worked out)
             BeginMorning();
             State.Ledger.RestockPaid = total; // information for the report (the ledger is not saved)
             Events.RaiseDayStarted(State.Day);
-            if (newApplicants > 0) Events.RaiseNotice(newApplicants + " new applicant" + (newApplicants > 1 ? "s" : "") + ". See Staff, Hire.");
+            if (newApplicants > 0) Events.RaiseNotice(newApplicants + " new applicant" + (newApplicants > 1 ? "s" : "") + ". See Team, Hire.");
             if (OpenedLate) Events.RaiseNotice("Opening late. Nobody was scheduled at " + GameClock.Format(State.Clock.PlannedOpenMinute) + ", so the stand opens at " + GameClock.Format(State.Clock.OpenMinute) + ".");
             return true;
         }
@@ -701,7 +848,8 @@ namespace Cafe.Core
         private void BeginMorning()
         {
             GameClock clock = State.Clock;
-            int planned = clock.PlannedOpenMinute;
+            int planned = Math.Max(clock.PlannedOpenMinute, Rules.OpenFrom * 60);   // step 7.3
+            TruckPlanMorning();   // step 4.1: the truck's crew are off today's grid before the opening time is worked out
             // nobody scheduled at the planned time: the stand opens at the first scheduled hour (RULES §1)
             int open = State.Staff.FirstStaffedHour(planned / 60, HasFryer) * 60;
             if (open < planned) open = planned;
@@ -709,7 +857,8 @@ namespace Cafe.Core
             int cover = State.Staff.CoverEndHour(open / 60, HasFryer) * 60;
             int want = clock.WantedCloseMinute;
             int close = Math.Max(open + 60, Math.Min(want, cover));
-            if (cover <= open) close = open;
+            if (Rules.OpenUntil > 0) close = Math.Min(close, Rules.OpenUntil * 60);
+            if (cover <= open || close < open) close = open;
             clock.StartDay(open, close);
 
             for (int i = 0; i < GuestList.Count; i++) Events.RaiseGuestRemoved(GuestList[i]);
@@ -720,33 +869,55 @@ namespace Cafe.Core
             Service2.Reset();   // step 3.4
             _groups.Clear(); _waiters.Clear(); _tickets.Clear(); _now = 0;
             State.Warmer.ClearFood();
+            ClearStandingResult();   // step 3.6
             _drained = false;
             _seatTaken = new bool[0];
             _seatKeys = new int[0];   // a new morning: nobody is seated, so seats are not matched with the old ones
             RefreshSeats();
             Stats = new DayStats();
+            State.OwnDishes.NewMorning();   // step 6.14: after the last guests are gone
             _kitchenToday.Clear();   // step 3.3: the heat map starts again every morning (it is kept through the night)
             FoldMorningSpoil();   // step 2.4
+            BrothMorning();   // step 4.7
+            PubMorning();   // step 4.8
             Stats.SupplierLines.AddRange(State.Suppliers.MorningLines);   // step 2.3: level-ups and samples from the overnight delivery (saved, so a loaded morning keeps them)
             GrowthDayLines();
             State.Progress.NewMorning();
-            Critic.Reset(State.Day);
-            State.Regulars.PlanDay(State.Rng.State, State.Day, StampActive ? Balance.Deals.RegularComeMultiplier : 1.0);   // who comes today (own dice, so a loaded save plays the same)
-            bool rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
+            Critic.Reset(AtRestaurant ? 0 : State.DaysPlayed);   // the first day's critic visits the stand
+            State.Regulars.PlanDay(State.Rng.State, State.Day, (StampActive ? Balance.Deals.RegularComeMultiplier : 1.0) * (OwnerHas(OwnerCatalog.Host2) ? Balance.Owner.RegularFactor : 1.0), State.City.Here);   // step 5B.1   // who comes today (own dice, so a loaded save plays the same)
+            bool rivalOpened = false;
+            if (Rules.Rival) rivalOpened = State.Rival.Morning(State.Rng.State, State.Day);
+            else { State.Rival.StopsByToday = false; State.Rival.SignatureToday = false; }   // step 7.2
+            if (AtRestaurant) { State.Rival.StopsByToday = false; rivalOpened = false; }   // step 4.4: Marco stays at the corner
+            StreetChangesMorning();   // step 4.6
+            StreetMorning();   // step 4.4: street rivals and this street's critic
+            DailyCritic();   // step 7.3
+            if (StandClosedReason != null) Events.RaiseNotice(StandClosedReason);
+            FitMenuCap(FoodsNowOn());
             PlanMoments();
             if (State.Suppliers.Pending != null) PendingMoment = BuildBadMoment();   // step 2.3: a bad batch waits before the first guest
             CozyMorning();
             SeasonMorning();
+            Moments2Morning();   // step 4.5
             CleanMorning();
+            StoryMorning();   // step 8.1: after the regulars' plan, before the save snapshot
+            CookOffTidy();   // step 8.7
+            PetMorning();   // step 8.8
             InspectorMorning();   // step 2.5: plan, fix and check today's visit (before the save snapshot)
+            EnsureSpecial();   // step 5.3: a restaurant without this week's offers gets them (before the save snapshot)
+            State.Wallet.OpenBooks();
             State.Ledger.Reset(State.Wallet.Cash);
             _spawnTimer = Balance.Guests.FirstSpawnSeconds;
             Phase = DayPhase.Open;
             State.Staff.UpdateFactors(open / 60, open / 60, HasFryer);
 
             _tasteSeed = State.Rng.State;   // step 3.1: guests' taste has its own dice, seeded from this (a loaded morning has the same number)
+            DeliveryMorning();   // step 4.3: its own dice, seeded from the same number
             MorningSnapshot = new SaveState();
             State.Save(MorningSnapshot);
+            TruckLeaveMorning();   // step 4.1: fees and loading happen after the snapshot, so a loaded morning sends it out again
+            CookOffDayStart();   // step 8.7: the same for the cook-off portion
+            PetDayStart();   // step 8.8
             if (Calendar.IsFirstDayOfSeason(State.Day)) Events.RaiseNotice(Calendar.Name(Season) + " is here. " + SeasonBlurb(Season));
             if (Holiday != null) Events.RaiseNotice("Today is " + Holiday.HolidayName + "! " + Holiday.Text);
             if (rivalOpened) Events.RaiseNotice(Rival.ShopName + " opened across the street. They want your lunch crowd: keep prices fair and ratings high.");

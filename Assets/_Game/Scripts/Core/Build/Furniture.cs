@@ -24,6 +24,22 @@ namespace Cafe.Core
         public const string MachineFryer = "fryer";
         public const string MachineDrinks = "drinks";
         public const string MachineTill = "till";         // step 3.4: the second till on the counter (fixed, window 2)
+        public const string MachineWalkIn = "walkin";     // step 3.6: the walk-in cooler behind the kitchen (fixed)
+        public const string MachineOven = "oven";         // step 3.7: the big machines
+        public const string MachinePasta = "pasta";
+        public const string MachinePlancha = "plancha";
+        public const string MachineSteamer = "steamer";
+        public const string MachineWok = "wok";           // menu pack 2: the wok burner (Filipino food; Chinese wok dishes too)
+        public const string MachineBamboo = "bamboo";     // menu pack 3: the bamboo steamer (Chinese dim sum)
+        public const string MachineKoreanGrill = "kgrill"; // menu pack 4: the Korean grill (hot stone bowls, bulgogi and the little table grills)
+        public const string MachineTandoor = "tandoor";   // menu pack 5: the clay oven (Indian food)
+        public const string MachineStockPot = "stockpot"; // step 4.7: the broth pot (ramen)
+        public const string MachineNoodle = "noodle";     // step 4.7: the noodle boiler (ramen, gyoza, green tea)
+        public const string MachineBar = "bar";           // step 4.8: the bar counter (pub food)
+        public const string MachineRange = "range";       // step 5.3: range + oven
+        public const string MachineRotisserie = "rotisserie";   // menu pack 8: the vertical rotisserie (shawarma)
+        public const string MachineWineFridge = "winefridge";
+        public const string MachineTaps = "taps";         // step 4.8: the beer taps
         public const string StyleModern = "modern";
         public const string StyleRustic = "rustic";
         public const string StyleCute = "cute";
@@ -41,6 +57,12 @@ namespace Cafe.Core
         public string[] Venues = { Balance.Build.StandVenue };
         /// <summary>Step 3.4: stands in one fixed place (the second till): no move, no turn, not placed with the mouse.</summary>
         public bool Fixed;
+        /// <summary>Step 3.7: a big machine (bought, one of each; not one of the kitchen's free ones or a second copy).</summary>
+        public bool Big;
+        /// <summary>Step 4.5: chapters you must have completed before the Shop sells it (0 = always).</summary>
+        public int UnlockChapters;
+        /// <summary>Step 4.5: what the item does, for the Shop card ("" = only looks and cozy points).</summary>
+        public string Effect = "";
 
         public int Seats { get { return SeatSpots.Length; } }
         public bool IsMachine { get { return Kind == KindMachine; } }
@@ -83,6 +105,8 @@ namespace Cafe.Core
         public int SeatCap;
         /// <summary>Step 3.3: rooms inside the area (null = the whole area allows <see cref="Kinds"/>). An item must fit whole inside one room that allows its kind.</summary>
         public BuildZone[] Zones;
+        /// <summary>Step 5.4: the floor of an own building (null = the whole room is floor). Zones are then the largest lot's boxes.</summary>
+        public FloorPlan Plan;
 
         public static readonly BuildArea StandPatio = new BuildArea
         {
@@ -115,6 +139,29 @@ namespace Cafe.Core
                         Kinds = new[] { FurnitureDef.KindTable, FurnitureDef.KindSeating, FurnitureDef.KindDecor } }
                 }
             };
+        }
+
+        /// <summary>Step 5.4: an own building. The same id as the rented restaurant on that street; the zones are the largest lot, the floor says the rest.</summary>
+        public static BuildArea OwnLot(string placeId, FloorPlan plan)
+        {
+            BuildArea a = Restaurant(placeId);
+            a.X0 = Balance.Lot.KitchenX0; a.Z0 = Balance.Lot.KitchenZ0;
+            a.Width = Balance.Lot.DiningX0 + Balance.Lot.DiningCellsX * Balance.Build.CellSize - a.X0;   // x -8.5 to 16.0
+            a.Depth = Balance.City.RoomZ0 + Balance.City.RoomDepth - a.Z0;
+            a.SeatCap = Balance.Lot.SeatCap;
+            a.Plan = plan;
+            a.Zones[0].X0 = Balance.Lot.KitchenX0; a.Zones[0].Z0 = Balance.Lot.KitchenZ0;
+            a.Zones[1].Z0 = Balance.Lot.DiningZ0; a.Zones[1].X1 = a.X0 + a.Width;
+            return a;
+        }
+
+        /// <summary>Step 5.4: the area you are in now: <see cref="ById"/> plus the floor of an own building. Use this wherever the current area is meant.</summary>
+        public static BuildArea For(FurnitureState f) { return For(f.AreaId, f.Plan); }
+
+        public static BuildArea For(string areaId, FloorPlan plan)
+        {
+            BuildArea a = ById(areaId);
+            return plan != null && a != null && a.IsRestaurant ? OwnLot(areaId.Substring(Balance.City.AreaPrefix.Length), plan) : a;
         }
 
         /// <summary>The area with this id (the patio, or the dining room of a neighbourhood you can rent), or null.</summary>
@@ -158,7 +205,13 @@ namespace Cafe.Core
             for (int i = 0; i < Zones.Length; i++)
             {
                 if (!Zones[i].Holds(x0, z0, x1, z1)) continue;
-                if (Zones[i].AllowsKind(d.Kind)) return null;
+                // step 5.4: in an own building every cell under it must be floor too
+                if (Zones[i].AllowsKind(d.Kind))
+                {
+                    if (Plan == null) return null;
+                    if (!Plan.Covers(d.Kind == FurnitureDef.KindMachine, x0, z0, x1, z1)) return "That is outside the " + Zones[i].Name + ".";
+                    return d.Kind != FurnitureDef.KindMachine && Plan.WallInside(x0, z0, x1, z1) ? FloorPlan.WallInWayText : null;   // step 5.4b
+                }
                 other = Zones[i];
             }
             if (other == null) return "That is outside the " + Word + ".";
@@ -221,6 +274,8 @@ namespace Cafe.Core
         /// <summary>What is put away in the other area while you are away from it (the patio's items while you are at the restaurant), and its id ("" = nothing).</summary>
         public readonly List<PlacedItem> Other = new List<PlacedItem>();
         public string OtherAreaId = "";
+        /// <summary>Step 5.4: the floor of the restaurant you are in when the building is yours (null = a rented shell, or the stand). Site data: it parks with the site.</summary>
+        public FloorPlan Plan { get; internal set; }
 
         public static FurnitureState NewGame()
         {
@@ -275,7 +330,7 @@ namespace Cafe.Core
         /// Move into a rented restaurant: the patio's items are put away, the dining room starts with the two old tables (paid $0, they sell
         /// for $0). Whatever was left of an older lease is gone.
         /// </summary>
-        internal void EnterRestaurant(string areaId, ICollection<string> owned)
+        internal void EnterRestaurant(string areaId, ICollection<string> owned, FloorPlan plan = null)
         {
             if (AtRestaurant) LeaveRestaurant();
             Other.Clear();
@@ -283,6 +338,7 @@ namespace Cafe.Core
             Items.Clear();
             OtherAreaId = AreaId;
             AreaId = areaId;
+            Plan = plan;
             FurnitureDef d = Catalog.FurnitureItem(Catalog.FurnTableClassic);
             for (int i = 0; i < Balance.City.FreeTables; i++)
                 Items.Add(new PlacedItem { Uid = NextUid++, Id = d.Id, X = Balance.City.FreeTableX, Z = i == 0 ? Balance.City.FreeTable1Z : Balance.City.FreeTable2Z, Rot = 0, Color = 0, Paid = 0.0, Original = false });
@@ -311,7 +367,7 @@ namespace Cafe.Core
         public bool HasTill2 { get { return MachineCount(FurnitureDef.MachineTill) > 0; } }
 
         /// <summary>Step 3.4: the machine copies you bought (grill or fryer with Paid above 0, not the free first copies).</summary>
-        public int PaidMachines { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && !Items[i].Def.Fixed && Items[i].Paid > 0) n++; return n; } }
+        public int PaidMachines { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.IsMachine && !Items[i].Def.Fixed && !Items[i].Def.Big && Items[i].Paid > 0) n++; return n; } }
 
         /// <summary>The placed machine with this role (the first), or null.</summary>
         public PlacedItem MachineOf(string role)
@@ -326,7 +382,7 @@ namespace Cafe.Core
             List<PlacedItem> l = new List<PlacedItem>();
             for (int i = 0; i < Items.Count; i++) if (candidate == null || Items[i].Uid != candidate.Uid) l.Add(Items[i]);
             if (candidate != null) l.Add(candidate);
-            return KitchenMap.Compute(l).Unreachable;
+            return KitchenMap.Compute(l, Plan).Unreachable;
         }
 
         /// <summary>
@@ -336,7 +392,7 @@ namespace Cafe.Core
         internal bool EnsureMachines(ICollection<string> owned)
         {
             if (!AtRestaurant) return false;
-            BuildArea area = BuildArea.ById(AreaId);
+            BuildArea area = BuildArea.For(this);
             if (area == null || area.Zones == null) return false;
             bool added = false;
             for (int m = 0; m < Catalog.Machines.Length; m++)
@@ -360,10 +416,10 @@ namespace Cafe.Core
             double dx = d.Id == Catalog.FurnGrill ? Balance.Kitchen.GrillX : d.Id == Catalog.FurnFryer ? Balance.Kitchen.FryerX : Balance.Kitchen.DrinksX;
             double dz = d.Id == Catalog.FurnGrill ? Balance.Kitchen.GrillZ : d.Id == Catalog.FurnFryer ? Balance.Kitchen.FryerZ : Balance.Kitchen.DrinksZ;
             if (MachineSpotOk(area, d, dx, dz)) { x = dx; z = dz; return true; }
-            for (int iz = 0; iz < Balance.Kitchen.CellsZ; iz++)
-                for (int ix = 0; ix < Balance.Kitchen.CellsX; ix++)
+            for (int iz = 0; iz < KitchenMap.CellsZ; iz++)
+                for (int ix = 0; ix < KitchenMap.CellsX; ix++)
                 {
-                    double cx = Balance.Kitchen.X0 + (ix + d.W / 2.0) * area.Cell, cz = Balance.Kitchen.Z0 + (iz + d.D / 2.0) * area.Cell;
+                    double cx = KitchenMap.X0 + (ix + d.W / 2.0) * area.Cell, cz = KitchenMap.Z0 + (iz + d.D / 2.0) * area.Cell;
                     if (MachineSpotOk(area, d, cx, cz)) { x = cx; z = cz; return true; }
                 }
             x = 0; z = 0;
@@ -385,6 +441,7 @@ namespace Cafe.Core
             Other.Clear();
             AreaId = Balance.Build.StandAreaId;
             OtherAreaId = "";
+            Plan = null;
         }
 
         public int SeatCount { get { int n = 0; for (int i = 0; i < Items.Count; i++) n += Items[i].Def.Seats; return n; } }
@@ -392,12 +449,12 @@ namespace Cafe.Core
         /// <summary>Tables and benches placed (what "second table" means now).</summary>
         public int SeatingItems { get { int n = 0; for (int i = 0; i < Items.Count; i++) if (Items[i].Def.HasSeats) n++; return n; } }
 
-        public double CozyPoints { get { double c = 0; for (int i = 0; i < Items.Count; i++) c += Items[i].Def.Cozy; return c; } }
+        public double CozyPoints { get { double c = Plan == null ? 0.0 : Plan.WindowCozy; for (int i = 0; i < Items.Count; i++) c += Items[i].Def.Cozy; return c; } }
 
         /// <summary>Cozy points as one guest sees them: items that match their taste count x1.5.</summary>
         public double CozyPointsFor(string taste)
         {
-            double c = 0;
+            double c = Plan == null ? 0.0 : Plan.WindowCozy;   // step 5.4b: windows
             for (int i = 0; i < Items.Count; i++)
             {
                 FurnitureDef d = Items[i].Def;
@@ -406,16 +463,30 @@ namespace Cafe.Core
             return c;
         }
 
+        /// <summary>The one spot a fixed item stands in (the second till on the counter, the walk-in behind the back wall).</summary>
+        public static Vec2 FixedSpot(FurnitureDef d, FloorPlan plan = null)
+        {
+            if (d.Machine != FurnitureDef.MachineWalkIn) return new Vec2(Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z);
+            return plan != null ? plan.WalkInSpot : new Vec2(Balance.Storage.WalkInX, Balance.Storage.WalkInZ);   // step 5.4: it stands behind your own back wall
+        }
+
+        private static bool AtFixedSpot(FurnitureDef d, int rot, double x, double z, FloorPlan plan)
+        {
+            Vec2 s = FixedSpot(d, plan);
+            return rot == 0 && Math.Abs(x - s.X) < 1e-6 && Math.Abs(z - s.Z) < 1e-6;
+        }
+
         /// <summary>Why this footprint does not work in this area (null = it fits). <paramref name="ignoreUid"/> is an item that is being moved.</summary>
         public string FitReason(BuildArea area, FurnitureDef d, int rot, double cx, double cz, int ignoreUid)
         {
             double w = d.Width(rot), dd = d.Depth(rot);
             double x0 = cx - w / 2.0, x1 = cx + w / 2.0, z0 = cz - dd / 2.0, z1 = cz + dd / 2.0;
-            if (!area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
+            // step 3.6: the walk-in stands behind the back wall, outside the area
+            if (d.Machine != FurnitureDef.MachineWalkIn && !area.Contains(x0, z0, x1, z1)) return "That is outside the " + area.Word + ".";
             if (d.Fixed)
             {
                 // step 3.4: the second till stands in one place on the counter, outside both rooms
-                if (rot != 0 || Math.Abs(cx - Balance.Kitchen.Till2X) > 1e-6 || Math.Abs(cz - Balance.Kitchen.Till2Z) > 1e-6) return "The till only goes on the counter.";
+                if (!AtFixedSpot(d, rot, cx, cz, area.Plan)) return d.Machine == FurnitureDef.MachineWalkIn ? "The walk-in only goes behind the kitchen." : "The till only goes on the counter.";
             }
             else
             {
@@ -432,6 +503,17 @@ namespace Cafe.Core
                 if (x0 < a1 - e && a0 < x1 - e && z0 < b1 - e && b0 < z1 - e) return "Something is already there.";
             }
             return null;
+        }
+
+        /// <summary>Step 5.4: after the floor changed, the walk-in stands behind the new back wall.</summary>
+        internal void PlaceWalkIn()
+        {
+            for (int i = 0; i < Items.Count; i++)
+                if (Items[i].Def.Machine == FurnitureDef.MachineWalkIn)
+                {
+                    Vec2 s = FixedSpot(Items[i].Def, Plan);
+                    Items[i].X = s.X; Items[i].Z = s.Z;
+                }
         }
 
         // ---------- save / load ----------
@@ -458,8 +540,10 @@ namespace Cafe.Core
         /// With a block, silly values are fixed in this order: unknown ids dropped, items outside the area dropped, overlapping
         /// items dropped (first placed wins), more seats than the cap dropped; turn and colour clamped, negative paid = 0.
         /// </summary>
-        internal void Load(SaveState s, ICollection<string> owned, string restaurantAreaId = null, bool hereIsRestaurant = false)
+        internal void Load(SaveState s, ICollection<string> owned, string restaurantAreaId = null, bool hereIsRestaurant = false, FloorPlan plan = null)
         {
+            Plan = hereIsRestaurant && restaurantAreaId != null ? plan : null;   // step 5.4
+            LotDroppedPaid = 0; LotDropped = 0;
             Items.Clear();
             Other.Clear();
             AreaId = Balance.Build.StandAreaId;
@@ -491,7 +575,7 @@ namespace Cafe.Core
             HashSet<int> uids = new HashSet<int>();
             int maxUid = 0;
             List<PlacedItem> stand = Sanitize(standSaved, BuildArea.StandPatio, true, uids, ref maxUid);
-            List<PlacedItem> room = restaurantAreaId == null ? new List<PlacedItem>() : Sanitize(roomSaved, BuildArea.ById(restaurantAreaId), false, uids, ref maxUid);
+            List<PlacedItem> room = restaurantAreaId == null ? new List<PlacedItem>() : Sanitize(roomSaved, BuildArea.For(restaurantAreaId, Plan), false, uids, ref maxUid);
             NextUid = Math.Max(Math.Max(1, f.NextUid), maxUid + 1);
             for (int i = 0; i < stand.Count; i++) if (stand[i].Uid == 0) stand[i].Uid = NextUid++;
             for (int i = 0; i < room.Count; i++) if (room[i].Uid == 0) room[i].Uid = NextUid++;
@@ -509,6 +593,25 @@ namespace Cafe.Core
             }
         }
 
+        /// <summary>Step 5.1: swap the dining room you are in for another restaurant's (the patio stays put away), with the same clean-up as a load.</summary>
+        internal void LoadRoom(List<FurnitureItemSave> saved, string areaId, ICollection<string> owned, FloorPlan plan = null)
+        {
+            Plan = plan;
+            LotDroppedPaid = 0; LotDropped = 0;
+            Items.Clear();
+            AreaId = areaId;
+            LoadRefund = 0;
+            HashSet<int> uids = new HashSet<int>();
+            for (int i = 0; i < Other.Count; i++) uids.Add(Other[i].Uid);
+            int maxUid = 0;
+            List<PlacedItem> room = Sanitize(saved, BuildArea.For(areaId, Plan), false, uids, ref maxUid);
+            NextUid = Math.Max(NextUid, maxUid + 1);
+            for (int i = 0; i < room.Count; i++) if (room[i].Uid == 0) room[i].Uid = NextUid++;
+            Items.AddRange(room);
+            LoadRefund += DropFryerMachine(owned);
+            EnsureMachines(owned);
+        }
+
         /// <summary>A fryer machine without the Fryer upgrade is not a real thing: it goes. A bought second fryer is sold back for half; that cash is returned.</summary>
         internal double DropFryerMachine(ICollection<string> owned)
         {
@@ -521,6 +624,9 @@ namespace Cafe.Core
 
         /// <summary>Step 3.4: cash owed to the player by load fixes (a second grill or fryer without the second till is sold back for half). The caller adds it to the wallet.</summary>
         internal double LoadRefund;
+        /// <summary>Step 5.4: the last load sold back this many items that stood on no floor of an own building, for the price paid (part of <see cref="LoadRefund"/>).</summary>
+        internal int LotDropped;
+        internal double LotDroppedPaid;
 
         /// <summary>The load fixes for one area (see <see cref="Load"/>); the original table only exists on the patio.</summary>
         private List<PlacedItem> Sanitize(List<FurnitureItemSave> saved, BuildArea area, bool allowOriginal, HashSet<int> uids, ref int maxUid)
@@ -547,13 +653,15 @@ namespace Cafe.Core
             for (int i = 0; i < raw.Count; i++)
             {
                 double a0, b0, a1, b1;
+                if (area.Plan != null && raw[i].Def.Machine == FurnitureDef.MachineWalkIn) { Vec2 w = FixedSpot(raw[i].Def, area.Plan); raw[i].X = w.X; raw[i].Z = w.Z; }   // step 5.4
                 raw[i].Rect(out a0, out b0, out a1, out b1);
-                if (raw[i].Def.Fixed)   // step 3.4: the second till: only in its one place
+                if (raw[i].Def.Fixed)   // step 3.4: the second till: only in its one place (step 3.6: the walk-in too, outside the area)
                 {
-                    if (raw[i].Rot == 0 && Math.Abs(raw[i].X - Balance.Kitchen.Till2X) < 1e-6 && Math.Abs(raw[i].Z - Balance.Kitchen.Till2Z) < 1e-6 && area.Contains(a0, b0, a1, b1)) inside.Add(raw[i]);
+                    if (AtFixedSpot(raw[i].Def, raw[i].Rot, raw[i].X, raw[i].Z, area.Plan) && (raw[i].Def.Machine == FurnitureDef.MachineWalkIn || area.Contains(a0, b0, a1, b1))) inside.Add(raw[i]);
                     continue;
                 }
                 if (area.Contains(a0, b0, a1, b1) && area.ZoneReason(raw[i].Def, a0, b0, a1, b1) == null) inside.Add(raw[i]);   // step 3.3: also whole inside a room that allows it
+                else if (area.Plan != null) { LotDropped++; LotDroppedPaid += raw[i].Paid; LoadRefund += raw[i].Paid; }   // step 5.4: paid back in full
             }
             // overlapping (first placed wins) and over the seat cap
             List<PlacedItem> kept = new List<PlacedItem>();
@@ -576,24 +684,24 @@ namespace Cafe.Core
                 {
                     if (p.Def.Fixed)
                     {
-                        // step 3.4: one second till; its price is the catalogue price
+                        // step 3.4: one second till (step 3.6: one walk-in); its price is the catalogue price
                         bool have = false;
-                        for (int k = 0; k < kept.Count; k++) if (kept[k].Def.Fixed) have = true;
+                        for (int k = 0; k < kept.Count; k++) if (kept[k].Id == p.Id) have = true;
                         if (have) continue;
-                        p.Paid = Balance.Kitchen.Till2Price; p.Color = 0;
+                        p.Paid = p.Def.Price; p.Color = 0;
                     }
                     else
                     {
                         // step 3.3: a second free copy of a machine is dropped (first wins); step 3.4: a bought copy (Paid above 0) is the second grill or fryer
-                        bool bought = p.Paid > 0;
+                        bool bought = p.Paid > 0 || p.Def.Big;   // step 3.7: a big machine is always a bought one
                         int free = 0, paid = 0;
                         for (int k = 0; k < kept.Count; k++)
                             if (kept[k].Def.IsMachine && kept[k].Def.Machine == p.Def.Machine) { if (kept[k].Paid > 0) paid++; else free++; }
-                        if (bought) { if (paid >= 1 || free + paid >= Catalog.MaxCopies(p.Def.Machine) || Catalog.CopyPrice(p.Def.Machine) <= 0) continue; }
+                        if (bought) { if (free + paid >= Catalog.MaxCopies(p.Def.Machine, area.Plan != null) || paid >= Math.Max(1, Catalog.MaxCopies(p.Def.Machine, area.Plan != null) - Balance.Kitchen.FreeCopies) || Catalog.CopyPrice(p.Def.Machine) <= 0) continue; }
                         else if (free >= Balance.Kitchen.FreeCopies) continue;
                         List<PlacedItem> test = new List<PlacedItem>(kept);
                         test.Add(p);
-                        if (KitchenMap.Compute(test).Unreachable != null) continue;   // one that would cut staff off from a machine is dropped
+                        if (KitchenMap.Compute(test, area.Plan).Unreachable != null) continue;   // one that would cut staff off from a machine is dropped
                         p.Paid = bought ? Catalog.CopyPrice(p.Def.Machine) : 0.0; p.Color = 0;   // free first copies cost nothing, bought ones the catalogue price
                     }
                 }
@@ -607,10 +715,10 @@ namespace Cafe.Core
             }
             // step 3.4: a second grill or fryer needs the second till; without it the copy is sold back for half
             bool tillKept = false;
-            for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Fixed) tillKept = true;
+            for (int i = 0; i < kept.Count; i++) if (kept[i].Def.Machine == FurnitureDef.MachineTill) tillKept = true;
             if (!tillKept)
                 for (int i = kept.Count - 1; i >= 0; i--)
-                    if (kept[i].Def.IsMachine && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
+                    if (kept[i].Def.IsMachine && !kept[i].Def.Fixed && !kept[i].Def.Big && kept[i].Paid > 0) { LoadRefund += kept[i].Paid * Balance.Build.SellBackFactor; kept.RemoveAt(i); }
             return kept;
         }
     }

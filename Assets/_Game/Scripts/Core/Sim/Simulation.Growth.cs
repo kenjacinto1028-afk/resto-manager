@@ -24,6 +24,7 @@ namespace Cafe.Core
                 e.WorkedMinutes += minutes;
                 if (hour < Balance.Staff.NightEndHour) e.NightMinutes += minutes;
                 if (busy) e.BusyMinutes += minutes;
+                if (e.IsTemp) continue;   // step 5.2: no XP
                 double hrs = minutes / 60.0 * GrowthRules.PersonalityXp(e.Personality);
                 if (Stations.IsServiceStation(st.Today.StationOf(e.Id, hour)))   // step 3.4: counters and waiters train Service
                 {
@@ -39,6 +40,7 @@ namespace Cafe.Core
         {
             int level = skill == 0 ? e.Cook : skill == 1 ? e.Service : e.Charm;
             if (level >= Balance.Staff.SkillMax) return;
+            if (e.Id == "milo") amount *= Balance.Stories.MiloLearn;   // step 8.2
             double xp = (skill == 0 ? e.XpCook : skill == 1 ? e.XpService : e.XpCharm) + amount;
             if (xp < GrowthRules.XpNeeded(level) - 1e-9)
             {
@@ -70,10 +72,15 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.AtStand) continue;   // step 3.2: the people at the stand work there every day
+                if ((e.AtStand || e.OnTruck) && e.TrainSkill != "") RefundTraining(e);   // step 3.5: sent to the stand after booking
+                if (!Rules.StaffMood) CalmDown(e);   // step 7.2
+                if (e.WeekendsOnly && !Demand.IsWeekend(State.Day)) { e.RestToday = 5; continue; }   // step 8.2
+                if (e.IsRelative || e.IsTemp || e.AtStand || e.OnTruck) continue;   // step 3.2: the people at the stand work there every day
+                if (e.TrainSkill != "" && e.ForcedRest == 0) { e.RestToday = 4; continue; }   // step 3.5: a booked training day (no sick roll)
+                if (e.TrainSkill != "") RefundTraining(e);   // burned out: the booking is off
                 if (e.ForcedRest > 0) e.RestToday = 3;
                 else if (e.OffTomorrow) e.RestToday = 1;
-                else if (GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
+                else if (Rules.StaffMood && GrowthRules.MoodOf(e) == Mood.Unhappy && Rng.Chance(Balance.Growth.SickChance))
                 {
                     e.RestToday = 2;
                     Events.RaiseNotice(e.Name + " called in sick.");
@@ -82,7 +89,7 @@ namespace Cafe.Core
             for (int i = 0; i < st.People.Count; i++)
             {
                 Employee e = st.People[i];
-                if (e.IsRelative || e.AtStand || e.RestToday != 0) continue;
+                if (e.IsRelative || e.AtStand || e.OnTruck || e.RestToday != 0) continue;
                 int after = GrowthRules.RestAfter(e.RestSetting);
                 if (after <= 0 || e.Streak < after) continue;
                 if (e.Streak < after + Balance.Growth.MaxPushDays && SomeoneElseRests(e)) continue;
@@ -95,7 +102,7 @@ namespace Cafe.Core
         private bool SomeoneElseRests(Employee me)
         {
             List<Employee> p = State.Staff.People;
-            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting) return true;
+            for (int i = 0; i < p.Count; i++) if (p[i] != me && p[i].Resting && p[i].RestToday != 5 && p[i].SiteId == me.SiteId) return true;   // step 5.1: only the same place
             return false;
         }
 
@@ -107,6 +114,7 @@ namespace Cafe.Core
             {
                 if (p[i].RestToday == 2) Stats.StaffLines.Add(p[i].Name + " called in sick today.");
                 else if (p[i].RestToday == 3) Stats.StaffLines.Add(p[i].Name + " is resting today (burned out).");
+                else if (p[i].RestToday == 4) Stats.StaffLines.Add(p[i].Name + " is at training today.");   // step 3.5
             }
         }
 
@@ -122,15 +130,17 @@ namespace Cafe.Core
                 if (e.IsRelative) continue;
                 double hours = e.WorkedMinutes / 60.0;
                 bool worked = e.WorkedMinutes >= 1.0;
-                bool rested = e.Resting;
+                bool training = e.InTraining;   // step 3.5: not a rest day; streak and stress stay as they are
+                bool rested = e.Resting && !training && e.RestToday != 5;
                 bool forced = e.RestToday == 3;
 
                 // morale
                 int d = 0;
                 if (e.WorkedMinutes >= Balance.Growth.FullDayHours * 60.0 - 0.5) d += Balance.Growth.MoraleFullDay;
                 if (worked && e.Stress >= Balance.Growth.StressStressedFrom) d += Balance.Growth.MoraleStressedDay;
-                if (e.Quirk != StaffCatalog.QuirkNightOwl) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
-                if (worked && Stats.Ratings.Count > 0 && Stats.AverageRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
+                if (e.Quirk != StaffCatalog.QuirkNightOwl && !Contracts.OnNights(e)) d += Balance.Growth.MoraleNightHour * (int)Math.Round(e.NightMinutes / 60.0);
+                double dayRating = e.SiteId.Length > 0 ? e.SiteRating : Stats.Ratings.Count > 0 ? Stats.AverageRating : 0.0;   // step 5.1: the place they worked in
+                if (worked && dayRating >= Balance.Growth.GoodDayRating - 1e-9) d += Balance.Growth.MoraleGoodDay;
                 if (rested)
                 {
                     d += Balance.Growth.MoraleRestDay;
@@ -138,10 +148,11 @@ namespace Cafe.Core
                 }
                 if (e.Morale < Balance.Growth.MoraleSettleBelow) d += Balance.Growth.MoraleSettleGain;
                 if (hours >= Balance.Growth.BusyMinHours && e.BusyMinutes >= Balance.Growth.BusyShare * e.WorkedMinutes) d += Balance.Growth.MoraleBusyLine;
-                e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
+                if (training) d += Balance.Hr.MoraleTraining;
+                if (Rules.StaffMood) e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + d));
 
                 // days in a row, hours of the week
-                if (worked) e.Streak++; else e.Streak = 0;
+                if (worked) e.Streak++; else if (!training) e.Streak = 0;
                 e.Hours7.Add(worked ? hours : 0.0);
                 while (e.Hours7.Count > 7) e.Hours7.RemoveAt(0);
                 e.TotalHours += hours;
@@ -155,12 +166,13 @@ namespace Cafe.Core
                 }
                 else if (rested && !forced) e.Stress += Balance.Growth.StressRest;
                 e.Stress = Math.Max(0, Math.Min(Balance.Growth.StressMax, e.Stress));
+                if (!Rules.StaffMood) CalmDown(e);   // step 7.2: no burnout, raise requests or notice
                 if (forced)
                 {
                     e.ForcedRest = Math.Max(0, e.ForcedRest - 1);
                     if (e.ForcedRest == 0) e.Stress = Balance.Growth.StressAfterBurnout;
                 }
-                else if (e.Stress >= Balance.Growth.StressMax - 1e-9 && e.ForcedRest == 0)
+                else if (e.Stress >= Balance.Growth.StressMax - 1e-9 && e.ForcedRest == 0 && Rules.StaffMood)
                 {
                     e.ForcedRest = Balance.Growth.ForcedRestDays;
                     ChangeMorale(e, Balance.Growth.MoraleBurnedOut);
@@ -188,23 +200,36 @@ namespace Cafe.Core
                     Stats.StaffLines.Add(e.Name + " asks for a raise of " + Wallet.Money(e.RaiseAsk) + "/h.");
                 }
 
+                // step 3.5: the training day's XP (after the raise check, so a level-up here is asked about next midnight)
+                if (training)
+                {
+                    int skill = Skills.Index(e.TrainSkill);
+                    if (skill >= 0) GainXp(e, skill, Balance.Hr.TrainingXp * GrowthRules.PersonalityXp(e.Personality));
+                    e.TrainSkill = "";
+                    Stats.InTraining++;
+                }
+
                 // notice and leaving
                 if (e.NoticeDays > 0)
                 {
                     e.NoticeDays--;
                     if (e.NoticeDays == 0)
                     {
+                        if (e.TrainSkill != "") RefundTraining(e);   // step 3.5
                         st.LetGo(e.Id, false);
                         Events.RaiseNotice(e.Name + " has left the stand.");
                         Stats.StaffLines.Add(e.Name + " has left.");
                     }
                 }
-                else if (e.Morale < Balance.Growth.MoraleQuitBelow)
+                else if (e.Morale < Balance.Growth.MoraleQuitBelow && Rules.StaffMood)
                 {
                     e.NoticeDays = Balance.Growth.QuitNoticeDays;
                     Events.RaiseNotice(e.Name + " has handed in their notice and leaves in " + Balance.Growth.QuitNoticeDays + " days.");
                     Stats.StaffLines.Add(e.Name + " handed in their notice (leaves in " + Balance.Growth.QuitNoticeDays + " days).");
                 }
+
+                // step 3.5: the contract runs down (only once HR is unlocked, so the stand before it plays as before)
+                if (HrUnlocked && st.Find(e.Id) != null) ContractMidnight(e);
             }
             // who rests tomorrow, and why (what the game knows tonight; sick days are rolled in the morning)
             for (int i = 0; i < st.People.Count; i++)
@@ -213,6 +238,7 @@ namespace Cafe.Core
                 if (e.IsRelative) continue;
                 string why = null;
                 if (e.ForcedRest > 0) why = "burned out";
+                else if (e.TrainSkill != "") { Stats.StaffLines.Add(e.Name + " goes to training tomorrow."); continue; }   // step 3.5
                 else if (e.OffTomorrow) why = "day off";
                 else
                 {
@@ -230,14 +256,23 @@ namespace Cafe.Core
             List<string> bits = new List<string>();
             if (s.LevelUps > 0) bits.Add(s.LevelUps + (s.LevelUps == 1 ? " level-up" : " level-ups"));
             if (s.RaisesAsked > 0) bits.Add(s.RaisesAsked + (s.RaisesAsked == 1 ? " raise asked" : " raises asked"));
+            if (s.ContractsRenewed > 0) bits.Add(s.ContractsRenewed + (s.ContractsRenewed == 1 ? " contract renewed" : " contracts renewed"));   // step 3.5
+            if (s.InTraining > 0) bits.Add(s.InTraining + " in training");
             if (s.RestTomorrow.Count > 0) bits.Add(string.Join(" and ", s.RestTomorrow.ToArray()) + " resting tomorrow");
             if (bits.Count == 0) return "";
             return "Team: " + string.Join(", ", bits.ToArray()) + ".";
         }
 
+        /// <summary>Step 7.2, "staff trouble" off: nobody is stressed, burned out, asking for more or leaving.</summary>
+        private void CalmDown(Employee e)
+        {
+            e.Stress = 0; e.ForcedRest = 0; e.RaiseAsk = 0; e.RaiseDays = 0; e.LevelsPending = 0;
+            if (!State.Bonds.Leaving(e.Id)) e.NoticeDays = 0;   // step 8.3: leaving for a place of their own is not trouble
+        }
+
         private void ChangeMorale(Employee e, int delta)
         {
-            if (e.IsRelative) return;
+            if (e.IsRelative || e.IsTemp || !Rules.StaffMood) return;
             e.Morale = Math.Max(0, Math.Min(Balance.Growth.MoraleMax, e.Morale + delta));
         }
 
@@ -297,6 +332,7 @@ namespace Cafe.Core
             Employee e = State.Staff.Find(empId);
             if (e == null) return "Unknown person.";
             if (e.IsRelative) return "Family. Not going anywhere.";
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             return null;
         }
@@ -348,9 +384,11 @@ namespace Cafe.Core
             TitleDef t = GrowthRules.Title(titleId);
             if (e == null || t == null) return "Unknown person or title.";
             if (e.IsRelative) return "Family. Not going anywhere.";
+            if (e.IsTemp) return TempOnlyText;   // step 5.2
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
-            if (State.ChaptersCompleted < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
-            if (titleId == Balance.Growth.TitleManager) return "Needs a restaurant";
+            if (Rules.NoPromotions) return RulesSay + " no promotions.";   // step 7.3
+            if (State.UnlockChapters < Balance.Growth.PromotionChapter) return "Unlocks with Chapter " + Balance.Growth.PromotionChapter;
+            if (titleId == Balance.Growth.TitleManager && !City.HasLease && State.Sites.Parked.Count == 0) return "Needs a restaurant";
             if (e.Title != "") return "Already " + GrowthRules.TitleName(e.Title) + ". Remove the title first.";
             if (titleId == Balance.Growth.TitleLead)
             {
@@ -361,7 +399,14 @@ namespace Cafe.Core
             {
                 if (e.Cook < Balance.Growth.HeadCookSkill) return "Needs Cook " + Balance.Growth.HeadCookSkill + ".";
                 for (int i = 0; i < State.Staff.People.Count; i++)
-                    if (State.Staff.People[i].Title == Balance.Growth.TitleHead) return State.Staff.People[i].Name + " is already the head cook.";
+                    if (State.Staff.People[i].Title == Balance.Growth.TitleHead && State.Staff.People[i].SiteId == e.SiteId) return State.Staff.People[i].Name + " is already the head cook.";
+            }
+            else if (titleId == Balance.Growth.TitleManager)   // step 5.1
+            {
+                if (e.Service < Balance.Sites.ManagerSkill || e.Charm < Balance.Sites.ManagerSkill) return "Needs Service " + Balance.Sites.ManagerSkill + " and Charm " + Balance.Sites.ManagerSkill + ".";
+                if (e.TotalHours < Balance.Sites.ManagerHours) return "Needs " + (int)Balance.Sites.ManagerHours + " hours worked (has " + (int)e.TotalHours + ").";
+                for (int i = 0; i < State.Staff.People.Count; i++)
+                    if (State.Staff.People[i].Title == Balance.Growth.TitleManager && State.Staff.People[i].SiteId == e.SiteId && !(e.SiteId.Length == 0 && GoesWithYou(State.Staff.People[i]))) return State.Staff.People[i].Name + " is already the manager here.";
             }
             return null;
         }

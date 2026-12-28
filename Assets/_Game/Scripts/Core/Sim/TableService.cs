@@ -66,6 +66,8 @@ namespace Cafe.Core
         }
         internal readonly List<Vec2> Path = new List<Vec2>();
         internal TableGroup Group;
+        /// <summary>Step 6.2, looks only: the group whose food is on the tray, or null.</summary>
+        public TableGroup Serves { get { return Carrying ? Group : null; } }
         internal double Timer;
         internal int Lane = 1;
     }
@@ -105,7 +107,7 @@ namespace Cafe.Core
         }
 
         /// <summary>Real paths are walked in the dining room: while table service is on or window 2 exists (a restaurant without either plays as in 3.3, straight lines).</summary>
-        internal bool PathsOn { get { return AtRestaurant && _dining != null && (State.Furniture.HasTill2 || TableServiceOn); } }
+        internal bool PathsOn { get { return AtRestaurant && _dining != null && (State.Furniture.HasTill2 || TableServiceOn || (State.Furniture.Plan != null && State.Furniture.Plan.HasBarriers)); } }   // step 5.4b: nobody walks through walls
 
         /// <summary>This guest walks real paths to and from the seat.</summary>
         internal bool WalksPaths(Guest g) { return AtRestaurant && _dining != null && (g.Group != null || PathsOn); }
@@ -147,7 +149,7 @@ namespace Cafe.Core
         internal bool ServiceIdle()
         {
             if (Service.Current != null || Service2.Busy) return false;
-            return _groups.Count == 0 && _tickets.Count == 0;
+            return _groups.Count == 0 && _tickets.Count == 0 && (_deliveries.Count == 0 || CurrentCrew().Lead == null);   // step 4.3: not past an open delivery order (unless nobody is left to pack it; midnight cancels it)
         }
 
         // ---------- tickets ----------
@@ -210,6 +212,8 @@ namespace Cafe.Core
         internal void StartGroup(Guest first)
         {
             int size = RollGroupSize();
+            bool family = first.Need == Needs.Family;
+            if (family) size = Math.Max(2, size);   // step 5B.3: the last one is the kid
             TableGroup grp = new TableGroup { Id = _nextGroupId++, State = GroupState.ToDoor };
             grp.Members.Add(first);
             first.Group = grp;
@@ -217,6 +221,7 @@ namespace Cafe.Core
             {
                 Guest m = Ai.SpawnCompanion(first);
                 m.Group = grp;
+                m.IsKid = family && i == size - 1;
                 grp.Members.Add(m);
             }
             int before = DoorPeople();
@@ -348,6 +353,7 @@ namespace Cafe.Core
             grp.State = GroupState.Gone;
             Stats.GroupsNoTable++;
             Stats.GuestsNoTable += grp.Size;
+            CountLostHour(grp.Size);   // step 6.13
             for (int i = 0; i < grp.Members.Count; i++)
             {
                 Guest m = grp.Members[i];
@@ -367,7 +373,11 @@ namespace Cafe.Core
                 Guest m = grp.Members[i];
                 if (m.OnTicket) { _tickets.Remove(m); Service.Drop(m); Service2.Drop(m); m.OnTicket = false; }
                 m.Rated = true;
+                if (m.IsKid) { Say(m, "We gave up.", 2.8); Ai.Leave(m); continue; }   // step 5B.3: the kid does not rate
                 m.RatingGiven = 1;
+                m.Why = new List<RatingReason>();   // step 6.11
+                RatingReason.Add(m.Why, RatingReason.Wait, Balance.Rating.Min - Balance.Rating.Start, RatingReason.GaveUpText);
+                Stats.CountStarsLost(m.Why);
                 Stats.Ratings.Add(1);
                 Stats.Comments.Add(new GuestComment { Name = m.Name ?? "A guest", Stars = 1, Text = "We gave up." });
                 Say(m, "We gave up.", 2.8);
@@ -531,7 +541,7 @@ namespace Cafe.Core
         {
             _kitchenToday.RecordWalk(dining);
             for (int i = 0; aisle != null && i < aisle.Count; i++)
-                if (aisle[i].X >= 0 && aisle[i].X < Balance.Kitchen.CellsX && aisle[i].Z >= 0 && aisle[i].Z < Balance.Kitchen.CellsZ) _kitchenToday.Heat[aisle[i].X, aisle[i].Z]++;
+                if (aisle[i].X >= 0 && aisle[i].X < KitchenMap.CellsX && aisle[i].Z >= 0 && aisle[i].Z < KitchenMap.CellsZ) _kitchenToday.Heat[aisle[i].X, aisle[i].Z]++;
         }
 
         private void StepWaiter(Waiter w, double dt)
@@ -603,7 +613,7 @@ namespace Cafe.Core
             grp.Taken = true;
             grp.OrderedAt = _now;
             Employee lead = CurrentCrew().Lead;
-            if (!FoodLeft())
+            if (!FoodLeft() && !ChefMainLeft())   // step 5.3
             {
                 grp.State = GroupState.Gone;
                 for (int i = 0; i < grp.Members.Count; i++)
@@ -620,10 +630,9 @@ namespace Cafe.Core
             for (int i = 0; i < order.Count; i++)
             {
                 Guest m = order[i];
-                if (!FoodLeft() || !Service.RollOrder(m, w.Person, lead))
+                if ((!FoodLeft() && !ChefMainLeft()) || !Service.RollOrder(m, w.Person, lead))
                 {
-                    Stats.SoldOut++;
-                    Say(m, "Sold out!", 2.6);
+                    CouldNotOrder(m);   // step 5B.3
                     Ai.Leave(m);
                     grp.Members.Remove(m);
                     continue;
@@ -665,7 +674,7 @@ namespace Cafe.Core
                 m.Waited = Math.Max(0.0, seated + waitedFood - Balance.Waiters.WaitGraceSeconds);   // a table is a slower pace: the first stretch of waiting costs nothing
                 double bill = Service.Charge(m);
                 Ai.StartEating(m);
-                Say(m, m.Free ? "Free with my card!" : "Thanks!", 1.8);
+                Say(m, m.TooHot ? TooHotText : m.Free ? "Free with my card!" : "Thanks!", 1.8);   // menu pack 6
                 Events.RaiseServed(m, bill);
             }
         }
@@ -699,7 +708,7 @@ namespace Cafe.Core
             }
             if (_dining.Blocked[sx, sz]) { sx = DiningMap.GateIx; sz = DiningMap.GateIz; }
             int[,] dist, from;
-            GridSearch.Bfs(_dining.Blocked, sx, sz, out dist, out from);
+            _dining.Search(sx, sz, out dist, out from);
             List<KitchenCell> path = GridSearch.PathTo(dist, from, tx, tz);
             if (path.Count == 0) { route = null; return false; }
             for (int i = 0; i < path.Count; i++) { route.Add(DiningMap.Middle(path[i])); din.Add(path[i]); }
@@ -718,17 +727,17 @@ namespace Cafe.Core
                 if (_dining == null) return false;
                 if (_dining.Blocked[sx, sz]) { sx = DiningMap.GateIx; sz = DiningMap.GateIz; }
                 int[,] dist, from;
-                GridSearch.Bfs(_dining.Blocked, sx, sz, out dist, out from);
+                _dining.Search(sx, sz, out dist, out from);
                 List<KitchenCell> path = GridSearch.PathTo(dist, from, DiningMap.GateIx, DiningMap.GateIz);
                 if (path.Count == 0) { route = null; return false; }
                 for (int i = 0; i < path.Count; i++) { route.Add(DiningMap.Middle(path[i])); din.Add(path[i]); }
                 fromX = Balance.Kitchen.X1 + Balance.Build.CellSize / 2.0;   // the gap, then the aisle
                 route.Add(new Vec2(fromX, Balance.Kitchen.PassZ0 + Balance.Build.CellSize / 2.0));
-                AisleWestTo(Balance.Kitchen.CellsX - 1, passIx, route, aisle, true);
+                AisleWestTo(KitchenMap.CellsX - 1, passIx, route, aisle, true);
             }
             else
             {
-                int ix = Math.Max(0, Math.Min(Balance.Kitchen.CellsX - 1, (int)Math.Floor((fromX - Balance.Kitchen.X0) / Balance.Build.CellSize)));
+                int ix = Math.Max(0, Math.Min(KitchenMap.CellsX - 1, (int)Math.Floor((fromX - KitchenMap.X0) / Balance.Build.CellSize)));
                 AisleWestTo(ix, passIx, route, aisle, false);
             }
             return true;
@@ -739,8 +748,8 @@ namespace Cafe.Core
         /// <summary>Aisle cells from the one the person stands in, eastwards to the gap.</summary>
         private static void AisleEastTo(double fromX, List<Vec2> route, List<KitchenCell> aisle)
         {
-            int ix = Math.Max(0, Math.Min(Balance.Kitchen.CellsX - 1, (int)Math.Floor((fromX - Balance.Kitchen.X0) / Balance.Build.CellSize)));
-            for (int x = ix; x < Balance.Kitchen.CellsX; x++) { route.Add(KitchenMap.Middle(x, KitchenMap.PassZ)); aisle.Add(new KitchenCell(x, KitchenMap.PassZ)); }
+            int ix = Math.Max(0, Math.Min(KitchenMap.CellsX - 1, (int)Math.Floor((fromX - KitchenMap.X0) / Balance.Build.CellSize)));
+            for (int x = ix; x < KitchenMap.CellsX; x++) { route.Add(KitchenMap.Middle(x, KitchenMap.PassZ)); aisle.Add(new KitchenCell(x, KitchenMap.PassZ)); }
             route.Add(new Vec2(Balance.Kitchen.X1 + Balance.Build.CellSize / 2.0, AisleZ));
         }
 

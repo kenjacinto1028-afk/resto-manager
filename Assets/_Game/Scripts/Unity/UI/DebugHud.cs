@@ -121,11 +121,12 @@ namespace Cafe.Unity
                 DrawTutorial();
                 DrawGuestCard(vw);
                 DrawMoment(vw);
+                DrawStory(vw);   // step 8.1
             }
             DrawToasts(vw);
             DrawKeyHints();
             // a left click that no button used: did it hit a guest? (opens the guest card)
-            if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && sim.PendingMoment == null) PickGuest(e.mousePosition);
+            if (e.type == EventType.MouseDown && e.button == 0 && sim.Phase == DayPhase.Open && !sim.Asking) PickGuest(e.mousePosition);
         }
 
         /// <summary>Esc: close the open panel (called by InputFeeder while this old panel is in use).</summary>
@@ -242,7 +243,7 @@ namespace Cafe.Unity
 
             // second line: event + what the window is doing
             EventDef ev = sim.TodayEvent;
-            string line2 = "Today: " + ev.Headline;
+            string line2 = "Today: " + ev.TodayTitle;
             if (sim.Phase == DayPhase.Open)
             {
                 ServiceLine sl = sim.ServiceLine;
@@ -271,8 +272,10 @@ namespace Cafe.Unity
                     if (_panel == Panel.Game) RefreshSlots();
                 }
             }
-            string roof = _stand != null && _stand.RoofVisible ? "Hide roof (R)" : "Show roof (R)";
-            if (Btn(10 + names.Length * 90, 78, 140, 34, roof, true)) { if (_stand != null) _stand.ToggleRoof(); }
+            string roof = ViewToggles.RoofOn ? "Hide roof (X)" : "Show roof (X)";   // step 4.7c
+            if (Btn(10 + names.Length * 90, 78, 140, 34, roof, true)) ViewToggles.ToggleRoof();
+            string walls = ViewToggles.WallsOn ? "Hide walls (V)" : "Show walls (V)";
+            if (Btn(10 + names.Length * 90 + 146, 78, 140, 34, walls, true)) ViewToggles.ToggleWalls();
         }
 
         private void DrawPanel()
@@ -466,7 +469,7 @@ namespace Cafe.Unity
                 bool owned = sim.Owns(u.Id);
                 string reason = sim.BuyBlockReason(u.Id);
                 LblStyle(x, y, 300, u.Name, _labelBold);
-                string btnText = owned ? "Owned" : "Buy " + M(u.Price);
+                string btnText = owned ? "Owned" : "Buy " + M(sim.UpgradeCost(u));
                 if (Btn(x + w - 140, y, 140, 30, btnText, reason == null)) sim.BuyUpgrade(u.Id);
                 y += 28;
                 Wrap(x + 8, y - 2, w - 16, 40, u.Description + (owned || reason == null ? "" : "  (" + reason + ")"));
@@ -527,6 +530,7 @@ namespace Cafe.Unity
         private void DrawGamePanel(float x, float y, float w)
         {
             Simulation sim = Sim;
+            if (_slotsGeneration != _runner.Generation) RefreshSlots();
             LblStyle(x, y, w, "Game", _title); y += 34;
             Wrap(x, y, w, 70, "A save keeps your stand as it was this morning (Day " + sim.Day + "): cash, stock, prices, upgrades. Loading starts that morning again. The autosave updates every morning.");
             y += 76;
@@ -536,7 +540,7 @@ namespace Cafe.Unity
                 LblStyle(x, y, 120, GameRunner.SlotTitle(s.Name), _labelBold);
                 Small(x + 120, y + 2, w - 120, s.Exists ? s.Label : "Empty");
                 y += 28;
-                bool manual = s.Name != Balance.Save.AutoSlot;
+                bool manual = SaveService.BaseOf(s.Name) != Balance.Save.AutoSlot;
                 float bx = x;
                 if (manual)
                 {
@@ -650,7 +654,7 @@ namespace Cafe.Unity
             }
         }
 
-        // ---- regulars (RULES §12): sortable list of the five locals + the day's guest comments
+        // ---- regulars (RULES §12): sortable list (the corner five and the street regulars you have met) + the day's guest comments
 
         private static readonly string[] RegSortNames = { "Time", "Name", "Hearts", "Visits" };
 
@@ -674,7 +678,7 @@ namespace Cafe.Unity
                 }
             }
             y += 34;
-            List<Regular> list = new List<Regular>(book.All);
+            List<Regular> list = book.All.FindAll(r => r.Def.Street == null || r.Met);   // step 4.5b: unmet street people would not fit this old panel
             int sortKey = _regSort;
             bool down = _regSortDown;
             list.Sort(delegate (Regular a, Regular b)
@@ -697,7 +701,7 @@ namespace Cafe.Unity
                 if (r.Met)
                 {
                     LblStyle(x, y, w, r.Name + "   " + HeartsText(r.Hearts) + "  (" + r.Hearts + "/5)   visits " + r.Visits, _labelBold);
-                    Small(x, y + 22, w, "Usual: " + RegularRules.UsualText(r.Def, sim.HasFryer) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
+                    Small(x, y + 22, w, "Usual: " + sim.UsualText(r.Def) + "  |  about " + GameClock.Format(r.Def.ArriveMinute) + "  |  cares about: " + RegularCatalog.CaresText(r.Def.Cares) + "  |  " + sim.FavSeatText(r.Def));
                 }
                 else
                 {
@@ -738,7 +742,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             LblStyle(x, y, 200, "Goals", _title);
-            string title = sim.State.ChaptersCompleted >= ProgressCatalog.Chapters.Length ? "  |  Title: " + ProgressCatalog.LegendTitle : "";
+            string title = sim.PlayerTitle.Length > 0 ? "  |  Title: " + sim.PlayerTitle : "";
             Lbl(x + 200, y, w - 200, "Chapter " + Mathf.Min(ProgressCatalog.Chapters.Length, sim.State.ChaptersCompleted + 1) + " of " + ProgressCatalog.Chapters.Length + title);
             y += 34;
             string[] names = { "Chapters", "Achievements (" + sim.Progress.EarnedCount + "/" + ProgressCatalog.Achievements.Length + ")", "Rival" };
@@ -768,7 +772,8 @@ namespace Cafe.Unity
                 for (int i = 0; i < ch.Goals.Length; i++)
                 {
                     GoalDef g = ch.Goals[i];
-                    bool ok = done || sim.Progress.GoalDone(g.Id);
+                    string skipped = !done && !sim.Progress.GoalDone(g.Id) ? sim.GoalSkipReason(g.Id) : null;
+                    bool ok = done || sim.Progress.GoalDone(g.Id) || skipped != null;
                     double v = ok ? g.Target : Math.Max(0.0, Math.Min(g.Target, open ? g.Value(sim) : 0.0));
                     string amount = open ? (g.Money ? M(v) + " / " + M(g.Target) : Mathf.FloorToInt((float)v) + " / " + g.Target) : "";
                     LblStyle(x + 10, y, w - 150, (ok ? "[x] " : "[ ] ") + g.Text, ok ? _label : _labelSmall);
@@ -912,6 +917,30 @@ namespace Cafe.Unity
             }
         }
 
+        /// <summary>Step 8.1: a story card in the old panel (the game is paused while it is up).</summary>
+        private void DrawStory(float vw)
+        {
+            Sim.StoryHold = _panel != Panel.None;
+            StoryCardView v = Sim.StoryCardNow;
+            if (v == null || Sim.PendingMoment != null) return;
+            float ww = 560, wh = 260 + v.Options.Count * 56;
+            float wx = (vw - ww) * 0.5f, wy = 150;
+            Fill(R(0, 0, vw, VH), new Color(0f, 0f, 0f, 0.35f));
+            Fill(R(wx, wy, ww, wh), PanelColor);
+            LblStyle(wx + 16, wy + 10, ww - 32, v.Title, _title);
+            Wrap(wx + 16, wy + 46, ww - 32, 100, v.Reply ?? v.Text);
+            float by = wy + 150;
+            if (v.Reply != null) { if (Btn(wx + 16, by, ww - 32, 30, "Nice", true)) Sim.CloseStory(); return; }
+            for (int i = 0; i < v.Options.Count; i++)
+            {
+                MomentOption o = v.Options[i];
+                if (Btn(wx + 16, by, ww - 32, 30, o.Label, o.DisabledReason == null)) { Sim.ChooseStory(i); return; }
+                Small(wx + 20, by + 30, ww - 40, o.DisabledReason != null ? o.DisabledReason : o.Detail);
+                by += 56;
+            }
+            if (Btn(wx + 16, by, ww - 32, 30, "Not now", true)) Sim.SkipStory();
+        }
+
         private void DrawStaffPanel(float x, float y, float w)
         {
             Simulation sim = Sim;
@@ -951,7 +980,7 @@ namespace Cafe.Unity
                 Small(x, y + 22, w, "Cook " + e.Cook + "  Service " + e.Service + "  Charm " + e.Charm + "  |  " + StaffCatalog.QuirkName(e.Quirk));
                 Small(x, y + 40, w, (e.Wage > 0 ? M(e.Wage) + "/h" : "Unpaid") + "  |  " + hrs + "/" + Balance.Staff.MaxHoursPerDay + " h  |  " + StatusText(e));
                 string reason = sim.LetGoBlockReason(e.Id);
-                if (!e.IsRelative && Btn(x + w - 100, y + 6, 96, 30, "Let go", reason == null)) sim.LetGo(e.Id);
+                if (!e.IsRelative && !e.IsTemp && Btn(x + w - 100, y + 6, 96, 30, "Let go", reason == null)) sim.LetGo(e.Id);
                 y += rowH;
             }
             y += 6;
@@ -966,11 +995,12 @@ namespace Cafe.Unity
             // job ads
             Small(x, y, w, "Reputation " + sim.Reputation.ToString("0.0") + " (last 3 days): better ratings bring better applicants.");
             y += 24;
+            float aw = Mathf.Min(200f, w / StaffCatalog.Ads.Length);   // step 5.2: four ads
             for (int i = 0; i < StaffCatalog.Ads.Length; i++)
             {
                 AdDef ad = StaffCatalog.Ads[i];
                 string reason = sim.AdBlockReason(ad.Id);
-                if (Btn(x + i * 200, y, 194, 30, ad.Name + (ad.Cost > 0 ? " " + M(ad.Cost) : " (free)"), reason == null)) sim.RunAd(ad.Id);
+                if (Btn(x + i * aw, y, aw - 6, 30, ad.Name + (ad.Cost > 0 ? " " + M(ad.Cost) : " (free)"), reason == null)) sim.RunAd(ad.Id);
             }
             y += 34;
             if (sim.Staff.PendingAdId != "") Small(x, y, w, StaffCatalog.Ad(sim.Staff.PendingAdId).Name + " is running. Applicants arrive tomorrow morning.");
@@ -1178,14 +1208,20 @@ namespace Cafe.Unity
             ly = Row(lx, ly, colW, "Sales", "+" + M(r.Sales), false);
             if (r.StandSales > 0) ly = Row(lx, ly, colW, "Stand sales", "+" + M(r.StandSales), false);
             if (r.Rent > 0) ly = Row(lx, ly, colW, "Rent", "-" + M(r.Rent), false);
+            if (r.Upkeep > 0) ly = Row(lx, ly, colW, "Building upkeep", "-" + M(r.Upkeep), false);
             if (r.Wages > 0) ly = Row(lx, ly, colW, "Wages", "-" + M(r.Wages), false);
             if (r.RushDeliveries > 0) ly = Row(lx, ly, colW, "Rush deliveries", "-" + M(r.RushDeliveries), false);
             if (r.OtherSpending > 0) ly = Row(lx, ly, colW, "Other (moments, rival's hot dog)", "-" + M(r.OtherSpending), false);
+            if (r.ExtraIncome > 0) ly = Row(lx, ly, colW, "Tips and fees (moments)", "+" + M(r.ExtraIncome), false);
             if (r.Rewards > 0) ly = Row(lx, ly, colW, "Rewards (chapters, tutorial)", "+" + M(r.Rewards), false);
             if (r.AdsAndEquipment > 0) ly = Row(lx, ly, colW, "Ads and equipment", "-" + M(r.AdsAndEquipment), false);
             if (r.Borrowed > 0) ly = Row(lx, ly, colW, "Borrowed", "+" + M(r.Borrowed), false);
             if (r.LoanPayment > 0) ly = Row(lx, ly, colW, "Loan payment", "-" + M(r.LoanPayment), false);
+            if (r.FranchiseFees > 0) ly = Row(lx, ly, colW, "Franchise fees", "+" + M(r.FranchiseFees), false);   // step 5.5
+            if (r.FranchiseSigned > 0) ly = Row(lx, ly, colW, "Franchises signed", "+" + M(r.FranchiseSigned), false);
+            if (r.Property + r.FranchiseSigned != 0) ly = Row(lx, ly, colW, "Building", (r.Property + r.FranchiseSigned > 0 ? "-" : "+") + M(System.Math.Abs(r.Property + r.FranchiseSigned)), false);
             ly = Row(lx, ly, colW, "Closing cash", M(r.CloseCash), r.CloseCash < 0);
+            if (r.FranchiseLine.Length > 0) ly = RowSmall(lx, ly, colW, r.FranchiseLine);
             if (r.RestockPaidLastNight > 0) ly = RowSmall(lx, ly, colW, "(stock bought last night: " + M(r.RestockPaidLastNight) + ", already paid)");
             ly = RowSmall(lx, ly, colW, "Stock used, at cost: " + M(r.StockUsedAtCost));
             if (r.LoanOwed > 0) ly = RowSmall(lx, ly, colW, "Still owed to the bank: " + M(r.LoanOwed));
@@ -1312,7 +1348,7 @@ namespace Cafe.Unity
             DayReport r = sim.LastReport;
             Wrap(x, y, w, 64, r != null && r.RedWarning != null ? r.RedWarning : "The bank has closed the stand.");
             y += 70;
-            y = Row(x, y, w, "Days open", sim.Day.ToString(), false);
+            y = Row(x, y, w, "Days open", sim.DaysPlayed.ToString(), false);
             y = Row(x, y, w, "Guests served", sim.State.LifetimeServed.ToString(), false);
             y = Row(x, y, w, "Best day", sim.State.BestDayServed + " guests", false);
             y = Row(x, y, w, "Money earned in total", Wallet.Money(sim.GameOverInfo().TotalEarned), false);
@@ -1504,7 +1540,7 @@ namespace Cafe.Unity
         private void DrawKeyHints()
         {
             float vw = Screen.width / _u;
-            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | R roof | M mute | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | Esc close panel", _labelSmall);
+            GUI.Label(R(10, VH - 26, vw - 20, 24), "Keys: 1-5 speed | Space pause | X roof | V walls | M mute | WASD / arrows move camera | mouse wheel zoom | Q/E turn view | R/F tilt | Home reset view | Esc close panel", _labelSmall);
         }
     }
 }

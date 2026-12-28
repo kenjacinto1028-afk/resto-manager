@@ -110,7 +110,9 @@ namespace Cafe.Unity
                 _y[i] -= _speed[i] * fall * dt;
                 if (_y[i] < 0f) _y[i] += Height;
                 float s = Mathf.Sin(t * 0.9f + _phase[i]) * sway;
-                _bits[i].position = new Vector3(centre.x + _ox[i] + s, _y[i], centre.z + _oz[i] + s * 0.5f);
+                Vector3 at = new Vector3(centre.x + _ox[i] + s, _y[i], centre.z + _oz[i] + s * 0.5f);
+                _bits[i].position = at;
+                _renderers[i].enabled = !RainView.Sheltered(_runner.Sim, at);   // step 6.15
                 if (_mode != Mode.Snow) _bits[i].rotation = Quaternion.Euler(Mathf.Sin(t * 1.7f + _phase[i]) * 50f, (t * 40f + _phase[i] * 57f) % 360f, Mathf.Cos(t * 1.3f + _phase[i]) * 40f);
             }
         }

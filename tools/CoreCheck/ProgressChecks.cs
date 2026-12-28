@@ -18,12 +18,13 @@ namespace CoreCheck
         {
             int goals = 0;
             for (int c = 0; c < ProgressCatalog.Chapters.Length; c++) goals += ProgressCatalog.Chapters[c].Goals.Length;
-            Check("3 chapters with 4 goals each (RULES §17) and rewards $100 / $250 / $500",
-                ProgressCatalog.Chapters.Length == 3 && goals == 12 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500, "");
+            Check("8 chapters with 4 goals each (RULES §17 + steps 4.2, 5.1, 5.4 and 5.5) and rewards $100 / $250 / $500 / $1,000 / $1,500 / $3,000 / $5,000 / $10,000",
+                ProgressCatalog.Chapters.Length == 8 && goals == 32 && ProgressCatalog.Chapters[0].Cash == 100 && ProgressCatalog.Chapters[1].Cash == 250 && ProgressCatalog.Chapters[2].Cash == 500
+                && ProgressCatalog.Chapters[3].Cash == 1000 && ProgressCatalog.Chapters[4].Cash == 1500 && ProgressCatalog.Chapters[5].Cash == 3000 && ProgressCatalog.Chapters[6].Cash == 5000 && ProgressCatalog.Chapters[7].Cash == 10000, "");
             int avail = 0;
             HashSet<string> ids = new HashSet<string>();
             for (int i = 0; i < ProgressCatalog.Achievements.Length; i++) { ids.Add(ProgressCatalog.Achievements[i].Id); if (ProgressCatalog.Achievements[i].Available) avail++; }
-            Check("22 achievements with different ids (RULES §18 + Spotless week in step 1.3 + Story keeper and Part of the family in step 1.4), all 22 can be earned now", ProgressCatalog.Achievements.Length == 22 && ids.Count == 22 && avail == 22, avail + " available");
+            Check("28 achievements with different ids (RULES §18 + Spotless week in step 1.3 + Story keeper and Part of the family in step 1.4 + Something for everyone in step 5B.3 + Inventor in step 6.14 + three cook-off ones in step 8.7), all can be earned now", ProgressCatalog.Achievements.Length == 28 && ids.Count == 28 && avail == 28, avail + " available");
         }
 
         private static void CheckChapters()
@@ -76,7 +77,7 @@ namespace CoreCheck
             for (int i = 0; i < 5; i++) st.Regulars.All[i].Hearts = 4;
             st.Rival.BestStreak = 5;
             sim.CheckProgressNow();
-            Check("Finishing chapter 3 makes you a Street Legend (all chapters done)", st.ChaptersCompleted == 3, "");
+            Check("Finishing chapter 3 makes you a Street Legend (step 4.2: Chapter 4 is next)", st.ChaptersCompleted == 3 && ProgressCatalog.TitleFor(3) == ProgressCatalog.LegendTitle, "");
             int done = 0;
             for (int c = 0; c < 3; c++) foreach (GoalDef g in ProgressCatalog.Chapters[c].Goals) if (st.Progress.GoalDone(g.Id)) done++;
             Check("All 12 goals are ticked and stay ticked when cash drops again", done == 12, done.ToString());

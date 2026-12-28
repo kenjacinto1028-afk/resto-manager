@@ -12,7 +12,9 @@ namespace Cafe.Core
     public sealed partial class Simulation
     {
         /// <summary>The machine roles in the order the Shop lists them.</summary>
-        public static readonly string[] KitchenRoles = { FurnitureDef.MachineGrill, FurnitureDef.MachineFryer, FurnitureDef.MachineDrinks };
+        public static readonly string[] KitchenRoles = { FurnitureDef.MachineGrill, FurnitureDef.MachineFryer, FurnitureDef.MachineDrinks,
+            FurnitureDef.MachineOven, FurnitureDef.MachinePasta, FurnitureDef.MachinePlancha, FurnitureDef.MachineSteamer, FurnitureDef.MachineWok, FurnitureDef.MachineBamboo, FurnitureDef.MachineKoreanGrill, FurnitureDef.MachineTandoor, FurnitureDef.MachineStockPot, FurnitureDef.MachineNoodle, FurnitureDef.MachineBar, FurnitureDef.MachineTaps,
+            FurnitureDef.MachineRange, FurnitureDef.MachineWineFridge, FurnitureDef.MachineRotisserie };
 
         private KitchenLayout _kitchen = new KitchenLayout();
         private readonly KitchenStats _kitchenToday = new KitchenStats();
@@ -21,7 +23,7 @@ namespace Cafe.Core
         public KitchenStats KitchenToday { get { return _kitchenToday; } }
 
         /// <summary>The routes are worked out again whenever the furniture changes.</summary>
-        private void RefreshKitchen() { _kitchen = KitchenMap.Compute(State.Furniture.Items); }
+        private void RefreshKitchen() { _kitchen = KitchenMap.Compute(State.Furniture.Items, State.Furniture.Plan); }
 
         /// <summary>The fryer was bought or sold back: keep the kitchen's machines in step (a bought fryer appears at its default spot).</summary>
         internal void SyncMachines()
@@ -29,7 +31,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             if (!f.AtRestaurant) return;
             double back = f.DropFryerMachine(State.Owned);
-            if (back > 0) State.Wallet.Add(back);   // step 3.4: a bought second fryer is sold back for half with the Fryer
+            if (back > 0) State.Wallet.Add(BuildCost(back));   // step 3.4: a bought second fryer is sold back for half with the Fryer
             f.EnsureMachines(State.Owned);
             FurnitureChanged();
         }
@@ -63,7 +65,10 @@ namespace Cafe.Core
         /// <summary>What a trip adds right now for the grill, the fryer and the drinks station of a window.</summary>
         internal WalkExtras KitchenWalk(int lane = 1)
         {
-            return new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill, lane), Fryer = KitchenExtra(FurnitureDef.MachineFryer, lane), Drinks = KitchenExtra(FurnitureDef.MachineDrinks, lane) };
+            WalkExtras w = new WalkExtras { Grill = KitchenExtra(FurnitureDef.MachineGrill, lane), Fryer = KitchenExtra(FurnitureDef.MachineFryer, lane), Drinks = KitchenExtra(FurnitureDef.MachineDrinks, lane) };
+            for (int i = 0; i < Catalog.BigMachines.Length; i++) w.Big[Catalog.BigMachines[i].Machine] = KitchenExtra(Catalog.BigMachines[i].Machine, lane);
+            w.CookPenalty = FoodCourtPenalty;   // step 3.7
+            return w;
         }
 
         /// <summary>One trip to a machine and back: counted for the heat map and the day's totals.</summary>
@@ -83,6 +88,9 @@ namespace Cafe.Core
             if (o.Dog && !o.DogPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Burger && !o.BurgerPre) KitchenTrip(FurnitureDef.MachineGrill, lane);
             if (o.Fries && !o.FriesPre) KitchenTrip(FurnitureDef.MachineFryer, lane);
+            if ((o.Kids == Catalog.HotDog || o.Kids == Catalog.Burger) && !o.KidsPre) KitchenTrip(FurnitureDef.MachineGrill, lane);   // step 5B.3
+            List<string> roles = o.DishMachines();   // step 3.7: one trip per machine used
+            for (int i = 0; i < roles.Count; i++) KitchenTrip(roles[i], lane);
         }
 
         /// <summary>Which machine makes a menu food (fries: the fryer, everything else on the warmer: the grill).</summary>
@@ -121,7 +129,7 @@ namespace Cafe.Core
             List<PlacedItem> l = new List<PlacedItem>();
             for (int i = 0; i < State.Furniture.Items.Count; i++) if (State.Furniture.Items[i].Uid != candUid) l.Add(State.Furniture.Items[i]);
             l.Add(cand);
-            KitchenLayout lay = KitchenMap.Compute(l);
+            KitchenLayout lay = KitchenMap.Compute(l, State.Furniture.Plan);
             if (lay.Unreachable != null) return -1;
             if (lane == 0)
             {

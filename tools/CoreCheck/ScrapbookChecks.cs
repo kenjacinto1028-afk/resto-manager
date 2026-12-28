@@ -32,7 +32,7 @@ namespace CoreCheck
 
         private static void CheckStoryText()
         {
-            bool five = StoryCatalog.All.Length == RegularCatalog.All.Length;
+            bool five = StoryCatalog.All.Length == RegularBook.NewGame().CornerCount;   // step 4.5b: the corner five have the 5-part stories
             bool filled = true;
             for (int i = 0; i < StoryCatalog.All.Length; i++)
             {

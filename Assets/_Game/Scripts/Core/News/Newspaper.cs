@@ -17,9 +17,15 @@ namespace Cafe.Core
         public CriticState State { get; internal set; }
         public int Rating { get; internal set; }
         public string Why { get; internal set; }
+        /// <summary>Step 4.4: the street critic visiting today, or null (the day-1 critic).</summary>
+        public CriticDef Def { get; private set; }
+        public int FromMinute { get { return Def == null ? Balance.Critic.FromMinute : Def.FromMinute; } }
+
+        internal void Visit(CriticDef def) { Def = def; Active = true; }
 
         internal void Reset(int day)
         {
+            Def = null;
             Active = day == 1;
             State = CriticState.Waiting;
             Rating = 0;
@@ -37,7 +43,7 @@ namespace Cafe.Core
     /// <summary>One article in The Daily Bite.</summary>
     public sealed class NewsStory
     {
-        public string Section;    // "Tomorrow", "Across the street", "Grand opening", "Critic's corner", "Milestones"
+        public string Section;    // "Tomorrow", "Across the street", "Grand opening", "Critic's corner", "Milestones", "Market"
         public string Headline;
         public string Text;
     }
@@ -84,17 +90,25 @@ namespace Cafe.Core
                     Text = Rival.Owner + ", who ran a food truck for ten years, opens " + Rival.ShopName + " across the street. \"I'll be cheaper and I have a few tricks,\" he says."
                 });
             }
-            else if (rv.Active && rv.HasLast)
+            else if (r.MarcoToday && sim.MarcoDeal == "partner")   // step 8.4
             {
-                string text = (rv.LastWon ? "Your stand edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
+                paper.Add(new NewsStory { Section = "Across the street", Headline = "Marco's side did well too", Text = "Two stands, one corner, and nobody crossing the road in a huff. " + Rival.ShopName + " sent over your share: " + Wallet.Money(Balance.Stories.MarcoShare) + "." });
+            }
+            else if (r.MarcoToday && rv.HasLast)
+            {
+                string text = (rv.LastWon ? (sim.Brand.Set ? sim.BrandName : "Your stand") + " edged out " : "Shoppers lined up at ") + Rival.ShopName + " today. They charge " + Wallet.Money(rv.Price) + " for a hot dog"
                     + (rv.Signature != null ? " and are talking up their " + rv.Signature : "") + ". "
                     + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
                     + (rv.PactDays > 0 ? " The shared lunch special continues tomorrow." : "");
-                paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour your stand" : Rival.ShopName + " wins the lunch crowd", Text = text });
+                paper.Add(new NewsStory { Section = "Across the street", Headline = rv.LastWon ? "Locals still favour " + (sim.Brand.Set ? sim.BrandName : "your stand") : Rival.ShopName + " wins the lunch crowd", Text = text });
             }
 
+            AddStreetRivalStories(sim, r, paper);   // step 4.4
+            AddReviewStories(sim, r, paper);
+            paper.AddRange(sim.MarketStories);   // step 5B.2
+
             // day 1: grand opening and the critic
-            if (r.Day == 1)
+            if (r.Day == sim.State.Mode.FirstDay && !sim.AtRestaurant)   // step 7.1: your first day, at the stand
             {
                 int n = r.Served;
                 paper.Add(new NewsStory
@@ -139,10 +153,14 @@ namespace Cafe.Core
             {
                 paper.Add(new NewsStory
                 {
-                    Section = "Milestones", Headline = "Corner stand finishes \"" + r.ChaptersDone[i] + "\"",
-                    Text = "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
+                    Section = "Milestones", Headline = (sim.AtRestaurant ? "Local restaurant" : "Corner stand") + " finishes \"" + r.ChaptersDone[i] + "\"",
+                    Text = sim.AtRestaurant ? "The neighbourhood is taking notice: the restaurant has reached a new stage in its story." : "The neighbourhood is taking notice: the little stand has reached a new stage in its story."
                 });
             }
+
+            sim.AddOwnDishStories(r, paper);   // step 6.14
+            sim.AddCookOffStories(paper);   // step 8.7
+            sim.AddPetStories(paper);   // step 8.8
 
             // a new supplier opens the day its chapter is completed (derived: chapters done today, nothing extra is saved)
             if (r.ChaptersDone.Count > 0)
@@ -152,17 +170,105 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Suppliers.Length; i++)
                 {
                     SupplierDef sup = Catalog.Suppliers[i];
-                    if (sup.UnlockChapters <= before || sup.UnlockChapters > now) continue;
+                    if (sup.UnlockChapters <= before || sup.UnlockChapters > now || sup.NeedsRestaurant) continue;   // step 3.7: restaurant suppliers do not deliver to the stand
                     paper.Add(new NewsStory
                     {
-                        Section = "Around town", Headline = sup.Name + " starts delivering to the corner",
-                        Text = sup.Name + " now delivers to the stand: " + sup.Delivers + ". " + sup.Blurb + " Order from Restock tonight."
+                        Section = "Around town", Headline = sup.Name + (sim.AtRestaurant ? " starts delivering to your restaurant" : " starts delivering to the corner"),
+                        Text = sup.Name + (sim.AtRestaurant ? " now delivers to the restaurant: " : " now delivers to the stand: ") + sup.Delivers + ". " + sup.Blurb + " Order from Restock tonight."
                     });
                 }
             }
+            if (r.NewKnownAs.Length > 0)   // step 3.7
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Word gets around", Text = "Around town they now call you " + MenuMixState.WithArticle(r.NewKnownAs) + "." });
+            paper.AddRange(sim.Stats.FranchiseStories);   // step 5.5
+            paper.AddRange(sim.StoryNews);   // steps 8.3 to 8.6
+            AddStreetChangeStories(sim, r, paper);   // step 4.6
             AddInspectorStory(r, paper);
             AddSeasonStories(sim, r, paper);
             return paper;
+        }
+
+        /// <summary>Step 4.4: opening announcements, and the story of the street rival you competed with today.</summary>
+        private static void AddStreetRivalStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            for (int i = 0; i < r.StreetAnnounced.Count; i++)
+            {
+                RivalDef d = sim.State.StreetRivals.Get(r.StreetAnnounced[i]).Def;
+                paper.Add(new NewsStory { Section = "Across the street", Headline = d.AnnounceHeadline, Text = d.AnnounceText });
+            }
+            StreetRival rv = sim.State.StreetRivals.Get(r.StreetRivalId);
+            if (rv == null) return;
+            string shop = rv.Def.Shop;
+            TruckDay t = sim.TruckToday;
+            if (t != null && rv.LastWhere == t.Event.Id && sim.AtYourEvent(rv))
+            {
+                paper.Add(new NewsStory
+                {
+                    Section = "At the event", Headline = rv.LastWon ? "Your truck drew the bigger smiles" : shop + " wins the event",
+                    Text = shop + " parked next to your truck at the " + t.Event.Name + ": " + rv.LastLost + (rv.LastLost == 1 ? " person" : " people") + " went to her."
+                });
+                return;
+            }
+            paper.Add(new NewsStory
+            {
+                Section = "Across the street", Headline = rv.LastWon ? "Locals still favour " + (sim.Brand.Set ? sim.BrandName : "your place") : shop + " wins the day",
+                Text = (rv.LastWon ? sim.BrandName + " edged out " : "People lined up at ") + shop + (rv.LastWon ? " today. " : " today. ") + rv.Def.ItemPlural + " " + Wallet.Money(rv.Price) + " there"
+                    + (rv.Signature != null ? ", and they are talking up the " + rv.Signature : "") + ". "
+                    + (rv.LastLost > 0 ? rv.LastLost + " of your would-be guests tried them instead." : "Hardly anyone crossed the street.")
+            });
+        }
+
+        /// <summary>Step 4.6: the two new streets, and street changes (a week ahead, the night before, and when they end).</summary>
+        private static void AddStreetChangeStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            int need = Balance.StreetChange.ChaptersNeeded;
+            if (r.ChaptersDone.Count > 0 && sim.State.ChaptersCompleted >= need && sim.State.ChaptersCompleted - r.ChaptersDone.Count < need)
+                paper.Add(new NewsStory { Section = "Around town", Headline = "Two new streets open up", Text = "Station square and Theatre row now have restaurants to rent. See Town." });
+            for (int i = 0; i < sim.StreetChanges.All.Count; i++)
+            {
+                StreetChange c = sim.StreetChanges.All[i];
+                PlaceDef p = Catalog.Place(c.Street);
+                string rent = Simulation.Dollars(sim.RentNow(Simulation.ChangedRent(p, c.Def)));   // step 5B.1
+                int ahead = c.From - r.Day, days = c.Until - c.From + 1;
+                if (ahead > 1 && c.From - Calendar.DaysPerSeason + Balance.StreetChange.AnnounceDayOfSeason - 1 == r.Day)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = c.Def.Name + ": " + p.Name, Text = c.Def.Text + " From day " + c.From + ", for " + days + " days. " + c.Def.Effect + ". Rent there will be " + rent + " a night (usually " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + ")." });
+                else if (ahead == 1)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + ": " + c.Def.Name + " starts tomorrow", Text = c.Def.Effect + " for " + days + " days. Rent " + rent + " a night." });
+                else if (c.Until == r.Day && sim.StreetChanges.Running(c.Street, r.Day + 1) == null)
+                    paper.Add(new NewsStory { Section = "Around town", Headline = p.Name + " is back to normal", Text = c.Def.Name + " is over. Rent returns to " + Simulation.Dollars(sim.RentNow(p.RentPerNight)) + " a night." });
+            }
+        }
+
+        private static readonly string[] ReviewTexts =
+        {
+            "",
+            "A disappointing visit to {0}. Our critic hopes things pick up.",
+            "Our critic waited too long for a so-so meal on {0}. There is promise, but it must tighten up.",
+            "A fair meal at a fair price on {0}. Not yet a destination, but a decent stop.",
+            "A tidy spot on {0} that gets the basics right. A few rough edges, but plenty to like.",
+            "Good food and a friendly face on {0}: this reviewer will be back. Go before the lines get long."
+        };
+
+        /// <summary>Step 4.4: one "Critic's corner" story per street or festival review.</summary>
+        private static void AddReviewStories(Simulation sim, DayReport r, List<NewsStory> paper)
+        {
+            for (int i = 0; i < r.Reviews.Count; i++)
+            {
+                ReviewEffect e = r.Reviews[i];
+                CriticDef c = Catalog.Critic(e.CriticId);
+                bool fest = c.Street.Length == 0;
+                TruckDay t = sim.TruckToday;
+                string where = fest ? "the " + (t != null ? t.Event.Name : "event") : Catalog.Place(c.Street).TheName;
+                string why = fest ? (t != null ? t.CriticWhy : "") : sim.Critic.Why;
+                string body = e.Stars > 0
+                    ? string.Format(ReviewTexts[e.Stars], where) + " Verdict: " + e.Stars + " of 5 stars."
+                    : c.Name + " visited " + where + " but " + (string.IsNullOrEmpty(why) ? "never made it to the window" : why) + ".";
+                string own = !fest && e.Stars > 0 ? sim.OwnReviewLine() : null;   // step 6.14
+                if (own != null) body += " " + own;
+                string head = e.Stars > 0 ? CriticHeadlines[e.Stars].Replace("on the corner", "in town") : "\"Couldn't get a bite\"";
+                string effect = e.Delta == 0 ? "Reputation unchanged." : "Reputation " + Simulation.SignedRep(e.Delta) + " for " + Balance.StreetCritic.ReviewDays + " days.";
+                paper.Add(new NewsStory { Section = "Critic's corner", Headline = c.Column + ": " + head, Text = "By " + c.Name + ", " + c.Outlet + ". " + body + " " + effect });
+            }
         }
 
         /// <summary>Step 2.5: one story per health inspection (clipped into the scrapbook with the other Milestones).</summary>

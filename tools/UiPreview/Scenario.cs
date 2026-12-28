@@ -1,0 +1,326 @@
+// Ready-made games to look at, played with the real Simulation (the daily routine is the balance bot's).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Cafe.Core;
+
+namespace UiPreview
+{
+    internal static class Scenario
+    {
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone" };
+
+        public static Simulation Make(string name)
+        {
+            switch (name)
+            {
+                case "day2": return Day2();
+                case "mid": return Mid();
+                case "midnight": { Simulation s = Mid(); ToMidnight(s); return s; }
+                case "late": return Late();
+                case "stories": return Stories(null, false);
+                case "story": return Stories("pip", false);
+                case "story2": return Stories("okafor", false);
+                case "reply": return Stories("okafor", true);
+                case "team": return Team(null);
+                case "paircard": return Team("pair_friends");
+                case "onecard": return Team("one_exam");
+                case "rivalcard": return Card("marco_4");
+                case "familycard": return Card("fam_3");
+                case "towncard": return Card("tram_1");
+                case "partner": return Partner();
+                case "cookoff": return CookOffGame(0);
+                case "cookcard": return CookOffGame(1);
+                case "cookproblem": return CookOffGame(2);
+                case "cookpast": return CookOffGame(3);
+                case "petcard": return PetGame(0);
+                case "petname": return PetGame(1);
+                case "petpage": return PetGame(2);
+                case "petnone": return PetGame(3);
+                default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
+            }
+        }
+
+        // ---------- the balance bot (tools/BalanceSim), through reflection ----------
+
+        private static readonly Type BotType = typeof(Simulation).Assembly.GetType("BalanceSim.Program");
+        private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static void Bot(string method, Simulation s) { BotType.GetMethod(method, Any).Invoke(null, new object[] { s }); }
+        private static void BotSet(string field, object value) { BotType.GetField(field, Any).SetValue(null, value); }
+
+        public static void ToMidnight(Simulation s) { Bot("RunDay", s); }
+
+        /// <summary>Play on until the clock shows this time (manager moments take the first answer).</summary>
+        public static void Until(Simulation s, int hour, int minute)
+        {
+            for (int i = 0; i < 300000 && s.Phase == DayPhase.Open && s.Clock.Minute < hour * 60 + minute; i++)
+            {
+                if (s.PendingMoment != null) s.ChooseMoment(0);
+                s.Tick(0.1);
+            }
+            if (s.PendingMoment != null) s.ChooseMoment(0);
+        }
+
+        private static void Night(Simulation s)
+        {
+            Bot("Restock", s);
+            if (!s.StartNextDay()) { s.ClearOrder(); s.StartNextDay(); }
+        }
+
+        private static void HireAll(Simulation s)
+        {
+            while (s.Staff.Applicants.Count > 0 && s.TeamCount < s.TeamMax)
+                if (!s.Hire(s.Staff.Applicants[0].Id)) break;
+            s.AutoFillSchedule();
+        }
+
+        private static Simulation Day2()
+        {
+            Simulation s = Simulation.NewGame(7919);
+            s.RunAd(StaffCatalog.AdWindow);
+            Until(s, 24, 0);
+            ToMidnight(s);
+            Night(s);
+            Until(s, 12, 48);
+            return s;
+        }
+
+        private static Simulation Mid()
+        {
+            ModeRules r = ModePreset.All.First(p => p.Name == "Tester").Make();
+            r.StartChapter = 3;
+            r.StartPlace = "park";
+            Simulation s = Simulation.NewGame(4242, Modes.Sandbox, r);
+            foreach (string role in new[] { FurnitureDef.MachineFryer, FurnitureDef.MachineOven, FurnitureDef.MachinePlancha, FurnitureDef.MachineWok })
+                s.BuyMachineCopy(role);
+            foreach (string id in new[] { Catalog.UpCalzone, Catalog.UpTiramisu, Catalog.UpQuesadilla, Catalog.UpChurros, Catalog.UpSisig, Catalog.UpHaloHalo })
+                s.BuyUpgrade(id);
+            for (int day = 1; day < 20; day++)
+            {
+                if (s.TeamCount < 4 && s.Staff.PendingAdId == "" && s.Staff.Applicants.Count == 0) s.RunAd(StaffCatalog.AdPaper);
+                if (s.TeamCount < 4) HireAll(s);
+                s.AutoFillSchedule();
+                ToMidnight(s);
+                if (s.IsGameOver) break;
+                Order(s, day < 19 ? 1.0 : 0.3);   // the last night orders too little: stock is partly low
+                if (!s.StartNextDay()) { s.ClearOrder(); s.StartNextDay(); }
+            }
+            s.RunAd(StaffCatalog.AdPaper);
+            Until(s, 13, 0);
+            return s;
+        }
+
+        /// <summary>Step 8.1: the mid game with many story cards answered; then perhaps one person's card up, or its reply.</summary>
+        private static Simulation Stories(string open, bool answered)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 5;
+            s.Mode.Rules.FastStories = true;
+            s.State.Wallet.Cash = 5000;
+            string only = open == null ? null : open + "_";
+            for (int day = 0; day < 6; day++)
+            {
+                if (day > 0) { ToMidnight(s); Night(s); }
+                for (int i = 0; i < 14; i++)
+                {
+                    for (int t = 0; t < 20; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                    StoryCardView v = s.StoryCardNow;
+                    if (v == null) break;
+                    if (only != null && day == 5 && v.Card.StartsWith(only)) break;
+                    // leave the asked-for story's next card for the end
+                    if (only != null && v.Card.StartsWith(only) && s.StoryOf(open) != null) { s.SkipStory(); continue; }
+                    s.ChooseStory(v.Options.FindIndex(o => o.DisabledReason == null));
+                    s.CloseStory();
+                }
+                if (s.StoryCardNow != null) break;
+            }
+            if (open == null) s.StoryHold = true;
+            Until(s, 13, 0);
+            if (open != null && answered) s.ChooseStory(0);
+            if (open == null) { s.SkipStory(); s.State.Stories.Away["okafor"] = new[] { s.Day, 0 }; }
+            return s;
+        }
+
+        /// <summary>Step 8.3: the mid game with friends, a clash and a friend's place; or one staff card up.</summary>
+        private static Simulation Team(string card)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 5;
+            s.State.Wallet.Cash = 5000;
+            var hands = s.State.Staff.People.Where(e => !e.IsRelative && !e.IsTemp).ToList();
+            foreach (Employee e in hands) { e.RestToday = 0; e.NoticeDays = 0; e.DaysWorked = 30; }
+            void Set(int a, int b, int v)
+            {
+                if (a < hands.Count && b < hands.Count) typeof(BondState).GetMethod("Change", Any).Invoke(s.State.Bonds, new object[] { hands[a].Id, hands[b].Id, v - s.State.Bonds.Value(hands[a].Id, hands[b].Id) });
+            }
+            Set(0, 1, 62); Set(0, 2, -45); Set(1, 2, 12);
+            s.State.Bonds.Places.Add(new StaffVenture { Emp = "gone", Name = "Marta" });
+            s.SkipStory();   // one that came up while the game was played
+            s.State.Stories.Snoozed.Clear();
+            s.State.Stories.LastDay = 0;
+            foreach (Regular r in s.State.Regulars.All) r.Hearts = 0;   // no regular gets in first
+            if (card == null) { s.StoryHold = true; Until(s, 13, 0); return s; }
+            for (int i = 0; i < Balance.Stories.Offered.Length; i++) Balance.Stories.Offered[i] = StoryGroup.Staff;   // family, rivals and town would come first
+            // every other staff card is used up, so the one asked for is the only one that can come
+            foreach (StoryArc arc in new[] { StoryCards.Arc("staffpair"), StoryCards.Arc("staffone") })
+                foreach (StoryCard c in arc.Cards)
+                    if (c.Id != card)
+                        foreach (Employee a in hands)
+                        {
+                            s.State.Stories.Done.Add(new StoryDone { Card = c.Id, A = a.Id, NameA = a.Name, B = hands[0].Id, NameB = hands[0].Name, Day = s.Day });
+                            foreach (Employee b in hands) s.State.Stories.Done.Add(new StoryDone { Card = c.Id, A = a.Id, NameA = a.Name, B = b.Id, NameB = b.Name, Day = s.Day });
+                        }
+            for (int day = 0; day < 60 && s.StoryCardNow == null; day++)
+            {
+                for (int t = 0; t < 40 && s.StoryCardNow == null; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                if (s.StoryCardNow != null) break;
+                ToMidnight(s); Night(s);
+                foreach (Employee e in hands) { e.RestToday = 0; e.NoticeDays = 0; }
+                foreach (Regular r in s.State.Regulars.All) r.Hearts = 0;
+            }
+            if (s.StoryCardNow == null || s.StoryCardNow.Card != card) throw new InvalidOperationException("no staff card came: " + card + " " + s.StoryCardNow?.Card + " fast " + s.FastStories + " hands " + string.Join(",", s.State.Staff.People.Select(e => e.Id + e.Name)) + " bonds " + s.State.Bonds.Pairs.Count);
+            return s;
+        }
+
+        /// <summary>Steps 8.4 to 8.6: the mid game with Marco known and this card up (the cards before it answered).</summary>
+        private static Simulation Card(string id)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 7;
+            s.State.Wallet.Cash = 5000;
+            Know(s);
+            s.SkipStory();
+            s.State.Stories.Snoozed.Clear();
+            StoryCard c = StoryCards.Card(id);
+            foreach (StoryCard before in c.Arc.Cards)
+            {
+                if (before.Id == id) break;
+                s.State.Stories.Done.Add(new StoryDone { Card = before.Id, Option = 0, Day = s.Day - 30 });
+            }
+            for (int day = 0; day < 6 && s.StoryCardNow == null; day++)
+            {
+                s.State.Stories.Ready.Clear();
+                s.State.Stories.Ready[id] = s.Day;
+                s.State.Stories.LastDay = 0;
+                for (int t = 0; t < 40 && s.StoryCardNow == null; t++) { if (s.PendingMoment != null) s.ChooseMoment(0); s.Tick(0.1); }
+                if (s.StoryCardNow == null) { ToMidnight(s); Night(s); }
+            }
+            if (s.StoryCardNow == null || s.StoryCardNow.Card != id) throw new InvalidOperationException("no card came: " + id + " " + s.StoryCardNow?.Card);
+            return s;
+        }
+
+        /// <summary>Step 8.4: the night after becoming Marco's partner.</summary>
+        private static Simulation Partner()
+        {
+            Simulation s = Mid();
+            Know(s);
+            s.SkipStory();
+            s.State.Stories.Done.Add(new StoryDone { Card = "marco_4", Option = 0, Day = s.Day - 1 });
+            typeof(StoryState).GetField("MarcoEnd").SetValue(s.State.Stories, "partner");
+            s.StoryHold = true;
+            ToMidnight(s);
+            return s;
+        }
+
+        /// <summary>Step 8.7: 0 = the eve, entry open; 1 = the contest is on screen; 2 = at the small problem; 3 = two results behind you.</summary>
+        private static Simulation CookOffGame(int stage)
+        {
+            Simulation s = Mid();
+            for (int round = 0; ; round++)
+            {
+                while (!(s.CookOffAnnounced && s.Day == s.CookOff.Day - 1)) { ToMidnight(s); Night(s); }
+                foreach (Employee e in s.State.Staff.People) if (!e.IsRelative) e.RestSetting = Balance.Growth.RestManual;
+                if (stage == 0) { Until(s, 13, 0); return s; }
+                foreach (Employee e in s.CookOffCooks().OrderByDescending(x => x.Cook))
+                    if (s.CookOffDishes().Any(d => s.EnterCookOff(e.Id, d.Id))) break;
+                ToMidnight(s);
+                Night(s);
+                for (int i = 0; i < 300000 && s.CookOffNow == null && s.Phase == DayPhase.Open; i++)
+                {
+                    if (s.PendingMoment != null) s.ChooseMoment(0);
+                    if (s.StoryCardNow != null) s.SkipStory();
+                    s.Tick(0.1);
+                }
+                if (s.CookOffNow == null) { if (round > 6) throw new InvalidOperationException("no cook-off came up"); continue; }
+                if (stage == 1) return s;
+                s.ChooseCookOff(0);
+                if (stage == 2) return s;
+                s.ChooseCookOff(0);
+                s.CloseCookOff();
+                if (s.CookOff.History.Count >= 2) return s;
+            }
+        }
+
+        /// <summary>Step 8.8 at a rented restaurant: 0 = the cat's card, 1 = the naming pop-up, 2 = a dog fed by hand, 3 = you said no.</summary>
+        private static Simulation PetGame(int stage)
+        {
+            Simulation s = Mid();
+            if (!s.AtRestaurant)
+            {
+                ToMidnight(s);
+                s.State.Wallet.Cash = 20000;
+                if (!s.RentRestaurant("park", false)) throw new InvalidOperationException("rent refused: " + s.CityRentReason("park", false));
+                Night(s);
+            }
+            ToMidnight(s);
+            Night(s);
+            s.State.Wallet.Cash = 5000;
+            s.State.Moments2.CatFed = 3;
+            if (stage <= 1)
+            {
+                for (int i = 0; i < 300000 && (s.StoryCardNow == null || s.StoryCardNow.Arc != "pet") && s.Phase == DayPhase.Open; i++)
+                {
+                    if (s.PendingMoment != null) s.ChooseMoment(0);
+                    if (s.StoryCardNow != null) s.SkipStory();
+                    s.Tick(0.1);
+                }
+                if (s.StoryCardNow == null) throw new InvalidOperationException("no pet card");
+                if (stage == 1) { s.ChooseStory(0); s.CloseStory(); }
+                return s;
+            }
+            s.State.Pet.RefusedCat = true;
+            if (stage == 3) { s.StoryHold = true; Until(s, 13, 0); return s; }
+            s.GetPet(PetBook.Dog);
+            s.NamePet("Biscuit III", 1);
+            s.SetPetAuto(false);
+            s.State.Pet.SatBy["okafor"] = 6;
+            s.AddPhoto("a.png", "none");
+            s.AddPhoto("b.png", "warm");
+            s.StoryHold = true;
+            Until(s, 13, 0);
+            return s;
+        }
+
+        private static void Know(Simulation s)
+        {
+            foreach (string p in new[] { "Announced", "Active", "Known" }) typeof(Rival).GetProperty(p).SetValue(s.State.Rival, true);
+        }
+
+        /// <summary>About a day and a half of food for every dish that can be bought.</summary>
+        private static void Order(Simulation s, double share)
+        {
+            s.ClearOrder();
+            var done = new HashSet<string>();
+            foreach (ProductDef p in Catalog.Products)
+            {
+                if (!s.OwnsItem(p.ItemId) || !done.Add(p.ItemId)) continue;
+                int want = (int)(24 * share) - s.State.Stock.Qty(p.ItemId);
+                if (want > 0) s.SetPacks(p.Id, (int)Math.Ceiling(want / (double)p.Portions));
+            }
+        }
+
+        /// <summary>The balance bot plays the whole game from day 1: chapters 7 and 8, more places, truck, franchises.</summary>
+        private static Simulation Late()
+        {
+            BotSet("Full", true); BotSet("Tidy", true); BotSet("WalkIn", true); BotSet("Menu", "indian");
+            Type game = BotType.GetNestedType("EmpireGame", Any);
+            object g = game.GetConstructors(Any)[0].Invoke(new object[] { 2, 200, false });
+            game.GetMethod("Play", Any).Invoke(g, null);
+            var s = (Simulation)game.GetField("_sim", Any).GetValue(g);
+            Until(s, 13, 0);
+            return s;
+        }
+    }
+}

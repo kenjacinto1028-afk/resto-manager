@@ -10,7 +10,26 @@ namespace Cafe.Core
         // spoiled by things that happen at the start of a morning (before the day's counters exist): added to the day's counters in BeginMorning
         private readonly List<SpoilLine> _morningSpoil = new List<SpoilLine>();
 
-        public int CoolerSize { get { return Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0); } }
+        /// <summary>Step 3.6: the walk-in cooler is placed in the restaurant you work in.</summary>
+        public bool HasWalkIn { get { return AtRestaurant && State.Furniture.MachineCount(FurnitureDef.MachineWalkIn) > 0; } }
+
+        /// <summary>The stand's cooler and the Second fridge, plus the walk-in (step 3.6).</summary>
+        public int CoolerSize { get { return StandCoolerSize + (HasWalkIn ? (int)(Balance.Storage.WalkInPortions * Rules.CoolerFactor) : 0); } }
+        private int StandCoolerSize { get { return (int)((Balance.Storage.CoolerPortions + (Owns(Catalog.UpFridge2) ? Balance.Storage.Fridge2Portions : 0)) * Rules.CoolerFactor); } }
+
+        /// <summary>Step 3.6: nights that food arriving now keeps (the walk-in makes it longer).</summary>
+        public int FreshNights(string itemId)
+        {
+            SpoilGroup g = Catalog.GroupOf(itemId);
+            return (HasWalkIn ? g.WalkInNights : g.Nights) + (g.Cooler && OwnerHas(OwnerCatalog.Chef3) ? Balance.Owner.ExtraNights : 0);   // step 5B.1
+        }
+
+        /// <summary>Why the walk-in cannot go (the fresh food would not fit without it), or null.</summary>
+        private string WalkInSellReason()
+        {
+            int have = CoolerNow();
+            return have > StandCoolerSize ? "Use or sell some fresh food first: " + have + " / " + StandCoolerSize + " would not fit." : null;
+        }
 
         /// <summary>Portions in the cooler right now.</summary>
         public int CoolerNow() { return State.Stock.CoolerUsed(); }
@@ -31,7 +50,7 @@ namespace Cafe.Core
         }
 
         /// <summary>The cooler after tomorrow's delivery: what is in the fridge now, minus what spoils tonight, plus the order.</summary>
-        public int CoolerAfterDelivery() { return State.Stock.CoolerUsed(2) + OrderCoolerPortions(); }
+        public int CoolerAfterDelivery() { return State.Stock.CoolerUsed(Rules.Spoilage ? 2 : 1) + OrderCoolerPortions() + State.Broth.Bowls; }   // step 4.7: simmering bowls need room too
 
         public string CoolerFullText(int after) { return "Not enough cooler space (" + after + " / " + CoolerSize + "). Order less or sell some first."; }
 
@@ -83,7 +102,10 @@ namespace Cafe.Core
             int keep = portions;
             if (UsesCooler(itemId)) keep = Math.Max(0, Math.Min(portions, CoolerSize - State.Stock.CoolerUsed()));
             int toss = portions - keep;
+            if (nights <= 0) nights = FreshNights(itemId);   // step 3.6
+            bool firstUdon = itemId == Catalog.UdonNoodles && WaitsForNoodles(Catalog.Udon);   // menu pack 11
             if (keep > 0) State.Stock.Receive(itemId, keep, quality, totalCost * keep / portions, nights);
+            if (firstUdon && keep > 0) FitUdon();
             if (toss > 0)
             {
                 double cost = totalCost * toss / portions;
@@ -95,7 +117,7 @@ namespace Cafe.Core
         }
 
         /// <summary>A bad batch that was kept keeps only half its group's nights (rounded up).</summary>
-        internal static int HalfNights(string itemId) { return (Catalog.GroupOf(itemId).Nights + 1) / 2; }
+        internal int HalfNights(string itemId) { return (FreshNights(itemId) + 1) / 2; }
 
         internal static void AddSpoil(List<SpoilLine> list, string itemId, int qty, double cost)
         {
@@ -105,7 +127,7 @@ namespace Cafe.Core
         }
 
         /// <summary>The night's ageing (called when the next day starts, before the delivery).</summary>
-        private void AgeStock() { State.Stock.Age(); }
+        private void AgeStock() { if (Rules.Spoilage) State.Stock.Age(); }
 
         /// <summary>Called from BeginMorning after the new counters exist: keep the overflow that happened during the delivery.</summary>
         private void FoldMorningSpoil()
@@ -119,7 +141,7 @@ namespace Cafe.Core
         {
             List<SpoilLine> all = new List<SpoilLine>();
             for (int i = 0; i < Stats.SpoiledOver.Count; i++) AddSpoil(all, Stats.SpoiledOver[i].ItemId, Stats.SpoiledOver[i].Qty, Stats.SpoiledOver[i].Cost);
-            List<SpoilLine> tonight = State.Stock.SpoilTonight();
+            List<SpoilLine> tonight = Rules.Spoilage ? State.Stock.SpoilTonight() : new List<SpoilLine>();
             for (int i = 0; i < tonight.Count; i++) AddSpoil(all, tonight[i].ItemId, tonight[i].Qty, tonight[i].Cost);
             for (int i = 0; i < all.Count; i++)
             {
@@ -129,8 +151,10 @@ namespace Cafe.Core
                 r.SpoiledCost += all[i].Cost;
             }
             r.SpoiledLine = SpoiledText(all);
+            if (!Rules.Spoilage) return;   // step 7.2
             for (int i = 0; i < Catalog.Items.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Items[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
             for (int i = 0; i < Catalog.Extras.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Extras[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) r.UseTomorrow += State.Stock.Get(Catalog.Ingredients[i].Id).QtyWithNights(Balance.Storage.UseTodayNights + 1);
         }
 
         /// <summary>"Spoiled overnight: 6 hot dogs, 4 buns ($7.80)." or "" when nothing.</summary>
@@ -155,12 +179,13 @@ namespace Cafe.Core
             List<KeyValuePair<string, int>> l = new List<KeyValuePair<string, int>>();
             for (int i = 0; i < Catalog.Items.Length; i++) AddUse(l, Catalog.Items[i].Id);
             for (int i = 0; i < Catalog.Extras.Length; i++) AddUse(l, Catalog.Extras[i].Id);
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) AddUse(l, Catalog.Ingredients[i].Id);
             return l;
         }
 
         private void AddUse(List<KeyValuePair<string, int>> l, string id)
         {
-            int n = State.Stock.Get(id).QtyWithNights(Balance.Storage.UseTodayNights);
+            int n = !Rules.Spoilage ? 0 : State.Stock.Get(id).QtyWithNights(Balance.Storage.UseTodayNights);
             if (n > 0) l.Add(new KeyValuePair<string, int>(id, n));
         }
 

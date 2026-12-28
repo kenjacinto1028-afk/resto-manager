@@ -66,11 +66,11 @@ namespace CoreCheck
             FurnitureDef t = Catalog.FurnitureItem("m_till2");
             Check("Second till: id m_till2, $350, one cell, fixed, a machine with the role till, restaurant only",
                 t != null && t == Catalog.Till2 && t.Kind == "machine" && t.Machine == "till" && t.Price == 350 && t.W == 1 && t.D == 1 && t.Fixed && t.SoldAt("restaurant") && !t.SoldAt("stand") && Catalog.MachineFor("till") == t, "");
-            Check("Second till: the kitchen's own three machines and the 14 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 14, "");
+            Check("Second till: the kitchen's own three machines and the 20 Shop items are untouched", Catalog.Machines.Length == 3 && Catalog.Furniture.Length == 20, "");
             Check("Second grill $500 and second fryer $400, at most 2 grills and 2 fryers, one drinks station and one till",
                 Catalog.CopyPrice("grill") == 500 && Catalog.CopyPrice("fryer") == 400 && Catalog.CopyPrice("till") == 350 && Catalog.MaxCopies("grill") == 2 && Catalog.MaxCopies("fryer") == 2 && Catalog.MaxCopies("drinks") == 1 && Catalog.MaxCopies("till") == 1, "");
             Check("Second till: it stands at x -2.0 to -1.5 on the counter strip (z 2.0 to 2.5), window 2's pass is the aisle cell behind it",
-                Near(Balance.Kitchen.Till2X, -1.75, 1e-9) && Near(Balance.Kitchen.Till2Z, 2.25, 1e-9) && KitchenMap.Pass2X == 5 && KitchenMap.Pass2Z == 15 && Near(Balance.Kitchen.Window2X, -1.75, 1e-9), "");
+                Near(Balance.Kitchen.Till2X, -1.75, 1e-9) && Near(Balance.Kitchen.Till2Z, 2.25, 1e-9) && KitchenMap.Pass2X == 13 && KitchenMap.Pass2Z == 23 && Near(Balance.Kitchen.Window2X, -1.75, 1e-9), "");
 
             Simulation stand = CSim(9401);
             Check("Buying at the stand: refused (restaurant only)", stand.CopyBlockReason("till") == "Only at a restaurant." && stand.BuyTill2() == 0 && stand.PlaceBlockReason("m_till2", -1.75, 2.25, 0) != null, stand.CopyBlockReason("till"));
@@ -292,11 +292,12 @@ namespace CoreCheck
         private static void CheckWaitersOffUnchanged()
         {
             // the restaurant before any waiter works plays exactly as in 3.3 (served / cash / passersby of three days, measured at step 3.3)
+            // step 4.4: the last day(s) were re-recorded: Marco no longer follows you to a restaurant (and a street critic may visit from the 3rd night)
             string[] expect =
             {
-                "38/6188.00/242 34/6368.00/141 35/6550.00/290",
-                "37/6214.00/299 36/6402.00/233 23/6526.00/149",
-                "40/6202.00/243 39/6404.00/237 33/6588.00/292"
+                "35/6178.00/164 36/6352.00/167 34/6516.00/165",   // step 4.5: re-recorded: a restaurant game is at Chapter 4, so the new events and manager moments now happen in it (with them locked the old numbers come out unchanged)
+                "38/6222.00/303 40/6430.00/250 37/6628.00/205",
+                "40/6202.00/243 39/6404.00/237 38/6612.00/299"
             };
             uint[] seeds = { 7, 42, 20261208 };
             bool same = true;
@@ -304,10 +305,13 @@ namespace CoreCheck
             for (int si = 0; si < seeds.Length; si++)
             {
                 Simulation s = KResto(seeds[si]);
+                s.State.Needs.Frozen = true;   // step 5B.3: the recorded numbers were made without guest needs
+                CornerRegularsOnly(s);   // step 4.5b: without the street regulars, so the recorded numbers still prove nothing else moved
                 string line = "";
                 for (int d = 0; d < 3; d++)
                 {
                     Restock(s);
+                    s.State.MenuMix.Label = ""; s.State.MenuMix.Name = "";   // step 3.7: without the "known as" label (from Chapter 3 it changes stop chance and ratings)
                     RunDay(s, null);
                     line += (d > 0 ? " " : "") + s.LastReport.Served + "/" + F(s.Cash) + "/" + s.LastReport.Passersby;
                     if (s.LastReport.TableLine != "" || s.Stats.TableGroups != 0 || s.Waiters.Count != 0) same = false;
@@ -494,6 +498,7 @@ namespace CoreCheck
             // last call (step 3.4 tuning): a waiter works only the first hour. No new group is seated in the last 15 minutes of the last
             // waiter's shift, the waiter stays until the groups inside are served, so nobody is stranded.
             Simulation s = KResto(9480);
+            CornerRegularsOnly(s);   // step 4.5b: same guests as before the street regulars
             WStaff(s, "w1", Stations.Waiter1, 9, 10);
             s.State.Wallet.Cash = 5000;
             Restock(s);
@@ -522,8 +527,8 @@ namespace CoreCheck
             // hand-made layouts
             PlacedItem table = KM("table_classic", 6.0, -1.5, 0, 1);
             DiningLayout lay = DiningMap.Compute(new[] { table });
-            Check("Dining grid: 17 x 17 cells plus the door cell (x 4.0 to 4.5, z 2.5 to 3.0 = the shell's door), every seat of a lone table is reachable",
-                DiningMap.CellsX == 17 && DiningMap.CellsZ == 18 && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).X, Balance.Restaurant.DoorX, 1e-9) && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).Z, Balance.Restaurant.DoorZ, 1e-9)
+            Check("Dining grid: 25 x 26 cells (step 5.4: the largest lot) with the door cell (x 4.0 to 4.5, z 2.5 to 3.0 = the shell's door), every seat of a lone table is reachable",
+                DiningMap.CellsX == 25 && DiningMap.CellsZ == 26 && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).X, Balance.Restaurant.DoorX, 1e-9) && Near(DiningMap.Middle(DiningMap.DoorIx, DiningMap.DoorIz).Z, Balance.Restaurant.DoorZ, 1e-9)
                 && lay.Bad == 0 && lay.GatewayOk && lay.Reaches(0) && lay.Reaches(1), lay.Bad + "");
             List<KitchenCell> path = lay.DoorToSeat(0);
             Check("Dining grid: the path starts in the door cell, goes round the table (each step one cell, no diagonals) and ends next to the seat",

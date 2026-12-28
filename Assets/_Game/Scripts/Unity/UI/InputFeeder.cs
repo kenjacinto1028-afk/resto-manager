@@ -1,4 +1,5 @@
 using UnityEngine;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -50,11 +51,22 @@ namespace Cafe.Unity
         {
             if (e.type != EventType.KeyDown) return;
             if (PhotoMode.Active) { PhotoMode.Instance.HandleKey(e); return; }   // photo mode has its own keys
-            if (ShopMode.Active && (e.keyCode == KeyCode.R || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
+            if (ShopMode.Active && (e.keyCode == KeyCode.T || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
+            if (newUi && ui.Find.IsOpen && e.keyCode != KeyCode.Escape) return;
             switch (e.keyCode)
             {
+                case KeyCode.G:   // follow the person on the card, else Find anything
+                    if (newUi && !ShopMode.Active) { if (ui.CardGuestId >= 0) ui.ToggleFollow(); else ui.Find.Open(); }
+                    e.Use(); break;
                 case KeyCode.B: if (newUi && ShopMode.Instance != null && ShopMode.Instance.CanEnter) ShopMode.Instance.Enter(); e.Use(); break;
                 case KeyCode.C: if (newUi && !ShopMode.Active) { ui.Windows.Toggle(GameWindows.City); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.2: the City window
+                case KeyCode.T:   // step 4.1: the Truck window
+                    if (newUi && !ShopMode.Active && _runner.Sim != null)
+                    {
+                        if (_runner.Sim.TruckUnlocked) { ui.Windows.Toggle(GameWindows.TruckWin); UiRoot.MarkDirty(); }
+                        else _runner.AddToast("Truck: " + Simulation.TruckLockedText + ".");
+                    }
+                    e.Use(); break;
                 case KeyCode.H: if (newUi && _runner.Sim != null && _runner.Sim.AtRestaurant) { HeatMapView.Toggle(); UiRoot.MarkDirty(); } e.Use(); break;   // step 3.3: the kitchen heat map (restaurant only)
                 case KeyCode.P: if (newUi && PhotoMode.Instance != null && PhotoMode.Instance.CanEnter) { PhotoMode.Instance.Enter(); } e.Use(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: _runner.SetSpeed(1); e.Use(); break;
@@ -63,7 +75,8 @@ namespace Cafe.Unity
                 case KeyCode.Alpha4: case KeyCode.Keypad4: _runner.SetSpeed(4); e.Use(); break;
                 case KeyCode.Alpha5: case KeyCode.Keypad5: _runner.SetSpeed(5); e.Use(); break;
                 case KeyCode.Space: _runner.TogglePause(); e.Use(); break;
-                case KeyCode.R: if (_stand != null) _stand.ToggleRoof(); e.Use(); break;
+                case KeyCode.X: ViewToggles.ToggleRoof(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c (the key is X since 6.15: R and F tilt)
+                case KeyCode.V: ViewToggles.ToggleWalls(); UiRoot.MarkDirty(); e.Use(); break;   // step 4.7c: also in the Shop
                 case KeyCode.M: if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); e.Use(); break;
                 case KeyCode.F12: if (ui != null) ui.ToggleLegacy(); e.Use(); break;
                 case KeyCode.Escape:

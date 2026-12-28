@@ -170,7 +170,9 @@ namespace Cafe.Core
         public int Total { get { return Dog + Fries; } }
         public bool AnyOnBoard { get { return On && Total > 0; } }
 
-        public double PriceOf(string specialId) { return specialId == Catalog.SpecialFries ? FriesPrice : DogPrice; }
+        /// <summary>Step 7.3: nothing costs more than this (0 = no limit).</summary>
+        internal double Cap;
+        public double PriceOf(string specialId) { double p = specialId == Catalog.SpecialFries ? FriesPrice : DogPrice; return Cap > 0 ? Math.Min(Cap, p) : p; }
 
         public static double ClampPrice(double p)
         {

@@ -24,7 +24,7 @@ All `RestaurantOnly`, can be switched off, count towards the menu slots.
 ## 2. Ingredients and products
 | Ingredient | Group | Product | Supplier | Portions | Price |
 |---|---|---|---|---|---|
-| `rice_noodles` | H | `asian_rice_noodles` | Asian grocer | 30 | $12 |
+| `rice_noodles` | H | `asian_rice_noodles` | Asian grocer | 30 | $10 (already there since pack 6, unchanged) |
 | `rice_paper` | H | `asian_rice_paper` | Asian grocer | 40 | $10 |
 | `viet_herbs` Fresh herbs | F | `asian_herbs` | Asian grocer | 24 | $10 |
 | `banh_xeo_batter` | H | `asian_batter` | Asian grocer | 30 | $9 |
@@ -54,3 +54,14 @@ Bot, `city`, 3 seeds, 14 days: within 25% of the average of the other cuisines' 
 
 ## 7. Left for later
 Bánh mì at the stand and on the truck, Tết festival, food models (Phase 6).
+
+
+## 8. Update after checking the 5.1 code (Opus, 2026-12-22). This part wins where it differs.
+- **Rice noodles** came with Thai food (pack 6). Shared as they are, so 6 new ingredients. The iced coffee is its own stock, like Thai iced tea.
+- **Font:** Nunito Regular and Bold hold every letter used here, so the accents stay.
+- **Old saves with a stock pot** own phở at once. If that makes the menu fuller than its 16 slots, phở starts off the menu; the player's own dishes are never switched off. Applies when loading and when moving back to a restaurant that has a pot (a new restaurant never has one). With brisket in stock phở stays, because then the player already sells it.
+- **Free samples:** brisket and baguettes come from suppliers that are open early, and herbs and the rest from a grocer that is already around. Nobody hands them out until you own a dish that uses them (the pack 6 rule, now for both cuisines), so a kitchen without a stock pot or a Vietnamese recipe plays as before.
+- **Broth texts:** "Ramen broth" becomes "Broth". The Stock window's tooltips say ramen and phở.
+
+## 9. Balance result
+Bot `city`, 3 seeds, 14 days, full restaurant, walk-in, open 7-24, delivery off, average profit per day over six streets: Vietnamese $794, Korean $716, Japanese $710, Chinese $694, Indian $645, Pub $644, Thai $631, Filipino $619. The others average $666, so Vietnamese is 19% above it, inside the 25% goal but the best earner. Nothing was tuned; look again in step 5.6.

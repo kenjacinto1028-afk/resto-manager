@@ -39,11 +39,15 @@ const dress = await (await fetch(q.get('layout')||'scene_dressing.json')).json()
 const extra = q.get('extra') ? await (await fetch(q.get('extra')).then(r=>r.json())) : {items:[]};
 const flags = new Set((q.get('flags')||'roof,sign,fryer,lemonade,specials,rival').split(','));
 if(night) flags.add('night'); else flags.add('day');
+// step 4.7c: ?hide=roof,wall,city hides what the view switches hide
+const hide = new Set((q.get('hide')||'').split(',').filter(Boolean));
 const anims = {};
 for (const r of ['General','MovementBasic','Simulation','Tools']) { const g = await load('Characters/Rig_Medium_'+r); for (const c of g.animations) anims[c.name]=c; }
 const mixers=[];
 async function place(it){
   if(it.when && !it.when.split('|').some(f=>flags.has(f))) return;
+  if(it.layer && hide.has(it.layer)) return;
+  if(hide.has('roof') && it.when==='roof') return;
   let obj;
   if(it.prim){ obj=prim(it); }
   else {

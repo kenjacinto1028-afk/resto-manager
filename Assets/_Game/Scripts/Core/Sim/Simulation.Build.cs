@@ -21,7 +21,7 @@ namespace Cafe.Core
         private uint _tasteSeed = 1;
 
         /// <summary>The ground the player may build on (the patio at the stand, the dining room at a restaurant).</summary>
-        public BuildArea Area { get { return BuildArea.ById(State.Furniture.AreaId) ?? BuildArea.StandPatio; } }   // step 3.2: the dining room at a restaurant
+        public BuildArea Area { get { return BuildArea.For(State.Furniture) ?? BuildArea.StandPatio; } }   // step 3.2: the dining room at a restaurant
         /// <summary>What is placed on the patio, in the order it was placed.</summary>
         public IReadOnlyList<PlacedItem> Furniture { get { return State.Furniture.Items; } }
         /// <summary>Which table or bench (item uid) seat <paramref name="i"/> belongs to, or 0.</summary>
@@ -30,6 +30,24 @@ namespace Cafe.Core
         public Vec2 SeatFacing(int i) { return i >= 0 && i < _seatFace.Length ? _seatFace[i] : new Vec2(0, 1); }
         /// <summary>The middle of the table or bench seat <paramref name="i"/> belongs to.</summary>
         public Vec2 SeatTableCentre(int i) { return i >= 0 && i < _seatCentre.Length ? _seatCentre[i] : new Vec2(0, 0); }
+        /// <summary>Step 6.2, looks only: this seat is on a bench, so there is no table in front of it.</summary>
+        public bool SeatOnBench(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Def.Kind == FurnitureDef.KindSeating;
+        }
+        /// <summary>Step 6.2, looks only: this seat is on a booth's long bench.</summary>
+        public bool SeatInBooth(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Id == Catalog.FurnBooth;
+        }
+        /// <summary>Step 9.1, looks only: this seat is a stool at a long counter: people look straight at it.</summary>
+        public bool SeatAtCounter(int i)
+        {
+            PlacedItem p = i >= 0 && i < _seatGroup.Length ? State.Furniture.ByUid(_seatGroup[i]) : null;
+            return p != null && p.Id == Catalog.FurnRamenBar;
+        }
         public int SeatCap { get { return Area.SeatCap; } }
         public bool InShop { get { return _inShop; } }
 
@@ -71,7 +89,8 @@ namespace Cafe.Core
                 }
             }
             _seatPositions = pos;
-            _dining = AtRestaurant ? DiningMap.Compute(items) : null;   // step 3.4: where guests and waiters can walk
+            _dining = AtRestaurant ? DiningMap.Compute(items, State.Furniture.Plan) : null;   // step 3.4: where guests and waiters can walk
+            _seatPrivate = PrivateSeats(groups);   // step 5.4b
             _seatKeys = keys.ToArray();
             _seatGroup = groups.ToArray();
             _seatFace = faces.ToArray();
@@ -110,6 +129,7 @@ namespace Cafe.Core
         {
             State.SyncExtraTable();
             RefreshSeats();
+            DropWalkInPacks();   // step 3.6
         }
 
         /// <summary>Seat number (0 front-left, 1 front-right) of the original table, or -1 when it is gone.</summary>
@@ -134,7 +154,7 @@ namespace Cafe.Core
         public string ShopBlockReason()
         {
             if (Phase == DayPhase.GameOver) return "The game is over.";
-            if (Phase != DayPhase.Open) return "You can only shop during the day.";
+            if (Phase != DayPhase.Open && !(Phase == DayPhase.Midnight && OwnsHere)) return "You can only shop during the day.";   // step 5.4: at midnight you can build
             if (PendingMoment != null) return "Answer the question first.";
             return null;
         }
@@ -194,19 +214,29 @@ namespace Cafe.Core
             if (d.IsMachine)
             {
                 // step 3.3: the first copies come with the kitchen; step 3.4: the second till, grill and fryer are bought
-                if (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2)) return "Machines come with the kitchen.";
+                if (d.Machine != FurnitureDef.MachineWalkIn && !d.Big && (!AtRestaurant || (!d.Fixed && !State.Furniture.HasTill2))) return "Machines come with the kitchen.";
                 string cr = CopyBlockReason(d.Machine);
                 if (cr != null) return cr;
             }
             if (!Area.Allows(d)) return "That does not fit here.";
+            string locked = FurnitureLockedReason(d);   // step 4.5
+            if (locked != null) return locked;
             rot = ((rot % 4) + 4) % 4;
-            if (d.Fixed) { rot = 0; x = Balance.Kitchen.Till2X; z = Balance.Kitchen.Till2Z; }
-            Vec2 c = d.Fixed ? new Vec2(x, z) : Area.Snap(d, rot, x, z);
+            if (d.Fixed) rot = 0;
+            Vec2 c = d.Fixed ? FurnitureState.FixedSpot(d, State.Furniture.Plan) : Area.Snap(d, rot, x, z);
             return PlaceCheck(d, rot, c.X, c.Z, PriceOf(d), true);
         }
 
+        /// <summary>Step 4.5: "Unlocks with Chapter 4" while the item is not in the Shop yet, else null.</summary>
+        public string FurnitureLockedReason(FurnitureDef d)
+        {
+            if (d.Id == Catalog.FurnPetBasket)   // step 8.8: free with a pet, one to a room
+                return !HasPet ? "You need a pet first." : PetBasketPlaced() != null ? "You already have one here." : null;
+            return State.UnlockChapters >= d.UnlockChapters ? null : "Unlocks with Chapter " + (d.UnlockChapters + 1);
+        }
+
         /// <summary>What buying this item costs: its price, or for a second till, grill or fryer the price of the copy.</summary>
-        private static double PriceOf(FurnitureDef d) { return d.IsMachine ? Catalog.CopyPrice(d.Machine) : d.Price; }
+        private double PriceOf(FurnitureDef d) { return BuildCost(d.IsMachine ? Catalog.CopyPrice(d.Machine) : d.Price); }
 
         private string PlaceCheck(FurnitureDef d, int rot, double cx, double cz, double price, bool needCash)
         {
@@ -231,21 +261,25 @@ namespace Cafe.Core
             rot = ((rot % 4) + 4) % 4;
             Vec2 c = Area.Snap(d, rot, x, z);
             FurnitureState f = State.Furniture;
-            if (d.Fixed) { rot = 0; c = new Vec2(Balance.Kitchen.Till2X, Balance.Kitchen.Till2Z); }
+            if (d.Fixed) { rot = 0; c = FurnitureState.FixedSpot(d, f.Plan); }
             double price = PriceOf(d);
             PlacedItem p = new PlacedItem
             {
                 Uid = f.NextUid++, Id = d.Id, X = c.X, Z = c.Z, Rot = rot,
-                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = price, Original = false
+                Color = Math.Max(0, Math.Min(Math.Max(0, d.Colors - 1), color)), Paid = d.IsMachine ? Catalog.CopyPrice(d.Machine) : price, Original = false   // a bought machine copy is told apart by what it is worth
             };
+            HashSet<string> before = d.Big ? SellableSet() : null;   // step 3.7
             f.Items.Add(p);
             State.Wallet.Spend(price);
             State.Ledger.Equipment += price;
             FurnitureChanged();
             Record(new BuildOp { Kind = OpAdd, After = p.Copy(), Index = f.Items.Count - 1, Cash = -price, Text = "placing " + d.Name });
             Events.RaiseNotice(d.Name + " placed.");
+            if (before != null) FitNewItems(before);
             return p.Uid;
         }
+
+        private static string FixedStaysText(FurnitureDef d) { return d.Machine == FurnitureDef.MachineWalkIn ? "The walk-in cooler stays where it is." : "The till stays on the counter."; }
 
         // ---------- move, turn ----------
 
@@ -254,7 +288,7 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
-            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
+            if (p.Def.Fixed) return FixedStaysText(p.Def);   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             Vec2 c = Area.Snap(p.Def, p.Rot, x, z);
@@ -282,7 +316,7 @@ namespace Cafe.Core
         {
             PlacedItem p = State.Furniture.ByUid(uid);
             if (p == null) return "That item is gone.";
-            if (p.Def.Fixed) return "The till stays on the counter.";   // step 3.4
+            if (p.Def.Fixed) return FixedStaysText(p.Def);   // step 3.4
             string r = PhaseReason() ?? OccupiedReason(p);
             if (r != null) return r;
             int rot = (p.Rot + 1) & 3;
@@ -320,7 +354,7 @@ namespace Cafe.Core
             if (color == p.Color) return "It already has that colour.";
             if (Phase != DayPhase.Open) return "You can only buy during the day.";
             if (State.Wallet.Cash < 0) return "You cannot buy anything while your cash is below $0.";
-            if (!State.Wallet.CanAfford(Balance.Build.RecolourPrice)) return "Not enough cash.";
+            if (!State.Wallet.CanAfford(BuildCost(Balance.Build.RecolourPrice))) return "Not enough cash.";
             return null;
         }
 
@@ -330,9 +364,10 @@ namespace Cafe.Core
             PlacedItem p = State.Furniture.ByUid(uid);
             PlacedItem before = p.Copy();
             p.Color = color;
-            State.Wallet.Spend(Balance.Build.RecolourPrice);
-            State.Ledger.Equipment += Balance.Build.RecolourPrice;
-            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = -Balance.Build.RecolourPrice, Text = "recolouring " + p.Def.Name });
+            double cost = BuildCost(Balance.Build.RecolourPrice);
+            State.Wallet.Spend(cost);
+            State.Ledger.Equipment += cost;
+            Record(new BuildOp { Kind = OpChange, Before = before, After = p.Copy(), Cash = -cost, Text = "recolouring " + p.Def.Name });
             return true;
         }
 
@@ -342,7 +377,7 @@ namespace Cafe.Core
         public double SellPrice(int uid)
         {
             PlacedItem p = State.Furniture.ByUid(uid);
-            return p == null ? 0.0 : p.Paid * Balance.Build.SellBackFactor;
+            return p == null ? 0.0 : BuildCost(p.Paid * Balance.Build.SellBackFactor);
         }
 
         public string SellBlockReason(int uid)
@@ -351,6 +386,8 @@ namespace Cafe.Core
             if (p == null) return "That item is gone.";
             if (p.Def.IsMachine)
             {
+                if (p.Def.Machine == FurnitureDef.MachineWalkIn) return PhaseReason() ?? WalkInSellReason();   // step 3.6
+                if (p.Def.Machine == FurnitureDef.MachineStockPot && PotSimmering) return PhaseReason() ?? PotSellReason();   // step 4.7
                 if (p.Def.Fixed)
                 {
                     // step 3.4: the second till goes last: the second grill and fryer need it
@@ -369,7 +406,7 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             int idx = f.IndexOf(uid);
             PlacedItem p = f.Items[idx];
-            double refund = p.Paid * Balance.Build.SellBackFactor;
+            double refund = SellPrice(uid);
             f.Items.RemoveAt(idx);
             State.Wallet.Add(refund);
             FurnitureChanged();
@@ -380,7 +417,7 @@ namespace Cafe.Core
 
         // ---------- undo and redo ----------
 
-        private const int OpAdd = 0, OpRemove = 1, OpChange = 2;
+        private const int OpAdd = 0, OpRemove = 1, OpChange = 2, OpPlan = 3, OpBatch = 4;   // step 5.4: the floor; step 6.12: many items at once
 
         private sealed class BuildOp
         {
@@ -389,6 +426,10 @@ namespace Cafe.Core
             public int Index;                  // where in the placement order it was added or removed
             public double Cash;                // what the action did to the cash (negative = it cost money)
             public string Text;
+            public FloorPlan PlanBefore, PlanAfter;   // step 5.4
+            public List<PlacedItem> ListBefore, ListAfter;   // step 6.12: the whole room before and after
+            public double Bought;   // step 6.12: what the action added to equipment spending
+            public bool Pending;    // step 6.18: not confirmed yet
         }
 
         private readonly List<BuildOp> _undo = new List<BuildOp>();
@@ -397,8 +438,52 @@ namespace Cafe.Core
         private void Record(BuildOp op)
         {
             _redo.Clear();
+            Push(op);
+        }
+
+        // step 6.18: a change that costs or gives money starts "pending"; free changes after it go along with it (Cancel has to take them back too)
+        private bool PendingOnTop { get { return _undo.Count > 0 && _undo[_undo.Count - 1].Pending; } }
+
+        private static bool Money(BuildOp op) { return op.Cash != 0 || op.Bought != 0; }
+
+        private void Push(BuildOp op)
+        {
+            op.Pending = Money(op) || PendingOnTop;
             _undo.Add(op);
-            if (_undo.Count > Balance.Build.HistoryMax) _undo.RemoveAt(0);
+            TrimHistory();
+        }
+
+        /// <summary>Only confirmed changes drop off the history, so Cancel can always take back everything that is pending.</summary>
+        private void TrimHistory() { while (_undo.Count > Balance.Build.HistoryMax && !_undo[0].Pending) _undo.RemoveAt(0); }
+
+        /// <summary>Step 6.18: how many bought, sold or recoloured things wait for "Confirm purchases".</summary>
+        public int ShopPending
+        {
+            get { int n = 0; for (int i = 0; i < _undo.Count; i++) if (_undo[i].Pending && Money(_undo[i])) n++; return n; }
+        }
+
+        /// <summary>What the pending changes cost together (below 0: you get money back).</summary>
+        public double ShopPendingCost
+        {
+            get { double c = 0; for (int i = 0; i < _undo.Count; i++) if (_undo[i].Pending) c -= _undo[i].Cash; return c; }
+        }
+
+        public void ConfirmPending()
+        {
+            for (int i = 0; i < _undo.Count; i++) _undo[i].Pending = false;
+            TrimHistory();
+        }
+
+        /// <summary>Undo everything that is pending. Stops with the reason when one cannot be undone (null = all gone).</summary>
+        public string CancelPending()
+        {
+            while (PendingOnTop)
+            {
+                string r = UndoBlockReason();
+                if (r != null) return r;
+                Undo();
+            }
+            return null;
         }
 
         public bool CanUndo { get { return _undo.Count > 0; } }
@@ -426,7 +511,7 @@ namespace Cafe.Core
             BuildOp op = _redo[_redo.Count - 1];
             ApplyOp(op, true, false);
             _redo.RemoveAt(_redo.Count - 1);
-            _undo.Add(op);
+            Push(op);   // step 6.18: a redone purchase is pending again
             return true;
         }
 
@@ -439,6 +524,8 @@ namespace Cafe.Core
             FurnitureState f = State.Furniture;
             string r = PhaseReason();
             if (r != null) return r;
+            if (op.Kind == OpPlan) return ApplyPlanOp(op, forward, checkOnly);   // step 5.4
+            if (op.Kind == OpBatch) return ApplyBatchOp(op, forward, checkOnly);   // step 6.12
             bool adding = (op.Kind == OpAdd && forward) || (op.Kind == OpRemove && !forward);
             bool removing = (op.Kind == OpAdd && !forward) || (op.Kind == OpRemove && forward);
             double cash = forward ? op.Cash : -op.Cash;   // what this step does to the cash
@@ -451,6 +538,8 @@ namespace Cafe.Core
                 PlacedItem gone = f.ByUid((op.Kind == OpAdd ? op.After : op.Before).Uid);
                 if (gone == null) return "That item is gone.";
                 r = OccupiedReason(gone);
+                if (r == null && gone.Def.Machine == FurnitureDef.MachineWalkIn) r = WalkInSellReason();   // step 3.6
+                if (r == null && gone.Def.Machine == FurnitureDef.MachineStockPot) r = PotSellReason();   // step 4.7
                 if (r != null) return r;
             }
             else if (op.Kind == OpChange)
@@ -464,6 +553,13 @@ namespace Cafe.Core
             {
                 if (f.ByUid(target.Uid) != null) return "Something is already there.";
                 if (cash < 0 && Phase != DayPhase.Open) return "You can only buy during the day.";
+            }
+            if (target != null && target.Def.Machine == FurnitureDef.MachineWalkIn && f.Plan != null)
+            {
+                // step 5.4: the floor may have moved the walk-in since
+                target = target.Copy();
+                Vec2 w = FurnitureState.FixedSpot(target.Def, f.Plan);
+                target.X = w.X; target.Z = w.Z;
             }
             if (target != null)
             {
@@ -554,19 +650,20 @@ namespace Cafe.Core
         // ---------- coziness ----------
 
         /// <summary>Cozy points of everything placed.</summary>
-        public double CozyPoints { get { return State.Furniture.CozyPoints; } }
+        public double CozyPoints { get { return State.Furniture.CozyPoints + PetCozy; } }   // step 8.8
 
         /// <summary>Rating bonus for a guest with this taste (min of 0.4 and 0.04 per point; matching items count x1.5).</summary>
         public double CozyRatingFor(string taste)
         {
-            return Math.Min(Balance.Build.RatingMax, Balance.Build.RatingPerPoint * State.Furniture.CozyPointsFor(taste));
+            double max = Balance.Build.RatingMax * (FineDining ? Balance.Chef.FineCozyCap : 1.0);   // step 5.3
+            return Math.Min(max, Balance.Build.RatingPerPoint * (State.Furniture.CozyPointsFor(taste) + PetCozy));
         }
 
         /// <summary>Rating bonus without a taste (what the build panel shows).</summary>
         public double CozyRatingPlain { get { return CozyRatingFor(null); } }
 
         /// <summary>The linger chance is multiplied by this (1 + min(0.10, 0.01 per point), plain points).</summary>
-        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * State.Furniture.CozyPoints); } }
+        public double LingerMultiplier { get { return 1.0 + Math.Min(Balance.Build.LingerMax, Balance.Build.LingerPerPoint * CozyPoints); } }
 
         internal double PatioRatingBonus(Guest g) { return CozyRatingFor(g.Taste); }
 

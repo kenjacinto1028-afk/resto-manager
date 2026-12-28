@@ -47,7 +47,7 @@ namespace Cafe.Unity
             {
                 Simulation sim = _runner != null ? _runner.Sim : null;
                 UiRoot ui = UiRoot.Instance;
-                return sim != null && _rig != null && ui != null && ui.Active && !_active && sim.PhotoModeUnlocked && sim.Phase == DayPhase.Open && sim.PendingMoment == null;
+                return sim != null && _rig != null && ui != null && ui.Active && !_active && sim.PhotoModeUnlocked && sim.Phase == DayPhase.Open && !sim.Asking;
             }
         }
 

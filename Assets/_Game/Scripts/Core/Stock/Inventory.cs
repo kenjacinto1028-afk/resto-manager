@@ -105,7 +105,8 @@ namespace Cafe.Core
 
         public Inventory()
         {
-            for (int i = 0; i < Catalog.Items.Length; i++) _items[Catalog.Items[i].Id] = new StockEntry();
+            for (int i = 0; i < Catalog.BuiltInItems.Length; i++) if (Catalog.BuiltInItems[i].Uses == null) _items[Catalog.BuiltInItems[i].Id] = new StockEntry();   // step 3.7: dishes have no stock of their own
+            for (int i = 0; i < Catalog.Ingredients.Length; i++) _items[Catalog.Ingredients[i].Id] = new StockEntry();
             for (int i = 0; i < Catalog.Extras.Length; i++) _items[Catalog.Extras[i].Id] = new StockEntry();   // buns, cheese (step 1.1)
         }
 
@@ -115,6 +116,8 @@ namespace Cafe.Core
             if (!_items.TryGetValue(itemId, out e)) { e = new StockEntry(); _items[itemId] = e; }
             return e;
         }
+
+        internal void Remove(string itemId) { _items.Remove(itemId); }
 
         public int Qty(string itemId) { return Get(itemId).Qty; }
         public double AvgQuality(string itemId) { return Get(itemId).AvgQuality; }
@@ -129,15 +132,18 @@ namespace Cafe.Core
         /// <summary>Cost of the next portion to be taken (the oldest batch), or the last average when there is none.</summary>
         public double NextCost(string itemId) { StockEntry e = Get(itemId); return e.Batches.Count > 0 ? e.Batches[0].Cost : e.AvgCost; }
 
+        /// <summary>The most nights a batch can have: the walk-in's, one more for cooler food (step 5B.1; "Nothing wasted", or a batch bought before a skill reset).</summary>
+        private static int MaxNights(SpoilGroup g) { return g.WalkInNights + (g.Cooler ? Balance.Owner.ExtraNights : 0); }
+
         /// <summary>Put a new batch on the shelf.</summary>
         /// <param name="totalCost">What all of these portions cost together (the pack price x packs).</param>
-        /// <param name="nights">Nights it keeps; 0 or less means the full shelf life of its group.</param>
+        /// <param name="nights">Nights it keeps; 0 or less means the full shelf life of its group (at most the walk-in nights, step 3.6).</param>
         public void Receive(string itemId, int portions, double quality, double totalCost, int nights = 0)
         {
             if (portions <= 0) return;
             StockEntry e = Get(itemId);
-            int full = Catalog.GroupOf(itemId).Nights;
-            int n = nights <= 0 ? full : Math.Min(nights, full);
+            SpoilGroup group = Catalog.GroupOf(itemId);
+            int n = nights <= 0 ? group.Nights : Math.Min(nights, MaxNights(group));
             double per = totalCost / portions;
             // the same delivery twice in one morning is one batch (same quality, cost and nights)
             for (int i = 0; i < e.Batches.Count; i++)
@@ -172,6 +178,39 @@ namespace Cafe.Core
 
         /// <summary>Take one portion from the oldest batch and return what it cost (the quality is not needed).</summary>
         public double TakeOneCost(string itemId) { double cost; TakeOne(itemId, out cost); return cost; }
+
+        /// <summary>Move portions to another inventory batch by batch, oldest first, keeping quality, cost and nights.</summary>
+        public int MoveTo(Inventory other, string itemId, int portions)
+        {
+            StockEntry e = Get(itemId);
+            int moved = 0;
+            while (moved < portions && e.Batches.Count > 0)
+            {
+                Batch b = e.Batches[0];
+                int n = Math.Min(b.Qty, portions - moved);
+                other.PutBack(itemId, new Batch { Qty = n, Quality = b.Quality, Cost = b.Cost, Nights = b.Nights });
+                e.LastQuality = b.Quality; e.LastCost = b.Cost;
+                b.Qty -= n;
+                if (b.Qty <= 0) e.Batches.RemoveAt(0);
+                moved += n;
+            }
+            return moved;
+        }
+
+        /// <summary>Put a batch on the shelf in its place by age (fewest nights first), merged with an equal one.</summary>
+        public void PutBack(string itemId, Batch batch)
+        {
+            if (batch.Qty <= 0) return;
+            StockEntry e = Get(itemId);
+            for (int i = 0; i < e.Batches.Count; i++)
+            {
+                Batch b = e.Batches[i];
+                if (b.Nights == batch.Nights && Math.Abs(b.Quality - batch.Quality) < 1e-9 && Math.Abs(b.Cost - batch.Cost) < 1e-9) { b.Qty += batch.Qty; return; }
+            }
+            int at = 0;
+            while (at < e.Batches.Count && e.Batches[at].Nights <= batch.Nights) at++;
+            e.Batches.Insert(at, batch);
+        }
 
         // ---------- cooler and spoilage ----------
 
@@ -226,7 +265,7 @@ namespace Cafe.Core
             return res;
         }
 
-        private List<string> SortedIds()
+        internal List<string> SortedIds()
         {
             List<string> ids = new List<string>(_items.Keys);
             ids.Sort(StringComparer.Ordinal);
@@ -252,6 +291,7 @@ namespace Cafe.Core
 
         public void Load(SaveState s)
         {
+            bool skills = s.Owner != null;   // step 5B.1: only a game that has used owner skills can hold a batch a night older
             foreach (KeyValuePair<string, StockSave> kv in s.Stock)
             {
                 StockEntry e = Get(kv.Key);
@@ -273,7 +313,7 @@ namespace Cafe.Core
                     if (b == null || b.Qty <= 0) continue;
                     double q = double.IsNaN(b.Quality) ? 3.0 : Math.Max(1.0, Math.Min(5.0, b.Quality));
                     double c = double.IsNaN(b.Cost) ? 0.0 : Math.Max(0.0, b.Cost);
-                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(full, b.Nights)) });
+                    e.Batches.Add(new Batch { Qty = b.Qty, Quality = q, Cost = c, Nights = Math.Max(1, Math.Min(skills ? MaxNights(Catalog.GroupOf(kv.Key)) : Catalog.GroupOf(kv.Key).WalkInNights, b.Nights)) });
                 }
             }
         }

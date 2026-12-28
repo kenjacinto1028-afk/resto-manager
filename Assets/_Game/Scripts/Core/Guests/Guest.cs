@@ -64,6 +64,28 @@ namespace Cafe.Core
         public bool DogPre;
         public bool BurgerPre;
         public bool FriesPre;
+        /// <summary>Step 3.7: an Italian or Mexican order: the main dish id (null = the classic order), how many (tacos: 2-3), a side and a dessert.</summary>
+        public string Dish;
+        public int DishCount = 1;
+        public string Side;
+        public string Dessert;
+        /// <summary>Step 5B.3: the kids' plate (an item id) for the kid at a table, or the extra plate of a family at the counter.</summary>
+        public string Kids;
+        public bool KidsPre;   // it came out of the warmer
+        internal OwnDish OwnMain, OwnKids;   // step 6.14: the own dish behind Dish or Kids
+
+        /// <summary>The machines the new dishes are made on, each once (step 3.7).</summary>
+        public List<string> DishMachines()
+        {
+            List<string> l = new List<string>();
+            string[] ids = { Dish, Side, Dessert, Kids };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                MenuItemDef d = ids[i] != null ? Catalog.Item(ids[i]) : null;
+                if (d != null && d.Machine != null && !l.Contains(d.Machine)) l.Add(d.Machine);
+            }
+            return l;
+        }
 
         /// <summary>The lower-case word for a drink in a speech bubble.</summary>
         public static string DrinkWord(string drinkId)
@@ -75,11 +97,13 @@ namespace Cafe.Core
                 case Catalog.BerryTea: return "berry iced tea";
                 case Catalog.PumpkinLemonade: return "pumpkin lemonade";
                 case Catalog.PeppermintCocoa: return "peppermint cocoa";
-                default: return drinkId;   // "soda", "lemonade", "coffee"
+                default:   // "soda", "lemonade", "coffee", "jasmine tea", "mango lassi"...: the catalogue name, never the raw id
+                    MenuItemDef d = Catalog.Item(drinkId);
+                    return d == null ? drinkId : d.Name.ToLowerInvariant();
             }
         }
 
-        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0); } }
+        public int FoodCount { get { return (Dog ? 1 : 0) + (Burger ? 1 : 0) + (Fries ? 1 : 0) + (Dish != null ? 1 : 0) + (Side != null ? 1 : 0) + (Dessert != null ? 1 : 0) + (Kids != null ? 1 : 0); } }
 
         /// <summary>Text for a speech bubble, e.g. "Hot dog + fries + soda".</summary>
         public string Text
@@ -90,6 +114,10 @@ namespace Cafe.Core
                 if (Dog) parts.Add(Chili ? "Chili dog" : "Hot dog");
                 if (Burger) parts.Add("Cheeseburger");
                 if (Fries) parts.Add(Herb ? (Dog || Burger ? "herb fries" : "Herb fries") : Loaded ? (Dog || Burger ? "loaded fries" : "Loaded fries") : (Dog || Burger ? "fries" : "Fries"));
+                if (Dish != null) parts.Add(Dish == Catalog.Tacos ? DishCount + (DishCount == 1 ? " taco" : " tacos") : OwnMain != null ? OwnMain.Name : Catalog.Item(Dish).Name);
+                if (Side != null) parts.Add(Catalog.Item(Side).Name.ToLowerInvariant());
+                if (Dessert != null) parts.Add(Catalog.Item(Dessert).Name.ToLowerInvariant());
+                if (Kids != null) parts.Add(parts.Count == 0 ? "Kids' plate" : "kids' plate");   // step 5B.3
                 if (Drink != null) parts.Add(DrinkWord(Drink));
                 return string.Join(" + ", parts.ToArray());
             }
@@ -121,27 +149,53 @@ namespace Cafe.Core
         /// <summary>True for a regular (met or not). The view can show a wave button over them.</summary>
         public bool IsRegular { get { return Regular != null; } }
         /// <summary>The name to show above the guest: a regular's name once you have met them, otherwise null.</summary>
-        public string Name { get { return IsInspector ? "Health inspector" : IsCritic ? "Food critic" : (Regular != null && Regular.Met ? Regular.Name : null); } }
+        public string Name { get { return IsInspector ? "Health inspector" : IsCritic ? (CriticName != null ? "Food critic · " + CriticName : "Food critic") : (Regular != null && Regular.Met ? Regular.Name : null); } }
         /// <summary>The day-1 food critic from The Daily Bite (RULES §14).</summary>
         public bool IsCritic { get; internal set; }
+        /// <summary>Step 4.4: the street critic's name (null for the day-1 critic).</summary>
+        public string CriticName { get; internal set; }
         /// <summary>The health inspector (step 2.5): never queues or orders.</summary>
         public bool IsInspector { get; internal set; }
         /// <summary>The player has greeted this regular during this visit.</summary>
         public bool Greeted { get; internal set; }
         /// <summary>The whole usual came out of the warmer (RULES §12, +0.6 rating).</summary>
         public bool UsualReady { get; internal set; }
+        /// <summary>Step 4.5b: nothing on this street regular's list could be sold, so they ordered like a stranger.</summary>
+        public bool OffList { get; internal set; }
         /// <summary>The regular is sitting in their favourite seat (+0.2 rating).</summary>
         public bool OwnSeat { get; internal set; }
         /// <summary>Their taste in decor: "modern", "rustic" or "cute" (step 3.1). Decor of that style counts x1.5 for their rating.</summary>
         public string Taste { get; internal set; }
         /// <summary>Carries an umbrella (65% of people who arrive while it rains).</summary>
         public bool Umbrella { get; internal set; }
+        /// <summary>Step 9.1, looks only: share of their patience left while they wait to order (0..1), else -1.</summary>
+        public double PatienceShare
+        {
+            get
+            {
+                bool waiting = State == GuestState.ToQueue || State == GuestState.Queued;
+                return waiting && MaxPatience > 0 ? PatienceLeft / MaxPatience : -1.0;
+            }
+        }
+        /// <summary>Step 9.1, looks only: walking off with food they have not finished yet.</summary>
+        public bool EatingToGo { get { return ToGo && State == GuestState.Leaving && EatTimer > 0 && Order != null; } }
         /// <summary>What they are doing while lingering ("Reading a book", "Waiting out the rain"...), else null.</summary>
         public string LingerText { get; internal set; }
         /// <summary>Mrs. Okafor reading the morning paper at her table.</summary>
         public bool ReadingPaper { get; internal set; }
         /// <summary>Ducked in from a rain shower.</summary>
         public bool DuckedIn { get; internal set; }
+        /// <summary>Step 5B.3: this guest's need ("vegan", "family"...), or null.</summary>
+        public string Need { get; internal set; }
+        /// <summary>Step 5B.3: the child of a family: drawn small, never rates.</summary>
+        public bool IsKid { get; internal set; }
+        internal bool Mistake;   // step 5B.3: the allergy was not respected
+
+        // step 6.11: why they gave their stars (null until they rate), the unrounded score, and "went to the rival"
+        internal List<RatingReason> Why;
+        internal double RawScore;
+        internal bool WentAcross;
+        public IReadOnlyList<RatingReason> Reasons { get { return Why; } }
 
         /// <summary>What a seated guest is doing right now (view state, not saved). Eat when not seated.</summary>
         public SeatActivity Activity
@@ -155,6 +209,20 @@ namespace Cafe.Core
 
         /// <summary>True if the order includes a soda (the view plays a pop sound when it is served).</summary>
         public bool OrderedSoda { get { return Order != null && Order.Soda; } }
+
+        /// <summary>Step 6.2, looks only: the menu item ids of this guest's order (food first, the drink last), added to <paramref name="ids"/>.</summary>
+        public void DishIds(List<string> ids)
+        {
+            if (Order == null) return;
+            if (Order.Dish != null) ids.Add(Order.Dish);
+            if (Order.Burger) ids.Add(Catalog.Burger);
+            if (Order.Dog) ids.Add(Catalog.HotDog);
+            if (Order.Fries) ids.Add(Order.Herb ? Catalog.HerbFries : Catalog.Fries);
+            if (Order.Side != null) ids.Add(Order.Side);
+            if (Order.Kids != null) ids.Add(Order.Kids);
+            if (Order.Dessert != null) ids.Add(Order.Dessert);
+            if (Order.Drink != null) ids.Add(Order.Drink);
+        }
 
         internal int Dir;                 // +1 walking east, -1 west
         internal double Speed;
@@ -174,6 +242,8 @@ namespace Cafe.Core
         internal Employee Server;
         /// <summary>Step 2.1: a burned-out person got this order wrong (rating -1).</summary>
         internal bool WrongOrder;
+        /// <summary>Menu pack 6: the order holds a Hot dish, and this guest finds it too hot.</summary>
+        internal bool HotFood, TooHot;
         /// <summary>Step 2.2: the combo this guest bought (null = none), the price taken for it, and a free meal on the stamp card.</summary>
         internal Combo Combo;
         internal double ComboPrice;
@@ -183,6 +253,7 @@ namespace Cafe.Core
         public bool IsComboBuyer { get { return Combo != null; } }
         public bool IsFreeMeal { get { return Free; } }
         internal int SeatIndex = -1;
+        internal bool PrivateSeat;        // step 5.4b: sat down in a private room (kept after they stand up, for the rating)
         /// <summary>Which seat the guest has (index into <see cref="Simulation.Seats"/>), or -1. For the view.</summary>
         public int Seat { get { return SeatIndex; } }
         internal double EatTimer;
@@ -208,6 +279,11 @@ namespace Cafe.Core
         internal TableGroup Group;        // the group this guest belongs to (table service), or null
         internal bool TakeAway;           // decided to take away when table service was on: no seat after the order
         internal bool Quick;              // served within a minute of ordering at the table (rating bonus)
+        // ---- step 4.3: a delivery order (never on the street, never in the guest list) ----
+        internal bool Delivery;
+        internal double DeliveryInMinute;     // clock minute the order arrived
+        internal double PackedAtMinute = -1;  // clock minute the bag was packed (-1 = not yet)
+        internal double CourierAt;            // clock minute the courier reaches the door
         /// <summary>The group this guest came with (step 3.4), or null when alone / at the counter. For the view.</summary>
         public int GroupId { get { return Group == null ? 0 : Group.Id; } }
         public int GroupSize { get { return Group == null ? 1 : Group.Members.Count; } }

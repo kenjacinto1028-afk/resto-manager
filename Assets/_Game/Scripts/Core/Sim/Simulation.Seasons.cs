@@ -38,13 +38,16 @@ namespace Cafe.Core
         public YearTotals YearTotals { get { return State.Year; } }
 
         /// <summary>
-        /// Can this item be sold today? You must own it, and seasonal items only in their season. Hot dog and
-        /// soda always; everything else after its upgrade.
+        /// Can this item be sold today? You must own it, seasonal items only in their season, and it must not be
+        /// switched off the menu. Hot dog and soda always; everything else after its upgrade (or machine).
         /// </summary>
-        public bool Sellable(string itemId)
+        public bool Sellable(string itemId) { return OnSale(itemId) && !PowerOff(itemId); }   // step 4.5: not while the power is cut
+
+        /// <summary>On the menu and in season (a power cut does not change what is on the menu).</summary>
+        private bool OnSale(string itemId)
         {
             MenuItemDef d = Catalog.Item(itemId);
-            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season);
+            return d != null && OwnsItem(itemId) && Catalog.InSeason(d.OnlyIn, Season) && !SwitchedOff(itemId) && !WaitsForNoodles(itemId);   // step 3.7: not switched off (menu pack 11: udon waits for its noodles)
         }
 
         /// <summary>"Back in Winter" for a seasonal item out of season, null otherwise.</summary>
@@ -66,7 +69,7 @@ namespace Cafe.Core
                 for (int i = 0; i < Catalog.Items.Length; i++)
                 {
                     MenuItemDef d = Catalog.Items[i];
-                    if (d.OnlyIn != null && Sellable(d.Id) && State.Stock.Qty(d.Id) > 0) return true;
+                    if (d.OnlyIn != null && Sellable(d.Id) && (d.Uses != null ? Avail(d.Id) : State.Stock.Qty(d.Id)) > 0) return true;   // menu pack 13: a seasonal dish has ingredients, not stock
                 }
                 return false;
             }
@@ -81,7 +84,7 @@ namespace Cafe.Core
             double h = State.Clock.Hour;
             double m = Balance.Seasons.Walkers[s];
             if (h >= Balance.Seasons.EveningFromHour && h < Balance.Seasons.EveningToHour) m *= Balance.Seasons.EveningWalkers[s];
-            if (h >= 20.0) m *= State.TodayEvent.LateMultiplier;
+            if (h >= 20.0) m *= LateMultiplierHere;
             return m;
         }
 
@@ -124,7 +127,7 @@ namespace Cafe.Core
                     return 0.0;
             }
             if (SeasonLaunch) f *= Balance.Seasons.LaunchBoost;
-            double p = Pricing.Fair(drinkId) / State.Prices.Get(drinkId);
+            double p = Pricing.Fair(drinkId) / GuestPrice(drinkId);
             p = Math.Max(Balance.Drinks.PriceFactorMin, Math.Min(Balance.Drinks.PriceFactorMax, p));
             return Math.Min(Balance.Drinks.ChanceCap, share * f * p);
         }
@@ -132,7 +135,7 @@ namespace Cafe.Core
         /// <summary>Chance a fries eater switches to spring herb fries: 35% x price factor x "limited time", cap 60%.</summary>
         public double HerbFriesChance()
         {
-            double p = Pricing.Fair(Catalog.HerbFries) / State.Prices.Get(Catalog.HerbFries);
+            double p = Pricing.Fair(Catalog.HerbFries) / GuestPrice(Catalog.HerbFries);
             p = Math.Max(Balance.Drinks.PriceFactorMin, Math.Min(Balance.Drinks.PriceFactorMax, p));
             double c = Balance.Seasons.HerbPickChance * p * (SeasonLaunch ? Balance.Seasons.LaunchBoost : 1.0);
             return Math.Min(Balance.Seasons.HerbPickCap, c);
@@ -154,6 +157,7 @@ namespace Cafe.Core
 
         private void SeasonMorning()
         {
+            FitWinterDishes();   // menu pack 13
             _candyUntil = 0;
             _holidayMomentDone = false;
             _countdownDone = false;
@@ -183,9 +187,9 @@ namespace Cafe.Core
             if (_holidayMomentDone) return false;
             EventDef h = Holiday;
             if (h == null) return false;
-            if (h.Id == Catalog.HolHarvest || (h.Id == Catalog.HolWinter && MetRegulars().Count > 0))
+            if (h.Id == Catalog.HolHarvest || (h.Id == Catalog.HolWinter && MetRegulars().Count > 0) || (h.Id == Catalog.HolLunar && NewContentUnlocked))
             {
-                bool shown = OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : MomentIds.Gifts);
+                bool shown = OfferMoment(h.Id == Catalog.HolHarvest ? MomentIds.TrickOrTreat : h.Id == Catalog.HolLunar ? MomentIds.LionDance : MomentIds.Gifts);
                 if (shown) _holidayMomentDone = true;
                 return shown;
             }
@@ -204,7 +208,7 @@ namespace Cafe.Core
         private List<Regular> MetRegulars()
         {
             List<Regular> l = new List<Regular>();
-            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met) l.Add(State.Regulars.All[i]);
+            for (int i = 0; i < State.Regulars.All.Count; i++) if (State.Regulars.All[i].Met && !IsAway(State.Regulars.All[i].Def.Id)) l.Add(State.Regulars.All[i]);
             return l;
         }
 

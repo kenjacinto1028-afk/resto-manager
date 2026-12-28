@@ -2,13 +2,15 @@ import sys, bpy
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from chars import *
 from styles import *
-style, outdir = sys.argv[sys.argv.index('--') + 1:][:2]
-names = ['Cook', 'Marco'] + [p['name'] for p in EXTRA]
+from uniforms import CREW, style_crew
+args = sys.argv[sys.argv.index('--') + 1:]
+style, outdir = args[:2]
+names = args[2:] or ['Cook', 'Marco'] + [p['name'] for p in EXTRA + CREW]   # extra arguments = only these people
 for n in names:
-    spec = [p for p in CAST + EXTRA if p['name'] == n][0]
+    spec = [p for p in CAST + EXTRA + CREW if p['name'] == n][0]
     reset(); import chars; chars._mats.clear()
     arm = new_armature('Rig_Medium')
-    STYLES[style](spec)
+    (style_crew if n.startswith('Crew_') else STYLES[style])(spec)
     body = assemble(arm, n)
     bpy.ops.object.select_all(action='DESELECT')
     arm.select_set(True); body.select_set(True)
