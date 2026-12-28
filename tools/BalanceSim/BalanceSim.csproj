@@ -21,6 +21,7 @@
     <Compile Include="OwnDish.cs" />
     <Compile Include="Rush.cs" />
     <Compile Include="Mastery.cs" />
+    <Compile Include="Trips.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
   </ItemGroup>
   <ItemGroup>

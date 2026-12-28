@@ -193,6 +193,8 @@ namespace Cafe.Unity
 
         private static void Rest(Simulation sim, List<Need> l)
         {
+            if (sim.PostcardNow != null && !sim.PostcardAsking)   // step 11.3
+                Add(l, Severity.Green, "news", "A postcard is waiting", "Answer before closing", "Read", GameWindows.TeamWin, ui => { sim.PostcardRead(); UiRoot.MarkDirty(); });
             if (sim.BrandInviteOpen)   // step 6.10
             {
                 Add(l, Severity.Green, "style", "Give your place a name", "Free: name, logo and colours", "Make a brand", GameWindows.BuildWin, GameWindows.OpenBrand);

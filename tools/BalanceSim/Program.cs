@@ -74,6 +74,7 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             if (args.Length > 0 && args[0] == "rush") return RushMain(args.Length > 1 ? int.Parse(args[1]) : 8, args.Length > 2 ? int.Parse(args[2]) : 24);   // step 11.1
             if (args.Length > 0 && args[0] == "rush-worker") return RushWorker(args[1], int.Parse(args[2]), int.Parse(args[3]));
+            if (args.Length > 0 && args[0] == "trips") return TripsMain(args.Length > 1 ? int.Parse(args[1]) : 16, args.Length > 2 ? int.Parse(args[2]) : 28);   // step 11.3
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })

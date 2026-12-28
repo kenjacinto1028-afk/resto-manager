@@ -1938,6 +1938,16 @@ namespace Cafe.Core
             public const int PendingGames = 1;                  // games that may wait behind the one on screen
         }
 
+        public static class Trips
+        {
+            // step 11.3, docs/specs/11.3-food-trips.md (days and prices per city: TripCatalog)
+            public const int UnlockChapters = 4, MinCook = 3;
+            public const int CookHours = 12, HomeMorale = 10, CalmDays = 7;
+            public const int CrateDays = 7;
+            public const double CrateQuality = 0.3;
+            public const int PostcardsKept = 40;
+        }
+
         public static class CookOff
         {
             // step 8.7, docs/specs/8.7-cook-offs.md

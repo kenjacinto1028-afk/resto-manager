@@ -136,7 +136,7 @@ namespace Cafe.Core
         /// <summary>Raise they ask for (dollars per hour), 0 = no request.</summary>
         public double RaiseAsk;
         public int RaiseDays;
-        /// <summary>Why they rest today: 0 working, 1 day off, 2 sick, 3 burned out, 4 training (saved so a loaded morning matches).</summary>
+        /// <summary>Why they rest today: 0 working, 1 day off, 2 sick, 3 burned out, 4 training, 5 weekends only, 6 on a trip (saved; 6 is worked out again from the trip block).</summary>
         public int RestToday;
 
         // ---- step 3.5 contracts and training (saved; the relative has none of these) ----

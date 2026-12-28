@@ -160,6 +160,7 @@ namespace Cafe.Core
             if (Phase == DayPhase.GameOver) return "The bank has closed the stand.";
             if (e.OnTruck) return e.Name + " is on the truck today.";   // step 4.1
             if (e.IsTemp) return TempOnlyText;   // step 5.2
+            if (State.Trips.Away(e.Id, State.Day)) return e.Name + " is away on a trip.";   // step 11.3
             return null;
         }
 
@@ -171,6 +172,7 @@ namespace Cafe.Core
             double fee = LetGoFee(empId);
             if (e.TrainSkill != "" && !e.InTraining) RefundTraining(e);   // step 3.5
             bool ok = State.Staff.LetGo(empId);
+            if (ok && State.Trips.Who == empId) { Receive(State.Trips.Paid); State.Trips.ClearTrip(); }   // step 11.3: booked and not yet gone
             if (ok && fee > 0)
             {
                 State.Wallet.Spend(fee);   // step 3.5: may go below $0, as with any bill

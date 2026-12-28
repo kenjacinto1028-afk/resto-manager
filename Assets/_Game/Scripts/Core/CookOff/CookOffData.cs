@@ -70,9 +70,9 @@ namespace Cafe.Core
                 Full = d => Uses(d, Catalog.Shrimp, Catalog.WhiteFish),
                 Half = d => Main(d) && Is(d.Cuisine, Catalog.Japanese, Catalog.Thai),
                 RivalDishes = new[] { "fried calamari", "fish pie", "shrimp rolls", "grilled sardines" } },
-            new CookOffTheme { Id = "comfort", Name = "Comfort food", Wants = "Stewing beef, brisket, broth or cream. American, pub and Filipino mains half fit.",
+            new CookOffTheme { Id = "comfort", Name = "Comfort food", Wants = "Stewing beef, brisket, broth or cream. American, pub and Filipino mains and schnitzel half fit.",
                 Full = d => Uses(d, Catalog.StewingBeef, Catalog.BeefBrisket, Catalog.Broth, Catalog.Cream),
-                Half = d => Main(d) && Is(d.Cuisine, Catalog.American, Catalog.Pub, Catalog.Filipino),
+                Half = d => (Main(d) && Is(d.Cuisine, Catalog.American, Catalog.Pub, Catalog.Filipino)) || d.Id == "schnitzel",   // step 11.3
                 RivalDishes = new[] { "meat loaf", "shepherd's pie", "chicken soup", "macaroni cheese" } },
             new CookOffTheme { Id = "luxury", Name = "One perfect plate", Wants = "Chef dishes and mains of $18 or more. Mains of $13 or more half fit.",
                 Full = d => d.Cuisine == Catalog.Chef || Price(d, Balance.CookOff.LuxuryMain),

@@ -171,6 +171,7 @@ namespace Cafe.Core
             if (d == null) return false;
             if (OwnDishState.IsOwnId(itemId) && State.OwnDishes.Find(itemId) == null) return false;   // step 6.14: a removed dish
             if (d.City != null && !CityOpen(d.City)) return false;   // step 9.2
+            if (d.FoundIn != null && !State.Trips.Found.Contains(itemId)) return false;   // step 11.3
             if (d.RestaurantOnly && !AtRestaurant) return false;                             // step 3.7
             if (d.Machine != null && State.Furniture.MachineCount(d.Machine) == 0) return false;
             if (d.AlsoNeeds != null && State.Furniture.MachineCount(d.AlsoNeeds) == 0) return false;   // step 4.7
@@ -452,7 +453,7 @@ namespace Cafe.Core
             }
             FlushRemovals();
             TickJumpIn(dt);   // step 11.1: after the windows have moved (reads only, until you press Jump in)
-            if (_storyLook && !JumpInRunning) { _storyLook = false; TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
+            if (_storyLook && !JumpInRunning) { _storyLook = false; TickTrips(); TickCookOff(); TickStories(); }   // step 8.1: after the line has moved
         }
 
         /// <summary>Regulars who are planned for today walk up at their time (RULES §12).</summary>
@@ -578,6 +579,7 @@ namespace Cafe.Core
             StaffMoneyMidnight();
             TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
             PetMidnight();   // step 8.8
+            TripMidnight();   // step 11.3: a postcard nobody answered
             CookOffMidnight();   // step 8.7: before the bankrupt check (a prize counts) and the paper
             TempMidnight();   // step 5.2: temps are paid before the bankrupt check, and are gone
 
@@ -839,6 +841,7 @@ namespace Cafe.Core
             State.Day++;
             State.Sites.MovedTonight = false;   // step 5.1
             TravelMorning();   // step 9.2
+            TripMorning();   // step 11.3: home again, or off (before the rests)
             CityMorning();   // step 3.2: move into the restaurant, or back to the stand
             State.TodayEventId = State.NextEventId;
             State.Weather.CopyPlan(State.NextWeather);

@@ -102,6 +102,7 @@ namespace Cafe.Unity
             staff.Tab("hire", () => "Hire" + (Sim.Staff.Applicants.Count > 0 ? " (" + Sim.Staff.Applicants.Count + ")" : ""), BuildHire, SigHire);
             staff.Tab("hours", "Hours", BuildHours, SigHours);
             staff.Tab("hr", "HR", BuildHr, SigHr);   // step 3.5
+            staff.Tab("trips", "Trips", BuildTrips, SigTrips).Available = () => Sim.TripsOn;   // step 11.3
             wm.Register(team);
 
             WindowDef build = Area(BuildWin, "Build", "armchair", "button_build", "build", "Build: the Shop (B), the look of your place, and what you see of it.");

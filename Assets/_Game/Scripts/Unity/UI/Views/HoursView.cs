@@ -210,8 +210,11 @@ namespace Cafe.Unity
             c.Text(todayNote, () =>
             {
                 string who = "";
-                foreach (Employee pe in c.Sim.Staff.People) if (pe.Resting && pe.SiteId.Length == 0) who += (who == "" ? "" : ", ") + pe.Name;
-                return who == "" ? "" : "Today " + who + (who.Contains(",") ? " are" : " is") + " resting. The plan you paint stays the same.";
+                foreach (Employee pe in c.Sim.Staff.People) if (pe.Resting && pe.RestToday != 6 && pe.SiteId.Length == 0) who += (who == "" ? "" : ", ") + pe.Name;
+                string rest = who == "" ? "" : "Today " + who + (who.Contains(",") ? " are" : " is") + " resting. The plan you paint stays the same.";
+                Employee gone = c.Sim.Traveller;   // step 11.3
+                if (gone != null && c.Sim.OnTrip(gone, c.Sim.State.Day)) rest = (rest + " " + gone.Name + " is away: " + c.Sim.TripText(gone) + ".").Trim();
+                return rest;
             });
             c.Visible(todayNote, () => todayNote.text.Length > 0);
             root.Add(todayNote);
@@ -251,6 +254,10 @@ namespace Cafe.Unity
                     cell.AddToClassList("grid-cell");
                     cell.AddToClassList("tm-cell");
                     if (!exists) cell.AddToClassList("locked");
+                    VisualElement suitcase = Ui.Icon("suitcase", "tm-suitcase");   // step 11.3: the traveller's hours
+                    suitcase.pickingMode = PickingMode.Ignore;
+                    Ui.Show(suitcase, false);
+                    cell.Add(suitcase);
                     string shown = null;
                     if (exists) c.Class(cell, "tm-gap-cell", () => c.Sim.DraftSchedule.At(st, hh) == "" && InDraftOpen(c.Sim, hh));
                     c.Class(cell, "now", () => c.Sim.Phase == DayPhase.Open && hh == Mathf.Min(23, (int)Math.Floor(c.Sim.Clock.Hour)));
@@ -262,10 +269,12 @@ namespace Cafe.Unity
                         bool changed = c.Sim.HoursCellChanged(st, hh);
                         bool rest = occ != null && occ.Resting && !changed;
                         string cov = rest ? ro.CoverFor(occ.Id, hh) : "";
-                        string key = occId + "|" + rest + "|" + cov + "|" + changed;
+                        bool trip = rest && occ.RestToday == 6;
+                        string key = occId + "|" + rest + "|" + trip + "|" + cov + "|" + changed;
                         if (key == shown) return;
                         shown = key;
                         MarkChanged(cell, changed);
+                        Ui.Show(suitcase, trip);
                         if (occ == null)
                         {
                             cell.style.backgroundColor = StyleKeyword.Null;
@@ -278,7 +287,7 @@ namespace Cafe.Unity
                             Employee cv = cov == "" ? null : ro.Find(cov);
                             cell.style.backgroundColor = cv == null ? new Color(0.85f, 0.45f, 0.42f) : new Color(0.8f, 0.8f, 0.8f);
                             cell.style.color = new Color(0.3f, 0.3f, 0.3f);
-                            cell.text = cv == null ? "!" : (cv.Name.Length > 2 ? cv.Name.Substring(0, 2) : cv.Name);
+                            cell.text = trip ? "" : cv == null ? "!" : (cv.Name.Length > 2 ? cv.Name.Substring(0, 2) : cv.Name);
                         }
                         else
                         {
@@ -299,7 +308,7 @@ namespace Cafe.Unity
                         {
                             string cov = ro.CoverFor(occ.Id, hh);
                             Employee cv = cov == "" ? null : ro.Find(cov);
-                            return baseText + occ.Name + " is resting today. " + (cv != null ? "Covered by " + cv.Name + "." : "Nobody can cover this hour: it stays empty.") + " Click to change the base schedule.";
+                            return baseText + occ.Name + (occ.RestToday == 6 ? " is away on a trip. " : " is resting today. ") + (cv != null ? "Covered by " + cv.Name + "." : "Nobody can cover this hour: it stays empty.") + " Click to change the base schedule.";
                         }
                         return baseText + (occ == null ? "nobody. Click to put the picked person here." : occ.Name + ". Click to change.");
                     });

@@ -830,6 +830,7 @@ namespace Cafe.Core
             double headBonus = _sim.HeadCookBonus();   // step 2.1: a head cook on the grill or fryer
             if (headBonus > 0) quality = Math.Min(Balance.Suppliers.QualityCap, quality + headBonus);
             quality = _sim.OwnerQuality(od, quality);   // step 5B.1
+            quality = _sim.TripQuality(od, quality);   // step 11.3: the spice crate
             // menu pack 6: one die for an order with a Hot dish (the drink is already known); Thai iced tea saves them
             f.HotFood = _sim.HasHotDish(od);
             f.TooHot = f.HotFood && rng.Chance(Balance.Spice.TooHotChance) && od.Drink != Catalog.ThaiIcedTea;

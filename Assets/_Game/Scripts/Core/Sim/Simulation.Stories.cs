@@ -31,7 +31,7 @@ namespace Cafe.Core
         /// <summary>The window side sets this while a window or a tool is open: no card comes up then.</summary>
         public bool StoryHold;
         /// <summary>Something is waiting for an answer: a manager moment or a story card.</summary>
-        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null || PetNaming || JumpInResultNow != null; } }
+        public bool Asking { get { return PendingMoment != null || StoryCardNow != null || CookOffNow != null || PetNaming || JumpInResultNow != null || PostcardAsking || TripHomeNow != null; } }
 
         public bool StoriesOn { get { return !State.Mode.IsChallenge && Rules.Stories; } }
         /// <summary>Sandbox "Fast stories": no waiting, no hearts, no visits.</summary>
@@ -130,7 +130,7 @@ namespace Cafe.Core
                 for (int i = 0; i < _storyNews.Count; i++) Events.RaiseNotice(_storyNews[i]);
                 _storyNews.Clear();
             }
-            if (StoryCardNow != null || PendingMoment != null || CookOffNow != null || PetNaming || StoryHold) return;
+            if (StoryCardNow != null || PendingMoment != null || CookOffNow != null || PetNaming || StoryHold || PostcardAsking || TripHomeNow != null) return;
             if (!QuietNow()) return;
             if (OpenPetCard()) return;   // step 8.8: a pet card comes first, there are only a few ever
             Employee one, two;

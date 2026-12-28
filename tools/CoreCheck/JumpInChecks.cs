@@ -34,7 +34,10 @@ namespace CoreCheck
                     s.StartNextDay();
                 }
             }
-            return log.ToString();
+            // step 11.3 added ten rare dishes to the price list of every save: leave them out, the rest must be the same
+            string ids = string.Join("|", Catalog.Items.Where(d => d.FoundIn != null).Select(d => d.Id));
+            string text = System.Text.RegularExpressions.Regex.Replace(log.ToString(), "\\r?\\n?\\s*\"(" + ids + ")\":\\s*(\\{[^{}]*\\}|[0-9.]+),", "");
+            return System.Text.RegularExpressions.Regex.Replace(text, ",\\r?\\n?\\s*\"(" + ids + ")\":\\s*(\\{[^{}]*\\}|[0-9.]+)", "");
         }
 
         private static void CheckJumpInUnchanged()

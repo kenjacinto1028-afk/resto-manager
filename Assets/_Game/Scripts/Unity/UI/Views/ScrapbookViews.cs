@@ -27,6 +27,7 @@ namespace Cafe.Unity
             sb.Tab("moments", "Moments", BuildScrapbookMoments, SigScrapbookMoments);
             sb.Tab("photos", "Photos", BuildScrapbookPhotos, SigScrapbookPhotos);
             sb.Tab("cookoffs", "Cook-offs", BuildScrapbookCookOffs, SigScrapbookCookOffs).Available = () => Sim.CookOff.History.Count > 0;   // step 8.7
+            sb.Tab("trips", "Trips", BuildScrapbookTrips, SigScrapbookTrips).Available = () => Sim.Trips.Postcards.Count > 0;   // step 11.3
             sb.Tab("pet", "Pet", BuildScrapbookPet, SigScrapbookPet).Available = () => Sim.HasPet;   // step 8.8
             sb.Tab("franchises", "Franchises", BuildScrapbookFranchises, SigScrapbookFranchises).Available = () => Sim.State.Franchise.List.Count > 0;   // step 5.5
         }

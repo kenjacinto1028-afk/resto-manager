@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEngine.UIElements;
 using Cafe.Core;
@@ -14,6 +15,7 @@ namespace Cafe.Unity
             Simulation sim = Sim;
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < Catalog.Upgrades.Length; i++) if (sim.Owns(Catalog.Upgrades[i].Id)) sb.Append(Catalog.Upgrades[i].Id).Append(',');
+            sb.Append(sim.Trips.Found.Count).Append(sim.TripsOn);   // step 11.3
             return sb.ToString();
         }
 
@@ -22,19 +24,34 @@ namespace Cafe.Unity
             for (int i = 0; i < Catalog.Upgrades.Length; i++) if (Catalog.Upgrades[i].IsRecipe == recipes && !Catalog.Upgrades[i].Hidden) yield return Catalog.Upgrades[i];
         }
 
+        // step 11.3: the rare dishes are listed with the recipes. They cannot be bought: a trip finds them.
+        private static readonly UpgradeDef[] RareRecipes = TripCatalog.Trips.SelectMany(t => t.Dishes)
+            .Select(d => new UpgradeDef { Id = "rare_" + d, Name = Catalog.Item(d).Name, IsRecipe = true, Where = "Recipes" }).ToArray();
+
+        /// <summary>The rare dish a row stands for, or null for a recipe you buy.</summary>
+        private static MenuItemDef RareDish(UpgradeDef u) { return u.Id.StartsWith("rare_") ? Catalog.Item(u.Id.Substring(5)) : null; }
+
+        private static bool HasRecipe(Simulation sim, UpgradeDef u) { MenuItemDef d = RareDish(u); return d == null ? sim.Owns(u.Id) : sim.Trips.Found.Contains(d.Id); }
+
+        private static IEnumerable<UpgradeDef> RecipeRows(Simulation sim, bool recipes)
+        {
+            return recipes && (sim.TripsOn || sim.Trips.Found.Count > 0) ? UpgradeRows(true).Concat(RareRecipes) : UpgradeRows(recipes);
+        }
+
         private static void BuildUpgrades(UiCtx c, VisualElement root, bool recipes)
         {
             DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here.", DetailFirst = true };
             t.Filter("All", u => true);
-            t.Filter("Available", u => !c.Sim.Owns(u.Id));
-            t.Filter("Owned", u => c.Sim.Owns(u.Id));
+            t.Filter("Available", u => !HasRecipe(c.Sim, u) && RareDish(u) == null);
+            t.Filter("Owned", u => HasRecipe(c.Sim, u));
+            if (recipes && RecipeRows(c.Sim, true).Any(u => RareDish(u) != null)) t.Filter("Rare", u => RareDish(u) != null);   // step 11.3
             if (recipes)   // menu pack 9: the list is long enough for a search box and cuisine filters
             {
                 t.Search = u => u.Name + " " + RecipeDishes(u);
                 for (int i = 0; i < Catalog.Cuisines.Length; i++)
                 {
                     string cuisine = Catalog.Cuisines[i];
-                    if (System.Linq.Enumerable.Any(UpgradeRows(true), u => RecipeItems(u).Exists(d => d.Cuisine == cuisine)))
+                    if (RecipeRows(c.Sim, true).Any(u => RecipeItems(u).Exists(d => d.Cuisine == cuisine)))
                         t.Filter(Catalog.CuisineNames[i], u => RecipeItems(u).Exists(d => d.Cuisine == cuisine));
                 }
             }
@@ -48,8 +65,9 @@ namespace Cafe.Unity
                     row.Add(RecipePic(u));
                     VisualElement col = Ui.Col();
                     col.Add(Ui.BoldText(u.Name));
+                    if (RareDish(u) != null) { VisualElement tag = Ui.Chip("Rare", "star", "warm"); tag.style.alignSelf = Align.FlexStart; col.Add(tag); }
                     string gets = RecipeDishes(u);
-                    if (gets.Length > 0) col.Add(Ui.Text(gets, "tbl-sub"));
+                    if (gets.Length > 0 && RareDish(u) == null) col.Add(Ui.Text(gets, "tbl-sub"));
                     row.Add(col);
                     return row;
                 }
@@ -61,8 +79,8 @@ namespace Cafe.Unity
                     VisualElement col = Ui.Col();
                     col.Add(Ui.Text(RecipeNeeds(u), "tbl-sub", "t-wrap"));
                     Label why = Ui.Text("", "tbl-sub", "t-wrap", "t-bad");
-                    cx.Text(why, () => cx.Sim.Owns(u.Id) ? "" : cx.Sim.BuyBlockReason(u.Id) ?? "");
-                    cx.Visible(why, () => !cx.Sim.Owns(u.Id) && cx.Sim.BuyBlockReason(u.Id) != null);
+                    cx.Text(why, () => cx.Sim.Owns(u.Id) || RareDish(u) != null ? "" : cx.Sim.BuyBlockReason(u.Id) ?? "");
+                    cx.Visible(why, () => RareDish(u) == null && !cx.Sim.Owns(u.Id) && cx.Sim.BuyBlockReason(u.Id) != null);
                     col.Add(why);
                     return col;
                 }
@@ -76,6 +94,12 @@ namespace Cafe.Unity
                 Cell = (cx, u) =>
                 {
                     VisualElement box = Ui.Col();
+                    MenuItemDef rare = RareDish(u);
+                    if (rare != null)
+                    {
+                        box.Add(cx.Sim.Trips.Found.Contains(rare.Id) ? Ui.Chip("Found", "check", "good") : (VisualElement)Ui.Text("Found in " + World.Name(rare.FoundIn), "tbl-sub", "t-wrap", "t-right"));
+                        return box;
+                    }
                     Label price = Ui.BoldText("");
                     cx.Text(price, () => Ui.Money(cx.Sim.UpgradeCost(u)));
                     cx.Visible(price, () => !cx.Sim.Owns(u.Id));
@@ -86,9 +110,9 @@ namespace Cafe.Unity
                     return box;
                 }
             });
-            t.Dim = u => !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && (!c.Sim.SupplierUnlocked(u.NeedsSupplier) || c.Sim.SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel);   // menu pack 1: family recipes
+            t.Dim = u => (RareDish(u) != null && !HasRecipe(c.Sim, u)) || !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && (!c.Sim.SupplierUnlocked(u.NeedsSupplier) || c.Sim.SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel);   // menu pack 1: family recipes
             t.Detail(u => u.Id, BuildRecipeDetail);
-            root.Add(t.Build(c, () => UpgradeRows(recipes)));
+            root.Add(t.Build(c, () => RecipeRows(c.Sim, recipes)));
             Label note = Ui.Note("New food can be ordered at midnight. Equipment and decor are in the Shop (B).");
             Tooltip.Add(note, "Recipes put new food on your menu. Equipment, tables, benches and decor are bought in the Shop (under Build, or the B key).");
             root.Add(note);
@@ -97,6 +121,8 @@ namespace Cafe.Unity
         private static List<MenuItemDef> RecipeItems(UpgradeDef u)
         {
             List<MenuItemDef> l = new List<MenuItemDef>();
+            MenuItemDef rare = RareDish(u);
+            if (rare != null) { l.Add(rare); return l; }
             foreach (MenuItemDef d in Catalog.Items) if (d.RequiresUpgrade == u.Id) l.Add(d);
             return l;
         }
@@ -140,6 +166,7 @@ namespace Cafe.Unity
         {
             root.Add(Ui.Hero(RecipePic(u)));
             root.Add(Ui.TitleText(u.Name, "detail-title"));
+            if (RareDish(u) != null) { BuildRareDetail(c, RareDish(u), root); return; }
             root.Add(Ui.Lead(u.Description));
             VisualElement boxes = Ui.Big3(c, ("Price", () => Ui.Money(c.Sim.UpgradeCost(u))), ("Your cash", () => Ui.Money(c.Sim.Cash)));
             root.Add(boxes);
@@ -182,6 +209,21 @@ namespace Cafe.Unity
             owned.Add(Ui.Btn("Set the price", () => c.Root.Windows.Open(Menu, "prices")));
             c.Visible(owned, () => c.Sim.Owns(u.Id));
             foot.Add(owned);
+        }
+
+        private static void BuildRareDetail(UiCtx c, MenuItemDef d, VisualElement root)
+        {
+            bool found = c.Sim.Trips.Found.Contains(d.Id);
+            VisualElement tag = Ui.Chip("Rare", "star", "warm");
+            tag.style.alignSelf = Align.FlexStart;
+            root.Add(tag);
+            root.Add(Ui.Lead((found ? "Found in " : "Not found yet. Send a cook to ") + World.Name(d.FoundIn) + (found ? "." : " to bring it home.")));
+            root.Add(Ui.Text(Catalog.CuisineName(d.Cuisine) + " main, fair price " + Ui.Money(d.DefaultPrice) + ". Uses " + string.Join(", ", d.Uses.Select(Catalog.PluralName).ToArray()) + ".", "t-small", "t-wrap"));
+            FurnitureDef f = c.Sim.State.Furniture.MachineCount(d.Machine) > 0 ? null : Catalog.MachineFor(d.Machine);
+            if (f != null) root.Add(Ui.Text("No " + f.Name.ToLowerInvariant() + " here yet", "tbl-sub", "t-warn"));
+            VisualElement foot = OwnFoot(root);
+            if (found) foot.Add(Ui.Btn("Set the price", () => c.Root.Windows.Open(Menu, "prices")));
+            else foot.Add(Ui.Btn("Plan a trip", () => c.Root.Windows.Open(Staff, "trips"), "primary", "suitcase"));
         }
 
         private static void BuildVenue(UiCtx c, VisualElement root)

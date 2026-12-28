@@ -311,7 +311,7 @@ namespace Cafe.Core
             if (!ev.IsOn(State.Day)) return "the event is not on today";
             List<Employee> crew = TruckCrewPeople();
             string r = null;
-            for (int i = 0; i < crew.Count && r == null; i++) if (crew[i].Resting) r = crew[i].Name + " is resting today.";
+            for (int i = 0; i < crew.Count && r == null; i++) if (crew[i].Resting) r = crew[i].Name + (crew[i].RestToday == 6 ? " is away on a trip." : " is resting today.");
             r = r ?? TruckCrewReason() ?? TruckNeedProblem(ev);
             if (r != null) return r;
             if (State.Wallet.Cash < ev.Fee + Balance.Truck.Upkeep - 1e-9) return "you cannot pay the " + Dollars(ev.Fee + Balance.Truck.Upkeep) + " fee and fuel";

@@ -3,9 +3,9 @@
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
 ## Play test: open this version
-**Branch to open: `claude/project-thread-gyrnyw`.** It holds everything built so far, with all fixes from your second play test: free camera, new looks and lighting, the screens, hiring and hours fixes, the new movements, your own brand, the 44 new dishes of menu packs 9 to 14, the stories, cook-offs and the café pet. You do not need any other branch.
+**Branch to open: `claude/project-thread-gwy43x`.** It holds everything built so far: all of the version before (`claude/project-thread-gyrnyw`), the new start menu, the new neighbourhoods and five cities, and the three new features: **rush hour, dish mastery and food trips**. You do not need any other branch.
 
-1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-gyrnyw`. Press **Pull** if it shows.
+1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-gwy43x`. Press **Pull** if it shows.
 2. Open the project in Unity and wait until it has finished loading (a few minutes the first time, there are many new models). Press **Play**.
 3. **Camera (6.15):** **Q / E** turn, **R / F** tilt, wheel to zoom until you stand inside the stall, **W A S D** to walk, **Home** to go back.
 4. **People (9.1):** stand close and watch guests walk, queue, sit down, eat and drink, and the crew cook, pour, take money and carry trays.
@@ -14,6 +14,8 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 7. **Light (6.17):** watch one whole day, from sunrise to night.
 8. **Quick way to a restaurant:** New game > Sandbox > **Set up** > **Tester** > **Start**, then **C** to rent and **B** to build.
 9. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
+
+**New in this version:** the first checks under "Next up" (11.1, 11.2 and 11.3).
 
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
@@ -24,6 +26,13 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   2. **After midnight:** the night report says which food went up a level.
   3. **Signature dish:** open a Mastered food just after midnight and press **Make signature dish**. It gets a star on the menu board (the board only shows if you have your own brand).
   4. **Sandbox:** Game > Rules has a **Dish mastery** switch. Challenges never use it.
+- **11.3 check in Unity (Kenneth):** branch `claude/project-thread-gwy43x`. New game > Sandbox > **Set up** > **Tester** (Chapter 4 or later). You need a hired cook with Cooking 3 or higher.
+  1. **Book:** at midnight open Team > **Trips**. Click a city, pick the person, pick a recipe or a spice crate, then **Send**. You can **Take back** until the day starts.
+  2. **While away:** Team > Hours shows a small suitcase on their hours, and the Team list says where they are.
+  3. **Postcard:** on the second morning a card pops up with two answers (or **Later**).
+  4. **Home:** a card shows what they brought. **Put on the menu**, then order its ingredients under Stock. Look at Food > Recipes > **Rare** and Guests > Scrapbook > **Trips**.
+  5. Look at the new dishes on the tables, and send the first red Console line.
+  - **Guesses:** trip prices are $100 to $175 (lowered from the plan so a recipe pays back in about 16 days); postcard texts; dish prices.
 - **Cities and start menu joined (2026-12-28):** branch `claude/project-thread-moihqj` now holds both. **Run in real Unity (commit `fff67d3`):** no compile errors, start menu, world map and one street in each of the five cities work.
   - **Fixed after that run, not yet seen in Unity:** a red error when you moved while guests were still seated; guests drawn through trees at high speed after getting up; city dishes vanishing from the menu when the last groceries were a gift; overlapping text on a city's Goals tab; open umbrellas indoors.
   - **Not tested yet:** the second street of each city, winter and festivals, opening cities through Story, saves from before the cities.
@@ -163,6 +172,11 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
 - **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
 - **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
+## 2026-12-28 · Step 11.3 Food trips (branch `claude/project-thread-gwy43x`, on top of the cities)
+- Team > Trips: send a cook for 3 or 4 days to bring home one of ten rare recipes or a 7 day spice crate. Postcard, homecoming card, scrapbook page, suitcase on the hours grid. Off in challenges.
+- New: `Core/Trips/`, `Core/Sim/Simulation.Trips.cs`, `Unity/UI/Views/TripViews.cs`, `tools/PropMaker/dishes_g.py`, `tools/CoreCheck/TripChecks.cs`, `BalanceSim trips`. Optional save block `trips`, no version bump.
+- Changed from the spec: trip prices (BalanceSim: about $8 extra a day per recipe); five dish prices lowered so food cost stays at 12% or more.
+- **Guesses:** a found dish starts off the menu; "Later" on the postcard, free answer at closing; weekend-only staff, truck crew and stand staff cannot go; a raise request waits during the 7 calm days; schnitzel half fits "Comfort food" in the cook-off. The balance numbers come from one small restaurant and are noisy per dish (fishcakes earned nothing extra).
 
 ## 2026-12-24 · Steps 9.1 to 9.5 New neighbourhoods, world map and five cities (branch `claude/project-thread-moihqj`, on top of `claude/project-thread-gyrnyw`)
 - **Home (9.1):** Old town, University quarter, Harbour market, Stadium district and Suburb mall, each with its own rhythm (match days, market days, holidays), regulars and rival.

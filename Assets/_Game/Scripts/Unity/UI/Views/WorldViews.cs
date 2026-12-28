@@ -126,7 +126,7 @@ namespace Cafe.Unity
             else CityOverview(c, root, d);
         }
 
-        private static VisualElement CityPic(string id)
+        internal static VisualElement CityPic(string id)
         {
             string colour = id == World.PortSol ? "gold" : id == World.Kirabashi ? "purple" : id == World.Alpenhof ? "blue" : id == World.Bellacosta ? "orange" : id == World.Rivermouth ? "mint" : "green";
             return Ui.Pic("city_" + id, colour, "building");

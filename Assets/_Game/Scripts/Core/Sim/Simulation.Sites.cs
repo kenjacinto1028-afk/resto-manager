@@ -197,7 +197,7 @@ namespace Cafe.Core
         /// <summary>Your relative, the people at the stand and the truck crew are always where you are.</summary>
         public bool GoesWithYou(Employee e)
         {
-            return e.IsRelative || e.AtStand || e.OnTruck
+            return e.IsRelative || e.AtStand || e.OnTruck || e.Id == State.Trips.Who   // step 11.3: a traveller comes home to you
                 || (City.StandMode == Balance.City.ModeStaff && City.StandStaff.Contains(e.Id)) || (Truck.Owned && Truck.Crew.Contains(e.Id));
         }
 
@@ -619,6 +619,7 @@ namespace Cafe.Core
             if (Truck.Owned && Truck.Crew.Contains(e.Id)) return e.Name + " is in the truck crew.";
             if (e.MovesTo.Length > 0) return e.Name + " already moves tonight.";
             if (e.Travelling) return e.Name + " is on the road.";   // step 9.2
+            if (e.Id == State.Trips.Who) return e.Name + " is booked for a trip.";   // step 11.3
             string id = SiteIdOf(place);
             if (e.SiteId == id) return e.Name + " is already there.";
             if (e.Title == Balance.Growth.TitleManager)

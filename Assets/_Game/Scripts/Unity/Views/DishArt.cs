@@ -42,7 +42,8 @@ namespace Cafe.Unity
             "egg_tarts", "baklava",
             // menu packs 9 to 14
             "club_sandwich", "cheese_bagel", "croissant", "brownie", "banana_bread", "fried_chicken", "cheesesteak", "corn_dog",
-            "onigiri", "taiyaki", "arancini", "focaccia", "tortas", "loaded_wedges"
+            "onigiri", "taiyaki", "arancini", "focaccia", "tortas", "loaded_wedges",
+            "coconut_shrimp"   // step 11.3
         };
 
         public static bool EatenByHand(string id)

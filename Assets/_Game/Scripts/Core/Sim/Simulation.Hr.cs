@@ -107,6 +107,7 @@ namespace Cafe.Core
             if (Phase != DayPhase.Open) return "You can only book training during the day.";
             if ((k == 0 ? e.Cook : k == 1 ? e.Service : e.Charm) >= Balance.Staff.SkillMax) return Skills.Names[k] + " is already " + Balance.Staff.SkillMax + ".";
             if (e.InTraining) return e.Name + " is at training today.";
+            if (State.Trips.Away(e.Id, State.Day + 1)) return e.Name + " is on a trip tomorrow.";   // step 11.3
             if (e.TrainSkill != "") return "Training is already booked.";
             if (e.ForcedRest > (e.RestToday == 3 ? 1 : 0)) return e.Name + " is resting tomorrow (burned out).";
             if (e.NoticeDays > 0) return e.Name + " has handed in their notice.";
