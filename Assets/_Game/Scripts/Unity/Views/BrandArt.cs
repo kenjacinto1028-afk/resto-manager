@@ -434,6 +434,28 @@ namespace Cafe.Unity
 
         // ---- the menu board ------------------------------------------------------------------------------------------------------
 
+        /// <summary>Step 11.2: a dish name that starts with this gets a small gold star on the board (the signature dish).</summary>
+        public const string StarMark = "\u0001";
+
+        /// <summary>A small five-pointed gold star, its middle at (cx, cy) from the top left.</summary>
+        private static void GoldStar(Color32[] px, int w, int h, float cx, float cy, float radius)
+        {
+            Color32 gold = Rgb(0xF4B731);
+            for (int y = (int)(cy - radius); y <= (int)(cy + radius); y++)
+                for (int x = (int)(cx - radius); x <= (int)(cx + radius); x++)
+                {
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    float dx = x - cx, dy = y - cy;
+                    // how far this direction is from the nearest point (0) towards the notch between two points (36 degrees)
+                    double a = (System.Math.Atan2(dx, -dy) * 180.0 / System.Math.PI + 360.0) % 72.0;
+                    a = System.Math.Min(a, 72.0 - a) * System.Math.PI / 180.0;
+                    double notch = radius * 0.45, step = 36.0 * System.Math.PI / 180.0;
+                    double edge = radius * notch * System.Math.Sin(step) / (radius * System.Math.Sin(a) + notch * System.Math.Sin(step - a));
+                    if (dx * dx + dy * dy <= edge * edge) px[(h - 1 - y) * w + x] = gold;
+                }
+        }
+
+
         private static BrandState _boardBrand;
         private static readonly string[] BoardRows = new string[9];
         private static Item _boardLast;
@@ -481,7 +503,15 @@ namespace Cafe.Unity
                     float em = DrawText(px, W, H, price, new Rect(right - 160f, top, 160f, 48f), text, 1, 52f);
                     priceWidth = TextWidth(price, em) + 20f;
                 }
-                DrawText(px, W, H, BoardRows[i * 2], new Rect(34f, top, right - 34f - priceWidth, 48f), text, -1, 52f, 40f);
+                string name = BoardRows[i * 2];
+                float left = 34f;
+                if (name.StartsWith(StarMark))
+                {
+                    name = name.Substring(StarMark.Length);
+                    GoldStar(px, W, H, left + 16f, top + 24f, 17f);
+                    left += 40f;
+                }
+                DrawText(px, W, H, name, new Rect(left, top, right - left - priceWidth, 48f), text, -1, 52f, 40f);
             }
             return _boardLast = Add(key, px, W, H, true);
         }

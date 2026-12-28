@@ -40,7 +40,7 @@ namespace Cafe.Core
                 Skills.Add(d.Id);
             }
             while (Skills.Count > 0 && OwnerCatalog.CostOf(Skills) > points) Skills.RemoveAt(Skills.Count - 1);
-            if (Skills.Contains(OwnerCatalog.Chef5) && OwnerCatalog.IsFood(o.Signature)) Signature = o.Signature;
+            if (OwnerCatalog.IsFood(o.Signature)) Signature = o.Signature;   // step 11.2: the game drops it again without the skill or mastery
             LastResetDay = Math.Max(0, Math.Min(day, o.LastResetDay));
         }
     }

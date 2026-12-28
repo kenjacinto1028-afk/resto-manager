@@ -75,12 +75,21 @@ namespace Cafe.Unity
         }
 
         /// <summary>Picture, bold name and a small second line.</summary>
-        private static VisualElement StockNameCell(UiCtx c, VisualElement pic, string name, Func<string> sub)
+        private static VisualElement StockNameCell(UiCtx c, VisualElement pic, string name, Func<string> sub, Func<bool> star = null)
         {
             VisualElement row = Ui.Row("tbl-name");
             row.Add(pic);
             VisualElement col = Ui.Col();
-            col.Add(Ui.BoldText(name));
+            if (star == null) col.Add(Ui.BoldText(name));
+            else
+            {
+                VisualElement top = Ui.Row("sig-line");   // step 11.2: a small gold star on the signature dish
+                top.Add(Ui.BoldText(name));
+                VisualElement mark = Ui.Icon("star", "sig-star");
+                c.Visible(mark, star);
+                top.Add(mark);
+                col.Add(top);
+            }
             Label l = Ui.Text(sub(), "tbl-sub");
             c.Text(l, sub);
             c.Visible(l, () => sub().Length > 0);

@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "mastery", "masterynight" };
 
         public static Simulation Make(string name)
         {
@@ -38,6 +38,8 @@ namespace UiPreview
                 case "petname": return PetGame(1);
                 case "petpage": return PetGame(2);
                 case "petnone": return PetGame(3);
+                case "mastery": return Mastery(false);
+                case "masterynight": return Mastery(true);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -84,6 +86,20 @@ namespace UiPreview
             ToMidnight(s);
             Night(s);
             Until(s, 12, 48);
+            return s;
+        }
+
+        /// <summary>Step 11.2: the mid game with foods at different mastery levels, a Mastered signature; or a midnight with new levels.</summary>
+        private static Simulation Mastery(bool night)
+        {
+            Simulation s = Mid();
+            string[] foods = Catalog.Items.Where(d => !d.IsDrink && s.OwnsItem(d.Id)).Select(d => d.Id).ToArray();
+            int[] counts = { 1210, 212, 462, 1003, 61, 12, 150, 0 };
+            for (int i = 0; i < foods.Length; i++) if (!night) s.State.Mastery.Sold[foods[i]] = counts[i % counts.Length];
+            s.State.Owner.Signature = Catalog.HotDog;
+            if (night) { s.State.Mastery.Sold[Catalog.HotDog] = 999; s.State.Mastery.Sold[Catalog.Fries] = 399; }
+            if (night) ToMidnight(s);
+            else s.SkipStory();   // no story card over the pictures
             return s;
         }
 

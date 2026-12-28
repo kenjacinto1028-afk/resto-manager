@@ -11,6 +11,7 @@ namespace Cafe.Core
     {
         public const string SkillOwnedText = "You already have it.";
         public const string SignatureNeedsSkillText = "Learn Signature dish first.";
+        public const string SignatureNotMasteredText = "Master this food first, or learn Signature dish.";
         public const string SignatureMidnightText = "You can only change it at midnight.";
         public const string SignatureFoodText = "Pick a food, not a drink.";
         public const string SignatureOffText = "It is not on your menu.";
@@ -52,7 +53,7 @@ namespace Cafe.Core
 
         public string SignatureBlockReason(string itemId)
         {
-            if (!OwnerHas(OwnerCatalog.Chef5)) return SignatureNeedsSkillText;
+            if (!OwnerHas(OwnerCatalog.Chef5) && !IsMastered(itemId)) return MasteryFoodsAtLeast(MasteryState.MaxLevel) > 0 ? SignatureNotMasteredText : SignatureNeedsSkillText;
             if (Phase == DayPhase.GameOver) return "The game is over.";
             if (Phase != DayPhase.Midnight) return SignatureMidnightText;
             if (!OwnerCatalog.IsFood(itemId)) return SignatureFoodText;
@@ -66,22 +67,29 @@ namespace Cafe.Core
             return true;
         }
 
-        /// <summary>The foods that can be picked as the signature dish.</summary>
+        /// <summary>The foods that can be picked as the signature dish: any with the skill, else the Mastered ones.</summary>
         public List<string> SignatureChoices()
         {
             List<string> l = new List<string>();
-            for (int i = 0; i < Catalog.Items.Length; i++) if (OwnerCatalog.IsFood(Catalog.Items[i].Id) && OnSale(Catalog.Items[i].Id)) l.Add(Catalog.Items[i].Id);
+            for (int i = 0; i < Catalog.Items.Length; i++) if (OwnerCatalog.IsFood(Catalog.Items[i].Id) && OnSale(Catalog.Items[i].Id) && (OwnerHas(OwnerCatalog.Chef5) || IsMastered(Catalog.Items[i].Id))) l.Add(Catalog.Items[i].Id);
             return l;
         }
 
         /// <summary>The signature dish is chosen but not on sale: it does nothing until it is back.</summary>
         public bool SignatureOffMenu { get { return State.Owner.Signature.Length > 0 && !OnSale(State.Owner.Signature); } }
 
-        /// <summary>Is this item the signature dish? (False without the skill.)</summary>
-        internal bool IsSignature(string itemId) { return itemId != null && State.Owner.Signature == itemId && OwnerHas(OwnerCatalog.Chef5); }
+        /// <summary>Is this item the signature dish and does it count? (Needs the skill, or the food Mastered.)</summary>
+        public bool IsSignature(string itemId) { return itemId != null && State.Owner.Signature == itemId && (OwnerHas(OwnerCatalog.Chef5) || IsMastered(itemId)); }
 
         /// <summary>How much more often guests pick this dish of the cuisine they want (exactly 1 unless it is the signature).</summary>
-        internal double SignatureWeight(string itemId) { return IsSignature(itemId) ? Balance.Owner.SignatureWeight : 1.0; }
+        internal double SignatureWeight(string itemId)
+        {
+            if (!IsSignature(itemId)) return 1.0;
+            return OwnerHas(OwnerCatalog.Chef5) ? Balance.Owner.SignatureWeight : Balance.Mastery.SignatureWeight;
+        }
+
+        /// <summary>The hot dog, burger and fries are not picked from a list, so a Mastered signature raises their own chance. With the skill: as before.</summary>
+        internal double ClassicPick(string itemId) { return !OwnerHas(OwnerCatalog.Chef5) && IsSignature(itemId) ? Balance.Mastery.SignatureWeight : 1.0; }
 
         private bool HoldsSignature(Order od)
         {
@@ -92,7 +100,7 @@ namespace Cafe.Core
         /// <summary>Taste test and the signature dish on top of the food's own quality, never above the cap.</summary>
         internal double OwnerQuality(Order od, double quality)
         {
-            double bonus = (OwnerHas(OwnerCatalog.Chef2) ? Balance.Owner.TasteQuality : 0.0) + (HoldsSignature(od) ? Balance.Owner.SignatureQuality : 0.0);
+            double bonus = (OwnerHas(OwnerCatalog.Chef2) ? Balance.Owner.TasteQuality : 0.0) + (OwnerHas(OwnerCatalog.Chef5) && HoldsSignature(od) ? Balance.Owner.SignatureQuality : 0.0);
             return bonus > 0 ? Math.Min(Balance.Suppliers.QualityCap, quality + bonus) : quality;
         }
 
@@ -108,14 +116,14 @@ namespace Cafe.Core
             return State.Wallet.CanAfford(Balance.Owner.ResetPrice) ? null : "You need " + Dollars(Balance.Owner.ResetPrice) + ".";
         }
 
-        /// <summary>All points back for a fee. The signature dish goes too, and a menu that no longer fits is trimmed.</summary>
+        /// <summary>All points back for a fee. The signature dish goes too unless it is Mastered, and a menu that no longer fits is trimmed.</summary>
         public bool ResetSkills()
         {
             if (ResetSkillsBlockReason() != null) return false;
             State.Wallet.Spend(Balance.Owner.ResetPrice);
             State.Ledger.Equipment += Balance.Owner.ResetPrice;
             State.Owner.Skills.Clear();
-            State.Owner.Signature = "";
+            if (State.Mastery.Level(State.Owner.Signature) < MasteryState.MaxLevel) State.Owner.Signature = "";   // step 11.2
             State.Owner.LastResetDay = State.Day;
             FitNewItems(new HashSet<string>());
             return true;

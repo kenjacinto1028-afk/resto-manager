@@ -561,6 +561,7 @@ namespace Cafe.Core
 
             NeedsMidnight();   // step 5B.3: after the last ratings
             OwnDishMidnight();   // step 6.14: before the goals, the report and the paper
+            MasteryMidnight();   // step 11.2: likewise
 
             // loan payment comes before the bankrupt check (RULES §21)
             State.Bank.PayNight(State.Wallet, State.Ledger);
@@ -754,6 +755,7 @@ namespace Cafe.Core
             r.ShowerTomorrow = !over && State.NextWeather.Shower;
             r.Comments.AddRange(Stats.Comments);
             r.NewStories.AddRange(Stats.NewStories);
+            r.MasteryLines.AddRange(Stats.MasteryLines);   // step 11.2
             r.FreeMeals = Stats.FreeMeals; r.FreeWorth = Stats.FreeWorth;
             foreach (KeyValuePair<string, int> kv in Stats.CombosSold) r.CombosSold[kv.Key] = kv.Value;
             r.SupplierLines.AddRange(Stats.SupplierLines);

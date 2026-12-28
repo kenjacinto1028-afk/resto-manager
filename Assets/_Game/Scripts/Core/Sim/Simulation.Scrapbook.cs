@@ -104,6 +104,14 @@ namespace Cafe.Core
                     Text = h.Text
                 });
             }
+            if (Stats.FirstMastered != null)   // step 11.2
+            {
+                clips.Add(new Clipping
+                {
+                    Day = r.Day, Section = "Milestones", Headline = "First Mastered dish: " + Stats.FirstMastered,
+                    Text = "After " + Balance.Mastery.Sold[MasteryState.MaxLevel].ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture) + " plates, the kitchen has mastered it."
+                });
+            }
             while (clips.Count > Balance.Scrapbook.MaxClips) clips.RemoveAt(0);
         }
 
