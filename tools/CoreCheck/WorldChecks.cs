@@ -122,6 +122,12 @@ namespace CoreCheck
             s.State.Wallet.Cash = 100;
             Check("9.2: no money, no trip", s.SwitchReason("office") == "You need $150 for the trip.", s.SwitchReason("office"));
 
+            bob.SiteId = "office"; bob.TravelUntil = 0;
+            double there = s.CrewCount("office");
+            bob.TravelUntil = s.Day + 3;
+            Check("9.2: somebody on the road counts as on the way, not as missing", there > 0 && Near(s.CrewCount("office") + s.CrewOnTheWay("office"), there, 1e-9) && s.CrewOnTheWay("office") > 0
+                && s.SiteToDoLines().Any(x => x.StartsWith(Catalog.PlaceName("office") + " is short of")) == (s.CrewNeed("office") > there + 1e-9), there + " " + s.CrewOnTheWay("office") + " " + string.Join("|", s.SiteToDoLines()));
+
             Simulation t = WoSim(9211, "portsol");
             t.State.Truck.Model = "used"; t.State.Truck.Crew.Add("b2");
             t.State.Staff.Find("b2").SiteId = "";

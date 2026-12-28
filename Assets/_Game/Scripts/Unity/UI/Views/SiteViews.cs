@@ -197,7 +197,11 @@ namespace Cafe.Unity
             }
             double crew = sim.CrewCount(place);
             string team = sim.SiteDaysKnown(place) > 0 ? crew.ToString("0.#") + " people, needs " + sim.CrewNeed(place) : crew.ToString("0.#") + " people";
+            double road = sim.CrewOnTheWay(place), extra = crew + road - sim.CrewNeed(place);
+            if (road > 0) team += ", " + road.ToString("0.#") + " on the way";
             Ui.KeyValue(card, "Team", team + (sim.ManagerOf(place) != null ? " and a manager" : ""), "People who work there against how many it needs, not counting the manager. Part-timers count half.");
+            if (sim.ParkedSite(place) != null && sim.SiteDaysKnown(place) >= Balance.Sites.MinHistoryDays && extra >= 1)
+                card.Add(Ui.Text((int)extra + " more than it needs: they cost wages but sell nothing extra. Move them to another place.", "t-small", "t-warn", "t-wrap"));
         }
 
         private static string EarnText(SiteEstimate e)

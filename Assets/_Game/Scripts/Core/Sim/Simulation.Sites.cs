@@ -121,6 +121,15 @@ namespace Cafe.Core
             return n;
         }
 
+        /// <summary>The people on the road to it, counted like <see cref="CrewCount"/> (step 9.2: hired twice, they cost a wage for nothing).</summary>
+        public double CrewOnTheWay(string place)
+        {
+            string id = SiteIdOf(place);
+            double n = 0;
+            foreach (Employee e in State.Staff.People) if (e.Travelling && e.SiteId == id && e.Title != Balance.Growth.TitleManager) n += ShareOfADay(e);
+            return n;
+        }
+
         private double AverageRatingOf(List<SiteDay> h)
         {
             double sum = 0;
@@ -226,7 +235,7 @@ namespace Cafe.Core
                 Site s = State.Sites.Parked[i];
                 if (s.Closed) continue;
                 if (ManagerOf(s.Place) == null) l.Add("Nobody manages " + Catalog.PlaceName(s.Place));
-                double shortBy = CrewNeed(s.Place) - CrewCount(s.Place);
+                double shortBy = CrewNeed(s.Place) - CrewCount(s.Place) - CrewOnTheWay(s.Place);
                 if (shortBy > 1e-9) l.Add(Catalog.PlaceName(s.Place) + " is short of " + People((int)Math.Ceiling(shortBy - 1e-9)));
             }
             AddFranchiseToDo(l);   // step 5.5

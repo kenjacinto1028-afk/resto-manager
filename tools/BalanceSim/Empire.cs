@@ -88,6 +88,11 @@ namespace BalanceSim
                 if (here.Count + away.Count == 0) continue;
                 Console.WriteLine("  " + p.Id.PadRight(11) + here.Count.ToString().PadLeft(5) + (here.Count == 0 ? "" : Num(here.Average(r => r.Served)).PadLeft(7) + Num(here.Average(r => r.Active)).PadLeft(8) + here.Average(r => r.Rating).ToString("0.00").PadLeft(7)).PadLeft(22)
                     + " |" + away.Count.ToString().PadLeft(6) + (away.Count == 0 ? "" : Num(away.Average()).PadLeft(8)));
+                List<double[]> parts = games.SelectMany(g => g.Rows).SelectMany(r => r.Away.Select((x, i) => x.Key == p.Id ? r.Parts[i] : null)).Where(x => x != null).ToList();
+                if (here.Count > 0) Console.WriteLine("      yourself: sales " + Num(here.Average(r => r.Sales)) + ", wages " + Num(here.Average(r => r.Wages)));
+                if (parts.Count > 0) Console.WriteLine("      by staff, open " + parts.Count + " days: sales " + Num(parts.Average(x => x[0])) + ", food " + Num(parts.Average(x => x[1])) + ", wages " + Num(parts.Average(x => x[2])) + ", rent " + Num(parts.Average(x => x[3]))
+                    + ", crew " + parts.Average(x => x[4]).ToString("0.0") + " of " + parts.Average(x => x[5]).ToString("0.0") + ", people " + parts.Average(x => x[6]).ToString("0.0") + ", pay an hour " + parts.Average(x => x[7]).ToString("0.0")
+                    + "; by season " + string.Join(" ", parts.GroupBy(x => x[8]).OrderBy(g => g.Key).Select(g => (Season)(int)g.Key + " " + Num(g.Average(x => x[0] - x[1] - x[2] - x[3])))));
             }
         }
 
@@ -106,6 +111,8 @@ namespace BalanceSim
             public int Day, Served;
             public double Cash, Active, Parked, Fees, Visits, OneTime, Rating;
             public string Here;
+            public double Sales, Wages;
+            public readonly List<double[]> Parts = new List<double[]>();   // per place without you: sales, food, wages, rent, crew, crew needed, people, average pay, season
             public List<KeyValuePair<string, double>> Away;
             public double Operating { get { return Active + Parked + Fees - Visits; } }
         }
@@ -517,13 +524,13 @@ namespace BalanceSim
             {
                 foreach (Site s in _sim.ParkedSites.ToList())
                 {
-                    while (_sim.CrewCount(s.Place) < _sim.CrewNeed(s.Place) - 1e-9 && _sim.Staff.Applicants.Count > 0 && Cash > 500)
+                    while (_sim.CrewCount(s.Place) + _sim.CrewOnTheWay(s.Place) < _sim.CrewNeed(s.Place) - 1e-9 && _sim.Staff.Applicants.Count > 0 && Cash > 500)
                     {
                         Employee a = _sim.Staff.Applicants.OrderByDescending(e => e.Cook + e.Service - e.Wage * 0.5).First();
                         if (!_sim.Hire(a.Id)) break;
                         _sim.MoveStaff(a.Id, s.Place);
                     }
-                    while (_sim.CrewCount(s.Place) < _sim.CrewNeed(s.Place) - 1e-9 && _sim.TeamCount > TeamTarget())
+                    while (_sim.CrewCount(s.Place) + _sim.CrewOnTheWay(s.Place) < _sim.CrewNeed(s.Place) - 1e-9 && _sim.TeamCount > TeamTarget())
                     {
                         Employee spare = _sim.PeopleAt("").Where(e => !e.IsTemp && !_sim.GoesWithYou(e) && e.Title != Balance.Growth.TitleManager).OrderBy(e => _sim.State.Staff.Schedule.HoursOf(e.Id)).FirstOrDefault();
                         if (spare == null || !_sim.MoveStaff(spare.Id, s.Place)) break;
@@ -676,6 +683,8 @@ namespace BalanceSim
                     Active = r.Sales - r.AppFees - r.StockUsedAtCost - r.SpoiledCost - r.Wages - r.Rent - (r.Upkeep - ownedUpkeep)
                 };
                 Rows.Add(x);
+                foreach (SiteRow w in r.Sites) if (w.Open) x.Parts.Add(new[] { w.Sales, w.Food + w.FromCredit, w.Wages, w.Rent, _sim.CrewCount(w.Place), _sim.CrewNeed(w.Place), _sim.PeopleAt(w.Place).Count, _sim.PeopleAt(w.Place).Average(e => e.Wage), (int)_sim.Season }); else x.Parts.Add(null);
+                x.Sales = r.Sales; x.Wages = r.Wages;
                 for (int c = 1; c <= Chapters; c++) if (ChapterDay[c] == 0) { ChapterDay[c] = _day; Say("chapter " + c + " done (cash " + Num(Cash) + ")"); }
                 if (ChapterDay[5] > 0 && _day > ChapterDay[5])
                 {
