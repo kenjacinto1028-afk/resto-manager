@@ -1917,8 +1917,8 @@ namespace Cafe.Core
             public const double ZoneFrom = 0.25, ZoneTo = 0.75; // where the green zone's middle can be
             public const double LineFrom = 0.55, LineTo = 0.85; // where the pour line can be
 
-            public const double PerfectTip = 0.15;              // share of the bill, per step, averaged over the order
-            public const double GoodTip = 0.07;
+            public const double PerfectTip = 0.06;             // share of the bill, per step, averaged over the order (spec 15%, lowered for the aim of section 4)
+            public const double GoodTip = 0.05;                // (spec 7%)
             public const double StreakStep = 0.10;              // per perfect in a row, on the tip
             public const double StreakMax = 0.50;
             public const double RatingBonus = 0.3;              // every step good or better

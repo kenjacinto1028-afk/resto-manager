@@ -12,8 +12,8 @@ namespace CoreCheck
     {
         // ---------- the same game without a press ----------
 
-        // worked out on the code as it was before step 11.1 (commit c98420b)
-        private const ulong JkHash = 14560454285207988738UL;
+        // worked out on the code as it was without step 11.1 (commit 43586f1, cities joined in)
+        private const ulong JkHash = 13762863776370534650UL;
 
         /// <summary>10 days at the stand and 6 in a restaurant, every morning's and midnight's save and report. Uses nothing of step 11.1.</summary>
         private static string JkLog()
@@ -255,7 +255,8 @@ namespace CoreCheck
                 if (tip > 0 && bill > 0) { worst = Math.Max(worst, tip / bill); orders++; }
             }
             double share = s.State.Ledger.Tips / s.State.Ledger.Sales;
-            Check("11.1: perfect tips stay between 15% and 22.5% of the bills", share > 0.15 && share <= 0.22501 && worst <= 0.2251, F(share) + " " + F(worst) + " " + orders);
+            double low = Balance.JumpIn.PerfectTip, cap = low * (1 + Balance.JumpIn.StreakMax);
+            Check("11.1: perfect tips stay between the perfect share and the cap (share x 1.5)", share > low && share <= cap + 1e-4 && worst <= cap + 0.002, F(share) + " " + F(worst) + " " + orders);
             Check("11.1: tips are money of their own: cash, ledger, the profit of the day", s.State.Ledger.Tips > 0 && Near(s.ProfitToday, s.State.Ledger.Sales + s.State.Ledger.Tips, 1e-6), F(s.ProfitToday));
             JumpInRun r = s.JumpInResultNow;
             Check("11.1: 90 game minutes, then the card with grade A; the game waits", r != null && r.Over && r.Grade == "A" && Near(s.State.Clock.Minute, 12 * 60 + 90, 1.0) && s.Asking && r.Helped > 0 && r.BestStreak >= 5, s.State.Clock.Text + " " + (r == null ? "" : r.Grade + " " + r.BestStreak));
@@ -427,6 +428,23 @@ namespace CoreCheck
                 d.State.Clock.Closed = false;
             }
             Check("11.1: a delivery has no serve game", packed.Count > 0 && !packed.Contains(JumpInKind.Serve), string.Join(",", packed));
+        }
+
+        private static void CheckJumpInCity()
+        {
+            foreach (string street in new[] { "boardwalk", World.Streets(World.Kirabashi)[0].Id })
+            {
+                Simulation s = WoIn(11190, street);
+                WoOn(s, s.State.Day);
+                CQuietSky(s);
+                Restock(s);
+                s.State.Staff.UpdateFactors(12, s.State.Clock.OpenMinute / 60, s.HasFryer);
+                JkLine(s, 3);
+                s.Tick(0.05);
+                bool started = s.StartJumpIn();
+                for (int i = 0; i < 500 && s.JumpInRunning; i++) { if (s.Queue.Count < 2) JkLine(s, 2); JkPerfect(s); s.Tick(0.05); }
+                Check("11.1: works in a city restaurant (" + street + "): games, tips, grade", started && s.State.Ledger.Tips > 0, started + " " + F(s.State.Ledger.Tips) + " " + s.State.City.Here);
+            }
         }
 
         private static void CheckJumpInSaves()

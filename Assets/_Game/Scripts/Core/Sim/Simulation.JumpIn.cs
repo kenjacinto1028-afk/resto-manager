@@ -255,7 +255,7 @@ namespace Cafe.Core
             for (int i = 0; i < Catalog.Items.Length; i++)
             {
                 MenuItemDef d = Catalog.Items[i];
-                if (d.IsDrink || OwnDishState.IsOwnId(d.Id) || inOrder.Contains(d.Id)) continue;
+                if (d.IsDrink || OwnDishState.IsOwnId(d.Id) || inOrder.Contains(d.Id) || (d.City != null && !OwnsItem(d.Id))) continue;   // no dishes of other cities
                 (OwnsItem(d.Id) && !SwitchedOff(d.Id) ? pool : spare).Add(d.Id);
             }
             List<string> picks = new List<string>();

@@ -403,6 +403,7 @@ namespace CoreCheck
             CheckJumpInRatingAndMorale();
             CheckJumpInEnds();
             CheckJumpInRestaurant();
+            CheckJumpInCity();
             CheckJumpInSaves();
 
             Console.WriteLine();
