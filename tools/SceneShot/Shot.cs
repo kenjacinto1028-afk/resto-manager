@@ -154,6 +154,7 @@ namespace Cafe.Unity
             StandView stand = Add<StandView>(world); stand.Bind(runner); stand.UseDressing(dressing); stand.Build(); Add<StandCrewView>(world).Bind(runner);
             Add<StyleView>(world).Bind(runner, stand, dressing); Add<GuestView>(world).Bind(runner);
             TrafficView traffic = Add<TrafficView>(world); traffic.Bind(runner); traffic.Build();
+            Add<StreetPeople>(world).Bind(runner); Time.unscaledDeltaTime = 1f / 60f;   // a fast computer: nobody is left out
             CleanView clean = Add<CleanView>(world); clean.Bind(runner); clean.Build();
             Add<FurnitureView>(world).Bind(runner); Add<RestaurantView>(world).Bind(runner, dressing); Add<KitchenStaffView>(world).Bind(runner); Add<WaiterView>(world).Bind(runner); Add<CourierView>(world).Bind(runner);
             TruckSceneView truck = Add<TruckSceneView>(world); truck.Bind(runner, rig);
