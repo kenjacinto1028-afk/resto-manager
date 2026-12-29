@@ -339,7 +339,7 @@ namespace Cafe.Core
                     g.State = GuestState.Queued;
                     g.AtSlot = true;
                     g.SlotSince = _sim.Now;   // step 3.4
-                    g.Heading = new Vec2(0, -1);
+                    g.Heading = g.Slot == 0 ? new Vec2(0, -1) : new Vec2(1, 0);   // step 12.3: the first looks at the window, the others at the back in front of them
                     break;
                 case GuestState.ToWindow2:
                     g.Heading = new Vec2(0, -1);

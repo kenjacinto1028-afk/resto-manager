@@ -8,6 +8,7 @@ Every new model of the Phase 6 look (dishes, machines, furniture, street things,
 - `pets.py`: the café cat and dog in loose parts, basket and bowl. `python3 pets.py --sheet out.png` shows them whole, `--icons` writes `UI/Pics/pet_*.png`.
 - `houses.py`: the rows of houses of the five cities. `streetlife.py`: stalls, bikes, flower beds, the cities' street things and street lamps.
 - `machines.py`, `furniture.py`, `street.py`, `handheld.py`, `building.py`: everything else.
+- `wear.py`: guest faces, clothes and bags (step 12.3), into `Art/Own/Wear`.
 - `python3 make.py dishes_a --sheet /tmp/a.png`: one picture of all of them. Add names to do only some.
 - `python3 make.py dishes_a --export`: writes `Art/Own/Food/<id>.fbx` and `UI/Dishes/<id>.png` (256 x 256, see-through).
 - `python3 check_fbx.py`: reads every finished file back and compares it with a KayKit file that works in the game (axes, units, unturned root, colours).

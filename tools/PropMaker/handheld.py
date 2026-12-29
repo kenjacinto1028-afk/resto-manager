@@ -472,7 +472,16 @@ def clipboard_hand():
     return p
 
 
+def line_spot():
+    """A round sticker on the ground with two shoe prints: where the next person in the line stands. The toes point to -Y."""
+    p = P()
+    p.cyl(0, 0, 0, .33, .006, WHITE, n=32, bev=0); p.cyl(0, 0, .004, .30, .006, WHITE, n=32, bev=0, tint=True)
+    for s in (-1, 1):
+        p.cyl(s * .085, -.06, .008, .055, .006, WHITE, n=16, bev=0, sc=(1, 1.7, 1)); p.cyl(s * .085, .10, .008, .046, .006, WHITE, n=14, bev=0)
+    return p
+
+
 MODELS = {f.__name__: f for f in (
     umbrella, umbrella_small, clipboard, phone, pigeon, cards, fries_hand, tray, courier_bag, paper_bag, brand_cup, brand_bag, tablet, till_receipt,
     mug_dev, sign_tunde, easel_pip, spatula_sal, lantern_nina, puddle, scrap_a, scrap_b, trophy,
-    fork, knife, spatula, ladle, fry_basket, jug, newspaper, notepad, clipboard_hand)}
+    line_spot, fork, knife, spatula, ladle, fry_basket, jug, newspaper, notepad, clipboard_hand)}

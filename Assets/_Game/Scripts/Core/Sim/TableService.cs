@@ -24,6 +24,7 @@ namespace Cafe.Core
         public int Size { get { return Members.Count; } }
         /// <summary>The table or bench (item number) they sit at, or 0.</summary>
         public int TableUid { get; internal set; }
+        internal double WaitShare = -1.0;   // step 12.3, looks only: share of the patience left at the door or the table (0..1), -1 = not waiting
         internal double DoorAt;       // when the whole group was at the door
         internal double SeatedAt;     // when the whole group was seated
         internal double OrderedAt;    // when the waiter finished taking the order
@@ -312,13 +313,16 @@ namespace Cafe.Core
                         int uid;
                         // nobody is seated while no waiter is there to serve (the shift ended or the waiter is late): the group waits at the door
                         if (_waiters.Count > 0 && _dining != null && FindTable(grp.Size, out uid, seats)) { SeatGroup(grp, uid, seats); break; }
+                        grp.WaitShare = 1.0 - (_now - grp.DoorAt) / (CityPatience * Balance.Waiters.DoorPatienceSeconds);
                         if (_now - grp.DoorAt >= CityPatience * Balance.Waiters.DoorPatienceSeconds) NoTable(grp);
                         break;
                     }
                     case GroupState.WaitOrder:
+                        grp.WaitShare = grp.Taken ? 1.0 : 1.0 - (_now - grp.SeatedAt) / (CityPatience * Balance.Waiters.TablePatienceSeconds);
                         if (!grp.Taken && _now - grp.SeatedAt >= CityPatience * Balance.Waiters.TablePatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Taking)) GaveUp(grp);
                         break;
                     case GroupState.Cooking:
+                        grp.WaitShare = 1.0 - (_now - grp.OrderedAt) / (CityPatience * Balance.Waiters.FoodPatienceSeconds);
                         if (_now - grp.OrderedAt >= CityPatience * Balance.Waiters.FoodPatienceSeconds && (grp.Waiter == null || grp.Waiter.Stage != WaiterStage.Serving)) GaveUp(grp);
                         break;
                 }

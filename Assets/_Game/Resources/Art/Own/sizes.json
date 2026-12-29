@@ -2071,6 +2071,13 @@
 0.191
 ]
 },
+"Own/Props/line_spot": {
+"size": [
+0.66,
+0.014,
+0.66
+]
+},
 "Own/Props/mug_dev": {
 "size": [
 0.238,
@@ -2881,6 +2888,160 @@
 2.344,
 2.804,
 2.344
+]
+},
+"Own/Wear/anger": {
+"size": [
+0.303,
+0.304,
+0.043
+]
+},
+"Own/Wear/angry_head": {
+"size": [
+0.377,
+0.284,
+0.098
+]
+},
+"Own/Wear/backpack_chest": {
+"size": [
+0.32,
+0.422,
+0.215
+]
+},
+"Own/Wear/bow_head": {
+"size": [
+0.263,
+0.144,
+0.083
+]
+},
+"Own/Wear/calm_head": {
+"size": [
+0.175,
+0.065,
+0.034
+]
+},
+"Own/Wear/camera_chest": {
+"size": [
+0.325,
+0.335,
+0.428
+]
+},
+"Own/Wear/glasses_head": {
+"size": [
+0.671,
+0.145,
+0.316
+]
+},
+"Own/Wear/happy_head": {
+"size": [
+0.183,
+0.084,
+0.047
+]
+},
+"Own/Wear/headphones_head": {
+"size": [
+0.784,
+0.498,
+0.181
+]
+},
+"Own/Wear/heart": {
+"size": [
+0.269,
+0.242,
+0.064
+]
+},
+"Own/Wear/laugh_head": {
+"size": [
+0.338,
+0.234,
+0.072
+]
+},
+"Own/Wear/meh_head": {
+"size": [
+0.335,
+0.224,
+0.056
+]
+},
+"Own/Wear/oh_head": {
+"size": [
+0.072,
+0.079,
+0.044
+]
+},
+"Own/Wear/overalls_chest": {
+"size": [
+0.288,
+0.291,
+0.356
+]
+},
+"Own/Wear/overalls_spine": {
+"size": [
+0.44,
+0.288,
+0.335
+]
+},
+"Own/Wear/satchel_spine": {
+"size": [
+0.535,
+0.647,
+0.458
+]
+},
+"Own/Wear/scarf_chest": {
+"size": [
+0.44,
+0.326,
+0.4
+]
+},
+"Own/Wear/skirt_hips": {
+"size": [
+0.69,
+0.288,
+0.579
+]
+},
+"Own/Wear/straps_chest": {
+"size": [
+0.348,
+0.322,
+0.339
+]
+},
+"Own/Wear/tote_handl": {
+"size": [
+0.297,
+0.134,
+0.24
+]
+},
+"Own/Wear/vest_chest": {
+"size": [
+0.481,
+0.28,
+0.352
+]
+},
+"Own/Wear/vest_spine": {
+"size": [
+0.459,
+0.264,
+0.362
 ]
 }
 }

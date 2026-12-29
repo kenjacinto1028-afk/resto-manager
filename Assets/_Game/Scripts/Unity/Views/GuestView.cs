@@ -59,6 +59,15 @@ namespace Cafe.Unity
             public bool ToGoDrink;
             public float FlashUntil;      // real time when the photo flash ends
             public bool FlashDone;        // the flash of this photo was shown
+            // step 12.3: the little sign over the head, and how long the heart after a five-star visit still shows
+            public GameObject Heart, Anger;
+            public float HeartFor;
+            public bool Loved, Passing;   // Passing = walks by on the sidewalk
+            // the lines: the game packs people closer than their heads are wide, so the figures stand in places of their own
+            public float Shift;           // metres along the line at the window
+            public bool Lined;            // the figure is in the line for a table, or still behind its real spot after that
+            public Vector3 LinePos, LineDir;
+            public readonly List<Vector3> Trail = new List<Vector3>();   // where the real spot went after they were called to a table
         }
 
         private GameRunner _runner;
@@ -95,6 +104,14 @@ namespace Cafe.Unity
             bool found = _active.TryGetValue(guestId, out e);
             pos = found ? e.Rig.transform.position : Vector3.zero;
             return found;
+        }
+
+        /// <summary>A height over the ground where this guest is drawn (step 12.3: in a line that is not quite their spot in the game).</summary>
+        public static Vector3 Over(Guest g, float height)
+        {
+            Vector3 p;
+            if (Instance == null || !Instance.TryGetPosition(g.Id, out p)) p = new Vector3((float)g.Pos.X, 0f, (float)g.Pos.Z);
+            return new Vector3(p.x, height, p.z);
         }
 
         /// <summary>An umbrella for guests who carry one (rain, step 0.3e): canopy on a thin pole, held in the hand (step 9.1).</summary>
@@ -210,6 +227,11 @@ namespace Cafe.Unity
             e.Behind = Vector3.zero;
             e.Aside = Vector2.zero;
             Show(e.Booster, false);
+            Show(e.Heart, false); Show(e.Anger, false);
+            e.HeartFor = e.Shift = 0f;
+            e.Loved = e.Lined = false;
+            e.Trail.Clear();
+            e.Rig.BagDown(false);
             e.Mark = e.Choices = e.EatLeft = e.Meals = 0;
             e.Wait = "Stand_A";
             e.FlashDone = false;
@@ -240,6 +262,7 @@ namespace Cafe.Unity
             }
 
             float dt = _runner.Paused ? 0f : Time.deltaTime;
+            FindDoorLine();
             IReadOnlyList<Guest> guests = _runner.Sim.Guests;
             _seen.Clear();
             for (int i = 0; i < guests.Count; i++)
@@ -262,6 +285,7 @@ namespace Cafe.Unity
             }
 
             MakeRoom(dt);
+            UpdateSpots();
             UpdateMusician(_runner.Sim.MusicianPlaying);
 
             _gone.Clear();
@@ -541,19 +565,141 @@ namespace Cafe.Unity
             else { e.Rig.Tool("Fork"); Play(e, "Sit_Eat"); }
         }
 
+        // ------------------------------------------------------------------ faces and the line (step 12.3)
+
+        /// <summary>How they feel: from the patience they have left, the stars they gave and what they are doing. Looks only.</summary>
+        private string Mood(Entry e, Guest g)
+        {
+            string clip = e.Rig.Current;
+            bool openMouth = !_runner.Paused && Mathf.Repeat(Time.time * 2.6f + Phase(g), 1f) < 0.45f;
+            if (e.SitT < 0f && (clip == "Sit_Laugh" || clip == "Sit_Sing")) return "laugh";
+            if (clip == "Order_Talk" || clip == "Sit_Chat") return openMouth ? "oh" : g.Id % 2 == 0 ? "happy" : "calm";
+            if (clip == "Sit_Photo") return "happy";
+            if (clip == "Sit_Eat" || clip == "Sit_EatHands" || clip == "Stand_Eat" || clip == "Walk_Food") return openMouth ? "oh" : "calm";
+            double patience = g.PatienceShare;
+            if (patience >= 0.0) return patience <= 0.35 ? "angry" : patience <= 0.65 ? "meh" : "calm";
+            if (g.RatingGiven > 0) return e.HeartFor > 0f ? "laugh" : g.RatingGiven >= 4 ? "happy" : g.RatingGiven == 3 ? "meh" : "angry";
+            if (g.IsInspector) return "meh";
+            return g.Id % 4 == 0 ? "happy" : "calm";
+        }
+
+        private void Feel(Entry e, Guest g, float dt)
+        {
+            if (g.RatingGiven >= 5 && !e.Loved) { e.Loved = true; e.HeartFor = 4f; }
+            e.HeartFor = Mathf.Max(0f, e.HeartFor - dt);
+            string mood = Mood(e, g);
+            e.Rig.Face(mood);
+            Sign(e, ref e.Heart, "heart", e.HeartFor > 0f && !g.Umbrella);
+            Sign(e, ref e.Anger, "anger", mood == "angry" && !g.Umbrella);
+        }
+
+        /// <summary>A small sign that floats over the head and looks at the camera.</summary>
+        private static void Sign(Entry e, ref GameObject sign, string model, bool on)
+        {
+            if (on && sign == null) sign = ArtLibrary.Spawn("Own/Wear/" + model, e.Rig.transform, Vector3.zero, 0f, Vector3.one);
+            Show(sign, on);
+            if (!on || sign == null) return;
+            float beat = Mathf.Sin(Time.time * 6f + e.Rig.Offset01 * 6f);
+            sign.transform.localPosition = new Vector3(0f, 2.05f + beat * 0.03f, 0f);
+            sign.transform.localScale = Vector3.one * (1.25f + beat * 0.08f);
+            if (Camera.main != null) sign.transform.rotation = Quaternion.LookRotation(-Camera.main.transform.forward, Vector3.up);
+        }
+
+        private const float LineSpacing = 0.9f;               // at the window (the game counts 0.75 m a person)
+        private const float DoorLineX = 5.0f, DoorPairs = 0.8f, DoorRow = 0.76f, DoorPot = 1.0f;   // two by two along the wall; after three pairs there is a flower pot
+        private readonly Dictionary<int, int> _doorLine = new Dictionary<int, int>();   // guest id -> place in the line for a table
+
+        private void FindDoorLine()
+        {
+            _doorLine.Clear();
+            IReadOnlyList<TableGroup> groups = _runner.Sim.Groups;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (groups[i].State != GroupState.ToDoor && groups[i].State != GroupState.AtDoor) continue;
+                for (int k = 0; k < groups[i].Members.Count; k++) _doorLine[groups[i].Members[k].Id] = _doorLine.Count;
+            }
+        }
+
+        /// <summary>
+        /// Where the figure of a guest in a line is, given their real spot. Looks only: the game's own spots, waiting times and numbers stay as they are.
+        /// Called to a table, the figure walks after its real spot along the same way (through the door), a bit faster, until it has caught up.
+        /// </summary>
+        private Vector3 InLine(Entry e, Guest g, Vector3 real, float dt)
+        {
+            float pace = dt * Mathf.Max(1f, (float)_runner.SpeedMultiplier);
+            bool window = g.State == GuestState.ToQueue || g.State == GuestState.Queued || g.State == GuestState.ToWindow2 || g.State == GuestState.Leaving;
+            float near = window && real.x < 0f ? Mathf.Clamp01(1f - Mathf.Abs(real.z - (float)Balance.Layout.QueueZ) / 1.2f) : 0f;
+            if (g.State == GuestState.ToWindow2) near = 0f;
+            float shift = near * real.x * (LineSpacing / (float)Balance.Layout.QueueSpacing - 1f);
+            e.Shift = e.HasPos ? Mathf.MoveTowards(e.Shift, shift, pace) : shift;
+
+            int n;
+            bool waiting = _doorLine.TryGetValue(g.Id, out n) && g.State == GuestState.WaitingForTable;
+            if (!waiting && !e.Lined) return real + new Vector3(e.Shift, 0f, 0f);
+            if (!e.Lined) { e.Lined = true; e.LinePos = e.HasPos ? e.LastPos : real; e.Trail.Clear(); }
+            Vector3 goal = real;
+            if (waiting)
+            {
+                int pair = n / 2;
+                goal = new Vector3(DoorLineX + pair * DoorPairs + (pair >= 3 ? DoorPot : 0f), real.y, (float)Balance.Restaurant.OutsideZ + (n & 1) * DoorRow);
+                e.Trail.Clear();
+            }
+            else if (g.State != GuestState.Leaving)
+            {
+                if (e.Trail.Count == 0 || (e.Trail[e.Trail.Count - 1] - real).sqrMagnitude > 0.04f) e.Trail.Add(real);
+                goal = e.Trail[0];
+            }
+            e.LinePos.y = goal.y = real.y;
+            float left = pace * (waiting ? 1.6f : 2.6f);
+            Vector3 was = e.LinePos;
+            while (left > 0f)
+            {
+                Vector3 next = Vector3.MoveTowards(e.LinePos, goal, left);
+                left -= Vector3.Distance(next, e.LinePos);
+                e.LinePos = next;
+                if ((next - goal).sqrMagnitude > 0.0001f || waiting) break;
+                if (e.Trail.Count > 0) e.Trail.RemoveAt(0);
+                if (e.Trail.Count == 0) { if ((next - real).sqrMagnitude < 0.05f) { e.Lined = false; return real; } goal = real; }
+                else { goal = e.Trail[0]; goal.y = real.y; }
+            }
+            Vector3 step = e.LinePos - was;
+            if (step.sqrMagnitude > 0.000001f) e.LineDir = step.normalized;
+            else if (waiting) e.LineDir = new Vector3(-1f, 0f, 0f);   // they look at the door
+            return e.LinePos;
+        }
+
+        private GameObject _spots;
+        private int _spotCount;
+
+        /// <summary>A sticker on the ground for every place in the line at the window.</summary>
+        private void UpdateSpots()
+        {
+            int n = _runner.Sim.MaxQueue;
+            if (_spots != null && n == _spotCount) return;
+            if (_spots != null) { _spots.SetActive(false); Destroy(_spots); }
+            _spotCount = n;
+            _spots = PlaceholderFactory.Group("Line spots", transform, Vector3.zero).gameObject;
+            for (int i = 0; i < n; i++)
+            {
+                ArtLibrary.Spawn("Own/Props/line_spot", _spots.transform, new Vector3(-i * LineSpacing, SpotY, (float)Balance.Layout.QueueZ), i == 0 ? 180f : 90f, Vector3.one, i == 0 ? "#e2574c" : "#3fa796");
+            }
+        }
+        private const float SpotY = 0.034f;   // just above the paving (SceneDressing: 0.03)
+
         /// <summary>Places one character and picks its animation from what the guest is doing.</summary>
         private void Animate(Entry e, Guest g, float dt)
         {
             Transform t = e.Rig.transform;
             Vector3 drawn = e.HasPos ? e.Drawn : t.position;
             // step up or down at the door in a moment, not in a jump
-            float floor = RestaurantView.FloorAt(_runner.Sim, g.Pos.X, g.Pos.Z);
-            Vector3 pos = new Vector3((float)g.Pos.X, e.HasPos ? Mathf.MoveTowards(e.FloorY, floor, dt * 0.6f) : floor, (float)g.Pos.Z);
+            Vector3 pos = InLine(e, g, new Vector3((float)g.Pos.X, 0f, (float)g.Pos.Z), dt);
+            float floor = RestaurantView.FloorAt(_runner.Sim, pos.x, pos.z);
+            pos.y = e.HasPos ? Mathf.MoveTowards(e.FloorY, floor, dt * 0.6f) : floor;
             e.FloorY = pos.y;
 
             // how fast is the guest really moving? (measured from the position change, not guessed from the state)
-            float heading = YawTo((float)g.Heading.X, (float)g.Heading.Z);
-            bool seated = g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering || g.State == GuestState.SeatedWaiting;   // step 3.4: waiting at the table sits too
+            float heading = e.Lined ? YawTo(e.LineDir.x, e.LineDir.z) : YawTo((float)g.Heading.X, (float)g.Heading.Z);
+            bool seated = !e.Lined && (g.State == GuestState.EatingAtSeat || g.State == GuestState.Lingering || g.State == GuestState.SeatedWaiting);   // step 3.4: waiting at the table sits too
             if (!e.HasPos)
             {
                 e.HasPos = true;
@@ -660,11 +806,16 @@ namespace Cafe.Unity
             e.Yaw = Mathf.LerpAngle(e.Yaw, targetYaw, Mathf.Clamp01(dt * 12f));
             t.rotation = Quaternion.Euler(0f, e.Yaw, 0f);
             UpdatePlates(e, g, pos, c);
+            bool down = seated && e.SitT < 0f;
+            bool room = down && !_runner.Sim.SeatInBooth(g.Seat) && !_runner.Sim.SeatAtCounter(g.Seat) && !_runner.Sim.SeatOnBench(g.Seat);
+            e.Rig.BagDown(down, room ? 0.48f : float.NaN, down ? (t.position.y - e.FloorY) / t.localScale.y : 0f);
+            Feel(e, g, dt);
+            e.Passing = g.State == GuestState.Walking || (g.State == GuestState.Leaving && e.Drawn.z > SidewalkZ);
             e.Drawn = t.position;
             e.Sits = seated;
             e.OnBench = seated && _runner.Sim.SeatOnBench(g.Seat);
             e.Free = !seated && !e.Holding && e.UpT < 0f;
-            e.Fixed = seated || g.State == GuestState.Queued || g.State == GuestState.Ordering || g.State == GuestState.Inspecting;
+            e.Fixed = seated || g.State == GuestState.Queued || g.State == GuestState.Ordering || g.State == GuestState.Inspecting || (g.State == GuestState.WaitingForTable && !e.Moving);
         }
 
         private const float StepPace = 1.6f;
@@ -805,6 +956,7 @@ namespace Cafe.Unity
                 bool outside = e.Drawn.z >= StreetZ - 0.2f;
                 e.Aside = Vector2.ClampMagnitude(e.Aside, outside ? 1.1f : 0.2f);
                 if (outside) e.Aside.y = Mathf.Max(e.Aside.y, StreetZ - e.Drawn.z);   // not into the wall or the counter
+                if (e.Passing && e.Drawn.z > SidewalkZ) e.Aside.y = Mathf.Max(e.Aside.y, SidewalkZ + 0.2f - e.Drawn.z);   // step 12.3: whoever walks by stays out of the line
                 if (outside && e.Drawn.z <= KerbZ) e.Aside.y = Mathf.Min(e.Aside.y, KerbZ - e.Drawn.z);   // not onto the road
                 if (!outside && !ClearOfWalls(e.Drawn, e.Aside)) e.Aside = Vector2.zero;
                 e.Rig.transform.position = e.Drawn + new Vector3(e.Aside.x, 0f, e.Aside.y);

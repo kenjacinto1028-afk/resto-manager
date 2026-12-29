@@ -22,7 +22,7 @@ if (A.eye is None) != (A.target is None): ap.error('--eye and --target go togeth
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; col = sc.collection
-OWN = ['Own', 'Tint', 'Glow', 'Window']; PEOPLE = ['Skin', 'Hair', 'Top', 'Bottom', 'Shoes', 'Hat', 'Apron', 'Accent', 'Eyes', 'Cheek']
+OWN = ['Own', 'Tint', 'Glow', 'Window']; PEOPLE = ['Skin', 'Hair', 'Top', 'Bottom', 'Shoes', 'Hat', 'Apron', 'Accent', 'Eyes', 'Cheek', 'Frame']
 def lin(c): return tuple((max(0, v) / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in c[:3]) + (1,)
 def sw(v): return Vector((v[0], v[2], v[1]))
 

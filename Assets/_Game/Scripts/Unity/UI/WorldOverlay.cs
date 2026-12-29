@@ -56,7 +56,7 @@ namespace Cafe.Unity
                     if (!string.IsNullOrEmpty(g.Bubble) && b < MaxBubbles)
                     {
                         Vector2 p;
-                        if (ToPanel(new Vector3((float)g.Pos.X, bubbleHigh, (float)g.Pos.Z), out p))
+                        if (ToPanel(GuestView.Over(g, bubbleHigh), out p))
                         {
                             Label l = BubbleAt(b++);
                             if (l.text != g.Bubble) l.text = g.Bubble;
@@ -66,7 +66,7 @@ namespace Cafe.Unity
                     if (g.IsRegular || g.IsCritic || g.IsInspector)
                     {
                         Vector2 p;
-                        if (ToPanel(new Vector3((float)g.Pos.X, tagHigh, (float)g.Pos.Z), out p))
+                        if (ToPanel(GuestView.Over(g, tagHigh), out p))
                         {
                             Tag tag = TagAt(t++);
                             tag.GuestId = g.Id;
@@ -217,8 +217,8 @@ namespace Cafe.Unity
             for (int i = 0; i < guests.Count; i++)
             {
                 Guest g = guests[i];
-                Vector3 feet = cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 0.1f, (float)g.Pos.Z));
-                Vector3 head = cam.WorldToScreenPoint(new Vector3((float)g.Pos.X, 1.7f, (float)g.Pos.Z));
+                Vector3 feet = cam.WorldToScreenPoint(GuestView.Over(g, 0.1f));
+                Vector3 head = cam.WorldToScreenPoint(GuestView.Over(g, 1.7f));
                 if (feet.z <= 0f || head.z <= 0f) continue;
                 bodies.Add(new CameraLens.Body(feet.x, Screen.height - feet.y, head.x, Screen.height - head.y, (feet.z + head.z) * 0.5f));
                 ids.Add(g.Id);

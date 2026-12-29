@@ -169,11 +169,12 @@ namespace Cafe.Core
         public string Taste { get; internal set; }
         /// <summary>Carries an umbrella (65% of people who arrive while it rains).</summary>
         public bool Umbrella { get; internal set; }
-        /// <summary>Step 9.1, looks only: share of their patience left while they wait to order (0..1), else -1.</summary>
+        /// <summary>Step 9.1, looks only: share of their patience left while they wait to order, for a table or at the table (0..1), else -1.</summary>
         public double PatienceShare
         {
             get
             {
+                if (Group != null && (State == GuestState.WaitingForTable || State == GuestState.SeatedWaiting)) return Group.WaitShare < 0 ? 1.0 : System.Math.Min(1.0, Group.WaitShare);   // step 12.3
                 bool waiting = State == GuestState.ToQueue || State == GuestState.Queued;
                 return waiting && MaxPatience > 0 ? PatienceLeft / MaxPatience : -1.0;
             }

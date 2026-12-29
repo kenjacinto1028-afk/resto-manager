@@ -190,7 +190,7 @@ def extras(p, hc, hr, kind):
             else:
                 sphere((0.045 * sx, -hr[1] + 0.005, hc.z - 0.085), (0.05, 0.02, 0.022), 'head', hm, 12, rot=(0, 0.3 * sx, 0))
     if p.get('glasses'):
-        gm = mat('Eyes', EYE)
+        gm = mat('Frame', EYE)   # not 'Eyes': those close when the person blinks
         for sx in (1, -1):
             z = hc.z + (0.01 if kind == 'toy' else 0.02)
             x = (0.14 if kind == 'toy' else 0.085) * sx

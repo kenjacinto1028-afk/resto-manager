@@ -9,7 +9,7 @@ One picture:
 
 Scenes: `stand`, `stand-rain`, `stand-styled`, `stand-crew` (three hired people at work), `resto`, `resto-styled`, `own` (own building), `rival-office` (or any street), `truck-farmers`, `truck-night`, `truck-festival`, `truck-stadium`, `owndishes` (four player-made dishes in a row), `brand` (logos and name plates, step 6.10), `brand-props` (menu boards, cup, bag; hour 21 lights the light box) and `brand-close` (cup, bag and a badge from the side). Pictures made in code are saved in `<out>.json_tex/`.
 
-More scenes: `stand-fresh` (first day of a Story game), `stand-marco`, `furniture` (everything the Shop sells, in rows).
+More scenes: `guests` (two rows of passers-by with every face; draw it with `EYE=0,1.9,8.5 AT=0,1.1,0 FOV=62`), `stand-fresh` (first day of a Story game), `stand-marco`, `furniture` (everything the Shop sells, in rows).
 `view_roof=0 view_walls=0` in front of the first command hides roofs and walls. `EYE=x,y,z AT=x,y,z FOV=60` in front of draw.py stands somewhere and looks (close-ups). `PLAIN=1` leaves out the finishing touch.
 
 - `python3 tools/SceneShot/floating.py /tmp/a.json`: lists everything that hangs in the air. Run it after adding or moving models, with roofs and walls on and off.
@@ -40,4 +40,5 @@ Own brand (step 6.10): add `-brand` to a scene (`resto-brand`, `stand-brand`, `o
 
 - `python3 tools/SceneShot/touching.py film/frame_0060.json [more frames] [--deep 0.03] [--all]`: how deep bodies go into furniture, walls and each other. Run it after a change to a movement, a chair or a table. Scenes with every kind of seat: `cafe`, `cafe-seats`, `stand-seats`.
 - `DISHES=corn_dog,udon,lasagna dotnet run --project tools/SceneShot -- cafe 14.5 film --film 3`: everybody has one of these dishes, to look at new ones.
+- `GUESTS=1 dotnet run ...`: as busy as a normal game (`stand` and `resto` use the busiest sandbox setting).
 - `KIDS=1 dotnet run ...`: every second guest is a child, to check the seats and the cushion.
