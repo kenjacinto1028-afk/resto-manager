@@ -3,9 +3,9 @@
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
 ## Play test: open this version
-**Branch to open: `claude/project-thread-gwy43x`.** It holds everything built so far: all of the version before (`claude/project-thread-gyrnyw`), the new start menu, the new neighbourhoods and five cities, and the three new features: **rush hour, dish mastery and food trips**. You do not need any other branch.
+**Branch to open: `claude/project-thread-8oegpi`.** It holds everything built so far: all of `claude/project-thread-gwy43x` (Play 5: start menu, cities, rush hour, dish mastery, food trips) and the **six visual upgrades**: cozier nights, cities that look different, fuller streets, livelier guests, the new rush hour screen and My dishes in pictures. You do not need any other branch.
 
-1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-gwy43x`. Press **Pull** if it shows.
+1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-8oegpi`. Press **Pull** if it shows.
 2. Open the project in Unity and wait until it has finished loading (a few minutes the first time, there are many new models). Press **Play**.
 3. **Camera (6.15):** **Q / E** turn, **R / F** tilt, wheel to zoom until you stand inside the stall, **W A S D** to walk, **Home** to go back.
 4. **People (9.1):** stand close and watch guests walk, queue, sit down, eat and drink, and the crew cook, pour, take money and carry trays.
@@ -15,12 +15,12 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 8. **Quick way to a restaurant:** New game > Sandbox > **Set up** > **Tester** > **Start**, then **C** to rent and **B** to build.
 9. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
 
-**New in this version:** the first checks under "Next up" (11.1, 11.2 and 11.3).
+**New in this version:** the first checks under "Next up" (12.1 to 12.6). The branches named there are all part of this one.
 
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
-- **12.1 to 12.3 nights, cities and streets, check in Unity (Kenneth):** branch `claude/project-thread-8oegpi` (it holds everything of `claude/project-thread-gwy43x` too). Only looks changed. Seen in test pictures, **not yet run in real Unity**.
+- **12.1, 12.2 and 12.6 nights, cities and streets, check in Unity (Kenneth):** branch `claude/project-thread-8oegpi` (it holds everything of `claude/project-thread-gwy43x` too). Only looks changed. Seen in test pictures, **not yet run in real Unity**.
   1. **Night:** play until 21:00. Lamps, windows, stalls and cars should throw warm light on the ground. Is it too dark, too bright or right? Move the camera along the street: no light should jump on or off.
   2. **Cities:** New game > Sandbox > **Set up** > **Tester**, **All cities open** on, rent a place in each city. Every city has its own houses, lamps and street things.
   3. **Streets:** look for a stall, bike or flower bed that stands in the way of guests or pokes through your building. Trees should sway a little, more in the rain.
@@ -194,7 +194,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
 - **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
 - **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
-## 2026-12-29 · Steps 12.1 to 12.3 Nights, cities and streets (branch `claude/project-thread-8oegpi`)
+## 2026-12-29 · Steps 12.1, 12.2 and 12.6 Nights, cities and streets (branch `claude/project-thread-8oegpi`)
 - **Nights:** deeper blue, warm windows, soft light on the ground under lamps, in front of shops and cars, bulbs between the street lamps.
 - **Cities:** 20 new houses (4 per city), a street lamp per city, own paving, two new street things per city.
 - **Streets:** stalls, a kiosk, bikes, flower beds, picnics and post boxes at home; trees and bushes sway.

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Step 12.2 and 12.3: what stands on the street at home and in each city: houses, lamps, stalls, bikes, flower beds. Only data; <see cref="SceneDressing"/>
+    /// Step 12.2 and 12.6: what stands on the street at home and in each city: houses, lamps, stalls, bikes, flower beds. Only data; <see cref="SceneDressing"/>
     /// puts it there. Nothing stands where people walk (z 3.2 to 7.3) or where Marco and the other rivals have their stand (x -7 to 0 across the road).
     /// Things inside your own restaurant or lot are hidden by the same rule as the bushes.
     /// </summary>

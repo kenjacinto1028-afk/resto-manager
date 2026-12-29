@@ -23,7 +23,7 @@ namespace Cafe.Unity
             public bool Hidden;
             public JObject Src;       // step 9.3: its row, to put a city's own tree or ground there
             public string Dressed;    // step 12.2: what stands there now
-            public Transform Sway;    // step 12.3: a tree or bush that moves in the wind
+            public Transform Sway;    // step 12.6: a tree or bush that moves in the wind
             public bool Sways;
             public float Yaw;
         }
@@ -225,7 +225,7 @@ namespace Cafe.Unity
             _cityItems.Add(it);
         }
 
-        // ------------------------------------------------------------------ step 12.3: trees and bushes move in the wind
+        // ------------------------------------------------------------------ step 12.6: trees and bushes move in the wind
 
         /// <summary>How hard it blows: 1 on a normal day, more in the rain. Set by <see cref="RestaurantView"/>.</summary>
         public float Wind = 1f;

@@ -1,4 +1,4 @@
-"""What fills the streets (step 12.3): flower beds, bikes, stalls and what belongs to each city, and the street lamp of each city (step 12.2).
+"""What fills the streets (step 12.6): flower beds, bikes, stalls and what belongs to each city, and the street lamp of each city (step 12.2).
 Front = -Y, Blender +x = Unity -x. A lamp's glass hangs where the KayKit one hangs (0.74 m along Unity +x, 4.03 m up), so the lights fit all of them."""
 from street import *
 
