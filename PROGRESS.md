@@ -27,7 +27,14 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   4. **Speed:** does it run less smoothly? If it drops under about 28 pictures a second, half of these people leave by themselves.
   5. Send the first red Console line and a screenshot of anything that looks wrong.
   - **Guesses:** how many people, their hours, the speed limit.
-  - **Sounds:** they play only after the sound branch (PR 82) is also merged and two lines are added to `Bootstrap` (see the spec).
+  - **Sounds:** joined in. This branch also holds the city sounds (12.8, below), so you can listen and look in one go.
+- **12.8 city sounds, listen in Unity (Kenneth):** branch `claude/project-thread-97hqeb` (holds 12.9 too). Only sound changed. Measured by tools, **nobody has heard it yet and it has not run in real Unity**.
+  1. New game > Sandbox > **Set up** > **Tester**, **All cities open** on. Rent a place in each city and listen for a minute by day and after 20:00.
+  2. **Port Sol and Rivermouth:** move the camera toward the water: it should get louder.
+  3. **Bellacosta:** traffic goes quiet from 14:30 to 17:30.
+  4. Move from one city to another: the sound should slide over, without a click. Try **M** and the **Ambience** slider too.
+  5. Tell me per city what is too loud, too quiet, annoying or fake.
+  - **Guesses:** all loudness levels, how often a bell, gull or train is heard, and music 25% softer at night in the cities.
 - **12.7 no empty ground, check in Unity (Kenneth):** branch `main`. Only looks changed. Seen in preview pictures, **not yet run in real Unity**.
   1. Hold **Q** and turn all the way round, zoomed in and out, at home and in each city. Is there still a bare spot? Send a screenshot.
   2. When you turn past a row of houses it should sink away and gardens should rise, quickly and without flicker.
@@ -208,6 +215,14 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
 - **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
 - **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
+## 2026-12-29 · Step 12.8 City sounds (branch `claude/project-thread-1wd2rr`)
+- Each of the five cities has its own day and night sound, on top of that traffic that follows the hour, waves or river that follow the camera, and passing sounds (gulls, trains, cowbells, church bells, owls, ships). Home keeps its street and gets a few birds and a far dog.
+- Rain makes animals go quiet, snow softens the traffic.
+- Ready for the busier streets step: guitar, accordion, shamisen, playing children, bike bell, dog.
+- 28 of the 33 files come from real recordings (all CC0, listed in `docs/CREDITS.md`), such as a Tokyo street at night, a Swiss meadow and cicadas in South Italy. Made by our own tool: Port Sol by day, the swallows and the buskers.
+- **Made by:** Opus planned (`docs/specs/12.8-city-sounds.md`) and checked, Sonnet built.
+- **Tested:** all 4775 game checks pass, the Unity type check and the file check too.
+
 ## 2026-12-29 · Step 12.7 No empty ground (branch `claude/project-thread-8oegpi`)
 - The bare grass across the road, past the houses and behind the restaurant is filled at home, in all five cities and around the food truck events: ponds, play parks, gardens, courts, beaches with the sea, a river with boats, temples, ice rinks and vineyards, with more houses behind.
 - The road goes on into the distance, with eight cars. Boats rock on the water.

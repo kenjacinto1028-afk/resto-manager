@@ -175,6 +175,7 @@ namespace CoreCheck
             CheckWorldDishes();
             CheckWorldGoals();
             CheckTrips();   // step 11.3
+            CheckCitySounds();   // step 12.8
 
             Console.WriteLine();
             Console.WriteLine("=== Seated moments (step 1.5) ===");
