@@ -2253,6 +2253,27 @@
 0.86
 ]
 },
+"Own/Street/boat_narrow": {
+"size": [
+7.392,
+1.8,
+1.4
+]
+},
+"Own/Street/boat_row": {
+"size": [
+1.2,
+0.49,
+2.573
+]
+},
+"Own/Street/boat_sail": {
+"size": [
+1.74,
+4.8,
+4.23
+]
+},
 "Own/Street/bush_a": {
 "size": [
 0.674,
@@ -2699,6 +2720,160 @@
 1.7,
 2.8,
 1.7
+]
+},
+"Own/Street/plot_alpenhof_firs": {
+"size": [
+8.525,
+4.06,
+8.315
+]
+},
+"Own/Street/plot_alpenhof_hill": {
+"size": [
+8.927,
+3.87,
+8.871
+]
+},
+"Own/Street/plot_alpenhof_rink": {
+"size": [
+8.405,
+3.01,
+7.695
+]
+},
+"Own/Street/plot_bellacosta_boules": {
+"size": [
+8.293,
+3.63,
+7.608
+]
+},
+"Own/Street/plot_bellacosta_olives": {
+"size": [
+8.043,
+3.349,
+7.766
+]
+},
+"Own/Street/plot_bellacosta_vines": {
+"size": [
+7.367,
+1.422,
+8.018
+]
+},
+"Own/Street/plot_court": {
+"size": [
+8.415,
+3.3,
+7.9
+]
+},
+"Own/Street/plot_garden": {
+"size": [
+8.29,
+3.14,
+7.99
+]
+},
+"Own/Street/plot_grove": {
+"size": [
+9.607,
+4.13,
+8.304
+]
+},
+"Own/Street/plot_kirabashi_arcade": {
+"size": [
+8.855,
+3.4,
+8.0
+]
+},
+"Own/Street/plot_kirabashi_bamboo": {
+"size": [
+8.547,
+4.172,
+8.8
+]
+},
+"Own/Street/plot_kirabashi_temple": {
+"size": [
+8.441,
+5.1,
+8.059
+]
+},
+"Own/Street/plot_parking": {
+"size": [
+8.7,
+2.61,
+8.472
+]
+},
+"Own/Street/plot_play": {
+"size": [
+8.591,
+3.521,
+7.954
+]
+},
+"Own/Street/plot_plaza": {
+"size": [
+8.8,
+2.61,
+8.8
+]
+},
+"Own/Street/plot_pond": {
+"size": [
+8.799,
+3.289,
+7.848
+]
+},
+"Own/Street/plot_portsol_beach": {
+"size": [
+10.311,
+3.097,
+9.005
+]
+},
+"Own/Street/plot_portsol_palms": {
+"size": [
+9.163,
+3.879,
+9.14
+]
+},
+"Own/Street/plot_portsol_pier": {
+"size": [
+4.627,
+2.95,
+8.625
+]
+},
+"Own/Street/plot_portsol_pool": {
+"size": [
+9.572,
+3.087,
+8.966
+]
+},
+"Own/Street/plot_rivermouth_quay": {
+"size": [
+9.0,
+2.8,
+3.35
+]
+},
+"Own/Street/plot_rivermouth_willows": {
+"size": [
+8.126,
+3.828,
+7.623
 ]
 },
 "Own/Street/post_box": {

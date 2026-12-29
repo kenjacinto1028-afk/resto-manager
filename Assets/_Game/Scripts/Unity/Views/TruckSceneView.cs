@@ -113,6 +113,7 @@ namespace Cafe.Unity
                 _lamps[i].enabled = night > 0.01f;
                 _lamps[i].intensity = 1.6f * night;
             }
+            ShowAround();
             if (_sign != null && Camera.main != null) _sign.rotation = Camera.main.transform.rotation;
             if (_tinaSign != null && Camera.main != null) _tinaSign.rotation = Camera.main.transform.rotation;
             UpdateGuests(day);
@@ -332,6 +333,44 @@ namespace Cafe.Unity
             Box("Leaves", x, 1.8f, z, 1.4f, 1.3f, 1.4f, Rgb(0x5FA35A));
         }
 
+        // ------------------------------------------------------------------ step 12.7: gardens and parks all around, so that the event is not an island
+
+        private static readonly Vector3 GroundSize = new Vector3(118f, 0.2f, 240f);   // it ends before the ground of the street (x 140) begins
+        private readonly List<GameObject> _around = new List<GameObject>();
+
+        private void BuildAround(string scene)
+        {
+            _around.Clear();
+            List<TownAround.Piece> town = TownAround.AroundTruck(scene);
+            for (int i = 0; i < town.Count; i++)
+            {
+                TownAround.Piece p = town[i];
+                GameObject go = ArtLibrary.Spawn(p.Model, _root, new Vector3(p.X, 0f, p.Z), p.Yaw, Vector3.one);
+                if (go == null) continue;
+                if (Mathf.Abs(p.X) > 20f || p.Z < -15f || p.Z > 20f)
+                {
+                    Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+                    for (int k = 0; k < rs.Length; k++) rs[k].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                _around.Add(go);
+            }
+        }
+
+        /// <summary>From low above the ground, the trees between the camera and the truck would hide it: those pieces go.</summary>
+        private void ShowAround()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || _around.Count == 0) return;
+            Vector3 f = cam.transform.forward;
+            bool low = f.y > SceneDressing.LowView;
+            for (int i = 0; i < _around.Count; i++)
+            {
+                Vector3 at = _around[i].transform.localPosition;
+                bool show = !low || at.x * f.x + (at.z - 3f) * f.z > -6f;
+                if (_around[i].activeSelf != show) _around[i].SetActive(show);
+            }
+        }
+
         private void Build(TruckDay day)
         {
             _scene = new GameObject("Truck scene " + day.Event.Id);
@@ -351,8 +390,9 @@ namespace Cafe.Unity
             }
             string scene = day.Event.Scene;
             bool lawn = scene == "park" || scene == "festival", paved = scene == "night" || scene == "stadium";
-            if (lawn || paved) PlaceholderFactory.TexBox("Ground", _root, new Vector3(0f, -0.1f, 3f), new Vector3(24f, 0.2f, 18f), lawn ? "grass" : "paving", lawn ? Color.white : Color.Lerp(ground, Color.white, 0.25f), lawn ? 8f : 2f);
-            else Box("Ground", 0f, -0.1f, 3f, 24f, 0.2f, 18f, ground);
+            if (lawn || paved) PlaceholderFactory.TexBox("Ground", _root, new Vector3(0f, -0.1f, 3f), GroundSize, lawn ? "grass" : "paving", lawn ? Color.white : Color.Lerp(ground, Color.white, 0.25f), lawn ? 8f : 2f);
+            else Box("Ground", 0f, -0.1f, 3f, GroundSize.x, GroundSize.y, GroundSize.z, ground);
+            BuildAround(day.Event.Scene);
 
             switch (day.Event.Scene)
             {

@@ -15,11 +15,17 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 8. **Quick way to a restaurant:** New game > Sandbox > **Set up** > **Tester** > **Start**, then **C** to rent and **B** to build.
 9. **Send me:** the first red line in the Console tab if there is one, and a screenshot of anything that looks wrong.
 
-**New in this version:** the first checks under "Next up" (12.1 to 12.6). The branches named there are all part of this one.
+**New in this version:** the first checks under "Next up" (12.1 to 12.7). The branches named there are all part of this one.
 
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **12.7 no empty ground, check in Unity (Kenneth):** same branch. Only looks changed. Seen in preview pictures, **not yet run in real Unity**.
+  1. Hold **Q** and turn all the way round, zoomed in and out, at home and in each city. Is there still a bare spot? Send a screenshot.
+  2. When you turn past a row of houses it should sink away and gardens should rise, quickly and without flicker.
+  3. Tilt very low (**F**): your place must stay visible.
+  4. Take the food truck to an event: there should be parks around it.
+  5. **Speed:** does it run less smoothly than before?
 - **12.1, 12.2 and 12.6 nights, cities and streets, check in Unity (Kenneth):** branch `claude/project-thread-8oegpi` (it holds everything of `claude/project-thread-gwy43x` too). Only looks changed. Seen in test pictures, **not yet run in real Unity**.
   1. **Night:** play until 21:00. Lamps, windows, stalls and cars should throw warm light on the ground. Is it too dark, too bright or right? Move the camera along the street: no light should jump on or off.
   2. **Cities:** New game > Sandbox > **Set up** > **Tester**, **All cities open** on, rent a place in each city. Every city has its own houses, lamps and street things.
@@ -194,6 +200,13 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
 - **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
 - **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
+## 2026-12-29 · Step 12.7 No empty ground (branch `claude/project-thread-8oegpi`)
+- The bare grass across the road, past the houses and behind the restaurant is filled at home, in all five cities and around the food truck events: ponds, play parks, gardens, courts, beaches with the sea, a river with boats, temples, ice rinks and vineyards, with more houses behind.
+- The road goes on into the distance, with eight cars. Boats rock on the water.
+- Houses that would block the view sink away when the camera goes round, and gardens come up.
+- The two fixes of the Play 6 Unity test are in: more light in front of the restaurant at night, a smaller "Perfect!".
+- The camera slides a little less far forward and back.
+
 ## 2026-12-29 · Steps 12.1, 12.2 and 12.6 Nights, cities and streets (branch `claude/project-thread-8oegpi`)
 - **Nights:** deeper blue, warm windows, soft light on the ground under lamps, in front of shops and cars, bulbs between the street lamps.
 - **Cities:** 20 new houses (4 per city), a street lamp per city, own paving, two new street things per city.

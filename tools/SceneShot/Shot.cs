@@ -12,7 +12,7 @@ namespace Cafe.Unity
 {
     public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; private Vector3 _area; public bool AwayAt(Vector3 a) => Away && _area.x == a.x; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; _area = a; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
-    /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ] [--film seconds] [--fps 15] [--speed 1] [--cache folder]   scene = stand, resto, cafe, own, truck, rain... With --film, out is a folder.</summary>
+    /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ] [--film seconds] [--fps 15] [--speed 1] [--turn degrees a second] [--cache folder]   scene = stand, resto, cafe, own, truck, rain... With --film, out is a folder.</summary>
     internal static partial class Program
     {
         public static Vector3 Look = new Vector3(3.5f, 0f, 0f); public static float Zoom = 7.5f;
@@ -115,8 +115,8 @@ namespace Cafe.Unity
 
         private static void Main(string[] a)
         {
-            float film = 0f; int fps = 15; double speed = 1; string cache = Path.Combine(Path.GetTempPath(), "sceneshot"); List<string> rest = new List<string>();
-            for (int i = 0; i < a.Length; i++) { if (a[i] == "--film") film = float.Parse(a[++i]); else if (a[i] == "--fps") fps = int.Parse(a[++i]); else if (a[i] == "--speed") speed = double.Parse(a[++i]); else if (a[i] == "--cache") cache = a[++i]; else rest.Add(a[i]); }
+            float film = 0f, turn = 0f; int fps = 15; double speed = 1; string cache = Path.Combine(Path.GetTempPath(), "sceneshot"); List<string> rest = new List<string>();
+            for (int i = 0; i < a.Length; i++) { if (a[i] == "--film") film = float.Parse(a[++i]); else if (a[i] == "--fps") fps = int.Parse(a[++i]); else if (a[i] == "--speed") speed = double.Parse(a[++i]); else if (a[i] == "--turn") turn = float.Parse(a[++i]); else if (a[i] == "--cache") cache = a[++i]; else rest.Add(a[i]); }
             a = rest.ToArray();
             string scene = a[0]; double hour = double.Parse(a[1]); Resources.Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Resources"));
             Skeleton.Cache = Path.Combine(Path.GetFullPath(cache), "bones.json"); ReadClips(Path.GetFullPath(cache));
@@ -200,7 +200,7 @@ namespace Cafe.Unity
             Verbose = false; int shots = Mathf.RoundToInt(film * fps), done = 0;
             for (int n = 0; n < shots; n++)
             {
-                for (int due = n * 30 / fps; done < due; done++) Step(sim, root, speed);   // the game runs at 30 steps a second whatever the film's rate
+                for (int due = n * 30 / fps; done < due; done++) { if (turn != 0f) Aim(cam, yaw += turn / 30f, pitch); Step(sim, root, speed); }   // the game runs at 30 steps a second whatever the film's rate
                 Write(Path.Combine(a[2], $"frame_{n:0000}.json"), cam);
             }
             Console.WriteLine($"film: {shots} frames at {fps} a second in {a[2]}");

@@ -229,7 +229,7 @@ namespace Cafe.Unity
             }
 
             _target.x = Mathf.Clamp(_target.x, _area.x - 30f, _area.x + 30f);
-            _target.z = Mathf.Clamp(_target.z, -20f, 30f);
+            _target.z = Mathf.Clamp(_target.z, -14f, 28f);   // step 12.7: the town ends some way beyond this
             Apply();
         }
 

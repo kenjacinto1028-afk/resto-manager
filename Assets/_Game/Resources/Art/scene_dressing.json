@@ -16,9 +16,9 @@
     4
    ],
    "size": [
-    160,
+    280,
     0.1,
-    120
+    240
    ],
    "color": "#ffffff",
    "shadow": false,
@@ -50,7 +50,7 @@
     6.3
    ],
    "size": [
-    110,
+    192,
     0.04,
     3.4
    ],
@@ -67,7 +67,7 @@
     17.8
    ],
    "size": [
-    110,
+    192,
     0.04,
     3.4
    ],
@@ -75,6 +75,62 @@
    "shadow": false,
    "tex": "paving",
    "metres": 2
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -90,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -81,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -72,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    -63,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
   },
   {
    "model": "City/road_straight",
@@ -248,6 +304,62 @@
    "model": "City/road_straight",
    "pos": [
     54,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    63,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    72,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    81,
+    0,
+    11.6
+   ],
+   "yaw": 90,
+   "scale": [
+    1,
+    0.3,
+    1
+   ]
+  },
+  {
+   "model": "City/road_straight",
+   "pos": [
+    90,
     0,
     11.6
    ],
@@ -586,6 +698,96 @@
   {
    "model": "City/streetlight",
    "pos": [
+    36,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -36,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    45,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -45,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    54,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -54,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    63,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -63,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    72,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -72,
+    0,
+    7.75
+   ],
+   "yaw": -90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
     -13.5,
     0,
     15.45
@@ -614,6 +816,51 @@
    "model": "City/streetlight",
    "pos": [
     -31.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -49.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    -67.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    40.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    58.5,
+    0,
+    15.45
+   ],
+   "yaw": 90
+  },
+  {
+   "model": "City/streetlight",
+   "pos": [
+    76.5,
     0,
     15.45
    ],
@@ -1137,22 +1384,6 @@
    "when": "rival"
   },
   {
-   "model": "Own/Building/stand_frame",
-   "pos": [
-    -3.5,
-    0,
-    18.8
-   ],
-   "tint": "#33506e",
-   "yaw": 180,
-   "scale": [
-    0.78,
-    1,
-    0.86
-   ],
-   "when": "rival"
-  },
-  {
    "model": "Own/Building/stand_awning_a",
    "pos": [
     -3.5,
@@ -1185,6 +1416,22 @@
    "when": "rival",
    "tint": "#f6efe0",
    "layer": "roof"
+  },
+  {
+   "model": "Own/Building/stand_frame",
+   "pos": [
+    -3.5,
+    0,
+    18.8
+   ],
+   "yaw": 180,
+   "scale": [
+    0.78,
+    1,
+    0.86
+   ],
+   "when": "rival",
+   "tint": "#33506e"
   }
  ]
 }

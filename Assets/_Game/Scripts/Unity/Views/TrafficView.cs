@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Four cars driving along the road for atmosphere: two in the near lane (heading east) and two in the far
-    /// lane (heading west). They loop between x = -50 and x = 50, drive with real time multiplied by the game
-    /// speed (so they stop when the game is paused and speed up with the game, capped at 3x so cars stay readable), and at night only one car per lane is left.
+    /// Eight cars driving along the road for atmosphere: four in the near lane (heading east) and four in the far
+    /// lane (heading west). They loop between x = -90 and x = 90, drive with real time multiplied by the game
+    /// speed (so they stop when the game is paused and speed up with the game, capped at 3x so cars stay readable), and at night only half of them are left.
     /// </summary>
     public sealed class TrafficView : MonoBehaviour
     {
@@ -16,26 +16,26 @@ namespace Cafe.Unity
             public float Speed;    // metres per second at 1x
             public float X;
             public float Z;
-            public bool Extra;     // the second car of a lane: hidden at night
+            public bool Extra;     // every second car of a lane: hidden at night
         }
 
-        private const float LimitX = 50f;
-        private const float OutOfSightX = 25f;     // cars only appear/disappear beyond this, so nobody pops in view
+        private const float LimitX = 90f;
+        private const float OutOfSightX = 62f;     // cars only appear/disappear beyond this, so nobody pops in view
 
         private GameRunner _runner;
-        private readonly Car[] _cars = new Car[4];
+        private readonly Car[] _cars = new Car[8];
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
         /// <summary>Creates the cars. If a model is missing that car is simply not shown.</summary>
         public void Build()
         {
-            string[] models = { "City/car_sedan", "City/car_hatchback", "City/car_stationwagon", "City/car_taxi" };
+            string[] models = { "City/car_sedan", "City/car_hatchback", "City/car_stationwagon", "City/car_taxi", "City/car_taxi", "City/car_stationwagon", "City/car_sedan", "City/car_hatchback" };
             // lane z 10.0 heads +x (yaw 90), lane z 13.2 heads -x (yaw -90); fixed numbers so every game looks the same
-            float[] z = { 10.0f, 10.0f, 13.2f, 13.2f };
-            float[] dir = { 1f, 1f, -1f, -1f };
-            float[] x = { -32f, 14f, 30f, -12f };
-            float[] speed = { 6.0f, 7.5f, 5.5f, 7.0f };
+            float[] z = { 10.0f, 10.0f, 13.2f, 13.2f, 10.0f, 10.0f, 13.2f, 13.2f };
+            float[] dir = { 1f, 1f, -1f, -1f, 1f, 1f, -1f, -1f };
+            float[] x = { -32f, 14f, 30f, -12f, 60f, -76f, -58f, 78f };
+            float[] speed = { 6.8f, 6.8f, 6.0f, 6.0f, 6.8f, 6.8f, 6.0f, 6.0f };   // one speed per lane, so that nobody drives through the car in front
             for (int i = 0; i < _cars.Length; i++)
             {
                 Car c = new Car();

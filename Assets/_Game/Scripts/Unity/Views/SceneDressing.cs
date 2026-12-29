@@ -9,7 +9,7 @@ namespace Cafe.Unity
     /// Each entry is a KayKit model or a plain box. Entries with a "when" tag (roof, sign, fryer, nofryer,
     /// lemonade, table2, specials, rival) are only shown while that flag is on: the views call
     /// <see cref="SetFlag"/> every frame from the game state. Entries with a "layer" (roof, wall, city) can also be hidden
-    /// by the view switches in <see cref="ViewToggles"/> (step 4.7c); a layer only ever hides further. Edit the layout with tools/ScenePreview.
+    /// by the view switches in <see cref="ViewToggles"/> (step 4.7c); a layer only ever hides further. Step 12.7: around it stands the town of <see cref="TownAround"/>. Edit the layout with tools/ScenePreview.
     /// </summary>
     public sealed class SceneDressing : MonoBehaviour
     {
@@ -26,6 +26,9 @@ namespace Cafe.Unity
             public Transform Sway;    // step 12.6: a tree or bush that moves in the wind
             public bool Sways;
             public float Yaw;
+            public float Bob;         // step 12.7: a boat on the water
+            public bool Shown = true;
+            public float Up = 1f;     // step 12.7: 0 = sunk in the ground, 1 = stands; a row of houses or gardens rises and sinks when the camera goes round
         }
 
         // step 4.7b: the stripes of the stand's roof, painted by the awning you chose
@@ -38,7 +41,8 @@ namespace Cafe.Unity
         private readonly List<Vector3> _lampHeads = new List<Vector3>();
         private bool _dirty = true;
         // step 4.7c: which layers are shown now
-        private bool _roofShown = true, _wallsShown = true, _cityShown = true;
+        private bool _roofShown = true, _wallsShown = true, _cityShown = true, _southShown = true, _low;
+        private bool _rising, _placed;   // step 12.7: rows are on their way up or down; false until the first picture
         private Camera _cam;
 
         /// <summary>True once <see cref="Build"/> worked.</summary>
@@ -174,7 +178,9 @@ namespace Cafe.Unity
             int house = 0;
             for (int i = 0; i < _items.Count; i++) Redress(_items[i], look, ref house);
             for (int i = 0; i < look.Things.Length; i++) AddCityItem(look.Things[i]);
+            BuildTown(city, look);
             _dirty = true;
+            _placed = false;
         }
 
         private void Redress(Item it, StreetLife.Look look, ref int houses)
@@ -225,6 +231,49 @@ namespace Cafe.Unity
             _cityItems.Add(it);
         }
 
+        // ------------------------------------------------------------------ step 12.7: the town around the street
+
+        private void BuildTown(string city, StreetLife.Look look)
+        {
+            List<TownAround.Strip> strips = TownAround.Strips(city);
+            for (int i = 0; i < strips.Count; i++)
+            {
+                TownAround.Strip s = strips[i];
+                JObject row = new JObject { ["size"] = new JArray(TownAround.Width, s.Top, s.Depth), ["color"] = s.Colour ?? look.Paving ?? "#ffffff", ["shadow"] = false };
+                if (s.Tex != null) { row["tex"] = s.Tex; row["metres"] = 2f; }
+                GameObject holder = Holder("Town strip");
+                BuildPrim(row, holder.transform, new Vector3(0f, 0f, s.Z), "box");
+                Keep(new Item { Root = holder, Pos = new Vector3(0f, 0f, s.Z), Src = row, Big = true });
+            }
+            List<TownAround.Piece> town = TownAround.For(city);
+            for (int i = 0; i < town.Count; i++)
+            {
+                TownAround.Piece p = town[i];
+                Vector3 pos = new Vector3(p.X, p.Bob > 0f ? 0.03f : 0f, p.Z);
+                GameObject holder = Holder("Town " + p.Model);
+                GameObject go = ArtLibrary.Spawn(p.Model, holder.transform, pos, p.Yaw, Vector3.one);
+                // shadows cost a second drawing of everything: only what stands close to the street has one
+                if (go != null && (Mathf.Abs(p.X) > 46f || p.Z < -20f || p.Z > 36f))
+                {
+                    Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+                    for (int k = 0; k < rs.Length; k++) rs[k].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                if (p.Glow.x == 2f) LightPool.Add(holder.transform, pos + new Vector3(0f, 0.07f, 0f), 9.5f, 9.5f, look.LampLight * 0.28f, LightPool.Kind.Lamp);
+                else if (p.Glow.x > 0f) LightPool.Add(holder.transform, pos + new Vector3(0f, PoolHeight, 5.3f * p.Glow.y), 11f, 7.5f, new Color(0.40f, 0.25f, 0.11f), LightPool.Kind.Window);
+                bool tree = p.Model.StartsWith("Own/Street/tree_") || p.Model.StartsWith("Own/Street/bush_");
+                Keep(new Item { Root = holder, Pos = pos, Src = new JObject(), Layer = p.Layer, Yaw = p.Yaw, Bob = p.Bob, Sway = go != null && (tree || p.Bob > 0f) ? go.transform : null });
+            }
+        }
+
+        private GameObject Holder(string name)
+        {
+            GameObject holder = new GameObject(name);
+            holder.transform.SetParent(transform, false);
+            return holder;
+        }
+
+        private void Keep(Item it) { _items.Add(it); _cityItems.Add(it); }
+
         // ------------------------------------------------------------------ step 12.6: trees and bushes move in the wind
 
         /// <summary>How hard it blows: 1 on a normal day, more in the rain. Set by <see cref="RestaurantView"/>.</summary>
@@ -237,6 +286,13 @@ namespace Cafe.Unity
             {
                 Item it = _items[i];
                 if (it.Sway == null || !it.Root.activeSelf) continue;
+                if (it.Bob > 0f)   // a boat rocks and rises on the water
+                {
+                    float w = t * 1.1f + it.Pos.x * 0.7f + it.Pos.z;
+                    it.Sway.localPosition = it.Pos + new Vector3(0f, 0.05f * it.Bob * Mathf.Sin(w), 0f);
+                    it.Sway.localRotation = Quaternion.Euler(1.5f * it.Bob * Mathf.Sin(w * 0.8f), it.Yaw + 2f * it.Bob * Mathf.Sin(w * 0.3f), 2.5f * it.Bob * Mathf.Sin(w * 0.9f + 1f));
+                    continue;
+                }
                 float at = it.Pos.x * 0.35f + it.Pos.z * 0.2f, gust = 0.6f + 0.4f * Mathf.Sin(t * 0.37f - at);   // a gust runs along the street
                 float lean = Wind * gust * (1.5f * Mathf.Sin(t * 1.25f - at) + 0.5f * Mathf.Sin(t * 2.9f + at * 3f));
                 it.Sway.localRotation = Quaternion.Euler(lean * 0.5f, 0f, lean) * Quaternion.Euler(0f, it.Yaw, 0f);
@@ -317,6 +373,9 @@ namespace Cafe.Unity
             return false;
         }
 
+        /// <summary>The camera looks from less than about 14 degrees above the ground when its forward.y is above this.</summary>
+        public const float LowView = -0.25f;
+
         private bool FlagOn(string flag)
         {
             bool v;
@@ -327,7 +386,14 @@ namespace Cafe.Unity
         {
             if (layer == "roof") return _roofShown;
             if (layer == "wall") return _wallsShown;
-            if (layer == "city") return _cityShown;
+            if (layer == TownAround.Side.North) return _cityShown;
+            if (layer == TownAround.Side.NorthYard) return !_cityShown && !_low;
+            if (layer == TownAround.Side.South) return _southShown;
+            if (layer == TownAround.Side.SouthYard) return !_southShown && !_low;
+            if (layer == TownAround.Side.Park) return !_low || _southShown;
+            if (layer == TownAround.Side.Back) return !_low || _cityShown;
+            if (layer == TownAround.Side.LowSouth) return _low && !_southShown;
+            if (layer == TownAround.Side.LowNorth) return _low && !_cityShown;
             return true;
         }
 
@@ -337,14 +403,19 @@ namespace Cafe.Unity
             if (_cam == null) _cam = Camera.main;
             bool roof = ViewToggles.RoofOn, walls = ViewToggles.WallsOn;
             bool city = _cam == null || _cam.transform.position.z >= -7f || _cam.transform.forward.z <= 0.1f;
-            if (roof != _roofShown || walls != _wallsShown || city != _cityShown)
+            bool south = _cam == null || _cam.transform.position.z <= 32f || _cam.transform.forward.z >= -0.1f;   // step 12.7: the same for the houses across the road
+            bool low = _cam != null && _cam.transform.forward.y > LowView;
+            if (low != _low || roof != _roofShown || walls != _wallsShown || city != _cityShown || south != _southShown)
             {
                 _roofShown = roof;
                 _wallsShown = walls;
                 _cityShown = city;
+                _southShown = south;
+                _low = low;
                 _dirty = true;
             }
             Refresh();
+            Rise();
         }
 
         private void Refresh()
@@ -357,8 +428,37 @@ namespace Cafe.Unity
                 bool show = it.When == null;
                 if (it.When != null) for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
                 if (show && (IsHidden(it) || !LayerShown(it.Layer))) show = false;
-                if (it.Root.activeSelf != show) it.Root.SetActive(show);
+                bool row = it.Layer != null && it.Layer != "roof" && it.Layer != "wall";
+                if (!row) { if (it.Root.activeSelf != show) it.Root.SetActive(show); continue; }
+                it.Shown = show;
+                if (it.Up == (show ? 1f : 0f)) continue;
+                if (_placed) { if (show) it.Root.SetActive(true); _rising = true; }   // it glides, see Rise
+                else { Raise(it, show ? 1f : 0f); it.Root.SetActive(show); }
             }
+            _placed = _cam != null;
+        }
+
+        /// <summary>Step 12.7: rows that come or go rise out of the ground or sink into it, instead of jumping.</summary>
+        private void Rise()
+        {
+            if (!_rising) return;
+            _rising = false;
+            float step = Time.unscaledDeltaTime / 0.3f;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                Item it = _items[i];
+                float want = it.Shown ? 1f : 0f;
+                if (it.Up == want) continue;
+                Raise(it, Mathf.MoveTowards(it.Up, want, step));
+                if (it.Up != want) _rising = true;
+                else if (!it.Shown) it.Root.SetActive(false);
+            }
+        }
+
+        private static void Raise(Item it, float up)
+        {
+            it.Up = up;
+            it.Root.transform.localScale = new Vector3(1f, Mathf.Max(0.01f, up), 1f);
         }
     }
 }
