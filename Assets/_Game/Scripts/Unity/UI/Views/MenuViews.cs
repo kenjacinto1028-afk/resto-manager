@@ -287,7 +287,7 @@ namespace Cafe.Unity
             for (int i = 0; i < DietNeeds.Length; i++)   // step 5B.3
             {
                 string need = DietNeeds[i];
-                t.Filter(DietLetters[i], d => !d.IsDrink && Simulation.Fits(d.Id, need));
+                t.Filter(DietNames[i], d => !d.IsDrink && Simulation.Fits(d.Id, need));
             }
             if (c.Sim.MasteryOn) t.Filter("Not mastered yet", d => !d.IsDrink && !c.Sim.IsMastered(d.Id));   // step 11.2
             t.Dim = d => c.Sim.SwitchedOff(d.Id);

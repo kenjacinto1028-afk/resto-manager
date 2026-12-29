@@ -42,7 +42,7 @@ namespace Cafe.Unity
         {
             DataTable<UpgradeDef> t = new DataTable<UpgradeDef>(recipes ? "upgrades.recipes" : "upgrades.equipment") { Empty = "Nothing to buy here.", DetailFirst = true };
             t.Filter("All", u => true);
-            t.Filter("Available", u => !HasRecipe(c.Sim, u) && RareDish(u) == null);
+            t.Filter("Can buy now", u => RareDish(u) == null && c.Sim.BuyBlockReason(u.Id) == null);
             t.Filter("Owned", u => HasRecipe(c.Sim, u));
             if (recipes && RecipeRows(c.Sim, true).Any(u => RareDish(u) != null)) t.Filter("Rare", u => RareDish(u) != null);   // step 11.3
             if (recipes)   // menu pack 9: the list is long enough for a search box and cuisine filters

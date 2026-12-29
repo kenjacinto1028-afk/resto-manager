@@ -339,6 +339,14 @@ namespace Cafe.Unity.UI
             return r;
         }
 
+        /// <summary>Adds or removes a class. The repaint is for Unity: a new border colour alone leaves the old one in round corners.</summary>
+        public static void Class(VisualElement e, string cls, bool on)
+        {
+            if (e.ClassListContains(cls) == on) return;
+            e.EnableInClassList(cls, on);
+            e.MarkDirtyRepaint();
+        }
+
         /// <summary>Shows or hides an element without removing it.</summary>
         public static void Show(VisualElement e, bool on)
         {

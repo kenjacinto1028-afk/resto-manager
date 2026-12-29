@@ -502,7 +502,7 @@ namespace Cafe.Unity.UI
                         any = true;
                         if (t.LockedText == null) open = true;
                     }
-                    b.EnableInClassList("on", _tab != null && _tab.Group == g);
+                    Ui.Class(b, "on", _tab != null && _tab.Group == g);
                     b.EnableInClassList("locked", any && !open);
                     Ui.Show(b, any);
                 });
@@ -539,7 +539,7 @@ namespace Cafe.Unity.UI
             {
                 string s = t.Title();
                 if (b.text != s) b.text = s;
-                b.EnableInClassList("on", _tab == t);
+                Ui.Class(b, "on", _tab == t);
                 Ui.Show(b, t.IsAvailable && (!chip || (_tab != null && t.Group == _tab.Group)));
             });
             return b;

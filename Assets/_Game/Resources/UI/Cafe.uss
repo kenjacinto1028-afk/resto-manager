@@ -464,10 +464,10 @@
 /* ---------- schedule grid ---------- */
 .grid-row { flex-direction: row; align-items: center; height: 30px; }
 .grid-label { width: 78px; font-size: 13px; color: var(--soft); }
-.grid-cell { flex-grow: 1; flex-basis: 0; height: 26px; margin: 1px; border-radius: 5px; background-color: var(--inset); font-size: 12px; -unity-text-align: middle-center; color: #FFFFFF; padding: 0; border-width: 0; }
-.grid-cell:hover { border-width: 2px; border-color: var(--faint); }
+.grid-cell { flex-grow: 1; flex-basis: 0; height: 26px; margin: 1px; border-radius: 5px; background-color: var(--inset); font-size: 12px; -unity-text-align: middle-center; color: #FFFFFF; padding: 0; border-width: 2px; border-color: rgba(0, 0, 0, 0); }   /* the frame is always there: only its colour changes, so the columns stay in line */
+.grid-cell:hover { border-color: var(--faint); }
 .grid-cell.open { background-color: #BFE3C6; }
-.grid-cell.now { border-width: 2px; border-color: var(--amber-dark); }
+.grid-cell.now { border-color: var(--amber-dark); }
 .grid-cell.locked { background-color: var(--track); opacity: 0.6; }
 .grid-hour { flex-grow: 1; flex-basis: 0; font-size: 12px; color: var(--faint); -unity-text-align: middle-center; margin: 1px; }
 
@@ -858,6 +858,8 @@
 .eod-rating { margin: 0 8px; flex-shrink: 0; }
 .eod-rating > .stars > .icon { width: 24px; height: 24px; }
 .eod-rating-n { font-size: 24px; margin-left: 8px; }
+.eod-tutorial { flex-direction: row; align-items: center; flex-shrink: 0; margin: 0 18px 6px 18px; padding: 8px 12px; }
+.eod-tutorial > .icon { margin-right: 8px; flex-shrink: 0; }
 .eod-foot-mid { flex-grow: 1; flex-shrink: 1; flex-basis: 0; align-items: center; margin: 0 10px; }
 .news-lead .news-head { font-size: 24px; }
 .news-lead .news-text { font-size: 15px; }

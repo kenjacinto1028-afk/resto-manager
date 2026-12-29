@@ -63,8 +63,8 @@ namespace CoreCheck
                 Check("Hearts " + h + ": part " + h + " is unlocked, part " + (h + 1) + " is not",
                     sim.StoryLevel("okafor") == h && sim.StoryPart("okafor", h) == StoryCatalog.ForRegular("okafor").Parts[h - 1] && sim.StoryPart("okafor", h + 1) == null, "");
             }
-            Check("Each part told the player: \"Mrs. Okafor told you something. Open the Scrapbook.\" (5 times)",
-                notes.FindAll(n => n == "Mrs. Okafor told you something. Open the Scrapbook.").Count == 5, notes.Count.ToString());
+            Check("Each part told the player: \"Mrs. Okafor told you something. See Guests, Scrapbook.\" (5 times)",
+                notes.FindAll(n => n == "Mrs. Okafor told you something. See Guests, Scrapbook.").Count == 5, notes.Count.ToString());
             Check("Part 5 gives the keepsake (sign) and says where it goes", sim.HasKeepsake("okafor") && notes.Contains("Tunde's newsstand sign now hangs above the window."), "");
             Check("The day report lists the new parts, e.g. \"New story: Mrs. Okafor, part 3\"",
                 sim.Stats.NewStories.Count == 5 && sim.Stats.NewStories[2] == "New story: Mrs. Okafor, part 3", sim.Stats.NewStories.Count.ToString());

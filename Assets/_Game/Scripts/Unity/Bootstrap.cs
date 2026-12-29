@@ -100,7 +100,9 @@ namespace Cafe.Unity
             PhotoMode photo = root.AddComponent<PhotoMode>();   // step 1.4
             photo.Bind(runner, cam.GetComponent<IsoCameraRig>());
 
-            StreetPeople people = world.AddComponent<StreetPeople>();   // step 12.9: buskers, children, dog walkers, delivery bikes
+            GameObject peopleGo = new GameObject("Street people");   // step 12.9: buskers, children, dog walkers, delivery bikes
+            peopleGo.transform.SetParent(world.transform, false);   // its own object: a new street clears everything under it
+            StreetPeople people = peopleGo.AddComponent<StreetPeople>();
             people.Bind(runner);
             StreetPeople.Spot = audio.Spot; StreetPeople.Once = n => audio.Play(n);   // their sounds (step 12.8)
 
