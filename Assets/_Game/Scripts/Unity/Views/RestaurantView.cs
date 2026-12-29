@@ -182,6 +182,7 @@ namespace Cafe.Unity
                 floor = StyleLooks.Part(_builtRoom, 1);
             }
             Color tiles = Color.Lerp(Color.white, tone, 0.08f);
+            FrontLight(t);
             _outer = plan != null ? Bounds(plan) : new Vector4(WallX0, WallZBack, WallX1, WallZFront);
             if (plan != null)
             {
@@ -551,6 +552,13 @@ namespace Cafe.Unity
             GameObject t = _tall[(int)side], l = _low[(int)side];
             if (t.activeSelf != tall) t.SetActive(tall);
             if (l.activeSelf == tall) l.SetActive(!tall);
+        }
+
+        /// <summary>Your own place lights up the street too: the lines at the window and the door stand in a warm glow after dark.</summary>
+        private void FrontLight(Transform t)
+        {
+            RoomLamp(t, 1.4f, WallZFront + 1.3f);
+            LightPool.Add(t, new Vector3(1.6f, 0.17f, WallZFront + 1.3f), 13f, 5.5f, new Color(0.42f, 0.27f, 0.12f), LightPool.Kind.Lamp);
         }
 
         /// <summary>A warm light under the ceiling, on after dark.</summary>

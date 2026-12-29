@@ -430,7 +430,9 @@ namespace Cafe.Unity
                 _popDish.style.opacity = fade;
             }
 
-            int stars = perfect ? Stars : miss ? 0 : 5;
+            // over the four cards the word is small and up beside the title, and no star crosses the dishes: they must be read at once
+            bool cards = g != null && g.Kind == JumpInKind.Serve;
+            int stars = cards ? 0 : perfect ? Stars : miss ? 0 : 5;
             float fly = 1f - Mathf.Pow(1f - Mathf.Clamp01(age / 0.7f), 3f);
             for (int i = 0; i < Stars; i++)
             {
@@ -454,7 +456,8 @@ namespace Cafe.Unity
                 _smokes[i].style.opacity = 0.95f * (1f - p);
             }
             // the word bounces in: small, too big, right
-            Scale(_popWord, age < 0.13f ? 0.4f + age / 0.13f * 0.85f : age < 0.26f ? 1.25f - (age - 0.13f) / 0.13f * 0.25f : 1f);
+            Move(_popWord, cards ? 170f : 0f, cards ? -31f : 0f);
+            Scale(_popWord, (cards ? 0.55f : 1f) * (age < 0.13f ? 0.4f + age / 0.13f * 0.85f : age < 0.26f ? 1.25f - (age - 0.13f) / 0.13f * 0.25f : 1f));
             _popWord.style.opacity = fade;
         }
 
