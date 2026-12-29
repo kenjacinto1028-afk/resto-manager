@@ -157,6 +157,7 @@ def assemble(arm, name):
     me.materials.clear()
     for m in uniq: me.materials.append(m)
     for p, k in zip(me.polygons, idx): p.material_index = k
+    cloth_uv(body)
     # every bone gets a group so Unity's skin has them all
     for b in arm.data.bones:
         if b.name not in body.vertex_groups: body.vertex_groups.new(name=b.name)
@@ -165,6 +166,23 @@ def assemble(arm, name):
     md = body.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     PARTS.clear()
     return body
+
+TILE = 0.30   # one pattern picture covers this many of the person's own units
+
+def cloth_uv(body):
+    """Where the shirt pattern (OutfitArt.cs) lands: upright on the body, in rings around the arms."""
+    me = body.data
+    for l in list(me.uv_layers): me.uv_layers.remove(l)
+    uv = me.uv_layers.new(name='UVMap').data
+    names = {g.index: g.name for g in body.vertex_groups}
+    for p in me.polygons:
+        arm = 'arm' in names[me.vertices[p.vertices[0]].groups[0].group]
+        side = abs(p.normal.x) > abs(p.normal.y)
+        for i in p.loop_indices:
+            x, y, z = me.vertices[me.loops[i].vertex_index].co
+            if arm: u, v = (z if abs(p.normal.y) > abs(p.normal.z) else y), abs(x)
+            else: u, v = (y if side else x), z
+            uv[i].uv = (u / TILE + .5, v / TILE)
 
 def pose(arm, action, frame):
     arm.animation_data_create()

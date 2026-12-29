@@ -20,6 +20,12 @@ namespace Cafe.Unity
         public Color Hat = Hex(0xD9544F);
         public Color Apron = Hex(0x8FB7D9);
         public Color Accent = Hex(0xE07A5F);
+        /// <summary>Step 12.3: the print on the shirt (<see cref="OutfitArt"/>), null = plain, and its second colour (also the colour of <see cref="Wear"/>).</summary>
+        public string Pattern;
+        public Color Trim = Hex(0xFFF3DC);
+        /// <summary>Step 12.3: over the shirt ("vest", "overalls", "skirt", "scarf", "camera"), on the head ("glasses", "headphones", "bow") and a bag ("backpack", "satchel", "tote"); null = none.</summary>
+        public string Wear, Extra, Bag;
+        public Color BagColour = Hex(0xD9773F);
         /// <summary>Step 6.10: the brand whose logo is worn on the chest, or null.</summary>
         public BrandState Badge;
 
@@ -75,7 +81,39 @@ namespace Cafe.Unity
             l.Top = LikeSkin(l.Skin, top) ? NotSkinTops[(int)(Mix(h) % (uint)NotSkinTops.Length)] : top;
             if (LikeSkin(l.Skin, l.Bottom)) l.Bottom = Bottoms[(int)(Mix(h) % 2u)];   // blue or dark grey
             if (l.Model == "Guest_Sides") l.Hair = HairColours[HairColours.Length - 1];   // the balding look has grey hair
+            return Outfit(l, h);
+        }
+
+        // ------------------------------------------------------------------ step 12.3: prints, clothes and bags
+
+        private static readonly string[] Wears = { "vest", "overalls", "skirt", "scarf", "camera" };
+        private static readonly string[] Bags = { "backpack", "satchel", "tote" };
+        private static readonly Color[] Trims = { Hex(0xFFF3DC), Hex(0xD9544F), Hex(0x2E70B5), Hex(0xF0C24A), Hex(0x3F7A6A), Hex(0x5A4E6E), Hex(0xE8743C) };
+        private static readonly Color[] BagColours = { Hex(0xC9803F), Hex(0xD9544F), Hex(0x2E70B5), Hex(0x3F7A6A), Hex(0xF0C24A), Hex(0x5A4E6E) };
+
+        /// <summary>Adds the print, the clothes and the bag. About three in four shirts have a print, half the people wear something more, and half carry a bag.</summary>
+        private static CharacterLook Outfit(CharacterLook l, uint seed)
+        {
+            uint h = Mix(seed ^ 0x9E3779B9u);
+            l.Pattern = h % 4u == 0u ? null : OutfitArt.Patterns[(int)(h / 4u % (uint)OutfitArt.Patterns.Length)]; h = Mix(h);
+            int trim = (int)(h % (uint)Trims.Length);
+            while (Distance(Trims[trim], l.Top) < 0.45f) trim = (trim + 1) % Trims.Length;   // a print you can see
+            l.Trim = Trims[trim]; h = Mix(h);
+            l.Wear = h % 2u == 0u ? null : Wears[(int)(h / 2u % (uint)Wears.Length)]; h = Mix(h);
+            if (l.Wear == "overalls") l.Trim = l.Bottom;
+            l.Bag = h % 2u == 0u ? null : Bags[(int)(h / 2u % (uint)Bags.Length)]; h = Mix(h);
+            if (l.Bag == "satchel" && l.Wear == "camera") l.Wear = null;   // two straps in one place
+            l.BagColour = BagColours[(int)(h % (uint)BagColours.Length)]; h = Mix(h);
+            bool hat = l.Model == "Guest_Cap" || l.Model == "Guest_Beanie", tied = l.Model == "Guest_Ponytail" || l.Model == "Guest_Bun";
+            uint x = h % 10u;
+            l.Extra = x < 2u ? "glasses" : x < 4u && !hat && l.Model != "Guest_Bun" ? "headphones" : x < 7u && tied ? "bow" : null;
             return l;
+        }
+
+        private static float Distance(Color a, Color b)
+        {
+            float r = a.r - b.r, g = a.g - b.g, c = a.b - b.b;
+            return Mathf.Sqrt(r * r + g * g + c * c);
         }
 
         private static readonly Color[] NotSkinTops = { Hex(0x8FB8F0), Hex(0x9EDB8A), Hex(0xC6A6F0), Hex(0x8FD3E8) };
@@ -85,6 +123,14 @@ namespace Cafe.Unity
         {
             float r = skin.r - cloth.r, g = skin.g - cloth.g, b = skin.b - cloth.b;
             return r * r + g * g + b * b < 0.21f * 0.21f;
+        }
+
+        /// <summary>A number from an id that is the same every run (string.GetHashCode is not).</summary>
+        private static uint IdSeed(string id)
+        {
+            uint h = 2166136261u;
+            for (int i = 0; i < id.Length; i++) h = (h ^ id[i]) * 16777619u;
+            return h;
         }
 
         private static uint Mix(uint x)
@@ -106,8 +152,7 @@ namespace Cafe.Unity
         public static CharacterLook ForStaff(Employee e)
         {
             if (e == null || e.IsRelative) return Cook();
-            uint h = 2166136261u;
-            for (int i = 0; i < e.Id.Length; i++) h = (h ^ e.Id[i]) * 16777619u;   // string.GetHashCode is not the same every run
+            uint h = IdSeed(e.Id);
             CharacterLook l = Cook();
             h = Mix(h); l.Skin = SkinTones[(int)(h % (uint)SkinTones.Length)];
             h = Mix(h); l.Hair = HairColours[(int)(h % (uint)HairColours.Length)];
@@ -161,7 +206,7 @@ namespace Cafe.Unity
             {
                 string id = g.Regular.Def.Id;
                 CharacterLook own = ForRegular(id);
-                if (own != null) return own;
+                if (own != null) return own.Model.StartsWith("Guest_") ? Outfit(own, IdSeed(id)) : own;   // the same clothes every visit
                 if (g.Regular.Def.Street != null)   // step 4.5b: no new art: the ordinary character maker, seeded by their own Look
                 {
                     int mine = Mathf.RoundToInt((float)g.Look * 1000f);

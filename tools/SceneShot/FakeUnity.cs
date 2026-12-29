@@ -147,7 +147,7 @@ namespace UnityEngine
         public static T Load<T>(string p) where T : Object
         {
             string key = typeof(T).Name + p; if (Seen.TryGetValue(key, out var o)) return (T)o; string f = Path.Combine(Root, p); Object r = null;
-            if (typeof(T) == typeof(GameObject) && File.Exists(f + ".fbx")) { var g = new GameObject(Path.GetFileName(p)) { Model = p }; GameObject.All.Remove(g); var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = (p.StartsWith("Art/Own/") ? new[] { "Own", "Tint", "Glow" } : p.StartsWith("Art/People/") ? new[] { "Skin", "Hair", "Top", "Bottom", "Shoes", "Hat", "Apron", "Accent", "Eyes", "Cheek" } : new[] { "x" }).Select(n => new Material((Shader)null) { name = n }).ToArray(); if (p.StartsWith("Art/People/")) Skeleton.Give(g); r = g; }
+            if (typeof(T) == typeof(GameObject) && File.Exists(f + ".fbx")) { var g = new GameObject(Path.GetFileName(p)) { Model = p }; GameObject.All.Remove(g); var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = (p.StartsWith("Art/Own/") ? new[] { "Own", "Tint", "Glow" } : p.StartsWith("Art/People/") ? new[] { "Skin", "Hair", "Top", "Bottom", "Shoes", "Hat", "Apron", "Accent", "Eyes", "Cheek", "Frame" } : new[] { "x" }).Select(n => new Material((Shader)null) { name = n }).ToArray(); if (p.StartsWith("Art/People/")) Skeleton.Give(g); r = g; }
             else if (typeof(T) == typeof(Texture2D) && File.Exists(f + ".png")) r = new Texture2D { name = p }; else if (typeof(T) == typeof(TextAsset)) foreach (var e in new[] { ".json", ".txt", ".bytes" }) if (File.Exists(f + e)) r = new TextAsset { text = e == ".bytes" ? "" : File.ReadAllText(f + e), bytes = File.ReadAllBytes(f + e) };
             Seen[key] = r; return (T)r;
         }

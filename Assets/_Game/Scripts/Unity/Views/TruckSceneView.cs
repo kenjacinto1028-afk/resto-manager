@@ -459,6 +459,7 @@ namespace Cafe.Unity
                 int seed = 0;
                 for (int k = 0; k < e.Id.Length; k++) seed = seed * 31 + e.Id[k];
                 CharacterLook look = CharacterLook.ForGuest(seed, Rgb(0xFAF8F0));
+                look.Pattern = look.Wear = look.Extra = look.Bag = null;   // at work: a plain white shirt
                 CharacterRig rig = CharacterRig.Create(e.Name, _root, look);
                 rig.transform.localPosition = new Vector3(-0.9f + i * 0.9f, 0.65f, 0.8f);
                 rig.transform.localRotation = Quaternion.identity;   // facing out of the hatch

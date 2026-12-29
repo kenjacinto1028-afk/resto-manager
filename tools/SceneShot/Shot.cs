@@ -10,7 +10,7 @@ namespace Cafe.Unity
 namespace Cafe.Unity.UI { }
 namespace Cafe.Unity
 {
-    public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
+    public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; private Vector3 _area; public bool AwayAt(Vector3 a) => Away && _area.x == a.x; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; _area = a; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
     /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ] [--film seconds] [--fps 15] [--speed 1] [--cache folder]   scene = stand, resto, cafe, own, truck, rain... With --film, out is a folder.</summary>
     internal static partial class Program
@@ -60,6 +60,7 @@ namespace Cafe.Unity
             ModeRules rules = new ModeRules { StartCash = 90000, StartChapter = 8, StartPlace = place, UnlimitedMoney = true, AllUnlocked = true, FreeBuilding = true, Guests = 3, AllCities = true, StartSeason = 1, WeatherLock = scene.EndsWith("rain") ? ModeRules.WeatherRain : ModeRules.WeatherSunny };
             Simulation s = Simulation.NewGame(71, Modes.Sandbox, rules);
             if (scene.StartsWith("cafe") || scene.StartsWith("city-")) s.State.Mode.Rules.Guests = 0.3;   // a quiet day (below the sandbox's own lowest choice): a short line, tables easy to see
+            if (double.TryParse(Environment.GetEnvironmentVariable("GUESTS"), out double crowd)) s.State.Mode.Rules.Guests = crowd;   // GUESTS=1: as busy as a normal game (the scenes use the busiest sandbox)
             foreach (string id in new[] { Catalog.HotDog, Catalog.Fries, Catalog.Soda, Catalog.Lemonade, Catalog.Burger }) s.State.Stock.Receive(id, 400, 4.0, 100);
             if (scene.StartsWith("truck"))   // truck-farmers, truck-night, truck-festival, truck-stadium
             {
@@ -133,6 +134,19 @@ namespace Cafe.Unity
             Zoom = Arg(a, 4, Zoom); Look = new Vector3(Arg(a, 6, Look.x), 0f, Arg(a, 7, Look.z));
             Aim(cam, yaw, pitch);
             Light sun = new GameObject("Sun").AddComponent<Light>();
+            if (scene == "guests")   // step 12.3: sixteen passers-by in two rows, each row with every face
+            {
+                string[] faces = { "calm", "happy", "laugh", "oh", "meh", "angry", "calm", "happy" };
+                for (int i = 0; i < 16; i++)
+                {
+                    Guest g = new Guest(); foreach (var set in new (string, object)[] { ("Id", i * 13 + 5), ("Look", i * 0.137 % 1) }) typeof(Guest).GetProperty(set.Item1).SetValue(g, set.Item2);
+                    CharacterRig p = CharacterRig.Create("Guest", world.transform, CharacterLook.Of(g)); p.transform.position = new Vector3((3.5f - i % 8) * 1.05f, i / 8 * 0.75f, i / 8 * -1.6f); p.Offset01 = 0.31f * i % 1f;
+                    p.transform.rotation = Quaternion.Euler(0f, i / 8 == 0 ? (i % 2 == 0 ? 18f : -18f) : i % 3 == 0 ? 150f : -25f, 0f); p.Play(i % 3 == 1 ? "Stand_B" : "Stand_A", true); p.Face(faces[i % 8]);
+                }
+                sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.6f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); cam.GetComponent<Camera>().backgroundColor = new Color(0.98f, 0.93f, 0.84f);
+                for (int i = 0; i < 5; i++) Frame(root);
+                sun.transform.rotation = Quaternion.Euler(45f, 200f, 0f); Write(a[2], cam); return;
+            }
             if (scene == "owndishes") { OwnDishes(sim, world.transform); Look = new Vector3(0f, 0f, 0f); Zoom = 0.7f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             if (scene == "furniture") { AllFurniture(world.transform); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.7f; RenderSettings.ambientSkyColor = new Color(0.62f, 0.66f, 0.74f); RenderSettings.ambientEquatorColor = new Color(0.57f, 0.57f, 0.6f); RenderSettings.ambientGroundColor = new Color(0.47f, 0.44f, 0.4f); Look = new Vector3(7f, 0f, 6f); Zoom = 7.5f; Aim(cam, yaw, pitch); sun.transform.rotation = Quaternion.Euler(50f, 200f, 0f); Write(a[2], cam); return; }
             SceneDressing dressing = Add<SceneDressing>(world); Console.WriteLine("dressing " + dressing.Build());
@@ -148,7 +162,7 @@ namespace Cafe.Unity
             Add<DayNightLight>(world).Bind(runner, sun, Camera.main, dressing.StreetlightHeads);
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
-            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.02 || frames % 40 == 0) Frame(root); }
+            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.5 || frames % 40 == 0) Frame(root); }
             string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo, togo-bag (food only) or togo-cup (with a drink) or courier (one carries your food)
             if (wait != null)
             {

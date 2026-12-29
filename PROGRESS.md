@@ -20,6 +20,13 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **12.3 livelier guests, check in Unity (Kenneth):** branch `claude/project-thread-v1i60b` (everything above plus this step). Looks only: prices, waiting times and tips are the same.
+  1. **Outfits:** open a stand and zoom in on the street. Guests wear stripes, checks, flowers, dungarees, skirts, scarves and glasses, and carry bags.
+  2. **Faces:** let a line get slow. Faces go from smiling to bored to angry with a red mark. A very happy guest gets a heart.
+  3. **Lines:** the window line stands on floor stickers, one behind the other. In a restaurant, people waiting for a table stand two by two beside the door. Click someone in each line: their card must open.
+  4. **Seats:** a backpack or tote goes on the floor beside the chair.
+  5. **Watch:** does the game still run smoothly on a very busy street? Each guest is made of more parts now. Send the first red Console line if there is one.
+  - **Only tested with the preview tools so far, not in Unity.** Guess: faces turn bored under 65% patience and angry under 35%.
 - **11.1 check in Unity (Kenneth):** New game > Sandbox > **Set up** > **Tester**, press **Play** and wait for lunch (11:30) or dinner (17:00). When 3 or more guests wait, press **Rush hour · Jump in** (or **J**). Try all three games with the mouse and with **Space** and **1 to 4**: stop the marker in the green, hold to fill the glass to the line, pick the guest's dish. Check that the camera moves to the window and comes back, that **Pause**, **Stop** and **Esc** work, and the card at the end. Switch on **Settings > Controls > Easier timing** if it feels too fast. Tell me if it is too fast, too slow or too easy, and send the first red Console line. Only tested with the preview tools so far.
 - **11.2 dish mastery, check in Unity (Kenneth):** branch `claude/project-thread-gwy43x`. Every food you sell now gets better with practice: New, Practised (40 sold), Skilled (150), Expert (400), Mastered (1,000). Better means it cooks a little faster, and from Skilled it also tastes a little better. An old save starts with what it already knows it sold.
   1. **Food > Menu:** there is a new **Mastery** column with four stars and a **Not mastered yet** button. Click a dish: you see a bar, how many more to the next level and what you get.

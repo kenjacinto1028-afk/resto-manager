@@ -45,6 +45,17 @@ namespace Cafe.Unity
         private float _chestScale = 1f;
         private GameObject _badge;
 
+        // step 12.3: clothes, bag and face, each hung on a bone; made once and kept for the next person who gets this character
+        private sealed class Hung { public GameObject Go; public Material Tint; public Transform Bone; public Vector3 Pos, Scale; public Quaternion Rot; }
+        private struct Rest { public Vector3 Pos; public Quaternion Rot; public float Scale; }
+        private readonly Dictionary<string, Hung> _hung = new Dictionary<string, Hung>();
+        private readonly Dictionary<string, Rest> _rest = new Dictionary<string, Rest>();   // where the bones are before any animation has moved them
+        private static readonly string[] WearBones = { "head", "chest", "spine", "hips", "hand.l" };
+        private static readonly Color AngryCheek = new Color(0.90f, 0.28f, 0.22f);
+        private string _face, _bag;
+        private Color _skin;
+        private bool _eyesShut, _bagDown;
+
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
         private readonly AnimationClipPlayable[] _slots = new AnimationClipPlayable[2];
@@ -145,6 +156,11 @@ namespace Cafe.Unity
                     _chestPos = transform.InverseTransformPoint(_chest.position);
                     _chestRot = Quaternion.Inverse(transform.rotation) * _chest.rotation;
                     _chestScale = _chest.lossyScale.y / transform.lossyScale.y;
+                }
+                for (int i = 0; i < WearBones.Length; i++)
+                {
+                    Transform b = Bone(WearBones[i]);
+                    if (b != null) _rest[WearBones[i]] = new Rest { Pos = transform.InverseTransformPoint(b.position), Rot = Quaternion.Inverse(transform.rotation) * b.rotation, Scale = b.lossyScale.y / transform.lossyScale.y };
                 }
                 SetLook(look);
             }
@@ -259,7 +275,7 @@ namespace Cafe.Unity
             string part = PartName(rawName);
             int i = _partNames.IndexOf(part);
             if (i >= 0) return _parts[i];
-            Color c = part == "Eyes" ? EyeColour : part == "Cheek" ? CheekColour : Color.white;
+            Color c = part == "Eyes" || part == "Frame" ? EyeColour : part == "Cheek" ? CheekColour : Color.white;
             Material m = PlaceholderFactory.MakeUniqueMaterial(c);
             // matte look: the Standard shader is shiny by default
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.1f);
@@ -288,8 +304,131 @@ namespace Cafe.Unity
             {
                 Color c;
                 if (look.TryColorFor(_partNames[i], out c)) PlaceholderFactory.ApplyColor(_parts[i], c);
+                if (_partNames[i] != "Top") continue;
+                Texture2D print = OutfitArt.Print(look.Pattern, look.Top, look.Trim);
+                _parts[i].mainTexture = print;
+                if (print != null) PlaceholderFactory.ApplyColor(_parts[i], Color.white);   // the picture has the shirt's colour in it
             }
             Wear(look.Badge);
+            Clothes(look);
+        }
+
+        // ------------------------------------------------------------------ step 12.3: clothes, bags and faces
+
+        private void Clothes(CharacterLook look)
+        {
+            foreach (KeyValuePair<string, Hung> kv in _hung) kv.Value.Go.SetActive(false);
+            _skin = look.Skin;
+            _bag = look.Bag;
+            _bagDown = false;
+            switch (look.Wear)
+            {
+                case "vest": Hang("vest_chest", "chest", look.Trim); Hang("vest_spine", "spine", look.Trim); break;
+                case "overalls": Hang("overalls_chest", "chest", look.Trim); Hang("overalls_spine", "spine", look.Trim); break;
+                case "skirt": Hang("skirt_hips", "hips", look.Trim); break;
+                case "scarf": Hang("scarf_chest", "chest", look.Trim); break;
+                case "camera": Hang("camera_chest", "chest", look.Trim); break;
+            }
+            if (look.Extra != null) Hang(look.Extra + "_head", "head", look.Extra == "glasses" ? EyeColour : look.Trim);
+            switch (_bag)
+            {
+                case "backpack": Hang("backpack_chest", "chest", look.BagColour); Hang("straps_chest", "chest", look.BagColour); break;
+                case "satchel": Hang("satchel_spine", "spine", look.BagColour); break;
+                case "tote": Hang("tote_handl", "hand.l", look.BagColour); break;
+            }
+            _face = null;
+            Face("calm");
+        }
+
+        /// <summary>Shows a model of Art/Own/Wear on its bone, in the given colour. The models are made in the place they have on a standing person.</summary>
+        private Hung Hang(string model, string boneName, Color tint)
+        {
+            Hung h;
+            Rest rest;
+            if (!_rest.TryGetValue(boneName, out rest)) return null;
+            Material paint = ArtLibrary.OwnPaint(tint);
+            if (!_hung.TryGetValue(model, out h))
+            {
+                GameObject go = ArtLibrary.Spawn("Own/Wear/" + model, transform, Vector3.zero, 0f, Vector3.one, "#" + ColorUtility.ToHtmlStringRGB(tint));
+                if (go == null) return null;
+                Quaternion back = Quaternion.Inverse(rest.Rot);
+                h = new Hung { Go = go, Tint = paint, Bone = Bone(boneName), Pos = back * -rest.Pos / rest.Scale, Rot = back, Scale = go.transform.localScale / rest.Scale };
+                _hung[model] = h;
+                ToBone(h);
+            }
+            else if (h.Tint != paint)
+            {
+                foreach (Renderer r in h.Go.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) if (mats[i] == h.Tint) mats[i] = paint;
+                    r.sharedMaterials = mats;
+                }
+                h.Tint = paint;
+            }
+            if (h.Go.transform.parent != h.Bone) ToBone(h);
+            h.Go.SetActive(true);
+            return h;
+        }
+
+        private static void ToBone(Hung h)
+        {
+            Transform t = h.Go.transform;
+            t.SetParent(h.Bone, false);
+            t.localPosition = h.Pos;
+            t.localRotation = h.Rot;
+            t.localScale = h.Scale;
+        }
+
+        /// <summary>"calm", "happy", "laugh", "meh", "angry" or "oh" (an open mouth: talking and chewing).</summary>
+        public void Face(string face)
+        {
+            if (face == _face || !_rest.ContainsKey("head")) return;
+            Hung old;
+            if (_face != null && _hung.TryGetValue(_face + "_head", out old)) old.Go.SetActive(false);
+            _face = face;
+            Hang(face + "_head", "head", Color.white);
+            int cheek = _partNames.IndexOf("Cheek");
+            if (cheek >= 0) PlaceholderFactory.ApplyColor(_parts[cheek], face == "angry" ? AngryCheek : CheekColour);
+            Eyes(face == "laugh");
+        }
+
+        /// <summary>Shut eyes are the eyes in the colour of the skin.</summary>
+        private void Eyes(bool shut)
+        {
+            _eyesShut = shut;
+            int i = _partNames.IndexOf("Eyes");
+            if (i >= 0) PlaceholderFactory.ApplyColor(_parts[i], shut ? _skin : EyeColour);
+        }
+
+        private void Blink()
+        {
+            if (_face == null || _face == "laugh" || _frozen) return;
+            bool shut = Mathf.Repeat(Time.time + Offset01 * 40f, 3f + Offset01 * 2f) < 0.13f;
+            if (shut != _eyesShut) Eyes(shut);
+        }
+
+        /// <summary>
+        /// A backpack or a shopping bag goes on the floor next to the chair while its owner sits, <paramref name="side"/> metres to the right and
+        /// <paramref name="floor"/> metres under the character's own spot; NaN = there is no room for it, so it is not shown. Other bags stay on.
+        /// </summary>
+        public void BagDown(bool down, float side = 0f, float floor = 0f)
+        {
+            if (down == _bagDown || (_bag != "backpack" && _bag != "tote")) return;
+            _bagDown = down;
+            bool pack = _bag == "backpack";
+            Hung bag, straps;
+            if (pack && _hung.TryGetValue("straps_chest", out straps)) straps.Go.SetActive(!down);
+            if (!_hung.TryGetValue(pack ? "backpack_chest" : "tote_handl", out bag)) return;
+            bag.Go.SetActive(!down || !float.IsNaN(side));
+            if (!down) { ToBone(bag); return; }
+            if (float.IsNaN(side)) return;
+            // the numbers bring the bag's own bottom (see tools/PropMaker/wear.py, times 0.8) to that spot
+            Transform t = bag.Go.transform;
+            t.SetParent(transform, false);
+            t.localScale = bag.Scale * _rest[pack ? "chest" : "hand.l"].Scale;
+            t.localRotation = pack ? Quaternion.identity : Quaternion.Euler(0f, 0f, 90f);
+            t.localPosition = pack ? new Vector3(side, -0.576f - floor, 0.252f) : new Vector3(side + 0.884f, 0.928f - floor, 0f);
         }
 
         /// <summary>Change the outfit (top) colour.</summary>
@@ -297,7 +436,7 @@ namespace Cafe.Unity
         {
             if (_material != null) PlaceholderFactory.ApplyColor(_material, c);
             int i = _partNames.IndexOf("Top");
-            if (i >= 0) PlaceholderFactory.ApplyColor(_parts[i], c);
+            if (i >= 0) { _parts[i].mainTexture = null; PlaceholderFactory.ApplyColor(_parts[i], c); }
         }
 
         // ------------------------------------------------------------------ clips
@@ -613,6 +752,13 @@ namespace Cafe.Unity
 
         private void LateUpdate()
         {
+            Blink();
+            Hung tote;
+            if (_bag == "tote" && !_bagDown && _hung.TryGetValue("tote_handl", out tote))   // not through a tray or a bag that needs both hands
+            {
+                bool free = _grip != "Tray" && _grip != "Bag" && _grip != "Paper";
+                if (tote.Go.activeSelf != free) tote.Go.SetActive(free);
+            }
             if (_prop == null) return;
             bool show = InHand;
             if (_prop.activeSelf != show) _prop.SetActive(show);

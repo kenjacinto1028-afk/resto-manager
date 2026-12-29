@@ -44,7 +44,17 @@ def load(pack, name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = 'People/' if pack == 'People' else 'KayKit/' + pack + '/'
     bpy.ops.import_scene.fbx(filepath=ART + folder + name + '.fbx')
-    if pack == 'People':
+    if pack == 'People':   # step 12.3: with the small smile everybody has in the game
+        body = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=ART + 'Own/Wear/calm_head.fbx')
+        for o in set(bpy.data.objects) - body:
+            o.scale = [v / 0.8 for v in o.scale]
+            for s in o.material_slots:
+                s.material.use_nodes = True
+                n = s.material.node_tree
+                t = n.nodes.new('ShaderNodeTexImage')
+                t.image = bpy.data.images.load(ART + 'Own/palette.png')
+                n.links.new(t.outputs[0], n.nodes['Principled BSDF'].inputs['Base Color'])
         return
     tex = bpy.data.images.load(ART + 'KayKit/%s/%sbits_texture.png' % (pack, pack.lower()))
     for m in bpy.data.materials:
