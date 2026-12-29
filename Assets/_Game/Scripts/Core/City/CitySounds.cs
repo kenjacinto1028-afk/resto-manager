@@ -76,7 +76,7 @@ namespace Cafe.Core
             new CitySound { City = World.PortSol, Day = "portsol_day", Night = "portsol_night", Traffic = 0.45, Water = "waves", WaterZ = 39,
                 DayCalls = new[] { C("gull", true, 8, 24, 0.7) },
                 NightCalls = new[] { C("ship_horn", false, 60, 150, 0.5) } },
-            new CitySound { City = World.Kirabashi, Day = "kirabashi_day", Night = "kirabashi_night", Traffic = 0.7,
+            new CitySound { City = World.Kirabashi, Day = "kirabashi_day", Night = "kirabashi_night", Traffic = 0.4,
                 DayCalls = new[] { C("crossing_chirp", false, 25, 60, 0.4), C("train", false, 30, 75, 0.65) },
                 NightCalls = new[] { C("train", false, 30, 70, 0.6), C("chime", false, 14, 40, 0.55) } },
             new CitySound { City = World.Alpenhof, Day = "alpenhof_day", Night = "alpenhof_night", Traffic = 0.25,
@@ -85,7 +85,7 @@ namespace Cafe.Core
             new CitySound { City = World.Bellacosta, Day = "bellacosta_day", Night = "bellacosta_night", Traffic = 0.4,
                 DayCalls = new[] { C("swallows", true, 9, 25, 0.55), C("church_bell", false, 70, 160, 0.55) },
                 NightCalls = new[] { C("owl", true, 25, 70, 0.55), C("scooter", false, 35, 90, 0.45) } },
-            new CitySound { City = World.Rivermouth, Day = "rivermouth_day", Night = "rivermouth_night", Traffic = 1.0, Water = "river", WaterZ = 26,
+            new CitySound { City = World.Rivermouth, Day = "rivermouth_day", Night = "rivermouth_night", Traffic = 0.6, Water = "river", WaterZ = 26,
                 DayCalls = new[] { C("tram_bell", false, 18, 45, 0.45), C("gull", true, 20, 50, 0.45) },
                 NightCalls = new[] { C("ship_horn", false, 60, 150, 0.45), C("siren_far", false, 80, 200, 0.25) } },
         };

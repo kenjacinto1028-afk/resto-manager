@@ -22,10 +22,10 @@ namespace CoreCheck
             double[] at = { 3, 8, 13, 17.5, 22 }, level = { 0.15, 0.8, 0.6, 1.0, 0.45 };
             Check("12.8: the traffic curve goes through its points", Enumerable.Range(0, at.Length).All(i => Near(CitySounds.TrafficByHour(at[i]), level[i])) && Near(CitySounds.TrafficByHour(5.5), 0.475), CitySounds.TrafficByHour(5.5).ToString());
             Check("12.8: traffic wraps at midnight in one straight line", Near(CitySounds.TrafficByHour(0), 0.45 - 0.3 * 2 / 5) && Near(CitySounds.TrafficByHour(24), CitySounds.TrafficByHour(0)) && Math.Abs(CitySounds.TrafficByHour(23.999) - CitySounds.TrafficByHour(0)) < 0.001, CitySounds.TrafficByHour(0).ToString());
-            Check("12.8: each city scales the traffic", CitySounds.All.Skip(1).Select(s => CitySounds.Traffic(s, 17.6, false) / CitySounds.TrafficByHour(17.6)).Zip(new[] { 0.45, 0.7, 0.25, 0.4, 1.0 }, Near).All(x => x), "");
+            Check("12.8: each city scales the traffic", CitySounds.All.Skip(1).Select(s => CitySounds.Traffic(s, 17.6, false) / CitySounds.TrafficByHour(17.6)).Zip(new[] { 0.45, 0.4, 0.25, 0.4, 0.6 }, Near).All(x => x), "");
             Check("12.8: Bellacosta falls quiet from 14:30 to 17:30, nowhere else", Near(CitySounds.Traffic(bella, 15, false), CitySounds.TrafficByHour(15) * 0.4 * 0.3) && Near(CitySounds.Traffic(bella, 14.49, false), CitySounds.TrafficByHour(14.49) * 0.4)
-                && Near(CitySounds.Traffic(bella, 17.5, false), 0.4) && Near(CitySounds.Traffic(river, 15, false), CitySounds.TrafficByHour(15)), "");
-            Check("12.8: snow halves the traffic", Near(CitySounds.Traffic(river, 8, true), 0.4), "");
+                && Near(CitySounds.Traffic(bella, 17.5, false), 0.4) && Near(CitySounds.Traffic(river, 15, false), CitySounds.TrafficByHour(15) * 0.6), "");
+            Check("12.8: snow halves the traffic", Near(CitySounds.Traffic(river, 8, true), 0.24), "");
 
             Check("12.8: full rain takes 60% off the bed", Near(CitySounds.Bed(0), 1) && Near(CitySounds.Bed(0.5), 0.7) && Near(CitySounds.Bed(1), 0.4) && Near(CitySounds.Bed(5), 0.4), "");
             Check("12.8: animals stop calling above 0.3 rain, bells and horns do not", CitySounds.All.SelectMany(s => s.DayCalls.Concat(s.NightCalls)).All(c => CitySounds.CallAllowed(c, 0.3) && CitySounds.CallAllowed(c, 0.31) == !c.Animal)

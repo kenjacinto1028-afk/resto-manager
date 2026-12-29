@@ -211,7 +211,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - Each of the five cities has its own day and night sound, on top of that traffic that follows the hour, waves or river that follow the camera, and passing sounds (gulls, trains, cowbells, church bells, owls, ships). Home keeps its street and gets a few birds and a far dog.
 - Rain makes animals go quiet, snow softens the traffic.
 - Ready for the busier streets step: guitar, accordion, shamisen, playing children, bike bell, dog.
-- Everything is made by our own tool (`tools/SoundMaker`), no recordings. 33 files, 5.8 MB.
+- 28 of the 33 files come from real recordings (all CC0, listed in `docs/CREDITS.md`), such as a Tokyo street at night, a Swiss meadow and cicadas in South Italy. Made by our own tool: Port Sol by day, the swallows and the buskers.
 - **Made by:** Opus planned (`docs/specs/12.8-city-sounds.md`) and checked, Sonnet built.
 - **Tested:** all 4775 game checks pass, the Unity type check and the file check too.
 

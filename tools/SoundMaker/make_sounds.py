@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Step 12.8: synthesises the city sounds (spec docs/specs/12.8-city-sounds.md). Ours, nothing is downloaded or sampled.
+"""Step 12.8: makes the city sounds (spec docs/specs/12.8-city-sounds.md): most from free recordings (recorded.py), the rest synthesised.
 
     python3 tools/SoundMaker/make_sounds.py                    write every file into Assets/_Game/Resources/Audio and measure it
     python3 tools/SoundMaker/make_sounds.py --only gull owl    only these files
     python3 tools/SoundMaker/make_sounds.py --preview <folder> a 30 s day and night mp3 per city, mixed with the game's numbers
     python3 tools/SoundMaker/make_sounds.py --measure          measure the files that are there
 
-Needs numpy, scipy and ffmpeg (with libvorbis and libmp3lame). Every file has its own fixed seed.
+Recordings are fetched from freesound.org the first time. Needs numpy, scipy and ffmpeg (with libvorbis and libmp3lame). Every file has its own fixed seed.
 The sounds are in loops.py (city beds, traffic, water), street.py (street people) and calls.py (passing sounds).
 """
 import argparse, os, re, subprocess, sys, tempfile
@@ -19,7 +19,7 @@ from scipy import signal
 from scipy.io import wavfile
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
-import calls, loops, street
+import calls, loops, recorded, street
 from blocks import SR, T, env, hp, on_loop, rng_for
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
@@ -43,6 +43,11 @@ SHOTS = {name: ('Calls', getattr(calls, name), -24) for name in [
     'swallows', 'scooter', 'tram_bell', 'siren_far']}
 SHOTS['bike_bell'] = ('Sfx', calls.bike_bell, -24)
 SHOTS['dog_bark'] = ('Sfx', calls.dog_bark, -24)
+# a recording takes the place of the synthesised sound of the same name
+for group in (LOOPS, SHOTS):
+    for name in group:
+        if name in recorded.MAKERS:
+            group[name] = (group[name][0], recorded.MAKERS[name], group[name][2])
 ALL = dict(LOOPS, **SHOTS)
 
 
@@ -107,7 +112,7 @@ def master(name, x):
     else:
         x = hp(x, 40)
         loud = np.where(np.abs(x[0]) > np.max(np.abs(x)) * 10 ** (-46 / 20))[0]
-        x = x[:, loud[0]:min(x.shape[1], loud[-1] + T(0.05), loud[0] + T(6.0))]
+        x = x[:, loud[0]:min(x.shape[1], loud[-1] + T(0.05), loud[0] + T(9.5))]
         if x.shape[1] < T(1.0):
             x = np.pad(x, ((0, 0), (0, T(1.0) - x.shape[1])))
         x = x * env(x.shape[1], 0.006, min(0.3, x.shape[1] / SR * 0.2), 1.0)
