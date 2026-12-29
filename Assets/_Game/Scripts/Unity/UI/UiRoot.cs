@@ -55,6 +55,8 @@ namespace Cafe.Unity
         public VisualElement MenuLayer { get; private set; }      // step 10.1: the start menu, under the windows
         public VisualElement CurtainLayer { get; private set; }   // step 10.1: over everything
         public MenuView Menu { get; private set; }
+        public VisualElement EndingLayer { get; private set; }     // step 13.4: the ending, over the game's own layers
+        public EndingView Ending { get; private set; }
         public GameRunner Runner { get { return _runner; } }
         public StandView Stand { get { return _stand; } }
         public Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
@@ -185,6 +187,8 @@ namespace Cafe.Unity
             HeatLayer = Layer("heat-layer");     // step 3.3: stays on in the Shop and in play
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
+            EndingLayer = Layer("ending-layer");
+            EndingLayer.style.display = DisplayStyle.None;
             CurtainLayer = Layer("curtain");
 
             Windows = new WindowManager(WindowLayer, CenterLayer, _runner, this);
@@ -200,6 +204,7 @@ namespace Cafe.Unity
             ShopUi = new ShopPanel(this, BuildLayer);
             _heatLegend = new HeatLegend(this, HeatLayer);
             Menu = new MenuView(this, MenuLayer, CurtainLayer);
+            Ending = new EndingView(this, EndingLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -237,6 +242,22 @@ namespace Cafe.Unity
                 ToastLayer.EnableInClassList("toasts-brand", false);
                 _rainTint.style.backgroundColor = Color.clear;
             }
+            Tooltip.Hide();
+        }
+
+        /// <summary>Step 13.4. The ending on: only the ending. Off: the game's layers again.</summary>
+        public void SetEndingUi(bool on)
+        {
+            Ui.Show(OverlayLayer, !on);
+            Ui.Show(HudLayer, !on);
+            Ui.Show(WindowLayer, !on);
+            Ui.Show(CenterLayer, !on);
+            Ui.Show(CardLayer, !on);
+            Ui.Show(ToastLayer, !on);
+            Ui.Show(ModalLayer, !on);
+            Ui.Show(HeatLayer, !on);
+            Ui.Show(EndingLayer, on);
+            if (on) Ui.Show(_nightScrim, false);
             Tooltip.Hide();
         }
 
@@ -303,6 +324,9 @@ namespace Cafe.Unity
             }
             if (Menu.On) Menu.Shut();
 
+            // step 13.4: the ending comes before the day report and has the screen to itself
+            if (Ending.Tick()) { _dirty = false; StopFollow(); return; }
+
             // midnight: the end-of-day window opens by itself and stays until "Open tomorrow"
             if (sim.Phase != _lastPhase)
             {
@@ -367,7 +391,7 @@ namespace Cafe.Unity
 
         private void LateUpdate()
         {
-            if (!_built || _failed || Sim == null || _runner.InMenu || _root.style.display == DisplayStyle.None) return;
+            if (!_built || _failed || Sim == null || _runner.InMenu || Ending.On || _root.style.display == DisplayStyle.None) return;
             _overlay.Tick();   // after the cameras and people have moved this frame
         }
 

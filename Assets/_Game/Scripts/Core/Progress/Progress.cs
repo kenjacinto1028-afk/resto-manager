@@ -61,6 +61,9 @@ namespace Cafe.Core
         public readonly List<double> Rating14 = new List<double>();
         public bool FranchiseGood { get; internal set; }
 
+        /// <summary>Step 13.4: the day the ending was watched, 0 = not yet.</summary>
+        public int EndingDay { get; internal set; }
+
         /// <summary>Step 4.2: a truck day finished (called before the midnight check).</summary>
         internal void TruckDayDone(int served, double stars)
         {
@@ -179,6 +182,7 @@ namespace Cafe.Core
                 SecondNights = SecondNights, ManagerRan = ManagerRan, BothProfit = BothProfit,
                 OwnNights = OwnNights, BestTotalProfit = BestTotalProfit };
             p.FranchiseGood = FranchiseGood;   // step 5.5
+            p.EndingDay = EndingDay;   // step 13.4
             if (Rating14.Count > 0) p.Rating14 = new List<double>(Rating14);
             List<string> ids = new List<string>(_goalsDone);
             ids.Sort(StringComparer.Ordinal);
@@ -209,6 +213,7 @@ namespace Cafe.Core
             BestTotalProfit = Math.Max(0, s.Progress.BestTotalProfit);
             BestProfit = Math.Max(0, s.Progress.BestProfit);
             FranchiseGood = s.Progress.FranchiseGood;   // step 5.5
+            EndingDay = Math.Max(0, s.Progress.EndingDay);   // step 13.4
             Rating14.Clear();
             List<double> r14 = s.Progress.Rating14;
             for (int i = Math.Max(0, (r14 == null ? 0 : r14.Count) - Balance.Franchise.RatingDays); r14 != null && i < r14.Count; i++)

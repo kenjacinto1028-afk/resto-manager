@@ -37,6 +37,12 @@ namespace Cafe.Unity
                 if (newUi && e.type == EventType.KeyDown && !ui.TextFocused) ui.Menu.HandleKey(e);
                 return;
             }
+            // step 13.4: during the ending only its own keys do anything
+            if (newUi && ui.Ending.On)
+            {
+                if (e.type == EventType.KeyDown) ui.Ending.HandleKey(e);
+                return;
+            }
             bool overUi = newUi && e.isMouse && ui.IsPointerOverUi(e.mousePosition);
             if (newUi && e.type == EventType.ScrollWheel && ui.IsPointerOverUi(e.mousePosition)) return;
             if (overUi && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown)) return;

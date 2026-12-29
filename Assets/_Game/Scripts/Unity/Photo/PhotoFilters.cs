@@ -142,6 +142,8 @@ namespace Cafe.Unity
         /// <summary>The path inside the game's own folder. Only the file name part is used, so a hand-edited save cannot point elsewhere.</summary>
         public static string PathOf(string file) { return System.IO.Path.Combine(Folder, System.IO.Path.GetFileName(file ?? "")); }
 
+        public static bool Exists(string file) { return System.IO.File.Exists(PathOf(file)); }
+
         private static readonly System.Collections.Generic.Dictionary<string, Texture2D> Thumbs = new System.Collections.Generic.Dictionary<string, Texture2D>();
         private static string _bigFile;
         private static Texture2D _big;
