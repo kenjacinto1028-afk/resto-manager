@@ -56,6 +56,17 @@ for dp, _, fs in os.walk(scripts):
 audio_files = {os.path.splitext(f)[0] for dp, _, fs in os.walk(os.path.join(res, 'Audio')) for f in fs if f.endswith(('.ogg', '.wav'))}
 for n in sorted(names):
     if n not in audio_files: print('MISSING sound', n); fails += 1
+# step 12.8: every sound CitySounds names must exist in its own folder (beds, traffic, water, calls, street people)
+table = open(os.path.join(root, 'Assets', '_Game', 'Scripts', 'Core', 'City', 'CitySounds.cs')).read()
+city_sounds = {('Ambience', n) for n in re.findall(r'\b(?:Day|Night|Water) = "([a-z0-9_]+)"', table)}
+city_sounds |= {('Ambience', n) for n in re.findall(r'TrafficLoop = "([a-z0-9_]+)"', table)}
+city_sounds |= {('Calls', n) for n in re.findall(r'\bC\("([a-z0-9_]+)"', table)}
+for folder, field in (('Spots', 'Spots'), ('Sfx', 'StreetSfx')):
+    listed_here = re.search(r'string\[\] ' + field + r' = \{([^}]*)\}', table).group(1)
+    city_sounds |= {(folder, n) for n in re.findall(r'"([a-z0-9_]+)"', listed_here)}
+for folder, n in sorted(city_sounds):
+    if not has(f'Audio/{folder}/{n}', ['.ogg', '.wav']): print('MISSING city sound', folder + '/' + n); fails += 1
+print(f'City sounds: {len(city_sounds)}')
 # every people model named in CharacterLooks.cs must exist in Art/People
 looks = open(os.path.join(scripts, 'Views', 'CharacterLooks.cs')).read()
 people = set(re.findall(r'Model = "([A-Za-z_]+)"', looks)) | set(re.findall(r'"(Guest_[A-Za-z]+)"', looks))
