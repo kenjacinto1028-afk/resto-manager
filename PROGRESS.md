@@ -20,6 +20,14 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
+  1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
+  2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.
+  3. Wait for rain: buskers and children leave, dog walkers put up umbrellas.
+  4. **Speed:** does it run less smoothly? If it drops under about 28 pictures a second, half of these people leave by themselves.
+  5. Send the first red Console line and a screenshot of anything that looks wrong.
+  - **Guesses:** how many people, their hours, the speed limit.
+  - **Sounds:** they play only after the sound branch (PR 82) is also merged and two lines are added to `Bootstrap` (see the spec).
 - **12.7 no empty ground, check in Unity (Kenneth):** branch `main`. Only looks changed. Seen in preview pictures, **not yet run in real Unity**.
   1. Hold **Q** and turn all the way round, zoomed in and out, at home and in each city. Is there still a bare spot? Send a screenshot.
   2. When you turn past a row of houses it should sink away and gardens should rise, quickly and without flicker.

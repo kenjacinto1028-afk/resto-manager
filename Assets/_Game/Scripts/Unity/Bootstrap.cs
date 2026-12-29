@@ -100,6 +100,9 @@ namespace Cafe.Unity
             PhotoMode photo = root.AddComponent<PhotoMode>();   // step 1.4
             photo.Bind(runner, cam.GetComponent<IsoCameraRig>());
 
+            StreetPeople people = world.AddComponent<StreetPeople>();   // step 12.9: buskers, children, dog walkers, delivery bikes
+            people.Bind(runner);
+
             // step 3.1: the furniture on the patio and build mode
             GameObject furnGo = new GameObject("Furniture");
             furnGo.transform.SetParent(world.transform, false);

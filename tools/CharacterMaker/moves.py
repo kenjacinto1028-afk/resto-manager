@@ -250,6 +250,24 @@ clip('Stand_Tray', 120, keys([(0, dict(tray(0, 0, 0), hip=(.03, 0, -.02), hr=(0,
 clip('Stand_Bag', 120, keys([(0, dict(hl=(.17, BAG.y + .04, BAG.z), hr_=(-.17, BAG.y + .04, BAG.z), al=(-1, -.4, 0, 0, -1, 0), ar=(1, -.4, 0, 0, -1, 0), el=(1, .5, -.4), er=(-1, .5, -.4), hip=(.03, 0, -.02), hr=(0, 0, -2), hd=(0, 12, 0))), (.5, dict(hip=(-.03, 0, -.02), hr=(0, 0, 2), hd=(0, -12, 0)))], breathe(2, .3)))
 clip('Waiter_Serve', 60, keys([(0, dict(hl=(.25, TRAY.y + .06, TRAY.z - .05), al=FLAT_L, hr_=(-.25, TRAY.y + .06, TRAY.z), ar=FLAT_R, el=(.6, .6, -1), er=(-.8, .4, -.8), sp=(3, 0, 0), hd=(8, 0, 0))), (.2, dict(hr_=(-.12, -.46, 1.10), ar=(.4, -.9, 0, -.6, 0, .8), hd=(12, 0, 0))), (.45, dict(hr_=(-.16, -.54, 1.0), ar=(.2, -1, -.1, -.6, 0, .8), sp=(16, 0, 0), hd=(4, -4, 0))), (.6, dict(hr_=(-.18, -.52, 1.0), sp=(16, 0, 0), hd=(-6, -4, 6))), (.8, dict(sp=(3, 0, 0), hd=(0, 0, 5)))]))
 
+# ------------------------------------------------------------------ people of the street (step 12.9): the bike of tools/PropMaker/streetpeople.py in Unity metres / 0.8
+walk('Walk_Leash', 20, waddle=4, arms=lambda t, u, x: dict(hl=(.36 + x, -.30 + .02 * S(t, 2), .82 + u), el=(1, .5, -.4)))
+def ride(t):
+    d = dict(hip=(0, .17, .30), hr=(8, 0, 2.5 * S(t)), sp=(8, 0, -1.5 * S(t)), ch=(4, 0, -1 * S(t)), hd=(-14, 5 * S(t, 1, .2), 0), hl=(.27, -.38, 1.17), hr_=(-.27, -.38, 1.17), al=(-.1, -1, 0, .2, 0, 1), ar=(.1, -1, 0, -.2, 0, 1), el=(1, .3, -.6), er=(-1, .3, -.6))
+    for k, ph in (('l', 0), ('r', .5)): d['f' + k] = ((.17 if k == 'l' else -.17), .025 - .11 * C(t, 1, ph) + .08, .425 + .11 * S(t, 1, ph) + .13); d['p' + k] = 8 - 10 * C(t, 1, ph); d['y' + k] = 0
+    d['kl'], d['kr'] = (.35, -1, .3), (-.35, -1, .3); return d
+clip('Ride_Bike', 24, ride)
+NECK = V((cos(math.radians(18)), 0, sin(math.radians(18))))     # the neck of a guitar goes up to the person's left
+STRINGS = V((-.05, -.42, .82))
+def strum(t): b = S(t, 4); return dict(hr_=(0, 0, .07 * b), hl=tuple(NECK * (.05 * S(t))), hip=(.035 * S(t), 0, -.012 * abs(S(t, 2))), hr=(0, 0, -3 * S(t)), hd=(3 * S(t, 4, .1), 0, 5 * S(t)), pr=-14 * max(0, S(t, 4)))
+clip('Play_Strum', 60, keys([(0, dict(hl=tuple(STRINGS + NECK * .50 + V((0, -.02, -.02))), al=(-.5, -.75, .45, .6, -.6, .3), el=(1, .3, -.8), hr_=(-.08, -.52, .84), ar=(.75, -.55, -.35, -.3, -.8, .4), er=(-1, .5, .1), hd=(8, 14, 0))), (.5, dict(hd=(0, -6, 0))), (.8, dict(hd=(10, 14, 0)))], strum))
+def squeeze(t): w = S(t); return dict(hl=(.05 * w, 0, .01 * w), hr_=(-.05 * w, 0, .01 * w), hip=(.04 * S(t, 1, .25), 0, -.012), hr=(0, 0, -4 * S(t, 1, .25)), sp=(0, 5 * S(t, 1, .25), 0), hd=(2 * S(t, 2), 0, 7 * S(t, 1, .2)), pl=-14 * max(0, S(t, 2)))
+clip('Play_Squeeze', 60, keys([(0, dict(hl=(.30, -.42, .90), hr_=(-.30, -.42, .90), al=(-.35, -.9, 0, .9, -.35, 0), ar=(.35, -.9, 0, -.9, -.35, 0), el=(1, .4, -.2), er=(-1, .4, -.2), hd=(-6, 0, 0)))], squeeze))
+clip('Stand_Clap', 48, keys([(0, dict(hl=(.13, -.44, 1.12), hr_=(-.13, -.44, 1.12), al=(-.25, -.7, .65, .9, -.3, .1), ar=(.25, -.7, .65, -.9, -.3, .1), el=(1, .4, -.5), er=(-1, .4, -.5), hd=(-6, 0, 0)))],
+     lambda t: dict(hl=(.09 * C(t, 3) - .03, 0, 0), hr_=(-.09 * C(t, 3) + .03, 0, 0), hip=(.03 * S(t), 0, -.012), hr=(0, 0, -3 * S(t)), hd=(2 * S(t, 3), 0, 5 * S(t)))))
+clip('Kick', 24, keys([(0, {'fr': BASE['fr'], 'pr': 0, 'hip': (0, 0, 0), 'sp': (0, 0, 0), 'hl': BASE['hl'], 'hr_': BASE['hr_']}), (.28, {'fr': (-.17, .24, .32), 'pr': 35, 'hip': (.06, .02, -.03), 'sp': (6, 0, 0), 'hl': (.52, -.26, .84), 'hr_': (-.50, .22, .78)}),
+     (.46, {'fr': (-.10, -.36, .28), 'pr': -12, 'hip': (.06, -.04, -.02), 'sp': (-7, 0, 0), 'hl': (.52, .20, .84), 'hr_': (-.50, -.24, .84)}), (.8, {'fr': BASE['fr'], 'pr': 0, 'hip': (0, 0, 0), 'sp': (0, 0, 0), 'hl': BASE['hl'], 'hr_': BASE['hr_']})]), False)
+
 # ------------------------------------------------------------------ how things sit in the hand: (bone, clip and moment to measure at, place from the hand or None for a fixed place, turning of the thing)
 def R(p=0, y=0, r=0): return rot((p, y, r))
 def along(d, side=(1, 0, 0)):   # a long thing whose own up (z) points along d
@@ -270,6 +288,8 @@ GRIPS = {
     'Basket': ('hand.r', 'Cook_Fry', .4, lambda h, d: (h + V((.05, -.06, 0)), R())),
     'Umbrella': ('hand.r', 'Stand_Umbrella', .0, lambda h, d: (h + V((.03, -.05, 0)) - (R(0, 0, 6) @ V((0, 0, 1.02 * U))), R(0, 0, 6))),
     'Tray': ('', None, 0, (TRAY, R())), 'Bag': ('', None, 0, (BAG + V((0, 0, -.15)), R())),
+    'Guitar': ('chest', 'Play_Strum', .0, lambda h, d: (STRINGS + V((-.05, .02, 0)), R(0, 0, -18))), 'Shamisen': ('chest', 'Play_Strum', .0, lambda h, d: (STRINGS + V((-.05, .02, 0)), R(0, 0, -18))),
+    'Accordion': ('chest', 'Play_Squeeze', .25, lambda h, d: (V((0, -.44, .90)), R())),
     'Notepad': ('hand.l', 'Waiter_Note', .0, lambda h, d: (h + V((-.09, -.06, .05)), R(-52))),
     'Clipboard': ('hand.l', 'Inspect_Write', .0, lambda h, d: (h + V((-.17, -.06, .05)), R(-50))),
 }

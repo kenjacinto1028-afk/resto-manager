@@ -4,8 +4,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// Step 8.8: the café cat or dog, put together from loose parts (Art/Own/Pets, see tools/PropMaker/pets.py) and posed by turning
-    /// them in code. The Core (<see cref="PetBrain"/>) says where it is and what it does. It only READS the game.
+    /// Step 8.8: the café cat or dog. The Core (<see cref="PetBrain"/>) says where it is and what it does. It only READS the game.
     /// </summary>
     public sealed class PetView : MonoBehaviour
     {
@@ -14,10 +13,8 @@ namespace Cafe.Unity
         private GameRunner _runner;
         private int _generation = -1;
         private string _look = "";
-        private Transform _root, _body, _head, _tail;
-        private readonly Transform[] _legs = new Transform[4];   // front left and right, back left and right
-        private Vector3 _hip;
-        private float _yaw, _walk, _y = FloorY;
+        private PetFigure _pet;
+        private float _yaw, _y = FloorY;
 
         public void Bind(GameRunner runner) { _runner = runner; }
 
@@ -30,19 +27,44 @@ namespace Cafe.Unity
             {
                 _look = look;
                 _generation = _runner.Generation;
-                if (_root != null) Destroy(_root.gameObject);
-                _root = null;
-                if (look != "") Build(sim.Pet.Kind, "#" + PetBook.Colours(sim.Pet.Kind)[sim.Pet.Colour].Fur);
+                if (_pet != null) Destroy(_pet.Root.gameObject);
+                _pet = look == "" ? null : new PetFigure(sim.Pet.Kind, "#" + PetBook.Colours(sim.Pet.Kind)[sim.Pet.Colour].Fur, transform);
             }
-            if (_root != null) Pose(sim.PetBody);
+            if (_pet == null) return;
+            PetBrain pet = sim.PetBody;
+            float y = FloorY;
+            if (pet.Seat >= 0) y += ChairY;
+            else if (pet.Pose != PetPose.Walk)
+            {
+                var items = sim.State.Furniture.Items;
+                for (int i = 0; i < items.Count; i++)
+                    if (items[i].Id == Catalog.FurnPetBasket && Mathf.Abs((float)(items[i].X - pet.Pos.X)) < 0.05f && Mathf.Abs((float)(items[i].Z - pet.Pos.Z)) < 0.05f) y += BasketY;
+            }
+            float want = Mathf.Atan2((float)pet.Heading.X, (float)pet.Heading.Z) * Mathf.Rad2Deg;
+            _yaw = Mathf.LerpAngle(_yaw, want, Mathf.Clamp01(Time.deltaTime * 8f));
+            _y = Mathf.MoveTowards(_y, y, Time.deltaTime * 2.5f);   // onto a chair and off again in a moment
+            _pet.Root.localPosition = new Vector3((float)pet.Pos.X, _y, (float)pet.Pos.Z);
+            _pet.Root.localRotation = Quaternion.Euler(0f, _yaw, 0f);
+            _pet.Pose(pet.Pose, Time.deltaTime);
         }
+    }
 
-        private void Build(string kind, string fur)
+    /// <summary>A cat or dog put together from loose parts (Art/Own/Pets, see tools/PropMaker/pets.py) and posed by turning them in code.
+    /// The café pet and the dogs of the street (step 12.9) are both this.</summary>
+    public sealed class PetFigure
+    {
+        public readonly Transform Root;
+        private readonly Transform _body, _head, _tail;
+        private readonly Transform[] _legs = new Transform[4];   // front left and right, back left and right
+        private readonly Vector3 _hip;
+        private float _walk;
+
+        public PetFigure(string kind, string fur, Transform parent)
         {
             bool dog = kind == PetBook.Dog;
-            _root = PlaceholderFactory.Group("Pet " + kind, transform, Vector3.zero);
+            Root = PlaceholderFactory.Group("Pet " + kind, parent, Vector3.zero);
             _hip = dog ? new Vector3(0f, 0.27f, -0.14f) : new Vector3(0f, 0.23f, -0.13f);
-            _body = PlaceholderFactory.Group("Body", _root, _hip);
+            _body = PlaceholderFactory.Group("Body", Root, _hip);
             Color flat = ArtLibrary.ParseHex(fur, Color.white);
             Part(kind + "_body", _body, fur, new Vector3(0f, 0f, 0.14f), new Vector3(0.24f, 0.24f, 0.38f), flat);
             _head = PlaceholderFactory.Group("Head", _body, dog ? new Vector3(0f, 0.12f, 0.33f) : new Vector3(0f, 0.10f, 0.31f));
@@ -66,30 +88,16 @@ namespace Cafe.Unity
                 PlaceholderFactory.Box(model, joint, at, size, flat);
         }
 
-        private void Pose(PetBrain pet)
+        public void Pose(PetPose pose, float dt)
         {
-            float y = FloorY;
-            if (pet.Seat >= 0) y += ChairY;
-            else if (pet.Pose != PetPose.Walk)
-            {
-                var items = _runner.Sim.State.Furniture.Items;
-                for (int i = 0; i < items.Count; i++)
-                    if (items[i].Id == Catalog.FurnPetBasket && Mathf.Abs((float)(items[i].X - pet.Pos.X)) < 0.05f && Mathf.Abs((float)(items[i].Z - pet.Pos.Z)) < 0.05f) y += BasketY;
-            }
-            float want = Mathf.Atan2((float)pet.Heading.X, (float)pet.Heading.Z) * Mathf.Rad2Deg;
-            _yaw = Mathf.LerpAngle(_yaw, want, Mathf.Clamp01(Time.deltaTime * 8f));
-            _y = Mathf.MoveTowards(_y, y, Time.deltaTime * 2.5f);   // onto a chair and off again in a moment
-            _root.localPosition = new Vector3((float)pet.Pos.X, _y, (float)pet.Pos.Z);
-            _root.localRotation = Quaternion.Euler(0f, _yaw, 0f);
-
             // angles in radians, a positive one tips the nose (or swings a foot back) down; see tools/PropMaker/pets.py
             float body = 0f, drop = 0f, head = 0f, front = 0f, back = 0f;
             Quaternion tail = Quaternion.identity;
             float t = Time.time;
-            switch (pet.Pose)
+            switch (pose)
             {
                 case PetPose.Walk:
-                    _walk += Time.deltaTime * 11f;
+                    _walk += dt * 11f;
                     front = back = Mathf.Sin(_walk) * 0.5f;
                     tail = Turn(0f, Mathf.Sin(_walk * 0.5f) * 0.25f);
                     break;
@@ -114,7 +122,7 @@ namespace Cafe.Unity
             _head.localRotation = Turn(head, 0f);
             _tail.localRotation = tail;
             // walking swings the diagonal pairs together (front left with back right)
-            float other = pet.Pose == PetPose.Walk ? -1f : 1f;
+            float other = pose == PetPose.Walk ? -1f : 1f;
             _legs[0].localRotation = Turn(front, 0f);
             _legs[1].localRotation = Turn(front * other, 0f);
             _legs[2].localRotation = Turn(back * other, 0f);

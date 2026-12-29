@@ -23,6 +23,7 @@ namespace Cafe.Unity
             { "Walk_Narrow", 1.1721f },
             { "Walk_Umbrella", 1.1721f },
             { "Walk_Food", 1.1721f },
+            { "Walk_Leash", 1.1721f },
         };
 
         public static readonly Dictionary<string, Grip> Grips = new Dictionary<string, Grip>
@@ -41,6 +42,9 @@ namespace Cafe.Unity
             { "Umbrella", new Grip("hand.r", new Vector3(-1.0077f, -0.1167f, 0.0913f), new Quaternion(-0.3426f, -0.3429f, -0.5501f, 0.68f)) },
             { "Tray", new Grip("", new Vector3(0f, 0.8f, 0.424f), new Quaternion(0f, 0f, 0f, 1f)) },
             { "Bag", new Grip("", new Vector3(0f, 0.536f, 0.36f), new Quaternion(0f, 0f, 0f, 1f)) },
+            { "Guitar", new Grip("chest", new Vector3(0.08f, -0.1221f, 0.32f), new Quaternion(0f, 0f, -0.1564f, 0.9877f)) },
+            { "Shamisen", new Grip("chest", new Vector3(0.08f, -0.1221f, 0.32f), new Quaternion(0f, 0f, -0.1564f, 0.9877f)) },
+            { "Accordion", new Grip("chest", new Vector3(0f, -0.0485f, 0.352f), new Quaternion(0f, 0f, -0f, 1f)) },
             { "Notepad", new Grip("hand.l", new Vector3(0.0278f, 0.0879f, -0.0244f), new Quaternion(-0.8604f, -0.2991f, 0.0916f, 0.4023f)) },
             { "Clipboard", new Grip("hand.l", new Vector3(0.0482f, 0.1409f, -0.0151f), new Quaternion(-0.8341f, -0.466f, 0.0319f, 0.2935f)) },
         };

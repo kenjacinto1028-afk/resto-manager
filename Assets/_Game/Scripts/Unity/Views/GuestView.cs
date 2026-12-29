@@ -96,6 +96,9 @@ namespace Cafe.Unity
         /// <summary>Step 6.11: the one that draws the street, and where it has drawn a guest.</summary>
         public static GuestView Instance { get; private set; }
 
+        /// <summary>Step 12.9: spots of people of the street that guests on the sidewalk step aside for.</summary>
+        public static readonly List<Vector3> Strollers = new List<Vector3>();
+
         public void Bind(GameRunner runner) { _runner = runner; Instance = this; }
 
         public bool TryGetPosition(int guestId, out Vector3 pos)
@@ -953,6 +956,13 @@ namespace Cafe.Unity
             for (int i = 0; i < _crowd.Count; i++)
             {
                 Entry e = _crowd[i];
+                if (e.Free && !e.Fixed) for (int k = 0; k < Strollers.Count; k++)
+                {
+                    float x = e.Drawn.x + e.Aside.x - Strollers[k].x, z = e.Drawn.z + e.Aside.y - Strollers[k].z, d2 = x * x + z * z;
+                    if (d2 >= Room * Room || d2 < 0.0004f) continue;
+                    float d = Mathf.Sqrt(d2);
+                    e.Aside += new Vector2(x / d, z / d) * ((Room - d) * ease);
+                }
                 bool outside = e.Drawn.z >= StreetZ - 0.2f;
                 e.Aside = Vector2.ClampMagnitude(e.Aside, outside ? 1.1f : 0.2f);
                 if (outside) e.Aside.y = Mathf.Max(e.Aside.y, StreetZ - e.Drawn.z);   // not into the wall or the counter
