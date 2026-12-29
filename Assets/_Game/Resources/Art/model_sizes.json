@@ -1,0 +1,2873 @@
+{
+"note": "Model sizes in pack units, measured from the packs' glTF files. ArtLibrary uses them to catch an FBX that imported at the wrong unit scale.",
+"models": {
+"Restaurant/bowl": {
+"size": [
+0.95,
+0.3,
+0.95
+],
+"min": [
+-0.475,
+0.0,
+-0.475
+]
+},
+"Restaurant/bowl_dirty": {
+"size": [
+0.95,
+0.3,
+0.95
+],
+"min": [
+-0.475,
+0.0,
+-0.475
+]
+},
+"Restaurant/bowl_small": {
+"size": [
+0.75,
+0.3,
+0.75
+],
+"min": [
+-0.375,
+0.0,
+-0.375
+]
+},
+"Restaurant/chair_A": {
+"size": [
+0.75,
+1.208,
+0.796
+],
+"min": [
+-0.375,
+0.0,
+-0.421
+]
+},
+"Restaurant/chair_B": {
+"size": [
+0.75,
+1.208,
+0.796
+],
+"min": [
+-0.375,
+0.0,
+-0.421
+]
+},
+"Restaurant/chair_stool": {
+"size": [
+0.75,
+0.5,
+0.75
+],
+"min": [
+-0.375,
+0,
+-0.375
+]
+},
+"Restaurant/crate": {
+"size": [
+2.0,
+0.8,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_buns": {
+"size": [
+2.0,
+0.802,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_carrots": {
+"size": [
+2.0,
+0.943,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_cheese": {
+"size": [
+2.0,
+0.946,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_ham": {
+"size": [
+2.0,
+0.894,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_lettuce": {
+"size": [
+2.0,
+0.998,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_lid": {
+"size": [
+2,
+0.2,
+2
+],
+"min": [
+-1,
+0.0,
+-1
+]
+},
+"Restaurant/crate_onions": {
+"size": [
+2.0,
+0.923,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_potatoes": {
+"size": [
+2.0,
+0.966,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_steak": {
+"size": [
+2.0,
+0.877,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/crate_tomatoes": {
+"size": [
+2.0,
+0.923,
+2.0
+],
+"min": [
+-1.0,
+-0.0,
+-1.0
+]
+},
+"Restaurant/cuttingboard": {
+"size": [
+1.5,
+0.15,
+1.0
+],
+"min": [
+-0.75,
+0,
+-0.5
+]
+},
+"Restaurant/dishrack": {
+"size": [
+1.2,
+0.6,
+1.2
+],
+"min": [
+-0.6,
+0,
+-0.6
+]
+},
+"Restaurant/dishrack_plates": {
+"size": [
+1.2,
+1.095,
+1.2
+],
+"min": [
+-0.6,
+0,
+-0.6
+]
+},
+"Restaurant/door_A": {
+"size": [
+1.6,
+2.8,
+0.771
+],
+"min": [
+-0.0,
+0,
+-0.386
+]
+},
+"Restaurant/door_B": {
+"size": [
+1.6,
+2.8,
+0.771
+],
+"min": [
+-0.0,
+0,
+-0.386
+]
+},
+"Restaurant/extractorhood": {
+"size": [
+2,
+2,
+1.609
+],
+"min": [
+-1,
+2,
+0
+]
+},
+"Restaurant/floor_kitchen": {
+"size": [
+4,
+0.5,
+4
+],
+"min": [
+-2,
+0,
+-2
+]
+},
+"Restaurant/floor_kitchen_small": {
+"size": [
+2,
+0.5,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/food_burger": {
+"size": [
+0.95,
+0.857,
+0.95
+],
+"min": [
+-0.475,
+-0.0,
+-0.475
+]
+},
+"Restaurant/food_dinner": {
+"size": [
+1.037,
+0.908,
+0.95
+],
+"min": [
+-0.524,
+-0.0,
+-0.475
+]
+},
+"Restaurant/food_ingredient_bun": {
+"size": [
+0.7,
+0.507,
+0.7
+],
+"min": [
+-0.35,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_bun_bottom": {
+"size": [
+0.694,
+0.2,
+0.694
+],
+"min": [
+-0.347,
+-0.0,
+-0.347
+]
+},
+"Restaurant/food_ingredient_bun_top": {
+"size": [
+0.7,
+0.307,
+0.7
+],
+"min": [
+-0.35,
+0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_burger_cooked": {
+"size": [
+0.7,
+0.2,
+0.7
+],
+"min": [
+-0.35,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_burger_trash": {
+"size": [
+0.7,
+0.2,
+0.7
+],
+"min": [
+-0.35,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_burger_uncooked": {
+"size": [
+0.7,
+0.2,
+0.7
+],
+"min": [
+-0.35,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_carrot": {
+"size": [
+0.56,
+1.27,
+0.553
+],
+"min": [
+-0.28,
+-0.585,
+-0.28
+]
+},
+"Restaurant/food_ingredient_carrot_chopped": {
+"size": [
+1.332,
+0.559,
+0.566
+],
+"min": [
+-0.877,
+-0.009,
+-0.283
+]
+},
+"Restaurant/food_ingredient_carrot_pieces": {
+"size": [
+0.543,
+0.323,
+0.719
+],
+"min": [
+-0.39,
+0.019,
+-0.326
+]
+},
+"Restaurant/food_ingredient_cheese": {
+"size": [
+0.977,
+0.5,
+0.722
+],
+"min": [
+-0.335,
+-0.0,
+-0.359
+]
+},
+"Restaurant/food_ingredient_cheese_chopped": {
+"size": [
+1.021,
+0.5,
+0.722
+],
+"min": [
+-0.674,
+-0.0,
+-0.359
+]
+},
+"Restaurant/food_ingredient_cheese_slice": {
+"size": [
+0.824,
+0.105,
+0.824
+],
+"min": [
+-0.412,
+-0.087,
+-0.412
+]
+},
+"Restaurant/food_ingredient_ham": {
+"size": [
+1.391,
+0.83,
+0.83
+],
+"min": [
+-0.496,
+-0.415,
+-0.415
+]
+},
+"Restaurant/food_ingredient_ham_cooked": {
+"size": [
+1.391,
+0.83,
+0.83
+],
+"min": [
+-0.496,
+-0.415,
+-0.415
+]
+},
+"Restaurant/food_ingredient_ham_trash": {
+"size": [
+1.391,
+0.83,
+0.83
+],
+"min": [
+-0.496,
+-0.415,
+-0.415
+]
+},
+"Restaurant/food_ingredient_lettuce": {
+"size": [
+1.105,
+0.821,
+1.133
+],
+"min": [
+-0.552,
+-0.01,
+-0.619
+]
+},
+"Restaurant/food_ingredient_lettuce_chopped": {
+"size": [
+1.798,
+0.809,
+1.212
+],
+"min": [
+-0.584,
+-0.032,
+-0.619
+]
+},
+"Restaurant/food_ingredient_lettuce_slice": {
+"size": [
+0.807,
+0.088,
+0.807
+],
+"min": [
+-0.403,
+-0.034,
+-0.403
+]
+},
+"Restaurant/food_ingredient_onion": {
+"size": [
+0.75,
+0.862,
+0.75
+],
+"min": [
+-0.375,
+-0.011,
+-0.375
+]
+},
+"Restaurant/food_ingredient_onion_chopped": {
+"size": [
+1.225,
+0.75,
+0.75
+],
+"min": [
+-0.651,
+-0.022,
+-0.385
+]
+},
+"Restaurant/food_ingredient_onion_rings": {
+"size": [
+0.776,
+0.106,
+0.73
+],
+"min": [
+-0.382,
+-0.027,
+-0.386
+]
+},
+"Restaurant/food_ingredient_potato": {
+"size": [
+0.6,
+0.78,
+0.68
+],
+"min": [
+-0.349,
+-0.394,
+-0.34
+]
+},
+"Restaurant/food_ingredient_potato_chopped": {
+"size": [
+1.047,
+0.6,
+0.7
+],
+"min": [
+-0.676,
+-0.022,
+-0.345
+]
+},
+"Restaurant/food_ingredient_potato_mashed": {
+"size": [
+0.603,
+0.211,
+0.636
+],
+"min": [
+-0.176,
+0.026,
+-0.42
+]
+},
+"Restaurant/food_ingredient_steak": {
+"size": [
+1.052,
+0.283,
+0.903
+],
+"min": [
+-0.524,
+-0.037,
+-0.451
+]
+},
+"Restaurant/food_ingredient_steak_pieces": {
+"size": [
+0.647,
+0.435,
+0.623
+],
+"min": [
+-0.307,
+-0.021,
+-0.321
+]
+},
+"Restaurant/food_ingredient_tomato": {
+"size": [
+0.75,
+0.7,
+0.75
+],
+"min": [
+-0.375,
+-0.0,
+-0.375
+]
+},
+"Restaurant/food_ingredient_tomato_slice": {
+"size": [
+0.65,
+0.1,
+0.65
+],
+"min": [
+-0.325,
+0.0,
+-0.325
+]
+},
+"Restaurant/food_ingredient_tomato_slices": {
+"size": [
+0.76,
+0.3,
+0.65
+],
+"min": [
+-0.355,
+0.0,
+-0.325
+]
+},
+"Restaurant/food_ingredient_vegetableburger_cooked": {
+"size": [
+0.728,
+0.216,
+0.717
+],
+"min": [
+-0.361,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_ingredient_vegetableburger_uncooked": {
+"size": [
+0.728,
+0.216,
+0.717
+],
+"min": [
+-0.361,
+-0.0,
+-0.35
+]
+},
+"Restaurant/food_stew": {
+"size": [
+0.95,
+0.37,
+0.95
+],
+"min": [
+-0.475,
+0.0,
+-0.475
+]
+},
+"Restaurant/food_vegetableburger": {
+"size": [
+0.95,
+0.857,
+0.95
+],
+"min": [
+-0.475,
+-0.0,
+-0.475
+]
+},
+"Restaurant/fridge_A": {
+"size": [
+2.85,
+3.3,
+1.74
+],
+"min": [
+-1.85,
+-0.8,
+-1
+]
+},
+"Restaurant/fridge_A_decorated": {
+"size": [
+2.85,
+3.3,
+1.74
+],
+"min": [
+-1.85,
+-0.8,
+-1
+]
+},
+"Restaurant/fridge_B": {
+"size": [
+2.85,
+3.75,
+1.74
+],
+"min": [
+-1.85,
+-1.25,
+-1
+]
+},
+"Restaurant/jar_A_large": {
+"size": [
+0.5,
+0.75,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_A_medium": {
+"size": [
+0.5,
+0.65,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_A_small": {
+"size": [
+0.566,
+0.55,
+0.566
+],
+"min": [
+-0.283,
+0.0,
+-0.283
+]
+},
+"Restaurant/jar_B_large": {
+"size": [
+0.5,
+0.75,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_B_medium": {
+"size": [
+0.5,
+0.65,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_B_small": {
+"size": [
+0.566,
+0.55,
+0.566
+],
+"min": [
+-0.283,
+0.0,
+-0.283
+]
+},
+"Restaurant/jar_C_large": {
+"size": [
+0.5,
+0.75,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_C_medium": {
+"size": [
+0.5,
+0.65,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_C_small": {
+"size": [
+0.566,
+0.55,
+0.566
+],
+"min": [
+-0.283,
+0.0,
+-0.283
+]
+},
+"Restaurant/jar_D_large": {
+"size": [
+0.5,
+0.75,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_D_medium": {
+"size": [
+0.5,
+0.65,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Restaurant/jar_D_small": {
+"size": [
+0.566,
+0.55,
+0.566
+],
+"min": [
+-0.283,
+0.0,
+-0.283
+]
+},
+"Restaurant/ketchup": {
+"size": [
+0.3,
+0.779,
+0.3
+],
+"min": [
+-0.15,
+0,
+-0.15
+]
+},
+"Restaurant/kitchencabinet": {
+"size": [
+2,
+2,
+1.042
+],
+"min": [
+-1,
+2,
+0
+]
+},
+"Restaurant/kitchencabinet_corner": {
+"size": [
+2,
+2,
+2
+],
+"min": [
+-1,
+2,
+0
+]
+},
+"Restaurant/kitchencabinet_corner_half": {
+"size": [
+2,
+1,
+2
+],
+"min": [
+-1,
+3,
+0
+]
+},
+"Restaurant/kitchencabinet_half": {
+"size": [
+2,
+1,
+1.042
+],
+"min": [
+-1,
+3,
+0
+]
+},
+"Restaurant/kitchencounter_innercorner": {
+"size": [
+2,
+1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_innercorner_backsplash": {
+"size": [
+2,
+1.2,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_outercorner": {
+"size": [
+2.0,
+1,
+2
+],
+"min": [
+-1.0,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_outercorner_backsplash": {
+"size": [
+2.0,
+1.2,
+2
+],
+"min": [
+-1.0,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_sink": {
+"size": [
+2,
+1.802,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_sink_backsplash": {
+"size": [
+2,
+1.802,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_A": {
+"size": [
+2,
+1,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_A_backsplash": {
+"size": [
+2,
+1.2,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_A_decorated": {
+"size": [
+2.006,
+2.095,
+2.263
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_B": {
+"size": [
+2,
+1,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_B_backsplash": {
+"size": [
+2,
+1.2,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchencounter_straight_decorated": {
+"size": [
+2,
+1.914,
+2.042
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"Restaurant/kitchentable_A": {
+"size": [
+2,
+1.004,
+2
+],
+"min": [
+-1,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_A_large": {
+"size": [
+3.0,
+1.004,
+2
+],
+"min": [
+-1.5,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_A_large_decorated": {
+"size": [
+3.0,
+1.928,
+2
+],
+"min": [
+-1.5,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_B": {
+"size": [
+2,
+1.004,
+2
+],
+"min": [
+-1,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_B_large": {
+"size": [
+3.0,
+1.004,
+2
+],
+"min": [
+-1.5,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_sink": {
+"size": [
+2,
+1.805,
+2
+],
+"min": [
+-1,
+-0.004,
+-1
+]
+},
+"Restaurant/kitchentable_sink_large": {
+"size": [
+3.0,
+1.802,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Restaurant/kitchentable_sink_large_decorated": {
+"size": [
+3.0,
+1.947,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Restaurant/knife": {
+"size": [
+0.25,
+1.15,
+0.1
+],
+"min": [
+-0.2,
+-0.211,
+-0.05
+]
+},
+"Restaurant/lid_A": {
+"size": [
+1.0,
+0.2,
+1.0
+],
+"min": [
+-0.5,
+-0.0,
+-0.5
+]
+},
+"Restaurant/lid_B": {
+"size": [
+1.0,
+0.2,
+1.0
+],
+"min": [
+-0.5,
+-0.0,
+-0.5
+]
+},
+"Restaurant/lid_large": {
+"size": [
+1.5,
+0.3,
+1.2
+],
+"min": [
+-0.75,
+-0.0,
+-0.6
+]
+},
+"Restaurant/menu": {
+"size": [
+0.5,
+0.8,
+0.3
+],
+"min": [
+-0.25,
+0,
+-0.15
+]
+},
+"Restaurant/mustard": {
+"size": [
+0.3,
+0.779,
+0.3
+],
+"min": [
+-0.15,
+0,
+-0.15
+]
+},
+"Restaurant/oven": {
+"size": [
+2,
+2.05,
+2.348
+],
+"min": [
+-1,
+-0.03,
+-1.03
+]
+},
+"Restaurant/pan_006": {
+"size": [
+0.75,
+0.35,
+1.275
+],
+"min": [
+-0.375,
+0,
+-0.375
+]
+},
+"Restaurant/pan_A": {
+"size": [
+1.0,
+0.25,
+1.5
+],
+"min": [
+-0.5,
+0,
+-0.5
+]
+},
+"Restaurant/pan_B": {
+"size": [
+1.0,
+0.25,
+1.5
+],
+"min": [
+-0.5,
+0,
+-0.5
+]
+},
+"Restaurant/papertowel": {
+"size": [
+0.5,
+0.914,
+0.5
+],
+"min": [
+-0.25,
+0.0,
+-0.25
+]
+},
+"Restaurant/pillar_A": {
+"size": [
+0.6,
+4.1,
+0.6
+],
+"min": [
+-0.3,
+0,
+-0.3
+]
+},
+"Restaurant/pillar_B": {
+"size": [
+1.0,
+4.1,
+1.0
+],
+"min": [
+-0.5,
+0,
+-0.5
+]
+},
+"Restaurant/plate": {
+"size": [
+0.95,
+0.1,
+0.95
+],
+"min": [
+-0.475,
+-0.0,
+-0.475
+]
+},
+"Restaurant/plate_dirty": {
+"size": [
+0.95,
+0.1,
+0.95
+],
+"min": [
+-0.475,
+-0.0,
+-0.475
+]
+},
+"Restaurant/plate_small": {
+"size": [
+0.75,
+0.1,
+0.75
+],
+"min": [
+-0.375,
+-0.0,
+-0.375
+]
+},
+"Restaurant/pot_A": {
+"size": [
+1.4,
+0.5,
+1.0
+],
+"min": [
+-0.7,
+0,
+-0.5
+]
+},
+"Restaurant/pot_A_stew": {
+"size": [
+1.4,
+0.516,
+1.0
+],
+"min": [
+-0.7,
+0,
+-0.5
+]
+},
+"Restaurant/pot_B": {
+"size": [
+1.4,
+0.5,
+1.0
+],
+"min": [
+-0.7,
+0,
+-0.5
+]
+},
+"Restaurant/pot_B_stew": {
+"size": [
+1.4,
+0.516,
+1.0
+],
+"min": [
+-0.7,
+0,
+-0.5
+]
+},
+"Restaurant/pot_large": {
+"size": [
+2,
+0.75,
+1.2
+],
+"min": [
+-1,
+0,
+-0.6
+]
+},
+"Restaurant/shelf_papertowel": {
+"size": [
+2,
+1.06,
+0.6
+],
+"min": [
+-1,
+-0.91,
+0
+]
+},
+"Restaurant/shelf_papertowel_decorated": {
+"size": [
+2,
+1.71,
+0.626
+],
+"min": [
+-1,
+-0.91,
+0
+]
+},
+"Restaurant/stew_bowl": {
+"size": [
+0.785,
+0.25,
+0.785
+],
+"min": [
+-0.393,
+0.12,
+-0.393
+]
+},
+"Restaurant/stew_pot": {
+"size": [
+0.737,
+0.25,
+0.737
+],
+"min": [
+-0.368,
+0.266,
+-0.368
+]
+},
+"Restaurant/stove_multi": {
+"size": [
+2,
+1.2,
+2.288
+],
+"min": [
+-1,
+0,
+-1.03
+]
+},
+"Restaurant/stove_multi_countertop": {
+"size": [
+1.746,
+0.27,
+1.746
+],
+"min": [
+-0.873,
+0.93,
+-0.873
+]
+},
+"Restaurant/stove_multi_decorated": {
+"size": [
+2.2,
+1.716,
+2.288
+],
+"min": [
+-1,
+0,
+-1.03
+]
+},
+"Restaurant/stove_single": {
+"size": [
+2,
+1.208,
+2.288
+],
+"min": [
+-1,
+0,
+-1.03
+]
+},
+"Restaurant/stove_single_countertop": {
+"size": [
+1.746,
+0.278,
+1.746
+],
+"min": [
+-0.873,
+0.93,
+-0.873
+]
+},
+"Restaurant/table_round_A": {
+"size": [
+3.0,
+1.0,
+3.0
+],
+"min": [
+-1.5,
+-0.0,
+-1.5
+]
+},
+"Restaurant/table_round_A_decorated": {
+"size": [
+3.0,
+1.857,
+3.0
+],
+"min": [
+-1.5,
+-0.0,
+-1.5
+]
+},
+"Restaurant/table_round_A_small": {
+"size": [
+1.5,
+1.0,
+1.5
+],
+"min": [
+-0.75,
+-0.0,
+-0.75
+]
+},
+"Restaurant/table_round_A_small_decorated": {
+"size": [
+1.5,
+1.8,
+1.5
+],
+"min": [
+-0.75,
+-0.0,
+-0.75
+]
+},
+"Restaurant/table_round_B": {
+"size": [
+3.0,
+1.0,
+3.0
+],
+"min": [
+-1.5,
+0.0,
+-1.5
+]
+},
+"Restaurant/towelrail": {
+"size": [
+1.6,
+0.583,
+0.463
+],
+"min": [
+-0.8,
+0.281,
+0.8
+]
+},
+"Restaurant/wall": {
+"size": [
+4.0,
+4,
+0.5
+],
+"min": [
+-2.0,
+0,
+-0.25
+]
+},
+"Restaurant/wall_decorated": {
+"size": [
+4.005,
+4,
+2.912
+],
+"min": [
+-2.005,
+0,
+-0.25
+]
+},
+"Restaurant/wall_doorway": {
+"size": [
+4.0,
+4,
+0.5
+],
+"min": [
+-2.0,
+0,
+-0.25
+]
+},
+"Restaurant/wall_half": {
+"size": [
+2.0,
+4,
+0.5
+],
+"min": [
+-0.0,
+0,
+-0.25
+]
+},
+"Restaurant/wall_orderwindow": {
+"size": [
+4.0,
+4,
+0.9
+],
+"min": [
+-2.0,
+0,
+-0.45
+]
+},
+"Restaurant/wall_orderwindow_decorated": {
+"size": [
+4.0,
+4,
+0.9
+],
+"min": [
+-2.0,
+0,
+-0.45
+]
+},
+"Restaurant/wall_window_closed": {
+"size": [
+4.0,
+4,
+0.5
+],
+"min": [
+-2.0,
+0,
+-0.25
+]
+},
+"Restaurant/wall_window_open": {
+"size": [
+4.0,
+4,
+0.5
+],
+"min": [
+-2.0,
+0,
+-0.25
+]
+},
+"Furniture/armchair": {
+"size": [
+1.8,
+1.224,
+1.6
+],
+"min": [
+-0.9,
+0,
+-0.75
+]
+},
+"Furniture/armchair_pillows": {
+"size": [
+1.8,
+1.224,
+1.6
+],
+"min": [
+-0.9,
+0,
+-0.75
+]
+},
+"Furniture/bed_double_A": {
+"size": [
+3.1,
+1.0,
+3.0
+],
+"min": [
+-1.55,
+0,
+-1.5
+]
+},
+"Furniture/bed_double_B": {
+"size": [
+3.1,
+1.0,
+3.0
+],
+"min": [
+-1.55,
+0,
+-1.5
+]
+},
+"Furniture/bed_single_A": {
+"size": [
+1.6,
+1.0,
+3.0
+],
+"min": [
+-0.8,
+0,
+-1.5
+]
+},
+"Furniture/bed_single_B": {
+"size": [
+1.6,
+1.0,
+3.0
+],
+"min": [
+-0.8,
+0,
+-1.5
+]
+},
+"Furniture/book_set": {
+"size": [
+0.78,
+0.5,
+0.365
+],
+"min": [
+-0.39,
+-0.25,
+-0.177
+]
+},
+"Furniture/book_single": {
+"size": [
+0.26,
+0.5,
+0.365
+],
+"min": [
+-0.13,
+-0.25,
+-0.177
+]
+},
+"Furniture/cabinet_medium": {
+"size": [
+2,
+1.0,
+1.002
+],
+"min": [
+-1,
+-0.0,
+-0.5
+]
+},
+"Furniture/cabinet_medium_decorated": {
+"size": [
+2.042,
+1.827,
+1.002
+],
+"min": [
+-1,
+-0.0,
+-0.5
+]
+},
+"Furniture/cabinet_small": {
+"size": [
+1.0,
+1.0,
+1.002
+],
+"min": [
+-0.5,
+-0.0,
+-0.5
+]
+},
+"Furniture/cabinet_small_decorated": {
+"size": [
+1.048,
+1.618,
+1.104
+],
+"min": [
+-0.544,
+-0.0,
+-0.5
+]
+},
+"Furniture/cactus_medium_A": {
+"size": [
+0.88,
+0.827,
+0.837
+],
+"min": [
+-0.44,
+0.0,
+-0.418
+]
+},
+"Furniture/cactus_medium_B": {
+"size": [
+0.88,
+0.827,
+0.837
+],
+"min": [
+-0.44,
+0.0,
+-0.418
+]
+},
+"Furniture/cactus_small_A": {
+"size": [
+0.5,
+0.552,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Furniture/cactus_small_B": {
+"size": [
+0.5,
+0.552,
+0.5
+],
+"min": [
+-0.25,
+-0.0,
+-0.25
+]
+},
+"Furniture/chair_A": {
+"size": [
+0.75,
+1.258,
+0.845
+],
+"min": [
+-0.375,
+-0.0,
+-0.47
+]
+},
+"Furniture/chair_A_wood": {
+"size": [
+0.75,
+1.258,
+0.845
+],
+"min": [
+-0.375,
+-0.0,
+-0.47
+]
+},
+"Furniture/chair_B": {
+"size": [
+0.75,
+1.258,
+0.845
+],
+"min": [
+-0.375,
+-0.0,
+-0.47
+]
+},
+"Furniture/chair_B_wood": {
+"size": [
+0.75,
+1.258,
+0.845
+],
+"min": [
+-0.375,
+-0.0,
+-0.47
+]
+},
+"Furniture/chair_C": {
+"size": [
+0.75,
+1.203,
+0.936
+],
+"min": [
+-0.375,
+-0.0,
+-0.561
+]
+},
+"Furniture/chair_stool": {
+"size": [
+0.75,
+0.5,
+0.75
+],
+"min": [
+-0.375,
+-0.0,
+-0.375
+]
+},
+"Furniture/chair_stool_wood": {
+"size": [
+0.75,
+0.5,
+0.75
+],
+"min": [
+-0.375,
+-0.0,
+-0.375
+]
+},
+"Furniture/couch": {
+"size": [
+3.0,
+1.224,
+1.6
+],
+"min": [
+-1.5,
+0,
+-0.75
+]
+},
+"Furniture/couch_pillows": {
+"size": [
+3.0,
+1.224,
+1.6
+],
+"min": [
+-1.5,
+0,
+-0.75
+]
+},
+"Furniture/lamp_standing": {
+"size": [
+1.0,
+2.52,
+1.0
+],
+"min": [
+-0.5,
+-0.0,
+-0.5
+]
+},
+"Furniture/lamp_table": {
+"size": [
+1.0,
+1.022,
+1.0
+],
+"min": [
+-0.5,
+-0.002,
+-0.5
+]
+},
+"Furniture/pictureframe_large_A": {
+"size": [
+1.01,
+1.2,
+0.2
+],
+"min": [
+-0.5,
+-0.6,
+-0.0
+]
+},
+"Furniture/pictureframe_large_B": {
+"size": [
+2.0,
+1.2,
+0.2
+],
+"min": [
+-1,
+-0.6,
+-0.0
+]
+},
+"Furniture/pictureframe_medium": {
+"size": [
+0.7,
+0.9,
+0.2
+],
+"min": [
+-0.35,
+-0.45,
+-0.0
+]
+},
+"Furniture/pictureframe_small_A": {
+"size": [
+0.5,
+0.6,
+0.2
+],
+"min": [
+-0.25,
+-0.3,
+-0.0
+]
+},
+"Furniture/pictureframe_small_B": {
+"size": [
+0.7,
+0.44,
+0.2
+],
+"min": [
+-0.35,
+-0.22,
+-0.0
+]
+},
+"Furniture/pictureframe_small_C": {
+"size": [
+0.5,
+0.5,
+0.2
+],
+"min": [
+-0.25,
+-0.25,
+-0.0
+]
+},
+"Furniture/pictureframe_standing_A": {
+"size": [
+0.5,
+0.619,
+0.379
+],
+"min": [
+-0.25,
+-0.001,
+-0.208
+]
+},
+"Furniture/pictureframe_standing_B": {
+"size": [
+0.7,
+0.468,
+0.357
+],
+"min": [
+-0.35,
+-0.0,
+-0.186
+]
+},
+"Furniture/pillow_A": {
+"size": [
+0.65,
+0.2,
+0.5
+],
+"min": [
+-0.325,
+-0.1,
+-0.25
+]
+},
+"Furniture/pillow_B": {
+"size": [
+0.65,
+0.2,
+0.5
+],
+"min": [
+-0.325,
+-0.1,
+-0.25
+]
+},
+"Furniture/rug_oval_A": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/rug_oval_B": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/rug_rectangle_A": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/rug_rectangle_B": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/rug_rectangle_stripes_A": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/rug_rectangle_stripes_B": {
+"size": [
+3.0,
+0.1,
+2
+],
+"min": [
+-1.5,
+0,
+-1
+]
+},
+"Furniture/shelf_A_big": {
+"size": [
+2,
+0.4,
+0.5
+],
+"min": [
+-1,
+-0.3,
+0.0
+]
+},
+"Furniture/shelf_A_small": {
+"size": [
+1.0,
+0.4,
+0.5
+],
+"min": [
+-0.5,
+-0.3,
+0.0
+]
+},
+"Furniture/shelf_B_large": {
+"size": [
+2.0,
+0.4,
+0.5
+],
+"min": [
+-1,
+-0.1,
+-0.0
+]
+},
+"Furniture/shelf_B_large_decorated": {
+"size": [
+2.0,
+0.818,
+0.5
+],
+"min": [
+-1,
+-0.1,
+-0.0
+]
+},
+"Furniture/shelf_B_small": {
+"size": [
+1.0,
+0.4,
+0.5
+],
+"min": [
+-0.5,
+-0.1,
+-0.0
+]
+},
+"Furniture/shelf_B_small_decorated": {
+"size": [
+1.0,
+1.012,
+0.571
+],
+"min": [
+-0.5,
+-0.1,
+-0.0
+]
+},
+"Furniture/table_low": {
+"size": [
+2.4,
+0.5,
+1.5
+],
+"min": [
+-1.2,
+0,
+-0.75
+]
+},
+"Furniture/table_medium": {
+"size": [
+2,
+1.0,
+2
+],
+"min": [
+-1,
+-0.0,
+-1
+]
+},
+"Furniture/table_medium_long": {
+"size": [
+3.0,
+1.0,
+2
+],
+"min": [
+-1.5,
+-0.0,
+-1
+]
+},
+"Furniture/table_small": {
+"size": [
+1.0,
+1.0,
+1.0
+],
+"min": [
+-0.5,
+-0.0,
+-0.5
+]
+},
+"City/base": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/bench": {
+"size": [
+0.4,
+0.1,
+0.15
+],
+"min": [
+-0.2,
+0,
+-0.075
+]
+},
+"City/box_A": {
+"size": [
+0.2,
+0.176,
+0.203
+],
+"min": [
+-0.1,
+-0.0,
+-0.1
+]
+},
+"City/box_B": {
+"size": [
+0.152,
+0.17,
+0.154
+],
+"min": [
+-0.076,
+-0.0,
+-0.076
+]
+},
+"City/building_A": {
+"size": [
+2,
+1.65,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/building_A_withoutBase": {
+"size": [
+1.207,
+1.55,
+1.45
+],
+"min": [
+-0.603,
+0.1,
+-0.65
+]
+},
+"City/building_B": {
+"size": [
+2,
+1.65,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/building_B_withoutBase": {
+"size": [
+1.607,
+1.55,
+1.3
+],
+"min": [
+-0.803,
+0.1,
+-0.65
+]
+},
+"City/building_C": {
+"size": [
+2,
+2.977,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/building_C_withoutBase": {
+"size": [
+1.207,
+2.25,
+1.3
+],
+"min": [
+-0.603,
+0.1,
+-0.65
+]
+},
+"City/building_D": {
+"size": [
+2,
+2.97,
+2.02
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/building_D_withoutBase": {
+"size": [
+1.607,
+2.25,
+1.3
+],
+"min": [
+-0.803,
+0.1,
+-0.65
+]
+},
+"City/building_E": {
+"size": [
+2.007,
+2.35,
+2
+],
+"min": [
+-1.003,
+0,
+-1
+]
+},
+"City/building_E_withoutBase": {
+"size": [
+2.007,
+2.25,
+1.45
+],
+"min": [
+-1.003,
+0.1,
+-0.65
+]
+},
+"City/building_F": {
+"size": [
+2.007,
+2.35,
+2
+],
+"min": [
+-1.003,
+0,
+-1
+]
+},
+"City/building_F_withoutBase": {
+"size": [
+2.007,
+2.25,
+1.3
+],
+"min": [
+-1.003,
+0.1,
+-0.65
+]
+},
+"City/building_G": {
+"size": [
+2.007,
+2.976,
+2
+],
+"min": [
+-1.003,
+0,
+-1
+]
+},
+"City/building_G_withoutBase": {
+"size": [
+2.007,
+2.25,
+1.45
+],
+"min": [
+-1.003,
+0.1,
+-0.65
+]
+},
+"City/building_H": {
+"size": [
+2.007,
+3.05,
+2
+],
+"min": [
+-1.003,
+0,
+-1
+]
+},
+"City/building_H_withoutBase": {
+"size": [
+2.007,
+2.95,
+1.3
+],
+"min": [
+-1.003,
+0.1,
+-0.65
+]
+},
+"City/bush": {
+"size": [
+0.189,
+0.381,
+0.199
+],
+"min": [
+-0.089,
+0,
+-0.1
+]
+},
+"City/car_hatchback": {
+"size": [
+0.419,
+0.38,
+0.806
+],
+"min": [
+-0.209,
+-0.072,
+-0.395
+]
+},
+"City/car_police": {
+"size": [
+0.419,
+0.424,
+0.938
+],
+"min": [
+-0.209,
+-0.072,
+-0.472
+]
+},
+"City/car_sedan": {
+"size": [
+0.419,
+0.38,
+0.938
+],
+"min": [
+-0.209,
+-0.072,
+-0.472
+]
+},
+"City/car_stationwagon": {
+"size": [
+0.419,
+0.38,
+0.938
+],
+"min": [
+-0.209,
+-0.072,
+-0.472
+]
+},
+"City/car_taxi": {
+"size": [
+0.419,
+0.446,
+0.938
+],
+"min": [
+-0.209,
+-0.072,
+-0.472
+]
+},
+"City/dumpster": {
+"size": [
+0.566,
+0.317,
+0.353
+],
+"min": [
+-0.283,
+0,
+-0.176
+]
+},
+"City/firehydrant": {
+"size": [
+0.135,
+0.225,
+0.131
+],
+"min": [
+-0.068,
+0.0,
+-0.065
+]
+},
+"City/road_corner": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/road_corner_curved": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/road_junction": {
+"size": [
+2,
+0.1,
+2.0
+],
+"min": [
+-1,
+0,
+-1.0
+]
+},
+"City/road_straight": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/road_straight_crossing": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/road_tsplit": {
+"size": [
+2,
+0.1,
+2
+],
+"min": [
+-1,
+0,
+-1
+]
+},
+"City/streetlight": {
+"size": [
+0.269,
+0.96,
+0.069
+],
+"min": [
+-0.239,
+0.0,
+-0.035
+]
+},
+"City/trafficlight_A": {
+"size": [
+0.174,
+0.729,
+0.151
+],
+"min": [
+-0.135,
+0.0,
+-0.04
+]
+},
+"City/trafficlight_B": {
+"size": [
+0.279,
+0.96,
+0.151
+],
+"min": [
+-0.239,
+0.0,
+-0.04
+]
+},
+"City/trafficlight_C": {
+"size": [
+0.798,
+0.969,
+0.272
+],
+"min": [
+-0.764,
+0.0,
+-0.137
+]
+},
+"City/trash_A": {
+"size": [
+0.127,
+0.052,
+0.133
+],
+"min": [
+-0.06,
+0,
+-0.067
+]
+},
+"City/trash_B": {
+"size": [
+0.068,
+0.04,
+0.071
+],
+"min": [
+-0.027,
+0,
+-0.032
+]
+},
+"City/watertower": {
+"size": [
+0.499,
+0.67,
+0.499
+],
+"min": [
+-0.249,
+-0.0,
+-0.249
+]
+},
+"Characters/Mannequin_Medium": {
+"size": [
+1.978,
+2.204,
+1.006
+],
+"min": [
+-0.989,
+-0.0,
+-0.47
+]
+}
+}
+}

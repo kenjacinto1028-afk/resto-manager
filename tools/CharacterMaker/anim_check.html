@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+const W=1600,H=900; const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.shadowMap.enabled=true; r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0xf3e7d6);
+s.add(new THREE.HemisphereLight(0xffffff,0x8a7a60,1.6)); const sun=new THREE.DirectionalLight(0xfff1dc,2.4); sun.position.set(-8,14,10); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12}); s.add(sun);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0xe2cdb0})); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; s.add(fl);
+const L=new GLTFLoader(); const anims={};
+for(const n of ['General','MovementBasic','Simulation','Tools']){ const g=await L.loadAsync('packs/Characters/Rig_Medium_'+n+'.glb'); for(const c of g.animations) anims[c.name]=c; }
+const names=['Cook','Marco','Okafor','Dev','Pip','Sal','Critic','Musician','Guest_Short','Guest_Ponytail','Guest_Bun','Guest_Curly','Guest_Cap','Guest_Beanie','Guest_Sides'];
+const clips=['Working_A','Idle_A','Sit_Chair_Idle','Walking_A','Waving','Idle_B','Sit_Chair_Idle','Cheering','Walking_A','Walking_A','Idle_A','Sit_Chair_Idle','Waving','Walking_A','Idle_B'];
+const chair=(await L.loadAsync('packs/Restaurant/chair_A.gltf')).scene;
+let missing=[];
+for(let i=0;i<names.length;i++){
+  const g=await L.loadAsync('packs/People/'+names[i]+'.glb'); const o=SkeletonUtils.clone(g.scene);
+  o.traverse(m=>{if(m.isMesh){m.castShadow=true;}});
+  const row=Math.floor(i/8), col=i%8; const x=col*2.3-8+row*1.1, z=row*3.2-1.6;
+  const grp=new THREE.Group(); grp.add(o); grp.position.set(x,0,z); s.add(grp);
+  const c0=anims[clips[i]]; if(!c0) missing.push(clips[i]); const c=c0.clone(); c.tracks=c.tracks.filter(t=>!t.name.startsWith('Rig_Medium.')); if(i==0) console.log('tracks: '+c0.tracks.map(t=>t.name.split('.')[0]).filter((v,k,a)=>a.indexOf(v)==k).join(','));
+  if(clips[i].startsWith('Sit')){ const ch=chair.clone(); ch.position.set(x,0,z-0.05); s.add(ch); }
+  const mx=new THREE.AnimationMixer(o); mx.clipAction(c).play(); mx.setTime(0.35+i*0.07);
+}
+const cam=new THREE.OrthographicCamera(-9.5*W/H,9.5*W/H,9.5,-9.5,0.1,200); cam.position.set(14,16,26); cam.lookAt(0.5,1,0); cam.zoom=1.7; cam.updateProjectionMatrix();
+r.render(s,cam); console.log('missing clips: '+missing.join(',')); window.__done=true;
+</script></body></html>

@@ -1,0 +1,7 @@
+const fs=require('fs');const {logo,BR,sym}=require('./logo.js');(async()=>{const {chromium}=require('playwright');const b=await chromium.launch();
+const F=`<meta charset=utf8><style>@font-face{font-family:Fredoka;font-weight:600;src:url(node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2)}*{margin:0;box-sizing:border-box}body{font:600 100px Fredoka}</style>`;
+const shot=async(h,w,H,o)=>{const p=await b.newPage({viewport:{width:w,height:H}});const f=__dirname+'/n_'+Math.random()+'.html';fs.writeFileSync(f,F+h);await p.goto('file://'+f);await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'../brand/'+o,omitBackground:true});fs.unlinkSync(f)};
+for(const k of ['ember','whisker']){const B=BR[k];
+await shot(`<div style="width:1000px;height:200px;display:grid;place-items:center;color:${B.c1};font-size:128px;white-space:nowrap">${B.name}</div>`,1000,200,`name_${k}.png`);
+const it=k=='ember'?[['Hot dog','4.00'],['Tacos','6.50'],['Cheeseburger','6.00'],['Lemonade','2.50']]:[['Coffee','3.00'],['Pizza','7.50'],['Fries','3.00'],['Soda','2.00']];
+await shot(`<div style="width:700px;height:900px;background:#2E3A3A;padding:44px 54px;color:#FFF3DC;text-align:center">${logo(B,230)}<div style="font-size:74px;color:${B.c2};margin:6px 0 24px">Menu</div>${it.map(i=>`<div style="display:flex;justify-content:space-between;font-size:58px;line-height:1.75;font-weight:600"><span>${i[0]}</span><span>${i[1]}</span></div>`).join('')}</div>`,700,900,`board_${k}.png`)}await b.close()})()

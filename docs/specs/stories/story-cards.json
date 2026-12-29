@@ -1,0 +1,4868 @@
+{
+ "version": 1,
+ "arcs": [
+  {
+   "arc": "okafor",
+   "title": "The two Biscuits",
+   "cards": [
+    {
+     "id": "okafor_6",
+     "who": "okafor",
+     "gap": 6,
+     "after": null,
+     "text": "\"The school on Elm Street is closing its library. Forty boxes of books, and nowhere to put them. It breaks my heart.\"",
+     "options": [
+      {
+       "label": "Put a shelf here",
+       "detail": "$60 for a bookshelf",
+       "reply": "\"A library with fries. Tunde would have laughed.\"",
+       "effects": [
+        "$-60",
+        "h+1"
+       ],
+       "flag": "shelf",
+       "needsCard": null,
+       "keep": "The Elm Street shelf"
+      },
+      {
+       "label": "Put a collection jar by the till",
+       "detail": "Free",
+       "reply": "The jar fills up in a week. The books go to the hospital.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "jar",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I can't help with this one",
+       "detail": "Nothing changes",
+       "reply": "\"No matter, dear. I'll find someone.\"",
+       "effects": [],
+       "flag": "none",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "okafor_7",
+     "who": "okafor",
+     "gap": 12,
+     "after": [
+      "okafor_6",
+      null
+     ],
+     "text": "\"My class of '98 wants a reunion. Nineteen of them, all grown, all hungry. Would you have us?\"",
+     "options": [
+      {
+       "label": "Of course, usual prices",
+       "detail": "They pay for lunch",
+       "reply": "She corrects two of them on their grammar.",
+       "effects": [
+        "$+120",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Lunch is on the house",
+       "detail": "$90, and they tell everyone",
+       "reply": "\"You always were a good student of people.\"",
+       "effects": [
+        "$-90",
+        "h+1",
+        "pull1.10x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "okafor_8",
+     "who": "okafor",
+     "gap": 14,
+     "after": [
+      "okafor_7",
+      null
+     ],
+     "text": "\"I met a gentleman in the park with a beagle. Also called Biscuit! We shouted the name and both dogs came running.\"",
+     "options": [
+      {
+       "label": "Invite them both here",
+       "detail": "A table for two, and two bowls of water",
+       "reply": "\"Two bowls. You think of everything.\"",
+       "effects": [
+        "h+1",
+        "h+1:walter"
+       ],
+       "flag": "together",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "What are the odds?",
+       "detail": "Free",
+       "reply": "\"In thirty-four years of maths, I never saw odds like it.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "friends",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "okafor_9",
+     "who": "okafor",
+     "gap": 20,
+     "after": [
+      "okafor_8",
+      null
+     ],
+     "text": "\"The stairs at home are too much for me now. My daughter wants me near her, on the coast. I don't want to leave my corner.\"",
+     "options": [
+      {
+       "label": "Help find a flat downstairs",
+       "detail": "$200 toward the move",
+       "reply": "Ground floor, two doors down. Both Biscuits approve.",
+       "effects": [
+        "$-200",
+        "h+1"
+       ],
+       "flag": "stays",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Go to the coast. Write to us",
+       "detail": "She moves away in a week and sends postcards",
+       "reply": "\"I'll want the paper sent. Every morning.\"",
+       "effects": [
+        "away7:okafor"
+       ],
+       "flag": "coast",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "What would Tunde say?",
+       "detail": "Free. She decides herself",
+       "reply": "\"He'd say: that corner is home. So I'm staying.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "stays",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "okafor_10",
+     "who": "okafor",
+     "gap": 16,
+     "after": [
+      "okafor_9",
+      "stays"
+     ],
+     "text": "\"Walter asked me to the summer dance. At our age! I said yes before he finished the sentence.\"",
+     "options": [
+      {
+       "label": "Set them a table with candles",
+       "detail": "$20",
+       "reply": "They stay until closing. The dogs sleep under the table.",
+       "effects": [
+        "$-20",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "A photo of two Biscuits"
+      },
+      {
+       "label": "Lend them the radio",
+       "detail": "Free",
+       "reply": "They dance right here on the pavement.",
+       "effects": [
+        "h+1",
+        "pull1.05x1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "okafor_11",
+     "who": "okafor",
+     "gap": 16,
+     "after": [
+      "okafor_9",
+      "coast"
+     ],
+     "text": "A postcard from the coast: \"The sea is loud and the fries are poor. Is there still a light on at our corner?\"",
+     "options": [
+      {
+       "label": "Send a photo of the corner",
+       "detail": "$5",
+       "reply": "A week later: \"It's on my wall. Next to Tunde.\"",
+       "effects": [
+        "$-5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "A postcard from the coast"
+      },
+      {
+       "label": "Invite her to visit",
+       "detail": "She comes back for good after 14 days",
+       "reply": "\"The coast can keep its gulls. I'm coming home.\"",
+       "effects": [
+        "back14:okafor"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "post": true
+    }
+   ]
+  },
+  {
+   "arc": "devnina",
+   "title": "Six minutes and the night shift",
+   "cards": [
+    {
+     "id": "devnina_1",
+     "who": "dev",
+     "gap": 8,
+     "after": null,
+     "text": "\"The firm has four clients now. I work late, so I eat late. There's a nurse who does the crossword here. Do you know her name?\"",
+     "options": [
+      {
+       "label": "That's Nina. I'll seat you nearby",
+       "detail": "Free",
+       "reply": "Dev drops a fork, then a napkin, then the other fork.",
+       "effects": [
+        "h+1",
+        "h+1:nina"
+       ],
+       "flag": "seated",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Ask her yourself",
+       "detail": "Free",
+       "reply": "\"I have a spreadsheet for this. It says: ask.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "asked",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "needs": "nina:4"
+    },
+    {
+     "id": "devnina_2",
+     "who": "nina",
+     "gap": 10,
+     "after": [
+      "devnina_1",
+      null
+     ],
+     "text": "\"Your accountant friend solved 14 across. Then went bright red and paid for my soda. Is he always like that?\"",
+     "options": [
+      {
+       "label": "Only around you",
+       "detail": "Free",
+       "reply": "Nina laughs so loudly the whole line turns around.",
+       "effects": [
+        "h+1",
+        "h+1:dev"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "He's very good with numbers",
+       "detail": "Free",
+       "reply": "\"Good. I'm hopeless with them.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "devnina_3",
+     "who": "dev",
+     "gap": 18,
+     "after": [
+      "devnina_2",
+      null
+     ],
+     "text": "\"We've had thirty-one dinners here. I counted. I'd like to ask Nina something at number thirty-two. Can you help?\"",
+     "options": [
+      {
+       "label": "Hide the ring in a dessert box",
+       "detail": "$15",
+       "reply": "She says yes before he finds the right words.",
+       "effects": [
+        "$-15",
+        "h+1",
+        "h+1:nina"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Table for two, dinner 32"
+      },
+      {
+       "label": "Play their song and stay out of it",
+       "detail": "Free",
+       "reply": "He asks. She says: \"What took you so long?\"",
+       "effects": [
+        "h+1",
+        "h+1:nina"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "devnina_4",
+     "who": "nina",
+     "gap": 20,
+     "after": [
+      "devnina_3",
+      null
+     ],
+     "text": "\"We want to get married where we met. Not a hotel. Here. Forty guests. Is that mad?\"",
+     "options": [
+      {
+       "label": "Host the wedding",
+       "detail": "They pay $400. The day is busy",
+       "reply": "Night nurses and accountants dance until two.",
+       "effects": [
+        "$+400",
+        "h+1",
+        "h+1:dev",
+        "pull1.10x3"
+       ],
+       "flag": "here",
+       "needsCard": null,
+       "keep": "Wedding photo"
+      },
+      {
+       "label": "Host it as our gift",
+       "detail": "$250",
+       "reply": "\"You fed us through all of it. And now this.\"",
+       "effects": [
+        "$-250",
+        "h+1",
+        "h+1:dev",
+        "morale+5",
+        "pull1.15x4"
+       ],
+       "flag": "gift",
+       "needsCard": null,
+       "keep": "Wedding photo"
+      },
+      {
+       "label": "We're too small, but I'll cater",
+       "detail": "They pay $200",
+       "reply": "Your food is the best part. Everybody says so.",
+       "effects": [
+        "$+200",
+        "h+1"
+       ],
+       "flag": "cater",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "devnina_5",
+     "who": "dev",
+     "gap": 40,
+     "after": [
+      "devnina_4",
+      null
+     ],
+     "text": "\"Eight pounds, two ounces. She has Nina's eyes and my need for a schedule. We'd like her first outing to be here.\"",
+     "options": [
+      {
+       "label": "Bring the smallest chair we have",
+       "detail": "$25",
+       "reply": "She sleeps through a full lunch rush.",
+       "effects": [
+        "$-25",
+        "h+1",
+        "h+1:nina"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The smallest chair"
+      },
+      {
+       "label": "Name a dish after her",
+       "detail": "Free",
+       "reply": "\"She's one week old and already on a menu.\"",
+       "effects": [
+        "h+1",
+        "pull1.05x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "pip",
+   "title": "A bigger wall",
+   "cards": [
+    {
+     "id": "pip_6",
+     "who": "pip",
+     "gap": 7,
+     "after": null,
+     "text": "\"That blank wall next to you. I keep looking at it. Can I paint it? I'd only need the paint.\"",
+     "options": [
+      {
+       "label": "Buy the paint",
+       "detail": "$45",
+       "reply": "It takes nine days and most of Pip's trousers.",
+       "effects": [
+        "$-45",
+        "h+1",
+        "pull1.10x4"
+       ],
+       "flag": "wall",
+       "needsCard": null,
+       "keep": "Pip's wall"
+      },
+      {
+       "label": "Paint something small first",
+       "detail": "Free",
+       "reply": "A tiny hot dog appears near the drain. People photograph it.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "small",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pip_7",
+     "who": "pip",
+     "gap": 12,
+     "after": [
+      "pip_6",
+      null
+     ],
+     "text": "\"My parents are coming to the city. They think I'm studying law again. I told them to meet me here. What do I do?\"",
+     "options": [
+      {
+       "label": "Show them the wall and the painting",
+       "detail": "Free",
+       "reply": "Pip's father looks for a long time. \"You did this?\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "truth",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I'll cook. You talk",
+       "detail": "$20",
+       "reply": "By dessert everybody is crying, in a good way.",
+       "effects": [
+        "$-20",
+        "h+1"
+       ],
+       "flag": "truth",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Maybe tell them later",
+       "detail": "Free",
+       "reply": "Pip nods, and doesn't draw anybody that day.",
+       "effects": [],
+       "flag": "later",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pip_8",
+     "who": "pip",
+     "gap": 16,
+     "after": [
+      "pip_7",
+      null
+     ],
+     "text": "\"A gallery in another city wants me for a year. A year! Who's going to draw your line?\"",
+     "options": [
+      {
+       "label": "Go! We'll keep your spot",
+       "detail": "Pip leaves in a week, writes, and comes back in 56 days",
+       "reply": "\"I'll draw the trains. And then I'll come home.\"",
+       "effects": [
+        "away7:pip",
+        "back56:pip",
+        "h+1"
+       ],
+       "flag": "gone",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Could you do it from here?",
+       "detail": "Free",
+       "reply": "Pip talks them into it. The gallery posts the paint.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "stays",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pip_9",
+     "who": "pip",
+     "gap": 60,
+     "after": [
+      "pip_8",
+      null
+     ],
+     "text": "\"The show is called 'The Line'. It's everyone who ever stood here. The first picture is you.\"",
+     "options": [
+      {
+       "label": "Hang the poster by the till",
+       "detail": "Free",
+       "reply": "People come in to ask which one they are.",
+       "effects": [
+        "h+1",
+        "pull1.15x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "'The Line', opening night"
+      },
+      {
+       "label": "Take the team to the opening",
+       "detail": "$120",
+       "reply": "Your cook finds a portrait of themself and won't stop smiling.",
+       "effects": [
+        "$-120",
+        "h+1",
+        "morale+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "'The Line', opening night"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "sal",
+   "title": "Sal's Diner, one night only",
+   "cards": [
+    {
+     "id": "sal_6",
+     "who": "sal",
+     "gap": 7,
+     "after": null,
+     "text": "\"You never asked how I made the patty melt. Thirty years, nobody asked. They just ate it.\"",
+     "options": [
+      {
+       "label": "How did you make it?",
+       "detail": "Free",
+       "reply": "He writes it on a napkin. Then crosses out a line. \"That one's a secret.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "asked",
+       "needsCard": null,
+       "keep": "Sal's napkin"
+      },
+      {
+       "label": "I was scared to ask",
+       "detail": "Free",
+       "reply": "\"Good. A cook should be a little scared.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "asked",
+       "needsCard": null,
+       "keep": "Sal's napkin"
+      }
+     ]
+    },
+    {
+     "id": "sal_7",
+     "who": "sal",
+     "gap": 14,
+     "after": [
+      "sal_6",
+      null
+     ],
+     "text": "\"Maria says I talk about the diner in my sleep. One night. Your kitchen, my sign, the old crowd. What do you say?\"",
+     "options": [
+      {
+       "label": "Sal's Diner, one night only",
+       "detail": "$80 for food, about $260 comes in",
+       "reply": "He burns the first one, swears, and never misses again.",
+       "effects": [
+        "$+180",
+        "h+1",
+        "pull1.10x2"
+       ],
+       "flag": "night",
+       "needsCard": null,
+       "keep": "Sal's Diner, one night only"
+      },
+      {
+       "label": "Cook a shift with us instead",
+       "detail": "Free",
+       "reply": "He fires two of your staff and rehires them by dessert.",
+       "effects": [
+        "h+1",
+        "morale+5"
+       ],
+       "flag": "shift",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "sal_8",
+     "who": "sal",
+     "gap": 20,
+     "after": [
+      "sal_7",
+      null
+     ],
+     "text": "\"My grandson Theo wants to cook. I told him it's long hours and sore feet. He smiled. You got room for a kid?\"",
+     "options": [
+      {
+       "label": "Send him over",
+       "detail": "Theo applies for a job (good cook, low wage)",
+       "reply": "\"Be hard on him. But not too hard.\"",
+       "effects": [
+        "hire:theo",
+        "h+1"
+       ],
+       "flag": "theo",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Not right now",
+       "detail": "Nothing changes",
+       "reply": "\"Fair. I'll teach him to peel first.\"",
+       "effects": [],
+       "flag": "no",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "sal_9",
+     "who": "sal",
+     "gap": 24,
+     "after": [
+      "sal_8",
+      null
+     ],
+     "text": "\"I drove past the old place. The laundromat's gone, it's empty. I waited to feel sad. I came here instead.\"",
+     "options": [
+      {
+       "label": "This is your place too",
+       "detail": "Free",
+       "reply": "He gets his own hook for his coat.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Sal's coat hook"
+      },
+      {
+       "label": "Want your old stool back?",
+       "detail": "$30. Ray finds it at a scrapyard",
+       "reply": "Red vinyl, one tear. He sits and says nothing for a while.",
+       "effects": [
+        "$-30",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Stool number four"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "gus",
+   "title": "Last day on the door",
+   "cards": [
+    {
+     "id": "gus_4",
+     "who": "gus",
+     "gap": 8,
+     "after": null,
+     "text": "\"Friday's my last day. Twenty-two years. The whole tower wants to come to lunch. Did you know they're a hundred and twelve people?\"",
+     "options": [
+      {
+       "label": "We'll feed them all",
+       "detail": "They pay $280",
+       "reply": "The CEO's dog gives a short speech.",
+       "effects": [
+        "$+280",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Gus's name badge"
+      },
+      {
+       "label": "Gus eats free, always",
+       "detail": "$15",
+       "reply": "\"Careful. I've got a lot of free time now.\"",
+       "effects": [
+        "$-15",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Gus's name badge"
+      }
+     ]
+    },
+    {
+     "id": "gus_5",
+     "who": "gus",
+     "gap": 18,
+     "after": [
+      "gus_4",
+      null
+     ],
+     "text": "\"Retirement's quiet. I stood at my own front door yesterday, just to stand at a door. You need anybody on yours?\"",
+     "options": [
+      {
+       "label": "Greet our guests at lunch",
+       "detail": "$20 a week of free lunches. Guests feel welcome",
+       "reply": "He knows forty names by Tuesday.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "pull1.10x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Take up fishing, Gus",
+       "detail": "Free",
+       "reply": "He brings you a very small fish.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "priya",
+   "title": "Partner",
+   "cards": [
+    {
+     "id": "priya_4",
+     "who": "priya",
+     "gap": 10,
+     "after": null,
+     "text": "\"They offered me partner. More money, no evenings. Or I open a tiny office of my own above the bakery. You run your own place. Is it worth it?\"",
+     "options": [
+      {
+       "label": "Every single day",
+       "detail": "Free",
+       "reply": "\"That's what I hoped you'd say.\" She resigns at 14:05.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "own",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Take the money first",
+       "detail": "Free",
+       "reply": "\"Two years. Then I'm out.\" She writes the date on her hand.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "partner",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "priya_5",
+     "who": "priya",
+     "gap": 20,
+     "after": [
+      "priya_4",
+      null
+     ],
+     "text": "\"If anybody ever sends you a contract with small print, call me before you sign. Promise?\"",
+     "options": [
+      {
+       "label": "I promise",
+       "detail": "She will help if a big company comes knocking",
+       "reply": "She leaves her card. On the back: 'No charge. Extra fries.'",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "lawyer",
+       "needsCard": null,
+       "keep": "Priya's card"
+      },
+      {
+       "label": "What small print?",
+       "detail": "Free",
+       "reply": "She sighs, and explains small print for an hour.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "lawyer",
+       "needsCard": null,
+       "keep": "Priya's card"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "mei",
+   "title": "Page 100",
+   "cards": [
+    {
+     "id": "mei_4",
+     "who": "mei",
+     "gap": 9,
+     "after": null,
+     "text": "\"The Daily Bite saw my notebook. They want a column: 'Mei's Lunch'. I'd have to be fair to everybody. Even you.\"",
+     "options": [
+      {
+       "label": "Be fair. We can take it",
+       "detail": "Free",
+       "reply": "\"Good answer. Plus half a point.\"",
+       "effects": [
+        "h+1",
+        "pull1.08x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Fair-ish?",
+       "detail": "Free",
+       "reply": "\"Minus half a point.\" But she smiles.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "mei_5",
+     "who": "mei",
+     "gap": 24,
+     "after": [
+      "mei_4",
+      null
+     ],
+     "text": "\"I've reached page 100. The last page of the notebook. I've saved it for something special.\"",
+     "options": [
+      {
+       "label": "Cook her something new",
+       "detail": "$20",
+       "reply": "She writes one word. She won't tell you which.",
+       "effects": [
+        "$-20",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Page 100"
+      },
+      {
+       "label": "Buy her a new notebook",
+       "detail": "$8",
+       "reply": "\"Volume two,\" she writes. \"Same place.\"",
+       "effects": [
+        "$-8",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Page 100"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "tom",
+   "title": "It's an app for...",
+   "cards": [
+    {
+     "id": "tom_4",
+     "who": "tom",
+     "gap": 9,
+     "after": null,
+     "text": "\"Okay. It's an app that tells you which lunch line is shortest. We need a first restaurant. And, um, two hundred dollars.\"",
+     "options": [
+      {
+       "label": "Put in $200",
+       "detail": "Might come back bigger. Might not",
+       "reply": "\"You won't regret this! Probably!\"",
+       "effects": [
+        "$-200",
+        "h+1"
+       ],
+       "flag": "invested",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "We'll be the first restaurant",
+       "detail": "Free",
+       "reply": "A little green dot appears on your window.",
+       "effects": [
+        "h+1",
+        "pull1.05x5"
+       ],
+       "flag": "listed",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Good luck, Tom",
+       "detail": "Nothing changes",
+       "reply": "He's already on the phone.",
+       "effects": [],
+       "flag": "no",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "tom_5",
+     "who": "tom",
+     "gap": 30,
+     "after": [
+      "tom_4",
+      "invested"
+     ],
+     "text": "\"We sold it! To a map company! I don't fully understand the map company! But this is yours.\"",
+     "options": [
+      {
+       "label": "Thank you, Tom",
+       "detail": "+$520",
+       "reply": "He orders one of everything and cries into the soup.",
+       "effects": [
+        "$+520",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The first green dot"
+      },
+      {
+       "label": "Put it in your next idea",
+       "detail": "He names it after you",
+       "reply": "It's an app for finding your keys. It's quite good.",
+       "effects": [
+        "h+1",
+        "pull1.10x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The first green dot"
+      }
+     ]
+    },
+    {
+     "id": "tom_6",
+     "who": "tom",
+     "gap": 30,
+     "after": [
+      "tom_4",
+      "listed"
+     ],
+     "text": "\"The app's done. We ran out of money. Turns out people like standing in line, if the line's here. Can I just... eat?\"",
+     "options": [
+      {
+       "label": "Sit down, Tom",
+       "detail": "$10",
+       "reply": "He switches his phone off. First time in four years.",
+       "effects": [
+        "$-10",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "You could help with our deliveries page",
+       "detail": "Free",
+       "reply": "He fixes it in an afternoon. More orders come in.",
+       "effects": [
+        "h+1",
+        "pull1.08x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "ruth",
+   "title": "A postcard from Lagos",
+   "cards": [
+    {
+     "id": "ruth_4",
+     "who": "ruth",
+     "gap": 10,
+     "after": null,
+     "text": "A postcard with a yellow bus on it: \"My sister cried, I cried, the taxi driver cried. The jollof is better than yours. Everything else, no. Ruth\"",
+     "options": [
+      {
+       "label": "Pin it by the till",
+       "detail": "Free",
+       "reply": "Guests ask about it all week.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Postcard from Lagos"
+      },
+      {
+       "label": "Ask for the jollof recipe",
+       "detail": "Free",
+       "reply": "\"Not on a postcard. In person.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "recipe",
+       "needsCard": null,
+       "keep": "Postcard from Lagos"
+      }
+     ],
+     "post": true
+    },
+    {
+     "id": "ruth_5",
+     "who": "ruth",
+     "gap": 16,
+     "after": [
+      "ruth_4",
+      null
+     ],
+     "text": "\"No more six floors a night. I've started my own cleaning company. Two people so far. I'm one of them.\"",
+     "options": [
+      {
+       "label": "You're hired for our deep clean",
+       "detail": "$60. The place shines",
+       "reply": "\"I found a fork from last year.\"",
+       "effects": [
+        "$-60",
+        "h+1",
+        "clean+20"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I'll tell everyone on the block",
+       "detail": "Free",
+       "reply": "By Friday there are five of them.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "marisol",
+   "title": "Bright yellow",
+   "cards": [
+    {
+     "id": "marisol_4",
+     "who": "marisol",
+     "gap": 8,
+     "after": null,
+     "text": "\"A pipe burst. Water everywhere. I've got forty people's shirts and no floor. Can I hang them at your place, just today?\"",
+     "options": [
+      {
+       "label": "Hang them everywhere",
+       "detail": "Free",
+       "reply": "Your place smells of soap. People love it.",
+       "effects": [
+        "h+1",
+        "pull1.05x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I'll send someone to help",
+       "detail": "$30",
+       "reply": "The floor is dry by noon.",
+       "effects": [
+        "$-30",
+        "h+1",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "marisol_5",
+     "who": "marisol",
+     "gap": 18,
+     "after": [
+      "marisol_4",
+      null
+     ],
+     "text": "\"It's finished. Yellow walls, new machines. I put a bench by the window that faces you. So people can wait for their wash with a snack.\"",
+     "options": [
+      {
+       "label": "Give out a 'wash and eat' deal",
+       "detail": "$25",
+       "reply": "Spin cycle: 40 minutes. Lunch: 35.",
+       "effects": [
+        "$-25",
+        "h+1",
+        "pull1.10x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Wash and eat"
+      },
+      {
+       "label": "Come and open it with a cake",
+       "detail": "$12",
+       "reply": "Her mother cuts the ribbon.",
+       "effects": [
+        "$-12",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Wash and eat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "jun",
+   "title": "The 42 bus",
+   "cards": [
+    {
+     "id": "jun_4",
+     "who": "jun",
+     "gap": 9,
+     "after": null,
+     "text": "\"My daughter Mika has to study a real business for her class. She picked yours. She has eleven pages of questions.\"",
+     "options": [
+      {
+       "label": "Answer all eleven pages",
+       "detail": "Free",
+       "reply": "She finds $40 a week you were wasting.",
+       "effects": [
+        "h+1",
+        "$+40"
+       ],
+       "flag": "mika",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Let her work a day here",
+       "detail": "Free",
+       "reply": "\"Now I understand page seven,\" she says, holding a mop.",
+       "effects": [
+        "h+1",
+        "morale+3"
+       ],
+       "flag": "mika",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "jun_5",
+     "who": "jun",
+     "gap": 40,
+     "after": [
+      "jun_4",
+      null
+     ],
+     "text": "\"Graduation is Saturday. Front row, two seats. One's for me. She says the other one's for you.\"",
+     "options": [
+      {
+       "label": "I wouldn't miss it",
+       "detail": "Free",
+       "reply": "Jun cheers so loudly they ask him to sit down.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Mika's graduation"
+      },
+      {
+       "label": "Party here afterwards!",
+       "detail": "$50",
+       "reply": "The 42 bus is parked outside. Officially it broke down.",
+       "effects": [
+        "$-50",
+        "h+1",
+        "pull1.08x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Mika's graduation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "kofi",
+   "title": "Night ward",
+   "cards": [
+    {
+     "id": "kofi_4",
+     "who": "kofi",
+     "gap": 9,
+     "after": null,
+     "text": "\"First week on the ward. I have the night shift with a nurse called Nina. She says: 'You know the corner stand?' I said I know THE cook.\"",
+     "options": [
+      {
+       "label": "Send a box for the night shift",
+       "detail": "$25",
+       "reply": "The box comes back empty, with a thank-you card.",
+       "effects": [
+        "$-25",
+        "h+1",
+        "h+1:nina"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Tell Nina hello",
+       "detail": "Free",
+       "reply": "\"She says hello back, and don't change the fries.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "kofi_5",
+     "who": "kofi",
+     "gap": 20,
+     "after": [
+      "kofi_4",
+      null
+     ],
+     "text": "\"I'm moving out. My own flat! It has a kitchen. I've made toast twice. Would you teach me one real dish?\"",
+     "options": [
+      {
+       "label": "Come in before opening",
+       "detail": "Free",
+       "reply": "He burns it, twice, then doesn't.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Kofi's first dinner"
+      },
+      {
+       "label": "Here's a good pan",
+       "detail": "$18",
+       "reply": "He sends a photo of an egg. It's a very good egg.",
+       "effects": [
+        "$-18",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Kofi's first dinner"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "lupe",
+   "title": "Fifty years on the block",
+   "cards": [
+    {
+     "id": "lupe_4",
+     "who": "lupe",
+     "gap": 9,
+     "after": null,
+     "text": "\"A man in a suit wants to buy my building. He says 'modern living'. I've lived modern for fifty years, thank you.\"",
+     "options": [
+      {
+       "label": "Help her write to the city",
+       "detail": "Free",
+       "reply": "She adds four pages of her own.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "letter",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Collect names at the till",
+       "detail": "Free. Neighbours stop by to sign",
+       "reply": "Six hundred and twelve names.",
+       "effects": [
+        "h+1",
+        "pull1.08x3"
+       ],
+       "flag": "names",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "lupe_5",
+     "who": "lupe",
+     "gap": 16,
+     "after": [
+      "lupe_4",
+      null
+     ],
+     "text": "\"The city said no to the suit. They put up a little plaque instead. It has my name on it. I'm not even dead!\"",
+     "options": [
+      {
+       "label": "Throw a block party",
+       "detail": "$70",
+       "reply": "Four closed restaurants' worth of stories.",
+       "effects": [
+        "$-70",
+        "h+1",
+        "pull1.12x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Doña Lupe's plaque"
+      },
+      {
+       "label": "A plaque deserves a good lunch",
+       "detail": "$12",
+       "reply": "\"I bet on you,\" she says. \"I never lose.\"",
+       "effects": [
+        "$-12",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Doña Lupe's plaque"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "ray",
+   "title": "The nephew",
+   "cards": [
+    {
+     "id": "ray_4",
+     "who": "ray",
+     "gap": 9,
+     "after": null,
+     "text": "\"My nephew Kaz fixed his first engine alone. Then dropped a wrench in it. Then fixed it again. I nearly said I was proud.\"",
+     "options": [
+      {
+       "label": "Say it, Ray",
+       "detail": "Free",
+       "reply": "He does. Then both of them clean the same wrench for ten minutes.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "said",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Bring him to lunch",
+       "detail": "$12",
+       "reply": "Kaz eats like an engine.",
+       "effects": [
+        "$-12",
+        "h+1"
+       ],
+       "flag": "said",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "ray_5",
+     "who": "ray",
+     "gap": 20,
+     "after": [
+      "ray_4",
+      null
+     ],
+     "text": "\"The sign on the garage. It says Kowalski. I'm having it changed to 'Kowalski and Kowalski'. Think that's too much?\"",
+     "options": [
+      {
+       "label": "It's perfect",
+       "detail": "Free",
+       "reply": "Kaz pretends to have dust in his eyes.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Kowalski and Kowalski"
+      },
+      {
+       "label": "Dinner's on us tonight",
+       "detail": "$25",
+       "reply": "Ray fixes your oven door on the way out.",
+       "effects": [
+        "$-25",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Kowalski and Kowalski"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "kiko",
+   "title": "Side B",
+   "cards": [
+    {
+     "id": "kiko_4",
+     "who": "kiko",
+     "gap": 9,
+     "after": null,
+     "text": "\"The record's pressed. Real vinyl. The track about your place is side B, last one. The last one's always the good one. Launch party here?\"",
+     "options": [
+      {
+       "label": "Let's do it",
+       "detail": "$40. It gets loud and busy",
+       "reply": "The bass moves the forks.",
+       "effects": [
+        "$-40",
+        "h+1",
+        "pull1.15x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Side B, last track"
+      },
+      {
+       "label": "Play it here on a quiet evening",
+       "detail": "Free",
+       "reply": "Twelve people listen. Nobody talks.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Side B, last track"
+      }
+     ]
+    },
+    {
+     "id": "kiko_5",
+     "who": "kiko",
+     "gap": 22,
+     "after": [
+      "kiko_4",
+      null
+     ],
+     "text": "\"They want me on tour. Nine cities. My mother says eat vegetables. You're the only one who knows I don't.\"",
+     "options": [
+      {
+       "label": "Pack him a vegetable box",
+       "detail": "$15. He tours for 28 days",
+       "reply": "A photo from every city: him, the box, thumbs up.",
+       "effects": [
+        "$-15",
+        "h+1",
+        "away3:kiko",
+        "back31:kiko"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Go play, eat what you like",
+       "detail": "Free. He tours for 28 days",
+       "reply": "He comes back thinner and with better stories.",
+       "effects": [
+        "h+1",
+        "away3:kiko",
+        "back31:kiko"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "bea",
+   "title": "Bea's",
+   "cards": [
+    {
+     "id": "bea_4",
+     "who": "bea",
+     "gap": 8,
+     "after": null,
+     "text": "\"Opening night's in three days and I have no food. Just drinks and nerves. Would you do the snacks?\"",
+     "options": [
+      {
+       "label": "Do the snacks for free",
+       "detail": "$60. Her guests hear about you",
+       "reply": "\"What do I owe you?\" \"A drink.\" \"For life, then.\"",
+       "effects": [
+        "$-60",
+        "h+1",
+        "pull1.10x5"
+       ],
+       "flag": "free",
+       "needsCard": null,
+       "keep": "First night at Bea's"
+      },
+      {
+       "label": "Do them at a fair price",
+       "detail": "She pays $140",
+       "reply": "Every plate comes back empty.",
+       "effects": [
+        "$+140",
+        "h+1"
+       ],
+       "flag": "paid",
+       "needsCard": null,
+       "keep": "First night at Bea's"
+      }
+     ]
+    },
+    {
+     "id": "bea_5",
+     "who": "bea",
+     "gap": 20,
+     "after": [
+      "bea_4",
+      null
+     ],
+     "text": "\"A month in. I made my first profit: eleven dollars. I framed it. How did you get through the first year?\"",
+     "options": [
+      {
+       "label": "Tell her about your worst day",
+       "detail": "Free",
+       "reply": "She laughs until midnight.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Send each other guests",
+       "detail": "Free",
+       "reply": "'Dinner there, drinks at Bea's.' It works both ways.",
+       "effects": [
+        "h+1",
+        "pull1.08x7"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "frank",
+   "title": "The last club piano",
+   "cards": [
+    {
+     "id": "frank_4",
+     "who": "frank",
+     "gap": 9,
+     "after": null,
+     "text": "\"They're throwing out the club's old piano. Eighty-eight keys, eighty-one work. I learned on that thing.\"",
+     "options": [
+      {
+       "label": "Give it a home here",
+       "detail": "$90 to move it",
+       "reply": "He plays until the last guest leaves. That's him.",
+       "effects": [
+        "$-90",
+        "h+1",
+        "pull1.05x5"
+       ],
+       "flag": "piano",
+       "needsCard": null,
+       "keep": "Eighty-one good keys"
+      },
+      {
+       "label": "Help him find a school for it",
+       "detail": "Free",
+       "reply": "A room full of children learns which seven notes are missing.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "school",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "frank_5",
+     "who": "frank",
+     "gap": 18,
+     "after": [
+      "frank_4",
+      null
+     ],
+     "text": "\"Somebody recorded me on a telephone. Two million people watched it. I asked my niece: is that a lot?\"",
+     "options": [
+      {
+       "label": "It's a lot, Frank",
+       "detail": "Free",
+       "reply": "\"Huh,\" he says, and orders the carbonara.",
+       "effects": [
+        "h+1",
+        "pull1.15x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Two million"
+      },
+      {
+       "label": "Play again Thursday, for all of them",
+       "detail": "$20 for chairs",
+       "reply": "The street is full. He plays your song last.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "pull1.20x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Two million"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "zoe",
+   "title": "Zoe Park: Table for One",
+   "cards": [
+    {
+     "id": "zoe_4",
+     "who": "zoe",
+     "gap": 9,
+     "after": null,
+     "text": "\"They want to film my show. Working title: 'Table for One'. Eleven minutes of it is you. Are you going to sue me?\"",
+     "options": [
+      {
+       "label": "Depends. Is it funny?",
+       "detail": "Free",
+       "reply": "She does all eleven minutes at the counter. It's funny.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Film it here!",
+       "detail": "$30. A busy evening",
+       "reply": "You get the biggest laugh by dropping a tray.",
+       "effects": [
+        "$-30",
+        "h+1",
+        "pull1.15x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Table for One"
+      }
+     ]
+    },
+    {
+     "id": "zoe_5",
+     "who": "zoe",
+     "gap": 24,
+     "after": [
+      "zoe_4",
+      null
+     ],
+     "text": "\"The show's out. Somebody recognised me in a shop. I hid behind the melons. Can I have my normal table and nobody looks at me?\"",
+     "options": [
+      {
+       "label": "Corner table, back to the room",
+       "detail": "Free",
+       "reply": "She writes the next show there. It's about melons.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Table for One"
+      },
+      {
+       "label": "I'll bring you a fake moustache",
+       "detail": "$3",
+       "reply": "It works too well. You charge her a stranger's price.",
+       "effects": [
+        "$-3",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Table for One"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "lenny",
+   "title": "Last shortcut",
+   "cards": [
+    {
+     "id": "lenny_4",
+     "who": "lenny",
+     "gap": 9,
+     "after": null,
+     "text": "\"The taxi's done 600,000 miles. The mechanic took his hat off when he saw it. New car, or do I hang up the keys?\"",
+     "options": [
+      {
+       "label": "One more car, Lenny",
+       "detail": "Free",
+       "reply": "The new one's electric. \"I can hear myself think. Terrible.\"",
+       "effects": [
+        "h+1",
+        "pull1.05x4"
+       ],
+       "flag": "drives",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Thirty years is a fine number",
+       "detail": "Free",
+       "reply": "He keeps the keys on a hook by his bed.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "stops",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "lenny_5",
+     "who": "lenny",
+     "gap": 18,
+     "after": [
+      "lenny_4",
+      "drives"
+     ],
+     "text": "\"Picked up a lady tonight. Said: 'Take me somewhere good.' I didn't even start the meter.\"",
+     "options": [
+      {
+       "label": "What did she think?",
+       "detail": "Free",
+       "reply": "\"She's outside. She wants the recipe.\"",
+       "effects": [
+        "h+1",
+        "pull1.08x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The roof light"
+      },
+      {
+       "label": "Lenny's guests get a free drink",
+       "detail": "$20",
+       "reply": "He brings four more before midnight.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "pull1.12x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The roof light"
+      }
+     ]
+    },
+    {
+     "id": "lenny_6",
+     "who": "lenny",
+     "gap": 18,
+     "after": [
+      "lenny_4",
+      "stops"
+     ],
+     "text": "\"I drew a map. All my shortcuts, thirty years of them. No use to me now. Somebody should have it.\"",
+     "options": [
+      {
+       "label": "Hang it on our wall",
+       "detail": "$10",
+       "reply": "Couriers stop in just to study it.",
+       "effects": [
+        "$-10",
+        "h+1",
+        "pull1.10x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Lenny's map"
+      },
+      {
+       "label": "Give it to a young driver",
+       "detail": "Free",
+       "reply": "He teaches the first one himself. From the passenger seat.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The roof light"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "ines",
+   "title": "Four seasons",
+   "cards": [
+    {
+     "id": "ines_4",
+     "who": "ines",
+     "gap": 9,
+     "after": null,
+     "text": "\"I have spring, summer and winter. For autumn I need the light at seven in the morning, from inside your window. Would you open for me?\"",
+     "options": [
+      {
+       "label": "Come at seven. I'll make coffee",
+       "detail": "$4",
+       "reply": "Neither of you speaks for an hour. It's a good hour.",
+       "effects": [
+        "$-4",
+        "h+1"
+       ],
+       "flag": "early",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Take the key",
+       "detail": "Free",
+       "reply": "The key comes back with paint on it.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "key",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "ines_5",
+     "who": "ines",
+     "gap": 20,
+     "after": [
+      "ines_4",
+      null
+     ],
+     "text": "\"The four pictures hang in the city museum. The label says: 'Seen from a kitchen window.' That is you. You are in the museum.\"",
+     "options": [
+      {
+       "label": "Close early and go together",
+       "detail": "$60 in lost trade",
+       "reply": "The guard has to ask you both to leave at closing.",
+       "effects": [
+        "$-60",
+        "h+1",
+        "morale+5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Seen from a kitchen window"
+      },
+      {
+       "label": "Put up the museum poster",
+       "detail": "Free",
+       "reply": "Visitors come to find the window.",
+       "effects": [
+        "h+1",
+        "pull1.10x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Seen from a kitchen window"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "walter",
+   "title": "Thirteen candles",
+   "cards": [
+    {
+     "id": "walter_4",
+     "who": "walter",
+     "gap": 9,
+     "after": null,
+     "text": "\"Biscuit turns thirteen on Sunday. The vet says no cake. Biscuit says otherwise.\"",
+     "options": [
+      {
+       "label": "A cake made of sausage",
+       "detail": "$6",
+       "reply": "Eaten in four seconds. A park record.",
+       "effects": [
+        "$-6",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Biscuit's thirteenth"
+      },
+      {
+       "label": "Invite every dog in the park",
+       "detail": "$20. A very busy, very hairy day",
+       "reply": "Nineteen dogs. One squirrel, badly informed.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "pull1.10x2",
+        "clean-10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Biscuit's thirteenth"
+      }
+     ]
+    },
+    {
+     "id": "walter_5",
+     "who": "walter",
+     "gap": 22,
+     "after": [
+      "walter_4",
+      null
+     ],
+     "text": "\"Found a letter behind my old post bag. Forty years late. It's a love letter, and the house is still there. Should I deliver it?\"",
+     "options": [
+      {
+       "label": "A postman delivers",
+       "detail": "Free",
+       "reply": "They read it on the doorstep, together, laughing.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I'll come with you",
+       "detail": "Free",
+       "reply": "Biscuit rings the bell with his nose.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The late letter"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "jade",
+   "title": "The finish line",
+   "cards": [
+    {
+     "id": "jade_4",
+     "who": "jade",
+     "gap": 9,
+     "after": null,
+     "text": "\"The park run is too big for the bandstand. Three hundred people need a finish line. And, honestly, breakfast.\"",
+     "options": [
+      {
+       "label": "Finish at our door",
+       "detail": "$30 for water and fruit",
+       "reply": "Three hundred red faces, all hungry.",
+       "effects": [
+        "$-30",
+        "h+1",
+        "pull1.20x2"
+       ],
+       "flag": "door",
+       "needsCard": null,
+       "keep": "Finish line"
+      },
+      {
+       "label": "Give the winner a free meal",
+       "detail": "$12",
+       "reply": "The winner is seventy-one.",
+       "effects": [
+        "$-12",
+        "h+1"
+       ],
+       "flag": "meal",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "jade_5",
+     "who": "jade",
+     "gap": 20,
+     "after": [
+      "jade_4",
+      null
+     ],
+     "text": "\"Somebody signed you up. Number 301. It might have been me. It's only five kilometres.\"",
+     "options": [
+      {
+       "label": "I'll do it",
+       "detail": "Free",
+       "reply": "You come 299th. The crowd goes wild.",
+       "effects": [
+        "h+1",
+        "morale+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Number 301"
+      },
+      {
+       "label": "I'll send the whole team",
+       "detail": "$20 for shirts",
+       "reply": "They hold hands over the line. Two of them get lost.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "morale+12"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Number 301"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "novak",
+   "title": "Growing up",
+   "cards": [
+    {
+     "id": "novak_4",
+     "who": "novak",
+     "gap": 10,
+     "after": null,
+     "text": "\"Milo's birthday. He's fifteen, so he wants no party, no songs and no family. So we booked a table for all of us. Quietly.\"",
+     "options": [
+      {
+       "label": "One small candle, no singing",
+       "detail": "$5",
+       "reply": "\"Thanks for not being weird,\" Milo says. High praise.",
+       "effects": [
+        "$-5",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "The whole kitchen sings",
+       "detail": "Free",
+       "reply": "Milo dies of shame, then has seconds.",
+       "effects": [
+        "h+1",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "novak_5",
+     "who": "novak",
+     "gap": 56,
+     "after": [
+      "novak_4",
+      null
+     ],
+     "text": "\"Milo is sixteen. He'd like to earn his own money. He wrote a letter. He wouldn't let us read it.\"",
+     "options": [
+      {
+       "label": "Read it and say yes",
+       "detail": "Milo applies for a job (server, weekends, learns fast)",
+       "reply": "The letter says: 'I have been practising with your trays for years.'",
+       "effects": [
+        "hire:milo",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Milo's letter"
+      },
+      {
+       "label": "Ask again next summer",
+       "detail": "Nothing changes",
+       "reply": "He nods like a grown-up.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "ana",
+   "title": "The night flower",
+   "cards": [
+    {
+     "id": "ana_4",
+     "who": "ana",
+     "gap": 9,
+     "after": null,
+     "text": "\"The moonflower opens once in seven years. For one night. It smells like old cheese and it's the most beautiful thing. It could be any day now.\"",
+     "options": [
+      {
+       "label": "Keep the kitchen open for the watchers",
+       "detail": "$25",
+       "reply": "Forty people with torches and blankets eat soup at midnight.",
+       "effects": [
+        "$-25",
+        "h+1",
+        "pull1.12x2"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Pressed moonflower"
+      },
+      {
+       "label": "Watch it with her",
+       "detail": "Free",
+       "reply": "At 02:14 it opens. Nobody says a word.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Pressed moonflower"
+      }
+     ]
+    },
+    {
+     "id": "ana_5",
+     "who": "ana",
+     "gap": 18,
+     "after": [
+      "ana_4",
+      null
+     ],
+     "text": "\"The glasshouse has one empty bed. I could grow herbs for you. Real ones. In exchange for lunch, forever.\"",
+     "options": [
+      {
+       "label": "Lunch forever",
+       "detail": "$40 for seeds",
+       "reply": "Guests ask what's different. It's the basil.",
+       "effects": [
+        "$-40",
+        "h+1",
+        "rate+0.1x10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Grow something nobody's tasted",
+       "detail": "$20",
+       "reply": "It's purple. Everybody tries it once.",
+       "effects": [
+        "$-20",
+        "h+1",
+        "pull1.08x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "hana",
+   "title": "Chapter one",
+   "cards": [
+    {
+     "id": "hana_4",
+     "who": "hana",
+     "gap": 9,
+     "after": null,
+     "text": "\"The book comes out Tuesday. It's called 'The 08:12'. The publisher wants a launch in a bookshop. I said it has to be at a counter, standing up.\"",
+     "options": [
+      {
+       "label": "Launch it at 07:50",
+       "detail": "$25. A big morning",
+       "reply": "The 08:12 leaves four minutes late. Bert allows it.",
+       "effects": [
+        "$-25",
+        "h+1",
+        "pull1.15x2"
+       ],
+       "flag": "launch",
+       "needsCard": null,
+       "keep": "The 08:12, signed"
+      },
+      {
+       "label": "Keep a pile by the till",
+       "detail": "Free",
+       "reply": "You sell thirty with the coffee.",
+       "effects": [
+        "$+45",
+        "h+1"
+       ],
+       "flag": "pile",
+       "needsCard": null,
+       "keep": "The 08:12, signed"
+      }
+     ]
+    },
+    {
+     "id": "hana_5",
+     "who": "hana",
+     "gap": 22,
+     "after": [
+      "hana_4",
+      null
+     ],
+     "text": "\"I quit the job. I don't need the train any more. I got up at seven, got dressed and came anyway. Is that sad?\"",
+     "options": [
+      {
+       "label": "It's breakfast",
+       "detail": "Free",
+       "reply": "She draws on your napkins now. You keep every one.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Napkin drawings"
+      },
+      {
+       "label": "This can be your desk",
+       "detail": "Free",
+       "reply": "Table three, 07:50 to 11:00. Please don't move the pens.",
+       "effects": [
+        "h+1",
+        "pull1.05x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Napkin drawings"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "bert",
+   "title": "All change",
+   "cards": [
+    {
+     "id": "bert_4",
+     "who": "bert",
+     "gap": 9,
+     "after": null,
+     "text": "\"They're putting in machines. Doors shut on their own, a voice says 'mind the gap'. It's my voice, mind. They recorded me. But they don't need the rest.\"",
+     "options": [
+      {
+       "label": "The station needs you, Bert. Say so",
+       "detail": "Free. Guests sign a letter",
+       "reply": "\"Fine,\" says the railway. \"He can stay until he drops.\"",
+       "effects": [
+        "h+1",
+        "pull1.05x3"
+       ],
+       "flag": "stays",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Then retire like a king",
+       "detail": "$40 for a send-off",
+       "reply": "Every driver blows the horn for a full minute.",
+       "effects": [
+        "$-40",
+        "h+1",
+        "pull1.10x1"
+       ],
+       "flag": "retires",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "bert_5",
+     "who": "bert",
+     "gap": 18,
+     "after": [
+      "bert_4",
+      null
+     ],
+     "text": "\"I've got something for you. The old platform clock. It runs four minutes slow. That way nobody who eats here ever misses a train.\"",
+     "options": [
+      {
+       "label": "Hang it over the counter",
+       "detail": "$15",
+       "reply": "People check it, relax and order dessert.",
+       "effects": [
+        "$-15",
+        "h+1",
+        "rate+0.05x14"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The slow clock"
+      },
+      {
+       "label": "I can't take that, Bert",
+       "detail": "Free",
+       "reply": "\"Then I'll hang it myself.\" He does. It's crooked.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The slow clock"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "amara",
+   "title": "A shop with a door",
+   "cards": [
+    {
+     "id": "amara_4",
+     "who": "amara",
+     "gap": 9,
+     "after": null,
+     "text": "\"There's a little shop free by the exit. With a door! I've never had a door. The rent makes my knees weak.\"",
+     "options": [
+      {
+       "label": "Order your table flowers from her",
+       "detail": "$50",
+       "reply": "\"My first contract. With a door!\"",
+       "effects": [
+        "$-50",
+        "h+1",
+        "rate+0.05x14"
+       ],
+       "flag": "shop",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Do the sums together",
+       "detail": "Free",
+       "reply": "It works out. Just. She checks it four times.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "shop",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "amara_5",
+     "who": "amara",
+     "gap": 20,
+     "after": [
+      "amara_4",
+      null
+     ],
+     "text": "\"I still have the first bucket. The tulip one. I'd like you to have it. Put umbrellas in it, or a mop. Not a mop.\"",
+     "options": [
+      {
+       "label": "Tulips. Always tulips",
+       "detail": "$8",
+       "reply": "They're changed every Monday. You never see who does it.",
+       "effects": [
+        "$-8",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The first bucket"
+      },
+      {
+       "label": "Umbrellas",
+       "detail": "Free",
+       "reply": "\"Good. It's useful, like me.\"",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The first bucket"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "felix",
+   "title": "The hundred stairs",
+   "cards": [
+    {
+     "id": "felix_4",
+     "who": "felix",
+     "gap": 9,
+     "after": null,
+     "text": "\"There's a courier race. Forty parcels, a hundred staircases, one city. I've got the legs. I need a sponsor. And a sandwich.\"",
+     "options": [
+      {
+       "label": "Sponsor him",
+       "detail": "$40. Your name's on his back",
+       "reply": "He comes second. The winner had an electric bike.",
+       "effects": [
+        "$-40",
+        "h+1",
+        "pull1.10x4"
+       ],
+       "flag": "ran",
+       "needsCard": null,
+       "keep": "Race number 7"
+      },
+      {
+       "label": "Just the sandwich",
+       "detail": "$5",
+       "reply": "He finishes. The sandwich doesn't.",
+       "effects": [
+        "$-5",
+        "h+1"
+       ],
+       "flag": "ran",
+       "needsCard": null,
+       "keep": "Race number 7"
+      }
+     ]
+    },
+    {
+     "id": "felix_5",
+     "who": "felix",
+     "gap": 18,
+     "after": [
+      "felix_4",
+      null
+     ],
+     "text": "\"Three of us are starting our own courier firm. No boss. Good bikes. We'd carry your orders like they were eggs.\"",
+     "options": [
+      {
+       "label": "Give them your busiest evening",
+       "detail": "$30",
+       "reply": "Not one spilled soup.",
+       "effects": [
+        "$-30",
+        "h+1",
+        "rate+0.05x10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Lend them a corner to park",
+       "detail": "Free",
+       "reply": "There are now eleven bikes. And a dog.",
+       "effects": [
+        "h+1",
+        "pull1.05x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "rosa_m",
+   "title": "Encore",
+   "cards": [
+    {
+     "id": "rosa_m_4",
+     "who": "rosa_m",
+     "gap": 9,
+     "after": null,
+     "text": "\"The eleven want to play in public. Two of them have practised. It'll be awful. They're so excited. Could they play here?\"",
+     "options": [
+      {
+       "label": "Open the doors, all of them",
+       "detail": "$15 for juice",
+       "reply": "It is awful. The street cheers for ten minutes.",
+       "effects": [
+        "$-15",
+        "h+1",
+        "pull1.05x2",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Eleven violins"
+      },
+      {
+       "label": "A quiet afternoon would suit us all",
+       "detail": "Free",
+       "reply": "Two guests cry. One of them from the music.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Eleven violins"
+      }
+     ]
+    },
+    {
+     "id": "rosa_m_5",
+     "who": "rosa_m",
+     "gap": 24,
+     "after": [
+      "rosa_m_4",
+      null
+     ],
+     "text": "\"The orchestra has a chair free. Second violin. At my age! I practised so softly last night that the cat stayed.\"",
+     "options": [
+      {
+       "label": "Play for us, right now",
+       "detail": "Free",
+       "reply": "The kitchen stops. Somebody burns the toast. Nobody minds.",
+       "effects": [
+        "h+1",
+        "morale+5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Go and take that chair",
+       "detail": "Free",
+       "reply": "She gets it. Her pupils are unbearable about it.",
+       "effects": [
+        "h+1",
+        "pull1.05x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "theatre2",
+   "title": "Row F, seat 13",
+   "cards": [
+    {
+     "id": "hugo_4",
+     "who": "hugo",
+     "gap": 9,
+     "after": null,
+     "text": "\"The lady who mends the costumes sits here at five. I sit here at seven. I've been coming a little earlier each week. I'm at six fifteen.\"",
+     "options": [
+      {
+       "label": "Edith stays later on Fridays",
+       "detail": "Free",
+       "reply": "Hugo arrives at five past five. With flowers, for no reason.",
+       "effects": [
+        "h+1",
+        "h+1:edith"
+       ],
+       "flag": "friday",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "You'll get there, Hugo",
+       "detail": "Free",
+       "reply": "Six ten. Six even. Five fifty.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": "slow",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "needs": "edith:4"
+    },
+    {
+     "id": "edith_4",
+     "who": "edith",
+     "gap": 12,
+     "after": [
+      "hugo_4",
+      null
+     ],
+     "text": "\"That gentleman asked me to a play. I told him: I've seen that play from behind for forty years. He said: 'Then come and see the front.'\"",
+     "options": [
+      {
+       "label": "Wear something you made",
+       "detail": "Free",
+       "reply": "She wears the queen's cloak. Nobody stops her.",
+       "effects": [
+        "h+1",
+        "h+1:hugo"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Supper before the show, on us",
+       "detail": "$18",
+       "reply": "They nearly miss the curtain.",
+       "effects": [
+        "$-18",
+        "h+1",
+        "h+1:hugo"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "hugo_5",
+     "who": "hugo",
+     "gap": 20,
+     "after": [
+      "edith_4",
+      null
+     ],
+     "text": "\"I've always booked two seats. The second one was for my wife. I asked her, in my way, if she'd mind. I don't think she minds.\"",
+     "options": [
+      {
+       "label": "Keep them a table for two",
+       "detail": "Free",
+       "reply": "Fridays, a quarter past five.",
+       "effects": [
+        "h+1",
+        "h+1:edith"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Row F, seats 12 and 13"
+      },
+      {
+       "label": "She'd be glad, Hugo",
+       "detail": "Free",
+       "reply": "He folds his ticket very carefully.",
+       "effects": [
+        "h+1",
+        "h+1:edith"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Row F, seats 12 and 13"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "marcus",
+   "title": "Not the butler",
+   "cards": [
+    {
+     "id": "marcus_4",
+     "who": "marcus",
+     "gap": 9,
+     "after": null,
+     "text": "\"They want me for a film. Four months away, a moustache, a horse. I'm terrified of horses. Do I say yes?\"",
+     "options": [
+      {
+       "label": "Say yes. Practise on Ray's bike",
+       "detail": "Free. He leaves for 40 days",
+       "reply": "The horse is called Trevor. They become close.",
+       "effects": [
+        "h+1",
+        "away5:marcus",
+        "back45:marcus"
+       ],
+       "flag": "film",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "The street needs you here",
+       "detail": "Free",
+       "reply": "He opens a season of his own. No butlers.",
+       "effects": [
+        "h+1",
+        "pull1.08x4"
+       ],
+       "flag": "stage",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "marcus_5",
+     "who": "marcus",
+     "gap": 50,
+     "after": [
+      "marcus_4",
+      null
+     ],
+     "text": "\"I have been asked in an interview where it all began. I said: 'A small table, before the show, with somebody who listened.' I meant you, obviously.\"",
+     "options": [
+      {
+       "label": "Frame the interview",
+       "detail": "$10",
+       "reply": "Page nine. You're a footnote. You've never been prouder.",
+       "effects": [
+        "$-10",
+        "h+1",
+        "pull1.12x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Page nine"
+      },
+      {
+       "label": "Your table's ready, sir",
+       "detail": "Free",
+       "reply": "He bows. Properly. Not like a butler.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Page nine"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "lila",
+   "title": "The tiny restaurant",
+   "cards": [
+    {
+     "id": "lila_4",
+     "who": "lila",
+     "gap": 9,
+     "after": null,
+     "text": "\"The show with your restaurant in it is closing. They'll throw the set away. It has working lamps. I made the menus by hand.\"",
+     "options": [
+      {
+       "label": "Save the little restaurant",
+       "detail": "$35",
+       "reply": "It sits on a shelf. The lamps still work.",
+       "effects": [
+        "$-35",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The tiny restaurant"
+      },
+      {
+       "label": "Save one tiny menu",
+       "detail": "Free",
+       "reply": "You need a magnifying glass. The prices are better than yours.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "One tiny menu"
+      }
+     ]
+    },
+    {
+     "id": "lila_5",
+     "who": "lila",
+     "gap": 20,
+     "after": [
+      "lila_4",
+      null
+     ],
+     "text": "\"Somebody wants me to design a real one. A real restaurant, with real walls. I don't know how real walls work!\"",
+     "options": [
+      {
+       "label": "Come and measure ours",
+       "detail": "Free",
+       "reply": "She measures everything, including you.",
+       "effects": [
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Redo a corner here first",
+       "detail": "$80",
+       "reply": "Everyone asks who did the corner.",
+       "effects": [
+        "$-80",
+        "h+1",
+        "rate+0.1x10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "penny",
+   "title": "The back row",
+   "cards": [
+    {
+     "id": "penny_4",
+     "who": "penny",
+     "gap": 12,
+     "after": null,
+     "text": "\"First term done. I was a tree, a storm and a very sad door. I missed your food in all three roles.\"",
+     "options": [
+      {
+       "label": "A plate for the sad door",
+       "detail": "$8",
+       "reply": "\"I've never felt so seen, as a door.\"",
+       "effects": [
+        "$-8",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Do the storm!",
+       "detail": "Free",
+       "reply": "Two tables ask to move. It's a very good storm.",
+       "effects": [
+        "h+1",
+        "pull1.05x1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "penny_5",
+     "who": "penny",
+     "gap": 40,
+     "after": [
+      "penny_4",
+      null
+     ],
+     "text": "\"I got a part! Theatre row! Eleven lines! The usher tonight will be watching ME from the back row!\"",
+     "options": [
+      {
+       "label": "Bring the whole team",
+       "detail": "$60",
+       "reply": "Your dishwasher shouts 'Bravo' at line two.",
+       "effects": [
+        "$-60",
+        "h+1",
+        "morale+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Eleven lines"
+      },
+      {
+       "label": "Leave flowers at the stage door",
+       "detail": "$10",
+       "reply": "The card says: 'From the cheap seats, with love.'",
+       "effects": [
+        "$-10",
+        "h+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Eleven lines"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "family",
+   "title": "The notebook",
+   "cards": [
+    {
+     "id": "fam_1",
+     "who": "relative",
+     "gap": 3,
+     "after": null,
+     "text": "Behind the loose panel under the counter is a tin box. Your relative goes quiet. \"That was Nana's. I thought it was gone. I put it there when I was nine, so nobody could sell it.\"",
+     "options": [
+      {
+       "label": "Open it together",
+       "detail": "Free",
+       "reply": "Inside: a recipe notebook, tied shut with an apron string.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Nana's tin box"
+      },
+      {
+       "label": "It's yours. You open it",
+       "detail": "Free",
+       "reply": "They hold it a while. \"Tomorrow,\" they say. It's open by morning.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Nana's tin box"
+      }
+     ],
+     "chapter": 1
+    },
+    {
+     "id": "fam_2",
+     "who": "relative",
+     "gap": 10,
+     "after": [
+      "fam_1",
+      null
+     ],
+     "text": "\"Nana sold food from a cart. Right here, next to the newsstand. She couldn't read well, so the recipes are drawings. Look: this one's an onion, crying.\"",
+     "options": [
+      {
+       "label": "Show it to Mrs. Okafor",
+       "detail": "Free",
+       "reply": "\"Your Nana gave me soup the day Tunde proposed. She drew that too.\"",
+       "effects": [
+        "h+1:okafor"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The crying onion"
+      },
+      {
+       "label": "Try to cook the crying onion",
+       "detail": "$10",
+       "reply": "It's terrible. Nana drew a smaller onion beside it. Less onion.",
+       "effects": [
+        "$-10",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The crying onion"
+      }
+     ],
+     "chapter": 2
+    },
+    {
+     "id": "fam_3",
+     "who": "relative",
+     "gap": 14,
+     "after": [
+      "fam_2",
+      null
+     ],
+     "text": "\"She lost the cart one winter. Couldn't pay a fine. I told everyone I'd buy the corner back one day. It took me thirty years. Then I handed it to you, because my knees gave up first.\"",
+     "options": [
+      {
+       "label": "Why didn't you tell me?",
+       "detail": "Free",
+       "reply": "\"You'd have been scared to change anything. She changed something every day.\"",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Put her name on the counter",
+       "detail": "$15",
+       "reply": "A small brass plate. Regulars touch it for luck.",
+       "effects": [
+        "$-15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Nana's brass plate"
+      }
+     ],
+     "chapter": 3
+    },
+    {
+     "id": "fam_4",
+     "who": "relative",
+     "gap": 14,
+     "after": [
+      "fam_3",
+      null
+     ],
+     "text": "One page is missing: the stew. There's only a drawing of four people round a pot. \"I know three of them. Me, Nana, Tunde. I never knew who the fourth one was.\"",
+     "options": [
+      {
+       "label": "Ask around the neighbourhood",
+       "detail": "Free",
+       "reply": "Old Sal looks at the page and sits down. \"That's me. I was sixteen. She gave me my first job.\"",
+       "effects": [
+        "h+1:sal"
+       ],
+       "flag": "sal",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Put the drawing in the paper",
+       "detail": "$20",
+       "reply": "Old Sal walks in holding the page. \"That's me. I was sixteen.\"",
+       "effects": [
+        "$-20",
+        "h+1:sal"
+       ],
+       "flag": "sal",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "fam_5",
+     "who": "relative",
+     "gap": 10,
+     "after": [
+      "fam_4",
+      null
+     ],
+     "text": "Sal remembers the taste. Your relative remembers the smell. You have a pot and a free evening.",
+     "options": [
+      {
+       "label": "Cook it until it's right",
+       "detail": "$30",
+       "reply": "The fourth pot. Sal puts down the spoon. Your relative goes outside for a minute.",
+       "effects": [
+        "$-30",
+        "dish:nana_stew"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Nana's stew, page 31"
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "fam_6",
+     "who": "relative",
+     "gap": 20,
+     "after": [
+      "fam_5",
+      null
+     ],
+     "text": "\"I found the fine that took her cart. Forty-one dollars. That's all it was.\" They put it on the counter, next to your day's takings.",
+     "options": [
+      {
+       "label": "Start a fund for small carts",
+       "detail": "$400. The city names it after her",
+       "reply": "The first one goes to a kid with a pancake pan.",
+       "effects": [
+        "$-400",
+        "pull1.10x5"
+       ],
+       "flag": "fund",
+       "needsCard": null,
+       "keep": "Nana's fund"
+      },
+      {
+       "label": "Frame it by the door",
+       "detail": "$10",
+       "reply": "People ask. You tell them. Every time.",
+       "effects": [
+        "$-10"
+       ],
+       "flag": "frame",
+       "needsCard": null,
+       "keep": "Forty-one dollars"
+      }
+     ],
+     "chapter": 6
+    },
+    {
+     "id": "fam_7",
+     "who": "relative",
+     "gap": 10,
+     "after": [
+      "fam_6",
+      null
+     ],
+     "text": "Your first franchise opens today. Your relative stands across the road, looking at the sign, holding the notebook. \"She had one cart. One. Look what you did with it.\"",
+     "options": [
+      {
+       "label": "Draw the last page together",
+       "detail": "Free",
+       "reply": "A very small cart, and a very long street. There's room for one more drawing.",
+       "effects": [
+        "morale+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The last page"
+      },
+      {
+       "label": "Give them the first plate",
+       "detail": "Free",
+       "reply": "Nana's stew. They eat it standing up, the way she did.",
+       "effects": [
+        "morale+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The last page"
+      }
+     ],
+     "chapter": 7,
+     "needs": "franchise"
+    }
+   ]
+  },
+  {
+   "arc": "marco",
+   "title": "The other side of the road",
+   "cards": [
+    {
+     "id": "marco_1",
+     "who": "marco",
+     "gap": 5,
+     "after": null,
+     "text": "Marco crosses the road at closing time with two sodas. \"Forty nights I've watched your light go off after mine. Who taught you to be this annoying?\"",
+     "options": [
+      {
+       "label": "You did",
+       "detail": "Free",
+       "reply": "He nearly smiles. He leaves one soda.",
+       "effects": [
+        "mood+1"
+       ],
+       "flag": "warm",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Go home, Marco",
+       "detail": "Free",
+       "reply": "\"There he is,\" he tells the soda.",
+       "effects": [
+        "mood-1"
+       ],
+       "flag": "cold",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 3
+    },
+    {
+     "id": "marco_2",
+     "who": "marco",
+     "gap": 14,
+     "after": [
+      "marco_1",
+      null
+     ],
+     "text": "The whole street goes dark. Marco turns up with a camping stove and a torch in his teeth. \"Your freezer or my freezer. We can save one. Mine's smaller. Let's save yours.\"",
+     "options": [
+      {
+       "label": "Cook everything together, for the street",
+       "detail": "Free. You split the takings",
+       "reply": "Candles, two grills, one line. The best night either of you has had in months.",
+       "effects": [
+        "$+90",
+        "mood+2",
+        "pull1.10x3"
+       ],
+       "flag": "friend",
+       "needsCard": null,
+       "keep": "The night with no lights"
+      },
+      {
+       "label": "Take his stove and thank him",
+       "detail": "Free",
+       "reply": "His freezer is lost. He says it was 'mostly ice cream'.",
+       "effects": [
+        "$+40",
+        "mood-1"
+       ],
+       "flag": "debt",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "marco_3",
+     "who": "marco",
+     "gap": 20,
+     "after": [
+      "marco_2",
+      null
+     ],
+     "text": "\"Mrs. Okafor taught me fractions with sausages. She still checks my prices.\" He looks at his stand. \"I got an offer for my spot. It's a phone shop. A phone shop!\"",
+     "options": [
+      {
+       "label": "What do you want to do?",
+       "detail": "Free",
+       "reply": "\"Nobody's asked me that. Give me a week.\"",
+       "effects": [
+        "mood+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Phone shops don't sell hot dogs",
+       "detail": "Free",
+       "reply": "\"No,\" he says. \"That's your problem, isn't it? You'd be bored.\"",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "marco_4",
+     "who": "marco",
+     "gap": 8,
+     "after": [
+      "marco_3",
+      null
+     ],
+     "text": "Marco puts his apron on your counter. It's folded. \"I've done my thinking. You say it first, though.\"",
+     "options": [
+      {
+       "label": "Be my partner",
+       "detail": "$60 a day for you, and he stops taking your guests",
+       "reply": "\"Fine. But the name stays Marco's.\"",
+       "effects": [
+        "marco:partner"
+       ],
+       "flag": "partner",
+       "needsCard": null,
+       "keep": "Marco's apron"
+      },
+      {
+       "label": "Let me buy you out",
+       "detail": "$2,500. His stand closes for good",
+       "reply": "He counts it twice. He hangs his apron on your hook on the way out.",
+       "effects": [
+        "$-2500",
+        "marco:closed"
+       ],
+       "flag": "bought",
+       "needsCard": null,
+       "keep": "Marco's apron"
+      },
+      {
+       "label": "Keep fighting me",
+       "detail": "Nothing changes, and he's happier than ever",
+       "reply": "\"Oh, thank goodness.\" He takes the apron back. \"Tomorrow, then.\"",
+       "effects": [
+        "mood+1",
+        "marco:fight"
+       ],
+       "flag": "fight",
+       "needsCard": null,
+       "keep": "A soda from Marco"
+      }
+     ],
+     "chapter": 6
+    },
+    {
+     "id": "marco_5",
+     "who": "marco",
+     "gap": 24,
+     "after": [
+      "marco_4",
+      "partner"
+     ],
+     "text": "\"I've been writing down what guests say about you. For the pact. It's all nice. I'm furious.\"",
+     "options": [
+      {
+       "label": "Read them all out",
+       "detail": "Free",
+       "reply": "He does the voices.",
+       "effects": [
+        "mood+1",
+        "morale+5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "What do they say about you?",
+       "detail": "Free",
+       "reply": "He goes pink and wipes a clean table.",
+       "effects": [
+        "mood+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "marco_6",
+     "who": "marco",
+     "gap": 24,
+     "after": [
+      "marco_4",
+      "bought"
+     ],
+     "text": "Marco is at your window, in line, like anybody. \"I slept until nine. Nine! It was awful. Are you hiring?\"",
+     "options": [
+      {
+       "label": "Always",
+       "detail": "Marco applies for a job (great cook)",
+       "reply": "He reorganises your grill in four minutes.",
+       "effects": [
+        "hire:marco"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Sit down. You're a guest now",
+       "detail": "$10",
+       "reply": "\"The bun's dry,\" he says, happily.",
+       "effects": [
+        "$-10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "marco_7",
+     "who": "marco",
+     "gap": 24,
+     "after": [
+      "marco_4",
+      "fight"
+     ],
+     "text": "A parcel, no note. It's a trophy: 'Second Best Hot Dog in Town'. It's from across the road.",
+     "options": [
+      {
+       "label": "Send him one back",
+       "detail": "$12. 'Third Best'",
+       "reply": "It's on his counter within the hour.",
+       "effects": [
+        "$-12",
+        "mood+1"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Second Best Hot Dog"
+      },
+      {
+       "label": "Put it in the window",
+       "detail": "Free",
+       "reply": "Guests think it's real. Marco is delighted.",
+       "effects": [
+        "mood+1",
+        "pull1.05x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Second Best Hot Dog"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "bigbun",
+   "title": "The offer",
+   "cards": [
+    {
+     "id": "bun_1",
+     "who": "bigbun",
+     "gap": 8,
+     "after": null,
+     "text": "Dale from Big Bun Express shakes your hand for too long. \"Head office loves what you do here. LOVES it. They'd love it even more with our logo on.\"",
+     "options": [
+      {
+       "label": "What are they offering?",
+       "detail": "Free",
+       "reply": "\"Numbers come later! Big ones!\"",
+       "effects": [],
+       "flag": "listen",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "No, thank you, Dale",
+       "detail": "Free",
+       "reply": "\"I'll tell them you said maybe.\"",
+       "effects": [],
+       "flag": "no",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "bun_2",
+     "who": "bigbun",
+     "gap": 16,
+     "after": [
+      "bun_1",
+      null
+     ],
+     "text": "A contract, thirty-one pages. $12,000 for your name, your recipes and, on page 27, 'the right to replace staff with buttons'.",
+     "options": [
+      {
+       "label": "Ask Priya to read it",
+       "detail": "Needs Priya's card",
+       "reply": "She circles page 27 so hard the paper tears.",
+       "effects": [
+        "h+1:priya"
+       ],
+       "flag": "priya",
+       "needsCard": "priya_5",
+       "keep": null
+      },
+      {
+       "label": "Tear it up in front of him",
+       "detail": "Free",
+       "reply": "Dale helps you pick up the pieces.",
+       "effects": [
+        "morale+8"
+       ],
+       "flag": "torn",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Read all of it yourself",
+       "detail": "Free",
+       "reply": "You find page 27 at four in the morning.",
+       "effects": [
+        "morale+3"
+       ],
+       "flag": "read",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 6
+    },
+    {
+     "id": "bun_3",
+     "who": "bigbun",
+     "gap": 12,
+     "after": [
+      "bun_2",
+      null
+     ],
+     "text": "Big Bun answers with posters all over the block: 'Almost Like Next Door, But Cheaper'. That's you. You're next door.",
+     "options": [
+      {
+       "label": "Print one back",
+       "detail": "$60. 'We're Next Door'",
+       "reply": "The whole block finds it funny. Head office doesn't.",
+       "effects": [
+        "$-60",
+        "pull1.15x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "We're Next Door"
+      },
+      {
+       "label": "Let the food do the talking",
+       "detail": "Free",
+       "reply": "Mei gives them a 4. Out of 100.",
+       "effects": [
+        "pull1.05x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 6
+    },
+    {
+     "id": "bun_4",
+     "who": "bigbun",
+     "gap": 20,
+     "after": [
+      "bun_3",
+      null
+     ],
+     "text": "Dale, without the tie. \"I told them page 27 was wrong. So now I've got a lot of free time. I always liked your place, you know. The chairs don't wobble.\"",
+     "options": [
+      {
+       "label": "Come and run something real",
+       "detail": "Dale applies for a job (good with guests)",
+       "reply": "He cries at the word 'team'.",
+       "effects": [
+        "hire:dale"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Dale's tie"
+      },
+      {
+       "label": "Lunch is on us, Dale",
+       "detail": "$10",
+       "reply": "He asks for a second napkin, and nobody says no.",
+       "effects": [
+        "$-10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Dale's tie"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "tina",
+   "title": "Room for one more truck",
+   "cards": [
+    {
+     "id": "tina_1",
+     "who": "tina",
+     "gap": 8,
+     "after": null,
+     "text": "\"The festival's got one good spot left, by the stage. They'd give it to you. I've parked there nine years.\" Tina doesn't sound angry. That's worse.",
+     "options": [
+      {
+       "label": "It's yours, Tina",
+       "detail": "Free",
+       "reply": "\"Huh,\" she says. She sends over a tray of tacos.",
+       "effects": [],
+       "flag": "gave",
+       "needsCard": null,
+       "keep": "Tina's bottle opener"
+      },
+      {
+       "label": "Let's share it",
+       "detail": "Free",
+       "reply": "Two trucks, one queue, no idea who's paying whom.",
+       "effects": [
+        "pull1.08x3"
+       ],
+       "flag": "shared",
+       "needsCard": null,
+       "keep": "Tina's bottle opener"
+      },
+      {
+       "label": "May the best truck win",
+       "detail": "Free",
+       "reply": "\"Now you're talking.\"",
+       "effects": [],
+       "flag": "race",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "tina_2",
+     "who": "tina",
+     "gap": 20,
+     "after": [
+      "tina_1",
+      null
+     ],
+     "text": "Her truck's broken down outside yours. Smoke, a bang, then a wheel rolls by. \"That's not even my wheel,\" says Tina.",
+     "options": [
+      {
+       "label": "Call Ray",
+       "detail": "$80",
+       "reply": "It was the fan belt. The wheel stays a mystery.",
+       "effects": [
+        "$-80"
+       ],
+       "flag": "fixed",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Cook out of ours tonight",
+       "detail": "Free",
+       "reply": "By ten o'clock nobody can say whose tacos they are.",
+       "effects": [
+        "$+60",
+        "pull1.08x2"
+       ],
+       "flag": "shared2",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "tina_3",
+     "who": "tina",
+     "gap": 20,
+     "after": [
+      "tina_2",
+      null
+     ],
+     "text": "\"Nine years I've done this alone, because it's faster. I did the sums. It isn't.\" She slides you a drawing: a festival for trucks only. Both your names are on it.",
+     "options": [
+      {
+       "label": "Start it with her",
+       "detail": "$300. A yearly Truck Day, in summer",
+       "reply": "Thirty-one trucks. Three marriages. One goat.",
+       "effects": [
+        "$-300",
+        "festival:truckday"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Truck Day, year one"
+      },
+      {
+       "label": "I'll come as a guest",
+       "detail": "Free",
+       "reply": "She keeps you the spot by the stage.",
+       "effects": [
+        "festival:truckday"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Truck Day, year one"
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "aurelie",
+   "title": "The perfect croissant",
+   "cards": [
+    {
+     "id": "aur_1",
+     "who": "aurelie",
+     "gap": 8,
+     "after": null,
+     "text": "\"You put sauce on things,\" says Aurélie. \"I have watched. It works. I do not like that it works.\"",
+     "options": [
+      {
+       "label": "Try some",
+       "detail": "Free",
+       "reply": "She eats it with a knife and fork. All of it.",
+       "effects": [],
+       "flag": "tried",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Teach me your pastry",
+       "detail": "Free",
+       "reply": "You make eleven croissants. She keeps one. It's a compliment.",
+       "effects": [
+        "morale+3"
+       ],
+       "flag": "taught",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "aur_2",
+     "who": "aurelie",
+     "gap": 20,
+     "after": [
+      "aur_1",
+      null
+     ],
+     "text": "\"My grandmother's oven has died. She is ninety and the oven was older. I have an order for eighty people tomorrow.\"",
+     "options": [
+      {
+       "label": "Use our oven tonight",
+       "detail": "Free",
+       "reply": "At three in the morning she laughs for the first time. It's loud.",
+       "effects": [
+        "morale+5",
+        "pull1.08x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Grandmother's rolling pin"
+      },
+      {
+       "label": "I'll bake with you",
+       "detail": "$20",
+       "reply": "Eighty-one. You ate one.",
+       "effects": [
+        "$-20",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Grandmother's rolling pin"
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "marge",
+   "title": "Three seconds faster",
+   "cards": [
+    {
+     "id": "marge_1",
+     "who": "quicktrack",
+     "gap": 8,
+     "after": null,
+     "text": "Marge has a stopwatch. \"I serve a coffee in eleven seconds. You take fourteen. What do you do with the other three?\"",
+     "options": [
+      {
+       "label": "We say good morning",
+       "detail": "Free",
+       "reply": "She thinks about it for a full eleven seconds.",
+       "effects": [
+        "pull1.05x3"
+       ],
+       "flag": "morning",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Race you",
+       "detail": "Free",
+       "reply": "You lose by a lid.",
+       "effects": [
+        "morale+3"
+       ],
+       "flag": "race",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "marge_2",
+     "who": "quicktrack",
+     "gap": 18,
+     "after": [
+      "marge_1",
+      null
+     ],
+     "text": "\"I tried it. 'Good morning.' An old man told me about his knees for ten minutes. I missed the whole 08:12.\" She puts the stopwatch on your counter. \"It was nice, though.\"",
+     "options": [
+      {
+       "label": "Keep the stopwatch for her",
+       "detail": "Free",
+       "reply": "She comes to look at it sometimes. She doesn't press it.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Marge's stopwatch"
+      },
+      {
+       "label": "You need this more than I do",
+       "detail": "Free",
+       "reply": "Now it times her tea breaks. She takes them.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": "A very fast coffee"
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "laurent",
+   "title": "The empty chair",
+   "cards": [
+    {
+     "id": "lau_1",
+     "who": "velvet",
+     "gap": 8,
+     "after": null,
+     "text": "\"A critic is coming to The Velvet Fork tonight, and my cook has walked out over a radish,\" says Laurent. \"I am not asking you. I am merely saying it near you.\"",
+     "options": [
+      {
+       "label": "Send your best cook over",
+       "detail": "Free. You're one cook short in the story, not in the game",
+       "reply": "Four stars. He mentions you to nobody, loudly.",
+       "effects": [
+        "pull1.08x4"
+       ],
+       "flag": "helped",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "What was wrong with the radish?",
+       "detail": "Free",
+       "reply": "\"Nothing!\" He sits down. \"Nothing was wrong with it.\"",
+       "effects": [],
+       "flag": "listened",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    },
+    {
+     "id": "lau_2",
+     "who": "velvet",
+     "gap": 20,
+     "after": [
+      "lau_1",
+      null
+     ],
+     "text": "He has brought a chair. Velvet, dark green, a little worn. \"There is one like it at every table of mine. This is so that you always have somewhere to sit when you visit. Obviously I would never say so.\"",
+     "options": [
+      {
+       "label": "Sit in it together",
+       "detail": "Free",
+       "reply": "He asks for the garlic bread. Twice.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The velvet chair"
+      },
+      {
+       "label": "Send him one of yours",
+       "detail": "$15",
+       "reply": "It's at his best table. It wobbles. He won't let anyone fix it.",
+       "effects": [
+        "$-15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The velvet chair"
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "bandstand",
+   "title": "The bandstand",
+   "cards": [
+    {
+     "id": "band_1",
+     "who": "paper",
+     "gap": 6,
+     "after": null,
+     "text": "The city wants to pull down the park's old bandstand. Repairs cost too much. Neighbours are painting signs at your tables.",
+     "options": [
+      {
+       "label": "Cook for the volunteers",
+       "detail": "$60",
+       "reply": "The paint gets everywhere. So does the hope.",
+       "effects": [
+        "$-60",
+        "pull1.05x3"
+       ],
+       "flag": "help",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Put a petition by the till",
+       "detail": "Free",
+       "reply": "Eight hundred names in a week.",
+       "effects": [],
+       "flag": "help",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Stay out of it",
+       "detail": "Nothing changes",
+       "reply": "The signs get painted somewhere else.",
+       "effects": [],
+       "flag": "out",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 3
+    },
+    {
+     "id": "band_2",
+     "who": "paper",
+     "gap": 20,
+     "after": [
+      "band_1",
+      "help"
+     ],
+     "text": "It's saved. The bandstand reopens on Saturday, with a brass band and no money for food.",
+     "options": [
+      {
+       "label": "Bring the food",
+       "detail": "$90",
+       "reply": "The tuba player eats for three. He needs the air.",
+       "effects": [
+        "$-90",
+        "change:park_reopens:park"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Bandstand ticket no. 1"
+      },
+      {
+       "label": "Sell food there",
+       "detail": "Free",
+       "reply": "A good day, in good company.",
+       "effects": [
+        "$+110",
+        "change:park_reopens:park"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Bandstand ticket no. 1"
+      }
+     ],
+     "chapter": 3
+    },
+    {
+     "id": "band_3",
+     "who": "paper",
+     "gap": 20,
+     "after": [
+      "band_1",
+      "out"
+     ],
+     "text": "The bandstand came down on Tuesday. There's a square of flat grass now. People walk around it, as if it were still there.",
+     "options": [
+      {
+       "label": "Put a bench there",
+       "detail": "$80",
+       "reply": "On the first evening somebody brings a trumpet.",
+       "effects": [
+        "$-80",
+        "pull1.05x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "The bandstand bench"
+      },
+      {
+       "label": "Walk around it too",
+       "detail": "Free",
+       "reply": "It's a strange kind of polite.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 3
+    }
+   ]
+  },
+  {
+   "arc": "streetfest",
+   "title": "Street supper",
+   "cards": [
+    {
+     "id": "fest_1",
+     "who": "paper",
+     "gap": 8,
+     "after": null,
+     "text": "Someone at the town meeting has an idea: one long table down the middle of the street, one evening a year. Everyone turns to look at you.",
+     "options": [
+      {
+       "label": "Year one. Let's do it",
+       "detail": "$100",
+       "reply": "Sixty chairs, forty tablecloths, one borrowed door as a table.",
+       "effects": [
+        "$-100",
+        "pull1.12x3"
+       ],
+       "flag": "on",
+       "needsCard": null,
+       "keep": "Street supper, year one"
+      },
+      {
+       "label": "Lend them the chairs",
+       "detail": "Free",
+       "reply": "It rains. Everybody stays.",
+       "effects": [
+        "pull1.05x2"
+       ],
+       "flag": "on",
+       "needsCard": null,
+       "keep": "Street supper, year one"
+      },
+      {
+       "label": "Sounds like a lot of washing-up",
+       "detail": "Nothing changes",
+       "reply": "\"Next year, then,\" they write down.",
+       "effects": [],
+       "flag": "off",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 3
+    },
+    {
+     "id": "fest_2",
+     "who": "paper",
+     "gap": 56,
+     "after": [
+      "fest_1",
+      "on"
+     ],
+     "text": "Year two. Last year's table reached the corner. This year it has to go round it.",
+     "options": [
+      {
+       "label": "Host the corner",
+       "detail": "$150",
+       "reply": "The corner is where all the best arguments happen.",
+       "effects": [
+        "$-150",
+        "pull1.15x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Street supper, year two"
+      },
+      {
+       "label": "Judge the pudding contest",
+       "detail": "Free",
+       "reply": "You lose three friends and gain nine puddings.",
+       "effects": [
+        "pull1.08x3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Street supper, year two"
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "fest_3",
+     "who": "paper",
+     "gap": 56,
+     "after": [
+      "fest_2",
+      null
+     ],
+     "text": "Year three. The table runs from the station to the park. A helicopter films it. Somebody asks who started all this, and the whole table points.",
+     "options": [
+      {
+       "label": "Stand up and wave",
+       "detail": "Free",
+       "reply": "You knock over the soup. It's on the evening news.",
+       "effects": [
+        "pull1.20x4",
+        "morale+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Street supper, year three"
+      },
+      {
+       "label": "Point at everyone else",
+       "detail": "Free",
+       "reply": "So everyone is pointing at everyone. That's the photo.",
+       "effects": [
+        "pull1.20x4",
+        "morale+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": "Street supper, year three"
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "tramline",
+   "title": "The night tram",
+   "cards": [
+    {
+     "id": "tram_1",
+     "who": "paper",
+     "gap": 8,
+     "after": null,
+     "text": "Two plans for Station square. A night tram would bring people until late. A car park would bring cars. The mayor asks shop owners for a letter.",
+     "options": [
+      {
+       "label": "Write for the tram",
+       "detail": "Station square gets a tram stop",
+       "reply": "\"Dear Mayor, people get hungry after ten.\"",
+       "effects": [
+        "change:tram_stop:station"
+       ],
+       "flag": "tram",
+       "needsCard": null,
+       "keep": "First night tram"
+      },
+      {
+       "label": "Write for the car park",
+       "detail": "More weekend guests there for a while",
+       "reply": "It's a very tidy car park.",
+       "effects": [
+        "pull1.05x6"
+       ],
+       "flag": "cars",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Write nothing",
+       "detail": "Nothing changes",
+       "reply": "They build neither. They hold another meeting.",
+       "effects": [],
+       "flag": "none",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    }
+   ]
+  },
+  {
+   "arc": "school",
+   "title": "Thursday lunches",
+   "cards": [
+    {
+     "id": "sch_1",
+     "who": "paper",
+     "gap": 8,
+     "after": null,
+     "text": "The school kitchen has broken down, and three hundred children are living on crackers. The head teacher stands in your doorway. \"Just Thursdays. Just until spring.\"",
+     "options": [
+      {
+       "label": "Thursdays it is",
+       "detail": "$120",
+       "reply": "Three hundred thank-you cards. Four are for the dog.",
+       "effects": [
+        "$-120",
+        "morale+5",
+        "pull1.08x5"
+       ],
+       "flag": "yes",
+       "needsCard": null,
+       "keep": "Three hundred cards"
+      },
+      {
+       "label": "Teach the kids to cook",
+       "detail": "$60",
+       "reply": "Two small fires. One real talent.",
+       "effects": [
+        "$-60",
+        "morale+3"
+       ],
+       "flag": "teach",
+       "needsCard": null,
+       "keep": "Three hundred cards"
+      },
+      {
+       "label": "I can't right now",
+       "detail": "Nothing changes",
+       "reply": "\"I understand,\" she says, and tries next door.",
+       "effects": [],
+       "flag": "no",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    },
+    {
+     "id": "sch_2",
+     "who": "paper",
+     "gap": 40,
+     "after": [
+      "sch_1",
+      "teach"
+     ],
+     "text": "The school's new kitchen is open. The children voted on what to call it. It's named after your place. The vote was three hundred to one.",
+     "options": [
+      {
+       "label": "Who was the one?",
+       "detail": "Free",
+       "reply": "Nobody will say. The dog looks guilty.",
+       "effects": [
+        "pull1.10x4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Cook the first lunch there",
+       "detail": "$40",
+       "reply": "The real talent does most of it. She's ten.",
+       "effects": [
+        "$-40",
+        "morale+5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 4
+    }
+   ]
+  },
+  {
+   "arc": "flood",
+   "title": "High water",
+   "cards": [
+    {
+     "id": "flood_1",
+     "who": "paper",
+     "gap": 10,
+     "after": null,
+     "text": "Three days of rain. The low-rent block is under a foot of water. Marisol's machines are on tables, and Doña Lupe is on her balcony giving orders.",
+     "options": [
+      {
+       "label": "Open all night, free soup",
+       "detail": "$100",
+       "reply": "By morning there are sixty people asleep on your floor. Nobody minds.",
+       "effects": [
+        "$-100",
+        "h+1:marisol",
+        "h+1:lupe",
+        "morale+5"
+       ],
+       "flag": "open",
+       "needsCard": null,
+       "keep": "The high water mark"
+      },
+      {
+       "label": "Send the truck, the pump and the team",
+       "detail": "$150",
+       "reply": "Ray brings a boat. Nobody asks why Ray has a boat.",
+       "effects": [
+        "$-150",
+        "h+1:ray",
+        "h+1:marisol",
+        "pull1.08x5"
+       ],
+       "flag": "truck",
+       "needsCard": null,
+       "keep": "The high water mark"
+      },
+      {
+       "label": "Give what you can to the fund",
+       "detail": "$30",
+       "reply": "It helps. Everything helps.",
+       "effects": [
+        "$-30"
+       ],
+       "flag": "fund",
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 5
+    }
+   ]
+  },
+  {
+   "arc": "clock",
+   "title": "The town clock",
+   "cards": [
+    {
+     "id": "clk_1",
+     "who": "paper",
+     "gap": 10,
+     "after": null,
+     "text": "The town clock has stopped at ten past twelve. The city will repair it in 'two to nine years'. Until then it's always lunchtime.",
+     "options": [
+      {
+       "label": "Always lunchtime? Use it",
+       "detail": "$40 for a banner",
+       "reply": "'It's 12:10 somewhere. It's here.'",
+       "effects": [
+        "$-40",
+        "pull1.12x5"
+       ],
+       "flag": "lunch",
+       "needsCard": null,
+       "keep": "Ten past twelve"
+      },
+      {
+       "label": "Help pay for the repair",
+       "detail": "$200",
+       "reply": "It rings on the hour. It's slightly too loud. You did that.",
+       "effects": [
+        "$-200",
+        "pull1.05x10"
+       ],
+       "flag": "fixed",
+       "needsCard": null,
+       "keep": "Ten past twelve"
+      },
+      {
+       "label": "Leave it",
+       "detail": "Nothing changes",
+       "reply": "Twice a day it's right. More than most.",
+       "effects": [],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ],
+     "chapter": 3
+    }
+   ]
+  },
+  {
+   "arc": "staffpair",
+   "title": "Two of the team",
+   "cards": [
+    {
+     "id": "pair_friends",
+     "who": "pair",
+     "gap": 0,
+     "after": null,
+     "text": "{A} and {B} have invented a handshake. It takes eleven seconds. It happens before every shift.",
+     "options": [
+      {
+       "label": "Learn the handshake",
+       "detail": "Free",
+       "reply": "You get to second seven before you hit the lamp.",
+       "effects": [
+        "bond+15",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Do it after opening, please",
+       "detail": "Free",
+       "reply": "They do it in slow motion, to be polite.",
+       "effects": [
+        "bond+5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pair_clash",
+     "who": "pair",
+     "gap": 0,
+     "after": null,
+     "text": "{A} says {B} moves the ladles. {B} says the ladles were always there. You realise this isn't about ladles.",
+     "options": [
+      {
+       "label": "Sit them down together",
+       "detail": "Free",
+       "reply": "It was about a birthday. It's fixed by the second tea.",
+       "effects": [
+        "bond+20"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Buy a second ladle rack",
+       "detail": "$25",
+       "reply": "Two racks, one peace.",
+       "effects": [
+        "$-25",
+        "bond+12"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Work it out yourselves",
+       "detail": "Free",
+       "reply": "They do not work it out.",
+       "effects": [
+        "bond-10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pair_house",
+     "who": "pair",
+     "gap": 0,
+     "after": null,
+     "text": "{A} and {B} are renting a flat together, to save money. They ask if you have a spare pan. They have no pans.",
+     "options": [
+      {
+       "label": "Give them a pan, and plates",
+       "detail": "$20",
+       "reply": "You get invited to dinner. It's cereal, served very well.",
+       "effects": [
+        "$-20",
+        "bond+15",
+        "morale+3"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Lend them one of ours",
+       "detail": "Free",
+       "reply": "It comes back cleaner than it left.",
+       "effects": [
+        "bond+10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "pair_lesson",
+     "who": "pair",
+     "gap": 0,
+     "after": null,
+     "text": "{A} has been staying late to teach {B} the trick with the pan. Neither of them told you.",
+     "options": [
+      {
+       "label": "Pay them for the hour",
+       "detail": "$25",
+       "reply": "{B} gets it right the next day, with the whole line watching.",
+       "effects": [
+        "$-25",
+        "bond+10",
+        "xp:B:40"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Pretend you didn't see",
+       "detail": "Free",
+       "reply": "{A} winks. You were seen not seeing.",
+       "effects": [
+        "bond+10",
+        "xp:B:20"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "arc": "staffone",
+   "title": "One of the team",
+   "cards": [
+    {
+     "id": "one_exam",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "\"I'm doing evening classes,\" says {A}. \"The exam's tomorrow. I've been revising in the walk-in. It's quiet, but it's very cold.\"",
+     "options": [
+      {
+       "label": "Take tomorrow off, with pay",
+       "detail": "They have tomorrow off",
+       "reply": "They pass. The certificate smells of onions.",
+       "effects": [
+        "off:A",
+        "mor:A+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I'll quiz you after closing",
+       "detail": "Free",
+       "reply": "You both now know a lot about river deltas.",
+       "effects": [
+        "mor:A+8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "We need you tomorrow",
+       "detail": "Free",
+       "reply": "They come in. They pass, just.",
+       "effects": [
+        "mor:A-6"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "one_advance",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "\"The rent's gone up and my pay's on Friday,\" says {A}. \"Could I have some of it now? I've never asked before.\"",
+     "options": [
+      {
+       "label": "Of course",
+       "detail": "$80 now. Paid back within the week",
+       "reply": "It's paid back on Friday, to the cent, with a cake.",
+       "effects": [
+        "loan:A:80",
+        "mor:A+12"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Take it as a bonus",
+       "detail": "$80",
+       "reply": "{A} doesn't know what to say, and says it for ten minutes.",
+       "effects": [
+        "$-80",
+        "mor:A+18"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "I can't do that",
+       "detail": "Free",
+       "reply": "\"It's okay,\" says {A}. It isn't, quite.",
+       "effects": [
+        "mor:A-8"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "one_mum",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "A woman studies the menu for a long time. \"I'm {A}'s mother,\" she says at last. \"They say they're very important here. Is that true?\"",
+     "options": [
+      {
+       "label": "We'd close without them",
+       "detail": "Free",
+       "reply": "She tells the whole bus on the way home.",
+       "effects": [
+        "mor:A+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Give her {A}'s best dish",
+       "detail": "$10",
+       "reply": "She finishes it. \"Too much salt,\" she says, glowing.",
+       "effects": [
+        "$-10",
+        "mor:A+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "one_song",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "{A} sings while they work. They don't know it. There's now a small group outside at four o'clock, pretending to read the menu.",
+     "options": [
+      {
+       "label": "Don't tell them",
+       "detail": "Free",
+       "reply": "Best-kept secret on the street.",
+       "effects": [
+        "pull1.05x5"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Tell them they're wonderful",
+       "detail": "Free",
+       "reply": "Silence for two days. Then, very quietly, the chorus.",
+       "effects": [
+        "mor:A+10"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "one_year",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "One year ago today {A} walked in and dropped a tray of glasses before they'd said their name.",
+     "options": [
+      {
+       "label": "Give them a glass, engraved",
+       "detail": "$20",
+       "reply": "They carry it home in both hands.",
+       "effects": [
+        "$-20",
+        "mor:A+15"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Everyone drops something, in their honour",
+       "detail": "$12",
+       "reply": "It's the loudest thank-you on the street.",
+       "effects": [
+        "$-12",
+        "mor:A+8",
+        "morale+4"
+       ],
+       "flag": null,
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    },
+    {
+     "id": "one_dream",
+     "who": "staff",
+     "gap": 0,
+     "after": null,
+     "text": "\"I've been looking at a little place,\" says {A}. \"Six tables, bad paint. I'd be leaving you. I wanted you to hear it from me, before anybody.\"",
+     "options": [
+      {
+       "label": "Back them",
+       "detail": "$1,500. You get a small share of it each week",
+       "reply": "They call it 'Table Seven', after the one they always served best.",
+       "effects": [
+        "$-1500",
+        "dream:partner"
+       ],
+       "flag": "partner",
+       "needsCard": null,
+       "keep": "Table Seven"
+      },
+      {
+       "label": "Make them a better offer",
+       "detail": "Pay +$3 an hour. They stay",
+       "reply": "\"Table seven's right here, I suppose.\"",
+       "effects": [
+        "dream:stay"
+       ],
+       "flag": "stay",
+       "needsCard": null,
+       "keep": null
+      },
+      {
+       "label": "Good luck. You'll need it",
+       "detail": "They leave, and become a rival on your street",
+       "reply": "They get your best trick right on the first night.",
+       "effects": [
+        "dream:rival"
+       ],
+       "flag": "rival",
+       "needsCard": null,
+       "keep": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
