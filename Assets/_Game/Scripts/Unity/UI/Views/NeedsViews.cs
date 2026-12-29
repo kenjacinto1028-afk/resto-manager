@@ -128,6 +128,7 @@ namespace Cafe.Unity
 
         private static readonly string[] DietNeeds = { Needs.Vegetarian, Needs.Vegan, Needs.Gluten, Needs.Dairy };
         private static readonly string[] DietLetters = { "V", "VG", "GF", "DF" };
+        private static readonly string[] DietNames = { "Vegetarian", "Vegan", "No gluten", "No milk" };
         private static readonly string[] DietTips = { "Vegetarian: no meat or fish.", "Vegan: no meat, fish, milk or egg.", "No gluten.", "No milk products." };
     }
 }

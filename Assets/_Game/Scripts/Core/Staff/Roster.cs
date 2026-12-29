@@ -399,7 +399,7 @@ namespace Cafe.Core
             if (grid.HoursOf(empId) >= Contracts.MaxHours(e))   // step 3.5: the contract sets the most hours
                 return !e.IsRelative && e.Contract == Contracts.Part
                     ? e.Name + " is part-time: " + Balance.Hr.PartHours + " hours a day at most."
-                    : e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours (the maximum).";
+                    : e.Name + " already works " + Balance.Staff.MaxHoursPerDay + " hours, the most in a day. Empty one of their hours first.";
             return null;
         }
 

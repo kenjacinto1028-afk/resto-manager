@@ -663,7 +663,7 @@ namespace Cafe.Unity
             root.Add(Ui.Hero(StockPic(p.ItemId)));
             root.Add(Ui.TitleText(p.Name, "detail-title"));
             string use = Catalog.IsExtra(p.ItemId) ? " " + Catalog.Extra(p.ItemId).Hint + " while in stock." : Catalog.IsIngredient(p.ItemId) ? " " + Catalog.UsedByText(p.ItemId) + "." : "";
-            root.Add(Ui.Lead(p.Portions + " portions from " + p.Supplier + "." + use));
+            root.Add(Ui.Lead(p.Portions + " portions from " + p.Supplier.TrimEnd('.') + "." + use));
             string locked = LockReason(sim, p);
             if (locked != null) root.Add(Ui.Text(locked, "why", "t-wrap"));
             root.Add(LiveStars(c, () => Simulation.TierQuality(p, c.Sim.TierOf(p.Id))));

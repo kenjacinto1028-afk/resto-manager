@@ -62,21 +62,31 @@ namespace Cafe.Unity
             _hoursHint = fails.Count == 0 ? "" : "Could not place: " + string.Join(" ", fails.ToArray());
         }
 
-        /// <summary>"New hours, not confirmed yet", today's real hours and the closing warning, under the times.</summary>
+        /// <summary>Are these hours confirmed? With Undo and Confirm, under the times.</summary>
         private static void BuildHoursState(UiCtx c, VisualElement root)
         {
-            VisualElement bar = Ui.Card("card-tip");
+            VisualElement bar = Ui.Card();
             VisualElement row = Ui.Row();
-            Label what = Ui.BoldText("New hours, not confirmed yet", "t-wrap");
+            Label what = Ui.BoldText("", "t-wrap");
+            c.Text(what, () => c.Sim.HoursDirty ? "New hours, not confirmed yet" : "These are your hours");
             what.style.flexGrow = 1;
             what.style.flexShrink = 1;
             row.Add(what);
-            row.Add(Ui.Btn("Undo changes", () => { c.Sim.UndoHours(); _hoursHint = ""; }, ""));
-            row.Add(Ui.Btn("Confirm new hours", () => ConfirmHours(c.Sim), "primary"));
+            Button undo = Ui.Btn("Undo changes", () => { c.Sim.UndoHours(); _hoursHint = ""; }, "");
+            Button confirm = Ui.Btn("Confirm new hours", () => ConfirmHours(c.Sim), "");
+            c.Enabled(undo, () => c.Sim.HoursDirty);
+            c.Enabled(confirm, () => c.Sim.HoursDirty);
+            c.Class(confirm, "btn-primary", () => c.Sim.HoursDirty);
+            row.Add(undo);
+            row.Add(confirm);
             bar.Add(row);
-            c.Visible(bar, () => c.Sim.HoursDirty);
-            root.Add(bar);
+            c.Class(bar, "card-tip", () => c.Sim.HoursDirty);
+            root.Add(bar);   // always there, so the grid never moves under the mouse
+        }
 
+        /// <summary>Today's real hours and the closing warning, under the grid.</summary>
+        private static void BuildHoursNotes(UiCtx c, VisualElement root)
+        {
             Label today = Ui.Note("");
             c.Text(today, () =>
             {
@@ -103,11 +113,16 @@ namespace Cafe.Unity
         /// <summary>A dark frame around a cell that is not confirmed yet (inline: it must win over "now" and hover).</summary>
         private static void MarkChanged(VisualElement e, bool on)
         {
-            StyleFloat w = StyleKeyword.Null;
             StyleColor col = StyleKeyword.Null;
-            if (on) { w = 2f; col = new Color(0.18f, 0.13f, 0.1f); }
-            e.style.borderTopWidth = w; e.style.borderBottomWidth = w; e.style.borderLeftWidth = w; e.style.borderRightWidth = w;
+            if (on) col = new Color(0.18f, 0.13f, 0.1f);
             e.style.borderTopColor = col; e.style.borderBottomColor = col; e.style.borderLeftColor = col; e.style.borderRightColor = col;
+        }
+
+        /// <summary>Two letters for a cell of the grid ("Re" for your relative).</summary>
+        private static string ShortName(Employee e)
+        {
+            string n = e.IsRelative ? "Relative" : e.Name;
+            return n.Length > 2 ? n.Substring(0, 2) : n;
         }
 
         private static VisualElement LegendItem(VisualElement legend, Color colour, string text)
@@ -287,13 +302,13 @@ namespace Cafe.Unity
                             Employee cv = cov == "" ? null : ro.Find(cov);
                             cell.style.backgroundColor = cv == null ? new Color(0.85f, 0.45f, 0.42f) : new Color(0.8f, 0.8f, 0.8f);
                             cell.style.color = new Color(0.3f, 0.3f, 0.3f);
-                            cell.text = trip ? "" : cv == null ? "!" : (cv.Name.Length > 2 ? cv.Name.Substring(0, 2) : cv.Name);
+                            cell.text = trip ? "" : cv == null ? "!" : ShortName(cv);
                         }
                         else
                         {
                             cell.style.backgroundColor = PersonColor(occ.Id);
                             cell.style.color = new Color(0.18f, 0.13f, 0.1f);
-                            cell.text = occ.Name.Length > 2 ? occ.Name.Substring(0, 2) : occ.Name;
+                            cell.text = ShortName(occ);
                         }
                     });
                     Tooltip.Add(cell, () =>
@@ -343,13 +358,16 @@ namespace Cafe.Unity
             }
             grid.Add(wages);
             root.Add(grid);
+            BuildHoursNotes(c, root);
 
             VisualElement legend = Ui.Row("tm-legend");
             LegendItem(legend, new Color(0.75f, 0.89f, 0.78f), "Open");
             LegendItem(legend, new Color(0.99f, 0.86f, 0.85f), "Open, nobody there");
             LegendItem(legend, new Color(0.8f, 0.8f, 0.8f), "Resting, cover shown");
             LegendItem(legend, new Color(0.85f, 0.45f, 0.42f), "! no cover");
-            MarkChanged(LegendItem(legend, Color.clear, "Not confirmed"), true);
+            VisualElement changedMark = LegendItem(legend, Color.clear, "Not confirmed");
+            changedMark.AddToClassList("tm-now");
+            MarkChanged(changedMark, true);
             VisualElement now = LegendItem(legend, Color.clear, "Now");
             now.AddToClassList("tm-now");
             root.Add(legend);

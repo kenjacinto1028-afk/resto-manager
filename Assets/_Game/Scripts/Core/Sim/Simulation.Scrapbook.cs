@@ -69,7 +69,7 @@ namespace Cafe.Core
                 return;
             }
             Stats.NewStories.Add("New story: " + reg.Name + ", part " + hearts);
-            Events.RaiseNotice(reg.Name + " told you something. Open the Scrapbook.");
+            Events.RaiseNotice(reg.Name + " told you something. See Guests, Scrapbook.");
             if (hearts >= Balance.Scrapbook.StoryParts)
             {
                 StoryDef d = StoryCatalog.ForRegular(reg.Def.Id);

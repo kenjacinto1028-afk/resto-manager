@@ -63,7 +63,7 @@ namespace Cafe.Unity
             else if (!_wasUnlocked && sim.PhotoModeUnlocked)
             {
                 _wasUnlocked = true;
-                _runner.AddToast("Photo mode is open! Press P or the camera button to take pictures.");
+                _runner.AddToast("Photo mode is open! Press P to take pictures, or look in Guests, Photo.");
             }
         }
 

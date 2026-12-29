@@ -31,8 +31,8 @@ namespace Cafe.Unity
         public void Build()
         {
             string[] models = { "City/car_sedan", "City/car_hatchback", "City/car_stationwagon", "City/car_taxi", "City/car_taxi", "City/car_stationwagon", "City/car_sedan", "City/car_hatchback" };
-            // lane z 10.0 heads +x (yaw 90), lane z 13.2 heads -x (yaw -90); fixed numbers so every game looks the same
-            float[] z = { 10.0f, 10.0f, 13.2f, 13.2f, 10.0f, 10.0f, 13.2f, 13.2f };
+            // lane z 10.2 heads +x (yaw 90), lane z 13.0 heads -x (yaw -90), clear of the delivery bikes at the kerbs; fixed numbers so every game looks the same
+            float[] z = { 10.2f, 10.2f, 13.0f, 13.0f, 10.2f, 10.2f, 13.0f, 13.0f };
             float[] dir = { 1f, 1f, -1f, -1f, 1f, 1f, -1f, -1f };
             float[] x = { -32f, 14f, 30f, -12f, 60f, -76f, -58f, 78f };
             float[] speed = { 6.8f, 6.8f, 6.0f, 6.0f, 6.8f, 6.8f, 6.0f, 6.0f };   // one speed per lane, so that nobody drives through the car in front
