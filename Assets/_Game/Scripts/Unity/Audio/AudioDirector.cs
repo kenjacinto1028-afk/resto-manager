@@ -5,7 +5,7 @@ using Cafe.Core;
 namespace Cafe.Unity
 {
     /// <summary>
-    /// All the sound of the game: music that changes with the time of day (crossfading), the sound of the city you are
+    /// All the sound of the game: music that changes with the city and the time of day (crossfading), the sound of the city you are
     /// in (step 12.8: bed, traffic, water, passing calls and street people, see <see cref="CitySounds"/>), rain and grill
     /// ambience, and sound effects that react to what happens in the game brain (a sale, the end of the day...).
     /// To swap a sound, replace the file under Resources/Audio and keep its name. A missing sound never breaks
@@ -48,7 +48,7 @@ namespace Cafe.Unity
         private AudioSource _musicA, _musicB;
         private AudioSource _musicCur, _musicOld;
         private float _curGain, _oldGain;
-        private string _period = "";
+        private string _period = "", _musicCity = "";   // what the current song was started for
         private bool _dayFlip;
         private float _musicRetryAt;
         private AudioSource _ambRain, _sizzle;
@@ -313,25 +313,13 @@ namespace Cafe.Unity
             UpdateSpots(dt);
         }
 
-        private static string PeriodOf(float hour)
+        /// <summary>The song to start now; where there are two, they take turns.</summary>
+        private string TrackFor(CitySound city, string period)
         {
-            if (hour >= 6f && hour < 11f) return "morning";
-            if (hour >= 11f && hour < 17f) return "day";
-            if (hour >= 17f && hour < 21f) return "evening";
-            return "night";
-        }
-
-        private string TrackFor(string period)
-        {
-            switch (period)
-            {
-                case "morning": return "morning_families";
-                case "day":
-                    _dayFlip = !_dayFlip;
-                    return _dayFlip ? "day_opinions" : "day_autumn";
-                case "evening": return "evening_city_in_the_rearview";
-                default: return "night_dream_pop";
-            }
+            string[] songs = CitySounds.Tracks(city, period);
+            if (songs.Length == 1) return songs[0];
+            _dayFlip = !_dayFlip;
+            return songs[_dayFlip ? 0 : 1];
         }
 
         /// <summary>Starts a track on the free source and fades the old one out.</summary>
@@ -352,13 +340,14 @@ namespace Cafe.Unity
 
         private void UpdateMusic(CitySound city, float hour, float dt)
         {
-            string period = PeriodOf(hour);
+            string period = CitySounds.MusicPeriod(city, hour);
             bool playing = _musicCur.isPlaying && _musicCur.clip != null;
             bool endingSoon = playing && _musicCur.clip.length - _musicCur.time < MusicFade;
-            bool wantNew = period != _period || !playing || endingSoon;
-            if (wantNew && Time.unscaledTime >= _musicRetryAt)
+            bool wantNew = city.City != _musicCity || period != _period || !playing || endingSoon;
+            // wait until the last crossfade is over, so that a song still heard is not cut off with a click
+            if (wantNew && (_oldGain <= 0f || !playing) && Time.unscaledTime >= _musicRetryAt)
             {
-                if (StartTrack(TrackFor(period))) _period = period;
+                if (StartTrack(TrackFor(city, period))) { _period = period; _musicCity = city.City; }
                 else _musicRetryAt = Time.unscaledTime + 5f;   // missing file: do not try every frame
             }
 

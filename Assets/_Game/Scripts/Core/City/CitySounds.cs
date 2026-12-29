@@ -23,6 +23,8 @@ namespace Cafe.Core
         public string Water = "";
         public double WaterZ;
         public CallDef[] DayCalls, NightCalls;
+        /// <summary>The songs in Audio/Music for the day and the evening; more than one take turns.</summary>
+        public string[] DaySongs, EveningSongs;
     }
 
     /// <summary>
@@ -62,6 +64,10 @@ namespace Cafe.Core
         /// <summary>One-shots of the street people (Audio/Sfx), played with AudioDirector.Play.</summary>
         public static readonly string[] StreetSfx = { "bike_bell", "dog_bark" };
 
+        // only home has a morning and a night song
+        private static readonly string[] HomeMorning = { "morning_families" };
+        private static readonly string[] HomeNight = { "night_dream_pop" };
+
         private static CallDef C(string name, bool animal, double min, double max, double volume)
         {
             return new CallDef { Name = name, Animal = animal, MinPause = min, MaxPause = max, Volume = volume };
@@ -72,22 +78,28 @@ namespace Cafe.Core
         {
             new CitySound { City = Balance.World.Home, Day = "street_day", Night = "street_night", Traffic = 0,
                 DayCalls = new[] { C("birds", true, 12, 35, 0.6) },
-                NightCalls = new[] { C("dog_far", true, 30, 90, 0.45) } },
+                NightCalls = new[] { C("dog_far", true, 30, 90, 0.45) },
+                DaySongs = new[] { "day_opinions", "day_autumn" }, EveningSongs = new[] { "evening_city_in_the_rearview" } },
             new CitySound { City = World.PortSol, Day = "portsol_day", Night = "portsol_night", Traffic = 0.45, Water = "waves", WaterZ = 39,
                 DayCalls = new[] { C("gull", true, 8, 24, 0.7) },
-                NightCalls = new[] { C("ship_horn", false, 60, 150, 0.5) } },
+                NightCalls = new[] { C("ship_horn", false, 60, 150, 0.5) },
+                DaySongs = new[] { "portsol_day", "portsol_day_2" }, EveningSongs = new[] { "portsol_evening" } },
             new CitySound { City = World.Kirabashi, Day = "kirabashi_day", Night = "kirabashi_night", Traffic = 0.4,
                 DayCalls = new[] { C("crossing_chirp", false, 25, 60, 0.4), C("train", false, 30, 75, 0.65) },
-                NightCalls = new[] { C("train", false, 30, 70, 0.6), C("chime", false, 14, 40, 0.55) } },
+                NightCalls = new[] { C("train", false, 30, 70, 0.6), C("chime", false, 14, 40, 0.55) },
+                DaySongs = new[] { "kirabashi_day", "kirabashi_day_2" }, EveningSongs = new[] { "kirabashi_evening" } },
             new CitySound { City = World.Alpenhof, Day = "alpenhof_day", Night = "alpenhof_night", Traffic = 0.25,
                 DayCalls = new[] { C("cowbells", false, 15, 40, 0.5), C("church_bell", false, 70, 160, 0.55) },
-                NightCalls = new[] { C("owl", true, 20, 55, 0.6) } },
+                NightCalls = new[] { C("owl", true, 20, 55, 0.6) },
+                DaySongs = new[] { "alpenhof_day", "alpenhof_day_2" }, EveningSongs = new[] { "alpenhof_evening" } },
             new CitySound { City = World.Bellacosta, Day = "bellacosta_day", Night = "bellacosta_night", Traffic = 0.4,
                 DayCalls = new[] { C("swallows", true, 9, 25, 0.55), C("church_bell", false, 70, 160, 0.55) },
-                NightCalls = new[] { C("owl", true, 25, 70, 0.55), C("scooter", false, 35, 90, 0.45) } },
+                NightCalls = new[] { C("owl", true, 25, 70, 0.55), C("scooter", false, 35, 90, 0.45) },
+                DaySongs = new[] { "bellacosta_day", "bellacosta_day_2" }, EveningSongs = new[] { "bellacosta_evening" } },
             new CitySound { City = World.Rivermouth, Day = "rivermouth_day", Night = "rivermouth_night", Traffic = 0.6, Water = "river", WaterZ = 26,
                 DayCalls = new[] { C("tram_bell", false, 18, 45, 0.45), C("gull", true, 20, 50, 0.45) },
-                NightCalls = new[] { C("ship_horn", false, 60, 150, 0.45), C("siren_far", false, 80, 200, 0.25) } },
+                NightCalls = new[] { C("ship_horn", false, 60, 150, 0.45), C("siren_far", false, 80, 200, 0.25) },
+                DaySongs = new[] { "rivermouth_day", "rivermouth_day_2" }, EveningSongs = new[] { "rivermouth_evening" } },
         };
 
         /// <summary>The row of this city; home for anything unknown.</summary>
@@ -98,6 +110,31 @@ namespace Cafe.Core
         }
 
         public static bool IsDay(double hour) { return hour >= DayFrom && hour < DayUntil; }
+
+        /// <summary>
+        /// Which songs belong to this hour (0..24). Home has "morning", "day", "evening" and "night"; the other cities only
+        /// "day" (6 to 17) and "evening" (the rest), so their evening song does not start again during the night.
+        /// </summary>
+        public static string MusicPeriod(CitySound s, double hour)
+        {
+            if (s.City != Balance.World.Home) return hour >= 6 && hour < 17 ? "day" : "evening";
+            if (hour >= 6 && hour < 11) return "morning";
+            if (hour >= 11 && hour < 17) return "day";
+            if (hour >= 17 && hour < 21) return "evening";
+            return "night";
+        }
+
+        /// <summary>The songs for a <see cref="MusicPeriod"/> of this city. Ready-made arrays: nothing is built per call.</summary>
+        public static string[] Tracks(CitySound s, string period)
+        {
+            switch (period)
+            {
+                case "morning": return HomeMorning;
+                case "day": return s.DaySongs;
+                case "evening": return s.EveningSongs;
+                default: return HomeNight;
+            }
+        }
 
         /// <summary>The traffic curve at this hour (0..24), before the city, the pause and the snow.</summary>
         public static double TrafficByHour(double hour)
