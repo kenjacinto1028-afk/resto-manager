@@ -71,6 +71,7 @@ namespace Cafe.Unity
             RenderSettings.reflectionIntensity = 0f;   // Unity's own blue sky was mirrored in everything and made the colours pale
             if (cam != null) { _look = cam.GetComponent<PictureLook>(); if (_look == null) _look = cam.gameObject.AddComponent<PictureLook>(); }
             QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 12);   // the lamps at night
+            Comfort.ApplyPicture();   // the player's picture quality
             if (_sun != null) { _sun.shadows = LightShadows.Soft; _sun.shadowBias = 0.04f; _sun.shadowNormalBias = 0.3f; }
             _stall = StallLamp("Stall light", new Vector3(0f, 1.95f, 1.2f));
             _marco = StallLamp("Marco light", new Vector3((float)Balance.Layout.RivalX, 1.95f, 17.8f));

@@ -55,6 +55,18 @@ namespace Cafe.Unity
             }
             card.Add(Ui.Switch(c, "Smooth motion (VSync)", () => QualitySettings.vSyncCount > 0, ToggleVSync));
             root.Add(card);
+
+            root.Add(Ui.SectionTitle("Text size"));
+            VisualElement text = Ui.Card();
+            text.Add(Ui.Segmented(c, Comfort.TextNames, i => Comfort.TextSize == i, i => { Comfort.TextSize = i; c.Root.ApplyTextSize(); }));
+            text.Add(Ui.Note("Makes the words, buttons and icons on screen bigger."));
+            root.Add(text);
+
+            root.Add(Ui.SectionTitle("Picture quality"));
+            VisualElement picture = Ui.Card();
+            picture.Add(Ui.Segmented(c, Comfort.PictureNames, i => Comfort.Picture == i, i => Comfort.Picture = i));
+            picture.Add(Ui.Note("High is the full look. Medium has softer-edged shadows. Low turns off shadows, lamp glow and edge smoothing, for slower computers."));
+            root.Add(picture);
         }
 
         private static void ToggleFullScreen()

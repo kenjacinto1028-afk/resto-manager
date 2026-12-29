@@ -78,7 +78,7 @@ namespace Cafe.Unity
             mine.Help = "My dishes: invent your own dish, test cook it and put it on the menu.";
             mine.Tab("mydishes", "My dishes", BuildOwnDishes, SigOwnDishes);   // step 6.14
             PageDef upg = food.Page(Upgrades, "Recipes");
-            upg.Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (B).";
+            upg.Help = "Recipes: new food and drinks for your menu, and a pointer to the City map. Equipment, tables and decor are in the Shop (" + KeyBinds.Label(KeyAction.Shop) + ").";
             upg.Tab("recipes", "Recipes", (c, r) => BuildUpgrades(c, r, true), SigUpgrades);
             PageDef kitchen = food.Page(Kitchen, "Kitchen");
             kitchen.Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials.";
@@ -106,7 +106,7 @@ namespace Cafe.Unity
             staff.Tab("trips", "Trips", BuildTrips, SigTrips).Available = () => Sim.TripsOn;   // step 11.3
             wm.Register(team);
 
-            WindowDef build = Area(BuildWin, "Build", "armchair", "button_build", "build", "Build: the Shop (B), the look of your place, and what you see of it.");
+            WindowDef build = Area(BuildWin, "Build", "armchair", "button_build", "build", "Build: the Shop (" + KeyBinds.Label(KeyAction.Shop) + "), the look of your place, and what you see of it.");
             build.Page(BuildWin, "Shop").Tab("shop", "Shop", BuildShopCard, () => "" + Sim.AtRestaurant);
             RegisterStyle(build);       // step 4.7b
             wm.Register(build);
@@ -229,7 +229,7 @@ namespace Cafe.Unity
             VisualElement boxes = Ui.Big3(c, ("Seats", () => c.Sim.Seats.Count.ToString()), ("Cozy", () => Simulation.PointsText(c.Sim.CozyPoints)), ("Cash", () => Ui.Money(c.Sim.Cash)));
             Tooltip.Add(boxes, () => c.Sim.CozyText());
             col.Add(boxes);
-            Button open = Ui.Btn("Open the Shop (B)", () => { if (ShopMode.Instance != null) ShopMode.Instance.Enter(); }, "primary", "plus");
+            Button open = Ui.Btn("Open the Shop (" + KeyBinds.Label(KeyAction.Shop) + ")", () => { if (ShopMode.Instance != null) ShopMode.Instance.Enter(); }, "primary", "plus");
             open.style.alignSelf = Align.FlexStart;
             col.Add(Ui.Why(c, open, () => c.Sim.ShopBlockReason()));
             top.Add(col);
@@ -238,9 +238,9 @@ namespace Cafe.Unity
 
             VisualElement view = Ui.Card();
             view.Add(Ui.BoldText("What you see", "t-big"));
-            view.Add(Ui.Switch(c, "Roof (X)", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof));
-            view.Add(Ui.Switch(c, "Walls (V)", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls));
-            if (c.Sim.AtRestaurant) view.Add(Ui.Switch(c, "Kitchen heat map (H)", () => HeatMapView.On, HeatMapView.Toggle));
+            view.Add(Ui.Switch(c, "Roof (" + KeyBinds.Label(KeyAction.Roof) + ")", () => ViewToggles.RoofOn, ViewToggles.ToggleRoof));
+            view.Add(Ui.Switch(c, "Walls (" + KeyBinds.Label(KeyAction.Walls) + ")", () => ViewToggles.WallsOn, ViewToggles.ToggleWalls));
+            if (c.Sim.AtRestaurant) view.Add(Ui.Switch(c, "Kitchen heat map (" + KeyBinds.Label(KeyAction.HeatMap) + ")", () => HeatMapView.On, HeatMapView.Toggle));
             root.Add(view);
         }
 
@@ -249,7 +249,7 @@ namespace Cafe.Unity
             VisualElement card = Ui.Card();
             card.Add(Ui.BoldText("Photo mode", "t-big"));
             card.Add(Ui.Lead("The game pauses, the screen clears and you move the camera freely. Your pictures go in the Scrapbook."));
-            Button take = Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
+            Button take = Ui.Btn("Take photos (" + KeyBinds.Label(KeyAction.Photo) + ")", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
             take.style.alignSelf = Align.FlexStart;
             card.Add(Ui.Why(c, take, () => c.Sim.Phase != DayPhase.Open ? "Photo mode works while the day is open." : c.Sim.Asking ? "Answer the question first." : null));
             root.Add(card);

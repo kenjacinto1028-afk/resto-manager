@@ -124,6 +124,17 @@ namespace Cafe.Unity
             Tooltip.Hide();
         }
 
+        /// <summary>Settings, Display: larger text draws the whole window design bigger.</summary>
+        public void ApplyTextSize()
+        {
+            if (_settings == null) return;
+            // the brand screen is laid out to fill the window, so it stays at the normal size
+            float scale = Windows != null && Windows.AnyOpen && Windows.Look == "brand" ? 1f : Comfort.TextScale;
+            Vector2Int size = new Vector2Int(Mathf.RoundToInt(1600f / scale), Mathf.RoundToInt(900f / scale));
+            if (_settings.referenceResolution.x != size.x) _settings.referenceResolution = size;
+            if (_root != null) _root.EnableInClassList("big-text", scale > 1f);   // the top bar drops its pictures to fit
+        }
+
         // ------------------------------------------------------------------ building
 
         private void Build()
@@ -131,7 +142,7 @@ namespace Cafe.Unity
             _settings = ScriptableObject.CreateInstance<PanelSettings>();
             _settings.name = "CafePanelSettings";
             _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _settings.referenceResolution = new Vector2Int(1600, 900);
+            ApplyTextSize();
             _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _settings.match = 0.5f;
             _settings.sortingOrder = 10;
@@ -355,6 +366,7 @@ namespace Cafe.Unity
             ToastLayer.EnableInClassList("toasts-window", docked && !brand && !Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-detail", docked && !brand && Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-brand", brand);
+            ApplyTextSize();
             ToastLayer.EnableInClassList("toasts-rush", sim.JumpInRunning && !docked);   // step 11.1: above the rush panel
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);

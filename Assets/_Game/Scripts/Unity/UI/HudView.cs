@@ -245,7 +245,7 @@ namespace Cafe.Unity
             {
                 Simulation sim = Sim;
                 StringBuilder sb = new StringBuilder("Line " + sim.Queue.Count + "/" + sim.MaxQueue + ". When the line is full, passersby walk on.");
-                Line(sb, "Seats " + SeatsTaken() + "/" + sim.Seats.Count + ". Buy tables and benches in the Shop (B).");
+                Line(sb, "Seats " + SeatsTaken() + "/" + sim.Seats.Count + ". Buy tables and benches in the Shop (" + KeyBinds.Label(KeyAction.Shop) + ").");
                 Line(sb, "Served today: " + sim.Stats.Served + ".");
                 if (sim.LingeringNow > 0) Line(sb, sim.LingeringNow + " lingering: they make the place look busy and inviting.");
                 if (sim.Phase == DayPhase.Open) Line(sb, WindowText() + ".");
@@ -339,12 +339,13 @@ namespace Cafe.Unity
             Label word = Ui.TitleText("Rush hour \u00B7 Jump in", "side-title");
             word.pickingMode = PickingMode.Ignore;
             chip.Add(word);
-            Label key = Ui.Bold(Ui.Text("J", "key"));
+            Label key = Ui.Bold(Ui.Text(KeyBinds.Label(KeyAction.JumpIn), "key"));
             key.pickingMode = PickingMode.Ignore;
             chip.Add(key);
+            _ctx.Text(key, () => KeyBinds.Label(KeyAction.JumpIn));
             _ctx.Visible(chip, () => Sim.JumpInOffered && !TruckShown());
             // beside an open window the top bar has no room for the long chip
-            _ctx.Text(word, () => _ui.Windows.AnyOpen ? "Jump in" : "Rush hour \u00B7 Jump in");
+            _ctx.Text(word, () => _ui.Windows.AnyOpen || Comfort.TextSize > 0 ? "Jump in" : "Rush hour \u00B7 Jump in");
             _ctx.Add(() => { Ui.Show(pic, _ui.Windows.AnyOpen); Ui.Show(key, !_ui.Windows.AnyOpen); });
             _ctx.Add(() => chip.EnableInClassList("pulse", (int)(Time.unscaledTime / 0.7f) % 2 == 1));
             Tooltip.Add(chip, "Work the window yourself for about a minute: good timing makes orders faster and guests leave tips. Ignore it and nothing changes.");
@@ -378,13 +379,14 @@ namespace Cafe.Unity
             Label word = Ui.Text("Find anything", "find-word");
             word.pickingMode = PickingMode.Ignore;
             card.Add(word);
-            Label key = Ui.Bold(Ui.Text("G", "key"));
+            Label key = Ui.Bold(Ui.Text(KeyBinds.Label(KeyAction.Follow), "key"));
             key.pickingMode = PickingMode.Ignore;
             card.Add(key);
             // the words give way when the bar gets full
-            _ctx.Visible(word, () => Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen && !Sim.JumpInOffered);
+            _ctx.Text(key, () => KeyBinds.Label(KeyAction.Follow));
+            _ctx.Visible(word, () => Comfort.TextSize == 0 && Sim.Mode.IsStory && !TruckShown() && !_ui.Windows.AnyOpen && !Sim.JumpInOffered);
             _ctx.Enabled(card, () => _ui.Find.CanOpen);
-            Tooltip.Add(card, "Find anything (G): screens, dishes, people and products.");
+            Tooltip.Add(card, () => "Find anything (" + KeyBinds.Label(KeyAction.Follow) + "): screens, dishes, people and products.");
             return card;
         }
 
@@ -392,7 +394,7 @@ namespace Cafe.Unity
         {
             VisualElement card = Ui.Row("top-card", "speed-card");
             GameRunner r = _ui.Runner;
-            card.Add(SpeedButton("pause", () => r.TogglePause(), () => r.Paused, "Pause (Space)"));
+            card.Add(SpeedButton("pause", () => r.TogglePause(), () => r.Paused, "Pause (" + KeyBinds.Label(KeyAction.Pause) + ")"));
             card.Add(SpeedButton("play", () => r.SetSpeed(1), () => !r.Paused && (r.SpeedIndex == 1 || Sim.JumpInRunning), "Normal speed (key 1)"));
             card.Add(SpeedButton("fast", () => r.SetSpeed(r.SpeedIndex < 2 || r.SpeedIndex >= Balance.Time.SpeedSteps.Length - 1 ? 2 : r.SpeedIndex + 1),
                 () => !r.Paused && r.SpeedIndex > 1 && !Sim.JumpInRunning, "Faster: 2x, 4x, 8x, 16x (keys 2 to 5)"));

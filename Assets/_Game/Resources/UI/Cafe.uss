@@ -1359,3 +1359,11 @@
 .trip-card { flex-direction: row; align-items: flex-start; width: 48%; margin: 4px 2% 4px 0; }
 .trip-card > .pic { margin-right: 10px; flex-shrink: 0; }
 .tm-suitcase { width: 16px; height: 16px; align-self: center; -unity-background-image-tint-color: #4D4D4D; }
+
+/* Settings, Display: large text. The top bar drops its pictures and the day bar so everything still fits. */
+.big-text .top-card { margin-right: 5px; }
+.big-text .speed-card { margin-right: 0; }
+.big-text .top-card .top-tile { display: none; }
+.big-text .top-card .top-day { display: none; }
+/* less height at large text: the card beside a window stops above the bottom bar (and scrolls) */
+.big-text .detail { max-height: 506px; }

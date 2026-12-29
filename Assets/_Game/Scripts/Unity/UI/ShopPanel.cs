@@ -93,7 +93,7 @@ namespace Cafe.Unity
             // step 3.3: the heat map of where staff walk (restaurant only; the H key does the same)
             _heat = Ui.Switch(_ctx, "Heat map", () => HeatMapView.On, HeatMapView.Toggle);
             _heat.style.marginRight = 10;
-            Tooltip.Add(_heat, "Show where staff walked today in the kitchen: blue a little, yellow more, red the busiest (H).");
+            Tooltip.Add(_heat, "Show where staff walked today in the kitchen: blue a little, yellow more, red the busiest (" + KeyBinds.Label(KeyAction.HeatMap) + ").");
             head.Add(_heat);
             // step 6.12: the same as holding Shift
             VisualElement several = Ui.Switch(_ctx, "Select several", () => BM != null && BM.Several, () => { if (BM != null) BM.Several = !BM.Several; });
@@ -176,7 +176,7 @@ namespace Cafe.Unity
             foreach (Button b in new[] { _selMove, _selCopy, _selTurn, _selColour, _selSell }) { b.style.marginLeft = 4; _selBar.Add(b); }
             Tooltip.Add(_selMove, () => Several ? Sim.GroupMoveReason(BM.Selected, 0, 0) ?? "Pick them all up and put them somewhere else." : ReasonOr(s => Sim.MoveBlockReason(s.Uid, s.X, s.Z), "Pick it up and put it somewhere else."));
             Tooltip.Add(_selCopy, () => Sim == null || BM == null ? "" : "Buy the same again for " + Wallet.Money(Sim.GroupPrice(BM.Selected)) + ": a copy follows the mouse, every click buys one more.");
-            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (T)."));
+            Tooltip.Add(_selTurn, () => ReasonOr(s => Sim.TurnBlockReason(s.Uid), "Turn a quarter round (" + KeyBinds.Label(KeyAction.TurnFurniture) + ")."));
             Tooltip.Add(_selColour, () => ReasonOr(s => s.Def.IsMachine ? Sim.RecolourBlockReason(s.Uid, 1) : s.Def.Colors < 2 ? "This one comes in one colour." : Sim.RecolourBlockReason(s.Uid, (s.Color + 1) % s.Def.Colors), "Next colour. Costs " + Wallet.Money(Cost(Balance.Build.RecolourPrice)) + "."));
             Tooltip.Add(_selSell, () => Several ? Sim.GroupSellReason(BM.Selected) ?? "Sell them all back for part of their price." : ReasonOr(s => Sim.SellBlockReason(s.Uid), "Sell it back for part of its price."));
             layer.Add(_selBar);

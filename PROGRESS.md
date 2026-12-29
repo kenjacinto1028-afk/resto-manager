@@ -2,6 +2,13 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-29 Comfort settings (polish item 5, branch `claude/project-thread-sbzfeg`)
+- **Built:** Settings > Display: text size (Normal, Large, Extra large) and picture quality (Low, Medium, High). Settings > Controls: click a key to change it, Reset keys. New files `Unity/Comfort.cs`, `Unity/UI/KeyBinds.cs`.
+- **Fixed keys:** 1-5, arrows, Enter, Esc, Backspace, F12, and Space during a rush.
+- **At large text:** top bar drops its icons and day bar; the brand screen stays at normal size.
+- **Tested:** `dotnet build tools/UnityTypeCheck` passes; screens checked with UiPreview. Not played in Unity; picture quality not seen.
+- **Note:** UiPreview does not build on main (missing fake Unity names).
+
 ## Play test: open this version
 **Branch to open: `main`.** Since 2026-12-29 it holds everything built so far: Play 5, the six visual upgrades, the fixes of the Play 6 test and the filled town around the street (12.7).
 

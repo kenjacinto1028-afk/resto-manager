@@ -163,7 +163,8 @@ namespace UiPreview
 
         private static void Picture(string label, string png)
         {
-            double scale = Math.Sqrt(_width / 1600.0 * (_height / 900.0));   // PanelSettings: match width or height, 0.5
+            var reference = UIDocument.Last.panelSettings.referenceResolution;
+            double scale = Math.Sqrt(_width / (double)reference.x * (_height / (double)reference.y));   // PanelSettings: match width or height, 0.5
             int w = (int)Math.Round(_width / scale), h = (int)Math.Round(_height / scale);
             Screen.width = w; Screen.height = h;
             var order = new List<VisualElement>();

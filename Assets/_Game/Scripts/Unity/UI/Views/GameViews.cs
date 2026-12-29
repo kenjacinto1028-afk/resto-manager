@@ -131,7 +131,7 @@ namespace Cafe.Unity
                 return;
             }
             VisualElement card = Ui.Card("sound-card");
-            card.Add(Ui.Switch(c, "Sound on (M)", () => AudioDirector.Instance != null && !AudioDirector.Instance.Muted, () => { if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); }));
+            card.Add(Ui.Switch(c, "Sound on (" + KeyBinds.Label(KeyAction.Mute) + ")", () => AudioDirector.Instance != null && !AudioDirector.Instance.Muted, () => { if (AudioDirector.Instance != null) AudioDirector.Instance.ToggleMute(); }));
             card.Add(Ui.Slider01(c, "Master", () => AudioDirector.Instance != null ? AudioDirector.Instance.Master : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.Master = v; }));
             card.Add(Ui.Slider01(c, "Music", () => AudioDirector.Instance != null ? AudioDirector.Instance.MusicVolume : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.MusicVolume = v; }));
             card.Add(Ui.Slider01(c, "Ambience", () => AudioDirector.Instance != null ? AudioDirector.Instance.AmbienceVolume : 0f, v => { if (AudioDirector.Instance != null) AudioDirector.Instance.AmbienceVolume = v; }));
@@ -148,25 +148,17 @@ namespace Cafe.Unity
                 () => PlayerPrefs.SetInt(RushView.EasyKey, PlayerPrefs.GetInt(RushView.EasyKey, 0) != 0 ? 0 : 1)));
             root.Add(rush);
             root.Add(Ui.SectionTitle("Keys"));
+            root.Add(Ui.Note("Click a key, then press the new one. Esc keeps the old one. If another action had that key, the two swap."));
+            VisualElement keys = Ui.Card();
+            for (int i = 0; i < KeyBinds.Count; i++) keys.Add(KeyRow(c, KeyBinds.At(i)));
+            Button reset = Ui.Btn("Reset keys", () => { KeyBinds.ResetAll(); UiRoot.MarkDirty(); });
+            reset.style.alignSelf = Align.FlexStart;
+            keys.Add(reset);
+            root.Add(keys);
+            root.Add(Ui.SectionTitle("Always the same"));
             VisualElement card = Ui.Card();
             Ui.KeyValue(card, "1 - 5", "Game speed", "1 is normal speed, 5 is the fastest.");
-            Ui.KeyValue(card, "Space", "Pause", "Stops the clock so you can think.");
-            Ui.KeyValue(card, "J", "Jump in (rush hour)", "When the button shows at lunch or dinner. During a rush: Space for cooking and pouring, 1 to 4 to pick a dish.");
-            Ui.KeyValue(card, "X", "Show or hide roofs", "Hides roofs and awnings so you can see inside.");
-            Ui.KeyValue(card, "V", "Show or hide walls", "Hides walls so you can see inside buildings. Works in the Shop too.");   // step 4.7c
-            Ui.KeyValue(card, "T in the Shop", "Turn furniture", "Turns what you hold, or the selected item, a quarter round.");   // step 6.15
-            Ui.KeyValue(card, "B", "The Shop", "Opens the Shop (also in Build).");
-            Ui.KeyValue(card, "H", "Kitchen heat map", "Shows where staff walked, in a restaurant (also in Build).");
-            Ui.KeyValue(card, "C", "City map", "Opens Town, City: the neighbourhoods, renting a restaurant and your places.");
-            Ui.KeyValue(card, "T", "Food truck", "Opens Town, Truck: events, setup and past trips (once Chapter " + Balance.Truck.ChaptersNeeded + " is done).");
-            Ui.KeyValue(card, "P", "Photo mode", "Pause, hide the screen furniture and take pictures (opens after the tutorial or on day 3). Keys 1-5 pick a filter, Space takes the photo.");
-            Ui.KeyValue(card, "G", "Follow or find", "With a guest card open, the camera stays with that person until they leave (moving the view yourself stops it). Otherwise it opens Find anything: type to jump to any screen, dish or person.");   // step 6.11
-            Ui.KeyValue(card, "M", "Mute sound", "Turns all sound off and on.");
-            Ui.KeyValue(card, "W A S D / arrows", "Move the camera", "Slide the view around the street.");
             Ui.KeyValue(card, "Mouse wheel", "Zoom", "Zoom in towards the mouse pointer, or out. Zoom right in to stand inside the stand.");
-            Ui.KeyValue(card, "Q / E", "Turn the view", "Hold to turn the camera left and right.");
-            Ui.KeyValue(card, "R / F", "Tilt the view", "Hold to raise or lower the camera.");
-            Ui.KeyValue(card, "Home", "Normal view", "Brings back the usual angle, zoom and place.");
             Ui.KeyValue(card, "Right-drag", "Move the camera", "Pulls the ground along with the mouse.");
             Ui.KeyValue(card, "Middle-drag", "Turn and tilt", "Turns and tilts the camera with the mouse.");
             Ui.KeyValue(card, "Esc", "Close or pause", "Closes Find anything, then the guest card, then the window. With nothing open, pauses and opens the menu.");
@@ -175,6 +167,23 @@ namespace Cafe.Unity
             Ui.KeyValue(card, "F12", "Switch to the old panel", "Swaps between this window design and the old plain panel.");
             root.Add(card);
             root.Add(Ui.Note("Click a guest in the street to see who they are, what they are doing and what they ordered."));
+        }
+
+        private static VisualElement KeyRow(UiCtx c, KeyAction a)
+        {
+            VisualElement r = Ui.Row();
+            r.style.alignItems = Align.Center;
+            r.style.marginBottom = 4;
+            Label name = Ui.Text(KeyBinds.Title(a));
+            Tooltip.Add(r, KeyBinds.Tip(a));
+            r.Add(name);
+            r.Add(Ui.Spacer());
+            Button key = Ui.Btn(KeyBinds.Label(a), () => { KeyBinds.Waiting = a; UiRoot.MarkDirty(); }, "small");
+            key.focusable = false;   // so pressing Space or Enter as the new key does not click it again
+            key.style.minWidth = 130;
+            c.Add(() => Ui.SetBtnText(key, KeyBinds.Waiting == a ? "Press a key..." : KeyBinds.Label(a)));
+            r.Add(key);
+            return r;
         }
     }
 }
