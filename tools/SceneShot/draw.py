@@ -32,8 +32,12 @@ g = shade.nodes.new('ShaderNodeNewGeometry'); s = shade.nodes.new('ShaderNodeSep
 ramp = shade.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements.new(.5); shade.links.new(r.outputs[0], ramp.inputs[0]); o = shade.nodes.new('NodeGroupOutput'); shade.links.new(ramp.outputs[0], o.inputs[0])
 
 mats = {}
+def noise():
+    if 'noise' in bpy.data.images: return bpy.data.images['noise']
+    im = bpy.data.images.new('noise', 256, 256, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+    px = np.ones((256, 256, 4), np.float32); px[..., :3] = np.random.default_rng(1).random((256, 256, 1)); im.pixels.foreach_set(px.ravel()); return im
 def mat(m):
-    key = json.dumps([m['c'], m['tex'], m['glow'], m['map'], m.get('pool')])
+    key = json.dumps([m['c'], m['tex'], m['glow'], m['map'], m.get('pool'), m.get('snow')])
     if key in mats: return mats[key]
     M = bpy.data.materials.new('m'); M.use_nodes = True; n = M.node_tree; n.nodes.clear(); N, L = n.nodes.new, n.links.new
     if m.get('pool'):   # step 12.1: light on the ground (Shaders/CafeGlow.shader): adds the colour, strongest in the middle
@@ -48,10 +52,29 @@ def mat(m):
     def mul(a, b): q = N('ShaderNodeMix'); q.data_type = 'RGBA'; q.blend_type = 'MULTIPLY'; q.inputs[0].default_value = 1; L(a, q.inputs[6]); L(b, q.inputs[7]); return q.outputs[2]
     def rgb(c): q = N('ShaderNodeRGB'); q.outputs[0].default_value = c; return q.outputs[0]
     if m['tex'] and os.path.exists(os.path.join(RES, m['tex'] + '.png')): out = mul(out, tex(m['tex']))
+    bare = None
+    if m.get('snow'):   # Shaders/CafeSnow.shader: white on what faces up, in patches until it is closed
+        def math_(op, a, b=None, clamp=False):
+            q = N('ShaderNodeMath'); q.operation = op; q.use_clamp = clamp
+            for i, v in enumerate((a, b)):
+                if isinstance(v, (int, float)): q.inputs[i].default_value = v
+                elif v is not None: L(v, q.inputs[i])
+            return q.outputs[0]
+        geo = N('ShaderNodeNewGeometry'); at = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Position'], at.inputs[0]); up_ = N('ShaderNodeSeparateXYZ'); L(geo.outputs['Normal'], up_.inputs[0])
+        def patches(scale):   # soft blobs: a picture of random dots, smoothed between them
+            v = N('ShaderNodeVectorMath'); v.operation = 'SCALE'; L(geo.outputs['Position'], v.inputs[0]); v.inputs[3].default_value = scale / noise().size[0]
+            q = N('ShaderNodeTexImage'); q.image = noise(); q.interpolation = 'Linear'; L(v.outputs[0], q.inputs[0]); return q.outputs[0]
+        def split(c): q = N('ShaderNodeSeparateColor'); L(c, q.inputs[0]); return q.outputs[0]
+        blob = math_('ADD', math_('MULTIPLY', split(patches(1.1)), .7), math_('MULTIPLY', split(patches(3.3)), .3))
+        lies = math_('MULTIPLY', math_('SUBTRACT', m['snow'] * 1.2, blob), 8.0, True)
+        r = N('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs[1].default_value, r.inputs[2].default_value = .35, .6
+        L(math_('ADD', up_.outputs[2], math_('MULTIPLY', math_('SUBTRACT', blob, .5), .12)), r.inputs[0])
+        white = math_('MULTIPLY', lies, r.outputs[0]); q = N('ShaderNodeMix'); q.data_type = 'RGBA'; L(white, q.inputs[0]); L(out, q.inputs[6]); q.inputs[7].default_value = lin((.87, .91, .97)); out = q.outputs[2]
+        bare = math_('SUBTRACT', 1.0, white)
     sh = N('ShaderNodeGroup'); sh.node_tree = shade
     em = N('ShaderNodeEmission'); L(mul(out, sh.outputs[0]), em.inputs[0]); df = N('ShaderNodeBsdfDiffuse'); L(out, df.inputs[0]); add = N('ShaderNodeAddShader'); L(em.outputs[0], add.inputs[0]); L(df.outputs[0], add.inputs[1]); end = add
     if m['glow']:
-        e2 = N('ShaderNodeEmission'); c = rgb(lin(m['glow'])); L(mul(c, tex(m['map'])) if m['map'] else c, e2.inputs[0]); a2 = N('ShaderNodeAddShader'); L(end.outputs[0], a2.inputs[0]); L(e2.outputs[0], a2.inputs[1]); end = a2
+        e2 = N('ShaderNodeEmission'); c = rgb(lin(m['glow'])); L(mul(c, tex(m['map'])) if m['map'] else c, e2.inputs[0]); bare and L(bare, e2.inputs[1]); a2 = N('ShaderNodeAddShader'); L(end.outputs[0], a2.inputs[0]); L(e2.outputs[0], a2.inputs[1]); end = a2
     if m['c'][3] < .99:
         tr = N('ShaderNodeBsdfTransparent'); mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = m['c'][3]; L(tr.outputs[0], mx.inputs[1]); L(end.outputs[0], mx.inputs[2]); end = mx
     o = N('ShaderNodeOutputMaterial'); L(end.outputs[0], o.inputs[0]); mats[key] = M; return M

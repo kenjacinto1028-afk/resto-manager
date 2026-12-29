@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
+using Cafe.Core;
 
 namespace Cafe.Unity
 {
@@ -21,6 +22,7 @@ namespace Cafe.Unity
             public Vector3 Pos;
             public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
             public bool Hidden;
+            public bool Festoon, Replaced;   // the bulbs between the lamps, and whether a holiday string hangs there instead
             public JObject Src;       // step 9.3: its row, to put a city's own tree or ground there
             public string Dressed;    // step 12.2: what stands there now
             public Transform Sway;    // step 12.6: a tree or bush that moves in the wind
@@ -108,6 +110,7 @@ namespace Cafe.Unity
                     GameObject go = ArtLibrary.Spawn(model, holder.transform, pos, yaw, scale, tint);
                     if (go != null) modelsOk++;
                     if (go != null && (model.StartsWith("Own/Street/tree_") || model.StartsWith("Own/Street/bush_"))) sway = go.transform;
+                    if (go != null && model == "Own/Furniture/bench") ArtLibrary.Outdoors(go);
                     if (go != null && model == "Own/Building/stand_awning_a" && tint == null) _stripeA.AddRange(go.GetComponentsInChildren<Renderer>());   // step 6.2
                     if (go != null && model == "Own/Building/stand_awning_b" && tint == null) _stripeB.AddRange(go.GetComponentsInChildren<Renderer>());
                     if (go != null && model == "City/streetlight")   // the lamp hangs at the end of its arm, with a glowing glass under it
@@ -157,7 +160,7 @@ namespace Cafe.Unity
         /// <summary>Step 4.7b: paint the roof stripes. Materials are swapped, never changed, so other things that share them keep their colour.</summary>
         public void SetAwning(Color a, Color b)
         {
-            Material ma = ArtLibrary.OwnPaint(a), mb = ArtLibrary.OwnPaint(b);
+            Material ma = ArtLibrary.AwningPaint(a), mb = ArtLibrary.AwningPaint(b);
             for (int i = 0; i < _stripeA.Count; i++) if (_stripeA[i] != null) _stripeA[i].sharedMaterial = ma;
             for (int i = 0; i < _stripeB.Count; i++) if (_stripeB[i] != null) _stripeB[i].sharedMaterial = mb;
         }
@@ -179,6 +182,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _items.Count; i++) Redress(_items[i], look, ref house);
             for (int i = 0; i < look.Things.Length; i++) AddCityItem(look.Things[i]);
             BuildTown(city, look);
+            _decorKey = -1;   // the decorations are put up again round the new things
             _dirty = true;
             _placed = false;
         }
@@ -198,12 +202,13 @@ namespace Cafe.Unity
             {
                 JObject row = (JObject)it.Src.DeepClone();
                 if (colour != null) row["color"] = colour;
-                if (tex == "grass" && look.GroundTex != null) row["tex"] = look.GroundTex;
+                if (tex == "grass" && look.GroundTex != null) { row["tex"] = look.GroundTex; row["ground"] = "grass"; }   // still the lawn, for the seasons
                 BuildPrim(row, t, it.Pos, "box");
                 return;
             }
             float yaw = it.Src["yaw"] != null ? (float)it.Src["yaw"] : 0f;
             GameObject go = ArtLibrary.Spawn(swap ?? model, t, it.Pos, yaw, ReadScale(it.Src["scale"]), (string)it.Src["tint"]);
+            if (go != null && model == "Own/Furniture/bench") ArtLibrary.Outdoors(go);
             it.Sway = go != null && it.Sways ? go.transform : null;
             if (lamp)
             {
@@ -226,9 +231,61 @@ namespace Cafe.Unity
             ArtLibrary.Spawn(thing.Model, holder.transform, pos, thing.Yaw, Vector3.one, thing.Tint);
             if (thing.Model.Contains("/stall_") || thing.Model.Contains("/life_") || thing.Model.Contains("/news_"))
                 LightPool.Add(holder.transform, pos + new Vector3(0f, 0.06f, 0f) + Quaternion.Euler(0f, thing.Yaw, 0f) * new Vector3(0f, 0f, 0.7f), 4.6f, 4.2f, new Color(0.42f, 0.27f, 0.12f), LightPool.Kind.Lamp);
-            Item it = new Item { Root = holder, Pos = pos, Src = new JObject() };
+            Item it = new Item { Root = holder, Pos = pos, Src = new JObject(), Festoon = thing.Model.EndsWith("/festoon") };
             _items.Add(it);
             _cityItems.Add(it);
+        }
+
+        // ------------------------------------------------------------------ holiday and season decorations (data in HolidayDecor)
+
+        private int _decorKey = -1;
+        private readonly List<Item> _decorItems = new List<Item>();
+
+        /// <summary>Puts up what belongs to today: the holiday's strings, lamp things and lawn pieces, leaf piles or snowmen. Call after <see cref="SetCity"/>; cheap when nothing changed.</summary>
+        public void SetDecor(Simulation sim)
+        {
+            if (!Loaded) return;
+            EventDef holiday = Calendar.HolidayDecorOn(sim.Day);
+            bool snowmen = sim.Season == Season.Winter && SeasonLook.Snow > 0.6f;
+            int key = (holiday == null ? 0 : holiday.HolidayDay) * 8 + (int)sim.Season * 2 + (snowmen ? 1 : 0);
+            if (key == _decorKey) return;
+            _decorKey = key;
+            for (int i = 0; i < _decorItems.Count; i++) { Destroy(_decorItems[i].Root); _items.Remove(_decorItems[i]); }
+            _decorItems.Clear();
+
+            HolidayDecor.Set set = holiday == null ? null : HolidayDecor.For(holiday.Id);
+            bool hang = set != null && ArtLibrary.Exists(set.String);
+            for (int i = 0; i < _cityItems.Count; i++) if (_cityItems[i].Festoon) { _cityItems[i].Replaced = hang; if (hang) AddDecor(set.String, _cityItems[i].Pos, 0f); }
+            if (set != null)
+            {
+                int count = _items.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    Item lamp = _items[i];
+                    if ((string)lamp.Src["model"] == "City/streetlight" && Mathf.Abs(lamp.Pos.x) <= HolidayDecor.LampReach) AddDecor(set.Lamp, lamp.Pos, lamp.Yaw);
+                }
+                foreach (StreetLife.Thing t in set.Pieces) AddPiece(t);
+            }
+            foreach (StreetLife.Thing t in HolidayDecor.SeasonPieces(sim.Season, sim.CityHere, snowmen)) AddPiece(t);
+            _dirty = true;
+        }
+
+        private void AddPiece(StreetLife.Thing t)
+        {
+            Vector3 pos = new Vector3(t.X, 0f, t.Z);
+            Item it = AddDecor(t.Model, pos, t.Yaw);
+            if (it != null && HolidayDecor.Glows(t.Model))
+                LightPool.Add(it.Root.transform, pos + new Vector3(0f, 0.06f, 0f), 3.6f, 3.6f, new Color(0.40f, 0.26f, 0.12f), LightPool.Kind.Lamp);
+        }
+
+        private Item AddDecor(string model, Vector3 pos, float yaw)
+        {
+            GameObject holder = Holder("Decor " + model);
+            if (ArtLibrary.Spawn(model, holder.transform, pos, yaw, Vector3.one) == null) { Destroy(holder); return null; }
+            Item it = new Item { Root = holder, Pos = pos, Src = new JObject(), Yaw = yaw };
+            _items.Add(it);
+            _decorItems.Add(it);
+            return it;
         }
 
         // ------------------------------------------------------------------ step 12.7: the town around the street
@@ -324,6 +381,8 @@ namespace Cafe.Unity
             if (r != null)
             {
                 r.receiveShadows = true;
+                string ground = (string)it["ground"] ?? tex;
+                if (ground == "grass" || ground == "paving") r.sharedMaterial = SeasonLook.Ground(tex, colour, ground == "grass");
                 if (!shadow) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
@@ -427,7 +486,7 @@ namespace Cafe.Unity
                 Item it = _items[i];
                 bool show = it.When == null;
                 if (it.When != null) for (int k = 0; k < it.When.Length; k++) if (FlagOn(it.When[k])) { show = true; break; }
-                if (show && (IsHidden(it) || !LayerShown(it.Layer))) show = false;
+                if (show && (it.Replaced || IsHidden(it) || !LayerShown(it.Layer))) show = false;
                 bool row = it.Layer != null && it.Layer != "roof" && it.Layer != "wall";
                 if (!row) { if (it.Root.activeSelf != show) it.Root.SetActive(show); continue; }
                 it.Shown = show;

@@ -48,6 +48,45 @@ for k in range(110):
         for oy in (-N, 0, N):
             for q in (-3, 0, 3): d.line((x + ox + q, y + oy, x + ox + q * 1.7, y + oy - 8 - (q == 0) * 3), fill=c, width=2)
 save(np.asarray(im).astype(float), 'grass')
+
+
+def season_grass(name, low, high, tufts, seed, bits):
+    """The same lawn in another season. bits(draw, x, y, random, index) scatters flowers or leaves, one per square so they stay even."""
+    a = hexc(low) * (1 - g[..., None]) + hexc(high) * g[..., None]
+    im = Image.fromarray(a.astype('uint8')); d = ImageDraw.Draw(im); r = np.random.default_rng(seed)
+    for k in range(110):
+        x, y = r.integers(0, N, 2); c = tuple(int(v) for v in hexc(tufts[k % 2]))
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                for q in (-3, 0, 3): d.line((x + ox + q, y + oy, x + ox + q * 1.7, y + oy - 8 - (q == 0) * 3), fill=c, width=2)
+    S = 3; im = im.resize((N * S, N * S), Image.BICUBIC); d = ImageDraw.Draw(im)
+    bits(lambda x, y, shape, c: [d.polygon([((x + ox + u) * S, (y + oy + v) * S) for u, v in shape], fill=tuple(int(q) for q in hexc(c))) for ox in (-N, 0, N) for oy in (-N, 0, N)], r)
+    save(np.asarray(im.resize((N, N), Image.LANCZOS)).astype(float), name)
+
+
+def round_(x, y, rad): return [(x + rad * np.cos(t), y + rad * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 10)]
+
+
+def flowers(put, r):
+    for j in range(6):
+        for i in range(6):
+            x, y = (i + r.uniform(.1, .9)) * N / 6, (j + r.uniform(.1, .9)) * N / 6; c = [0xFFFDF4, 0xFFA8CC, 0xFFE24D][r.integers(3)]
+            for k in range(int(r.integers(1, 3))):
+                u, v = k * r.uniform(9, 14), k * r.uniform(-9, 9)
+                for t in range(5): put(x + u, y + v, round_(3.1 * np.cos(t * 1.257), 3.1 * np.sin(t * 1.257), 2.6), c)
+                put(x + u, y + v, round_(0, 0, 1.8), 0xF2A91E if c != 0xFFE24D else 0xE07B1A)
+
+
+def fallen(put, r):
+    for j in range(11):
+        for i in range(11):
+            x, y = (i + r.uniform(0, 1)) * N / 11, (j + r.uniform(0, 1)) * N / 11; c = [0xE8862C, 0xD4562E, 0xF0BC33, 0xC4702C][r.integers(4)]
+            t = r.uniform(0, 2 * np.pi); L = r.uniform(5.5, 8.5); u, v = np.cos(t), np.sin(t)
+            put(x, y, [(L * u, L * v), (L * .1 * u - L * .55 * v, L * .1 * v + L * .55 * u), (-L * u, -L * v), (L * .1 * u + L * .55 * v, L * .1 * v - L * .55 * u)], c)
+
+
+season_grass('grass_spring', 0x80C456, 0x93D468, [0xA4E074, 0x70B44A], 11, flowers)
+season_grass('grass_autumn', 0xA89E48, 0xB9AC52, [0xCBBE62, 0x95893C], 12, fallen)
 slabs('paving', 2, 4, 0xB8A98C, [0xDCCBAA, 0xE3D4B6, 0xD6C4A2, 0xDFD0B2], .025, 4, seed=3)                 # sidewalk: 2 x 2 m
 slabs('patio', 4, 4, 0xB08A62, [0xD2A77A, 0xDAB287, 0xCB9F72], .03, 4, shift=0, seed=4)                     # the stand's lot: warm square stones, 2 m
 slabs('brick', 4, 8, 0xD9D2CB, [0xFFFFFF, 0xF1E9E6, 0xE4D8D4], .03, 3.5, seed=5)                            # white: 1 x 1 m

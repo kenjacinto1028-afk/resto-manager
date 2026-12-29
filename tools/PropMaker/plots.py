@@ -4,12 +4,13 @@ from street import *
 from cities import tree_palm, tree_cypress, pine_snow, tree_blossom, SNOW, SAND, GOLD
 from streetlife import _blooms, _bike, PETALS, BULB
 FOLDER, SCALE, ICONS, LIMIT = 'Street', 1.0, None, 14000
-PATH, KERB, WATER, WATER2, HEDGE = 0xE2CFA6, 0xD9D2C4, 0x6FBFD6, 0x9ADBE8, 0x4E9A58
+PATH, KERB, WATER, WATER2 = 0xE2CFA6, 0xD9D2C4, 0x6FBFD6, 0x9ADBE8
+HEDGE, HEDGE_TOP = 0x4E9A50, 0x6DB663     # a hair off tree_b and GREENS: own palette cells, so hedges stay green in autumn (seasons.py)
 
 
 # ---- parts
 def path(p, x, y, w, d, c=PATH, h=.035): p.box(x, y, 0, w, d, h, c, bev=0)
-def hedge(p, x, y, w, d, h=.55, c=HEDGE): p.box(x, y, 0, w, d, h, c, bev=.09, seg=1); p.box(x, y, h - .03, w * .94, d * .8, .07, 0x6DB65B, bev=.02, seg=1)
+def hedge(p, x, y, w, d, h=.55, c=HEDGE): p.box(x, y, 0, w, d, h, c, bev=.09, seg=1); p.box(x, y, h - .03, w * .94, d * .8, .07, HEDGE_TOP, bev=.02, seg=1)
 
 
 def bench(p, x, y, rz=0, c=WOOD):
