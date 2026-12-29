@@ -372,12 +372,16 @@ namespace Cafe.Unity.UI
 
         private static readonly Dictionary<string, Texture2D> Pics = new Dictionary<string, Texture2D>();
 
-        private static Texture2D PicTexture(string name)
+        /// <summary>Is there such a picture? For views that have something better than the tile when it is missing.</summary>
+        public static bool HasPic(string name) { return PicTexture(name) != null; }
+
+        /// <summary>The picture behind <see cref="Pic(string)"/>, or null. "food_x" is UI/Food/x.</summary>
+        public static Texture2D PicTexture(string name)
         {
             Texture2D t;
             if (Pics.TryGetValue(name, out t)) return t;
             // "dish_burger" is the dish picture burger, "button_food" the bottom-bar picture; missing is expected: no warning
-            string path = name.StartsWith("dish_") ? "UI/Dishes/" + name.Substring(5) : name.StartsWith("button_") ? "UI/Buttons/" + name.Substring(7) : "UI/Pics/" + name;
+            string path = name.StartsWith("dish_") ? "UI/Dishes/" + name.Substring(5) : name.StartsWith("button_") ? "UI/Buttons/" + name.Substring(7) : name.StartsWith("food_") ? "UI/Food/" + name.Substring(5) : "UI/Pics/" + name;
             t = Resources.Load<Texture2D>(path);
             Pics[name] = t;
             return t;
@@ -422,20 +426,86 @@ namespace Cafe.Unity.UI
         // one tile colour per cuisine, in the order of Catalog.Cuisines
         private static readonly string[] CuisineColours = { "red", "gold", "green", "orange", "gold", "red", "pink", "orange", "blue", "purple", "mint", "green", "purple", "orange", "mint" };
 
-        /// <summary>The base of a dish the player made, for its picture. Set by GameWindows.Register.</summary>
-        public static Func<string, string> OwnBase;
+        /// <summary>The recipe of a dish the player made, for its picture. Set by GameWindows.Register.</summary>
+        public static Func<string, OwnDishDraft> OwnRecipe;
 
         /// <summary>A dish's picture, or a tile coloured by its cuisine with an icon for its kind.</summary>
         public static VisualElement DishPic(string itemId)
         {
-            string ownBase = OwnBase != null && OwnDishState.IsOwnId(itemId) ? OwnBase(itemId) : null;
-            if (ownBase != null) return OwnDishPic(ownBase);
+            OwnDishDraft own = OwnRecipe != null && OwnDishState.IsOwnId(itemId) ? OwnRecipe(itemId) : null;
+            if (own != null) return OwnPlate(own);
             MenuItemDef d = Catalog.Item(itemId);
             string kind = d == null ? "main" : d.IsDrink ? "drink" : d.Kind;
             string icon = kind == "drink" ? "cup" : kind == "dessert" ? "cake" : kind == "side" ? "side" : "fork";
             if (PicTexture("dish_" + itemId) == null && d != null) itemId = d.IsDrink ? "any_drink" : "any_food";   // a covered plate or a cup
             int i = Catalog.CuisineIndex(Catalog.CuisineOf(itemId));
             return Pic("dish_" + itemId, i >= 0 && i < CuisineColours.Length ? CuisineColours[i] : "blue", icon);
+        }
+
+        /// <summary>The ingredient picture "food_i_x", "food_b_x" (a base) or "food_t_x" (a topping).</summary>
+        public static string FoodArt(string prefix, string id)
+        {
+            return "food_" + prefix + "_" + id;
+        }
+
+        // extras that lie over the whole dish; the others each take a spot of their own
+        private static readonly HashSet<string> OverAll = new HashSet<string>
+        {
+            "tomato_sauce", "cream", "curry_spices", "gochujang", "miso", "thai_curry_paste", "coconut_milk", "peanut_sauce", "tahini",
+            "zaatar_cheese", "panko", "viet_herbs", "thai_herbs", "sweet_sour"
+        };
+        private static readonly float[] SpotX = { -19f, 19f, 0f }, SpotY = { 6f, 7f, -12f };
+
+        /// <summary>
+        /// Step 12.5: your own dish as it is made: the base, the main on it, then the extras. Square, sized like any dish picture.
+        /// Each layer is named after its picture, so the kitchen bench can tell which one is new.
+        /// </summary>
+        public static VisualElement OwnPlate(OwnDishDraft d)
+        {
+            VisualElement plate = El("pic", "pic-tile", "own-plate");
+            if (d.Base == null)
+            {
+                VisualElement disc = PlateLayer("empty", null, "own-disc");
+                disc.Add(PlateLayer("well", null, "own-disc-well"));
+                plate.Add(disc);
+            }
+            else if (HasPic(FoodArt("b", d.Base))) plate.Add(PlateLayer("b_" + d.Base, FoodArt("b", d.Base)));
+            else
+            {
+                VisualElement old = OwnDishPic(d.Base);
+                old.name = "b_" + d.Base;
+                old.AddToClassList("own-layer");
+                plate.Add(old);
+            }
+            if (d.Main != null) plate.Add(PlateLayer("t_" + d.Main, FoodArt("t", d.Main)));
+            int over = 0, spot = 0;
+            if (d.Extras == null) return plate;
+            foreach (string e in d.Extras)
+            {
+                if (!OverAll.Contains(e)) continue;
+                VisualElement layer = PlateLayer("t_" + e, FoodArt("t", e));
+                layer.style.left = Length.Percent(3f * over++);
+                plate.Add(layer);
+            }
+            foreach (string e in d.Extras)
+            {
+                if (OverAll.Contains(e)) continue;
+                VisualElement layer = PlateLayer("t_" + e, FoodArt("t", e));
+                layer.style.left = Length.Percent(SpotX[spot % 3]);
+                layer.style.top = Length.Percent(SpotY[spot++ % 3]);
+                plate.Add(layer);
+            }
+            return plate;
+        }
+
+        private static VisualElement PlateLayer(string key, string picture, string cls = "own-layer")
+        {
+            VisualElement e = El(cls);
+            e.name = key;
+            e.pickingMode = PickingMode.Ignore;
+            Texture2D t = picture != null ? PicTexture(picture) : null;
+            if (t != null) e.style.backgroundImage = new StyleBackground(t);
+            return e;
         }
 
         /// <summary>The picture of a dish of your own: the shape of its base.</summary>

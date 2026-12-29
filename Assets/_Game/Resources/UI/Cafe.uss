@@ -993,25 +993,88 @@
 
 /* ---------- Food: my dishes, recipes, kitchen ---------- */
 .own-places { flex-direction: row; align-items: stretch; margin: 0 -3px; }
-.own-place { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: flex-start; margin: 0 3px; padding: 7px 8px; min-height: 66px; }
-.own-place > .pic { margin-right: 8px; }
+.own-place { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: flex-start; margin: 0 3px; padding: 2px 8px; min-height: 62px; }
+.section-title.own-heading { margin-top: 0; }
+.own-place > .pic { width: 52px; height: 52px; flex-shrink: 0; margin-right: 8px; }
 .own-place-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .own-place-text > .t, .own-place-text > .tbl-sub { margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-left; }
 .own-place-name { font-size: 14px; }
 .own-place.sel { background-color: var(--sel); border-color: var(--gold) var(--gold) var(--amber-dark) var(--gold); }
-.own-bench-head { min-height: 44px; margin-top: 6px; }
+.own-bench-head { min-height: 30px; margin: 3px 0 2px 0; }
 .own-bench-head > .own-bench-title { flex-grow: 1; flex-shrink: 1; margin: 0 8px 0 2px; white-space: normal; }
-.own-step { min-height: 30px; margin-top: 8px; }
-.own-step > .step-num { margin: 0 8px 0 0; }
-.own-step-name { margin: 0 10px 0 0; }
-.own-step > .own-count { flex-grow: 1; flex-shrink: 1; }
-.own-chips { flex-direction: row; flex-wrap: wrap; margin-top: 2px; }
-.own-chip { min-height: 30px; margin: 0 5px 5px 0; padding: 0 10px; border-radius: 10px; border-width: 2px; border-color: var(--track); font-size: 13px; }
-.own-chip > .own-chip-sub { font-size: 12px; color: var(--soft); margin: 0 0 0 7px; padding: 0; }
-.own-chip.sel { background-color: var(--warn-box); border-color: var(--amber-dark); }
-.own-chip.sel:hover { background-color: var(--sel); }
-.detail .hero.own-hero { height: 108px; }
-.detail .own-hero > .pic { width: 104px; height: 104px; }
+
+/* the plate: layers on top of each other (12.5) */
+.own-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition-property: translate, scale, opacity; transition-duration: 0.25s; transition-timing-function: ease-out-back; }
+.own-layer.drop { translate: 0 -34px; scale: 1.15 1.15; opacity: 0; }
+.own-plate > .own-layer.pic-tile { width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0); }
+.own-disc { position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; background-color: var(--card); border-width: 3px 3px 6px 3px; border-color: #FFFFFF #FFFFFF var(--edge) #FFFFFF; }
+.own-disc-well { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; border-radius: 50%; background-color: var(--inset); }
+.pic-tile.own-plate { background-color: rgba(0, 0, 0, 0); border-radius: 0; }
+
+/* the five steps */
+.own-steps { flex-direction: row; margin: 0 -3px 6px -3px; }
+.own-step-tab { width: 170px; height: 58px; min-height: 58px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 3px; padding: 2px 6px; justify-content: flex-start; border-radius: 16px; }
+.own-step-tab.on { background-color: var(--warn-box); border-color: var(--gold) var(--gold) var(--amber-dark) var(--gold); }
+.own-step-tab.on:hover { background-color: var(--sel); }
+.own-step-pic { width: 46px; height: 46px; flex-shrink: 0; margin-right: 6px; align-items: center; justify-content: center; }
+.own-step-pic > .pic-tile { width: 46px; height: 46px; background-color: rgba(0, 0, 0, 0); }
+.own-step-num { width: 36px; height: 36px; border-radius: 18px; font-size: 18px; color: var(--faint); background-color: var(--inset); -unity-text-align: middle-center; margin: 0; padding: 0; }
+.own-step-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.own-step-word { font-size: 14px; margin: 0; padding: 0; -unity-text-align: middle-left; }
+.own-step-pick { font-size: 12px; color: var(--soft); margin: 0; padding: 0; -unity-text-align: middle-left; }
+.own-tick { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; border-radius: 11px; background-color: var(--good); border-width: 2px; border-color: #FFFFFF; align-items: center; justify-content: center; display: none; }
+.own-tick > .icon { width: 13px; height: 13px; -unity-background-image-tint-color: #FFFFFF; }
+.own-tick.own-tick-small { display: flex; right: -4px; top: -2px; width: 18px; height: 18px; border-radius: 9px; }
+.own-tick-small > .icon { width: 10px; height: 10px; }
+
+/* the taste filter */
+.own-filter { flex-direction: row; flex-wrap: wrap; margin-bottom: 1px; }
+.own-filter-btn { height: 32px; min-height: 32px; margin: 0 5px 4px 0; padding: 0 11px 0 7px; border-radius: 17px; border-width: 2px; border-color: var(--track); font-size: 13px; }
+.own-filter-btn > .pic-tile { width: 22px; height: 22px; border-radius: 0; margin-right: 4px; background-color: rgba(0, 0, 0, 0); }
+.own-filter-btn > .btn-label { margin-left: 2px; }
+.own-filter-btn.on { background-color: var(--warn-box); border-color: var(--amber-dark); }
+
+/* tiles of the open step: every one the same size */
+.own-tiles { flex-direction: row; flex-wrap: wrap; margin: 0 -3px; }
+.own-tile { flex-direction: column; justify-content: flex-start; width: 94px; height: 122px; margin: 0 3px 5px 3px; padding: 2px 0 0 0; border-radius: 16px; border-width: 2px 2px 4px 2px; border-color: var(--track) var(--track) var(--edge) var(--track); }
+.own-tile.own-tile-short { height: 114px; }
+.own-tile.own-tile-base { width: 84px; }
+.own-tile-base > .own-tile-name { width: 80px; }
+.own-tile.own-tile-cuisine { width: 144px; height: 116px; }
+.own-tile-cuisine > .own-tile-pic { width: 82px; height: 82px; }
+.own-tile-cuisine > .own-tile-name { width: 136px; height: 22px; font-size: 13px; }
+.own-tile.own-tile-style { width: 144px; height: 144px; }
+.own-tile-style > .own-tile-pic { width: 76px; height: 76px; }
+.own-tile-style > .own-tile-name { width: 136px; height: 20px; font-size: 13px; }
+.own-tile-style > .own-tile-foot { height: 36px; }
+.own-tile-style .own-tile-why { width: 132px; white-space: normal; }
+.own-tile-pic { width: 64px; height: 64px; flex-shrink: 0; }
+.pic-tile.own-tile-pic { background-color: rgba(0, 0, 0, 0); }
+.own-tile-name { width: 88px; height: 32px; flex-shrink: 0; margin: 0; padding: 0; font-size: 12px; white-space: normal; -unity-text-align: middle-center; }
+.own-tile-foot { height: 17px; flex-shrink: 0; justify-content: center; }
+.own-tile-price { font-size: 12px; color: var(--soft); margin: 0 4px 0 0; padding: 0; }
+.own-tile-foot > .pic-tile { width: 18px; height: 18px; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
+.own-tile-why { width: 90px; font-size: 12px; color: var(--warn); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.own-tile.sel { background-color: var(--warn-box); border-color: var(--gold) var(--gold) var(--amber-dark) var(--gold); }
+.own-tile.sel:hover { background-color: var(--sel); }
+.own-tile.sel > .own-tick { display: flex; }
+.own-tile:disabled { opacity: 0.62; }
+
+.window-foot.own-nav { justify-content: space-between; }
+.own-nav > .btn { width: 130px; justify-content: center; }
+.own-nav-where { margin: 0 8px; }
+.own-next > .icon { margin: 0 0 0 6px; }
+
+/* the card beside */
+.detail .hero.own-hero { height: 206px; flex-shrink: 0; }
+.detail .own-hero > .pic { width: 200px; height: 200px; }
+.detail .hero.own-hero-made { height: 156px; }
+.detail .own-hero-made > .pic { width: 150px; height: 150px; }
+.own-taste-line { font-size: 13px; }
+.own-tastes { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-bottom: 2px; }
+.own-taste { margin: 0 5px 2px 0; }
+.own-taste > .pic-tile { width: 18px; height: 18px; border-radius: 0; background-color: rgba(0, 0, 0, 0); margin-right: 3px; }
+.own-taste > .t { margin: 0; padding: 0; }
 .own-foot { flex-shrink: 0; margin-top: 6px; }
 .own-pair { align-items: stretch; }
 .own-pair > .btn { flex-grow: 1; flex-basis: 0; }
@@ -1169,39 +1232,117 @@
 .rush-chip { min-height: 46px; margin-top: 6px; background-color: var(--warn-box); border-color: #FFFFFF #FFFFFF var(--gold) #FFFFFF; transition-property: background-color, scale; transition-duration: 0.6s; }
 .rush-chip.pulse { background-color: #FFD77A; scale: 1.04 1.04; }
 .rush-chip .side-title { font-size: 16px; margin: 0; padding: 0; }
-.toasts.toasts-rush { bottom: 232px; }
+.rush-chip > .pic-tile { width: 30px; height: 30px; margin-right: 5px; border-radius: 0; }
+.toasts.toasts-rush { bottom: 372px; }
 .rush-wrap { position: absolute; left: 0; right: 0; bottom: 12px; flex-direction: row; justify-content: center; }
-.rush-panel { flex-direction: row; align-items: stretch; width: 940px; min-height: 200px; padding: 12px 16px; }
-.rush-left { width: 190px; flex-shrink: 0; margin-right: 14px; }
-.rush-pics { margin-top: 6px; }
+.rush-panel { flex-direction: row; align-items: stretch; width: 1060px; padding: 14px 16px; }
+
+/* who is at the window */
+.rush-left { width: 190px; flex-shrink: 0; margin-right: 14px; align-items: center; justify-content: center; }
+.rush-face { width: 92px; height: 92px; border-radius: 46px; background-color: #FFD9A8; border-width: 3px; border-color: #FFFFFF; overflow: hidden; flex-shrink: 0; }
+.rush-face > .pic-tile { width: 86px; height: 86px; border-radius: 43px; }
+.rush-name { font-size: 18px; color: var(--title); margin-top: 6px; }
+.rush-pics { margin: 4px 0; justify-content: center; }
+.rush-pics > .pic-small { width: 46px; height: 46px; border-radius: 13px; margin: 0 2px; }
+
+/* the stage */
 .rush-mid { flex-grow: 1; flex-shrink: 1; }
-.rush-head { min-height: 26px; }
-.rush-title { font-size: 19px; }
-.rush-word { font-size: 19px; }
-.rush-hint { color: var(--soft); margin-bottom: 4px; }
-.rush-field { flex-grow: 1; align-items: center; justify-content: center; }
-.rush-track { height: 40px; flex-grow: 1; border-radius: 12px; background-color: var(--track); margin-right: 14px; }
-.rush-good { position: absolute; top: 0; bottom: 0; background-color: var(--good-box); }
-.rush-perfect { position: absolute; top: 0; bottom: 0; background-color: var(--good); }
-.rush-marker { position: absolute; top: -5px; bottom: -5px; width: 7px; margin-left: -3px; border-radius: 4px; background-color: var(--ink); }
-.rush-glass { width: 74px; height: 110px; margin-right: 22px; border-radius: 4px 4px 16px 16px; border-width: 0 3px 3px 3px; border-color: var(--faint); background-color: #FFFFFF; }
+.rush-box { height: 226px; flex-shrink: 0; }
+.rush-stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 20px; background-color: #FFE3B0; }
+.rush-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background-color: #D9A066; border-top-width: 6px; border-color: #EDBB82; }
+.rush-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.rush-time { position: absolute; left: 14px; right: 14px; top: 5px; height: 7px; border-radius: 4px; background-color: rgba(70, 48, 42, 0.14); }
+.rush-time-fill { height: 7px; border-radius: 4px; background-color: var(--good); }
+.rush-time-fill.low { background-color: var(--tomato); }
+.rush-title { position: absolute; left: 12px; top: 18px; font-size: 16px; padding: 3px 12px; border-radius: 13px; background-color: var(--card); color: var(--ink); }
+
+/* cooking: the spot of the pan (the middle of its picture) is at 50%, 130 from the top; the food is half as wide */
+.rush-tool { position: absolute; left: 50%; top: -40px; margin-left: -170px; width: 340px; height: 340px; }
+.rush-tool.plain { top: 62px; margin-left: -105px; width: 210px; height: 132px; border-radius: 66px; background-color: #5A4A46; border-width: 6px 6px 12px 6px; border-color: #7A6762 #7A6762 #3C302D #7A6762; }
+.rush-food { position: absolute; left: 50%; top: 39px; margin-left: -85px; width: 170px; height: 170px; }
+.rush-food > .rush-dish-pic, .rush-pop-dish > .rush-dish-pic { width: 170px; height: 170px; border-radius: 40px; }
+.rush-food > .pic-tile > .icon, .rush-pop-dish > .pic-tile > .icon { width: 80px; height: 80px; }
+.rush-flame { position: absolute; left: 50%; bottom: -9px; width: 60px; height: 62px; }
+.rush-flame.plain { background-color: var(--amber); border-radius: 22px 22px 16px 16px; }
+.rush-food > .rush-dish-pic.sits, .rush-pop-dish > .rush-dish-pic.sits { width: 144px; height: 144px; margin-left: 13px; margin-top: 2px; }
+.rush-shadow { position: absolute; left: 50%; top: 162px; margin-left: -62px; width: 124px; height: 22px; border-radius: 50%; background-color: rgba(40, 24, 16, 0.38); }
+.rush-puff { position: absolute; left: 50%; top: 74px; margin-left: -40px; width: 80px; height: 80px; }
+.rush-puff.plain { background-color: #FFFFFF; border-radius: 40px; }
+.rush-drop { position: absolute; left: 50%; top: 118px; margin-left: -10px; width: 20px; height: 20px; }
+.rush-drop.plain { width: 10px; height: 10px; border-radius: 5px; background-color: var(--gold); }
+
+/* pouring */
+.rush-goal { position: absolute; left: 50%; top: 110px; margin-left: -200px; width: 104px; height: 104px; }
+.rush-goal > .rush-dish-pic { width: 104px; height: 104px; }
+/* the spout of the tap picture ends at 39% across, at its bottom edge */
+.rush-tap { position: absolute; left: 50%; top: 14px; margin-left: -30px; width: 78px; height: 78px; }
+.rush-stream { position: absolute; left: 50%; top: 89px; margin-left: -5px; width: 10px; border-radius: 5px; }
+.rush-glass { position: absolute; left: 50%; top: 92px; margin-left: -60px; width: 120px; height: 130px; border-radius: 6px 6px 24px 24px; border-width: 0 3px 3px 3px; border-color: #FFFFFF; background-color: rgba(255, 255, 255, 0.6); }
 .rush-level-good { position: absolute; left: 0; right: 0; background-color: var(--good-box); }
-.rush-level-perfect { position: absolute; left: 0; right: 0; background-color: var(--good); }
-.rush-fill { position: absolute; left: 6px; right: 6px; bottom: 0; background-color: rgba(242, 160, 43, 0.75); border-radius: 0 0 9px 9px; }
-.rush-line { position: absolute; left: -8px; right: -8px; height: 3px; margin-bottom: -1px; background-color: var(--ink); }
-.rush-action { width: 190px; min-height: 48px; flex-shrink: 0; }
-.rush-serve { justify-content: center; align-items: stretch; flex-grow: 1; }
-.rush-dish { width: 108px; align-items: center; margin: 0 4px; padding: 5px 4px; border-radius: 13px; background-color: var(--inset); border-width: 2px 2px 4px 2px; border-color: var(--track) var(--track) var(--edge) var(--track); }
-.rush-dish:hover { background-color: var(--sel); }
-.rush-dish-pic { width: 50px; height: 50px; flex-shrink: 0; }
-.rush-key { margin-top: 2px; }
-.rush-right { width: 196px; flex-shrink: 0; margin-left: 14px; justify-content: space-between; align-items: center; }
-.rush-score { align-self: stretch; }
-.rush-ring { width: 76px; height: 76px; margin-right: 8px; flex-shrink: 0; align-items: center; justify-content: center; }
+.rush-level-perfect { position: absolute; left: 0; right: 0; background-color: rgba(60, 154, 78, 0.55); }
+.rush-fill { position: absolute; left: 5px; right: 5px; bottom: 0; border-radius: 2px 2px 19px 19px; }
+.rush-foam { position: absolute; left: -2px; right: -2px; top: -7px; height: 12px; border-radius: 6px; background-color: #FFF6E6; }
+.rush-bubble { position: absolute; width: 7px; height: 7px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.85); }
+.rush-shine { position: absolute; left: 10px; top: 12px; width: 9px; height: 76px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.45); }
+.rush-line { position: absolute; left: -12px; right: -12px; height: 4px; margin-bottom: -2px; flex-direction: row; justify-content: space-between; }
+.rush-dash { width: 9px; height: 4px; border-radius: 2px; background-color: var(--ink); }
+.rush-tag { position: absolute; left: 150px; top: -10px; font-size: 12px; padding: 2px 9px; border-radius: 10px; background-color: var(--card); }
+
+/* four dishes to pick from */
+.rush-serve { justify-content: center; align-items: flex-end; padding-bottom: 7px; }
+.rush-dish { width: 140px; height: 170px; align-items: center; margin: 0 5px; padding: 3px 4px 2px 4px; border-radius: 18px; background-color: var(--card); border-width: 2px 2px 5px 2px; border-color: #FFFFFF #FFFFFF var(--edge) #FFFFFF; }
+.rush-dish:hover { background-color: var(--sel); translate: 0 -3px; }
+.rush-dish-slot { width: 104px; height: 104px; flex-shrink: 0; }
+.rush-dish-slot > .rush-dish-pic { width: 104px; height: 104px; }
+.rush-dish-name { height: 36px; -unity-text-align: middle-center; }
+.rush-dish > .rush-key { margin: 0; }
+
+/* the pop after a game */
+.rush-pop { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.rush-pop-dish { position: absolute; left: 50%; top: 39px; margin-left: -85px; width: 170px; height: 170px; }
+.rush-star { position: absolute; left: 50%; top: 108px; margin-left: -19px; width: 38px; height: 38px; }
+.rush-star.plain, .rush-zone-star.plain { background-color: var(--gold); border-radius: 50%; }
+.rush-smoke { position: absolute; left: 50%; top: 112px; margin-left: -30px; width: 60px; height: 60px; -unity-background-image-tint-color: #9A8F8A; }
+.rush-smoke.plain { background-color: #B7ADA8; border-radius: 30px; }
+.rush-word { position: absolute; left: 0; right: 0; top: 30px; height: 62px; font-size: 46px; color: var(--gold); -unity-text-align: middle-center; -unity-text-outline-width: 2px; -unity-text-outline-color: #46302A; text-shadow: 0 4px 0 #46302A; }
+.rush-word.good { font-size: 34px; color: var(--good); -unity-text-outline-color: #FFFFFF; text-shadow: 0 3px 0 #FFFFFF; }
+.rush-word.missed { font-size: 34px; color: var(--bad-text); -unity-text-outline-color: #FFFFFF; text-shadow: 0 3px 0 #FFFFFF; }
+
+/* the control under the stage */
+.rush-controls { height: 54px; margin-top: 8px; flex-shrink: 0; justify-content: center; }
+.rush-track { height: 38px; flex-grow: 1; border-radius: 19px; background-color: var(--track); border-width: 3px; border-color: #FFFFFF; margin: 0 22px 0 8px; }
+.rush-good { position: absolute; top: 0; bottom: 0; border-radius: 10px; background-color: #BFE8B4; }
+.rush-perfect { position: absolute; top: 0; bottom: 0; border-radius: 8px; background-color: var(--good); align-items: center; justify-content: center; }
+.rush-zone-star { width: 24px; height: 24px; flex-shrink: 0; }
+.rush-marker { position: absolute; top: -8px; width: 42px; height: 42px; margin-left: -21px; border-radius: 21px; border-width: 4px 4px 6px 4px; border-color: #FFFFFF #FFFFFF var(--edge) #FFFFFF; background-color: var(--tomato); align-items: center; justify-content: center; }
+.rush-marker-dot { width: 10px; height: 10px; border-radius: 5px; background-color: #FFFFFF; }
+.rush-action { width: 190px; height: 50px; flex-shrink: 0; justify-content: center; font-size: 19px; }
+.rush-action.rush-pour-button { width: 270px; }
+.rush-action > .rush-space { background-color: #FFFFFF; margin-left: 10px; }
+.rush-hint { color: var(--soft); margin-top: 4px; }
+
+/* time, streak, tips */
+.rush-right { width: 170px; flex-shrink: 0; margin-left: 14px; justify-content: space-around; align-items: center; }
+.rush-ring { width: 76px; height: 76px; flex-shrink: 0; align-items: center; justify-content: center; }
 .rush-dot { position: absolute; width: 8px; height: 8px; border-radius: 4px; background-color: var(--track); }
 .rush-dot.on { background-color: var(--tomato); }
-.rush-seconds { font-size: 17px; }
-.rush-words { flex-shrink: 1; }
+.rush-seconds { font-size: 19px; }
+.rush-streak { height: 58px; justify-content: center; padding: 0 16px 0 8px; border-radius: 29px; background-color: var(--warn-box); }
+.rush-streak-box { width: 56px; height: 56px; align-items: center; justify-content: center; }
+.rush-streak-flame { flex-shrink: 0; }
+.rush-streak-flame.plain { background-color: var(--amber); border-radius: 50%; }
+.rush-streak-text { font-size: 24px; margin-left: 4px; }
+.rush-tips { font-size: 17px; }
+
+/* the result card */
+.rush-grade { width: 110px; height: 110px; border-radius: 55px; align-self: center; align-items: center; justify-content: center; margin: 6px 0; border-width: 6px 6px 10px 6px; border-color: #FFFFFF #FFFFFF var(--edge) #FFFFFF; }
+.rush-grade-a { background-color: var(--gold); }
+.rush-grade-b { background-color: var(--good); }
+.rush-grade-c { background-color: var(--sky); }
+.rush-grade-letter { font-size: 58px; color: #FFFFFF; }
+.rush-stars { justify-content: center; margin-bottom: 6px; }
+.rush-stars > .icon { width: 36px; height: 36px; margin: 0 4px; -unity-background-image-tint-color: var(--gold); }
+.rush-stars > .icon.off { -unity-background-image-tint-color: var(--track); }
 
 /* ---------- food trips (step 11.3) ---------- */
 .trip-now { flex-direction: row; align-items: center; }

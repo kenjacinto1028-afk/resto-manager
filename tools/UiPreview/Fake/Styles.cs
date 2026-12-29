@@ -153,7 +153,45 @@ namespace UnityEngine.UIElements
     {
         private readonly string _css;
         private StyleTranslate(string c) { _css = c; }
+        public StyleTranslate(Translate t) { _css = t.Css(); }
         public static implicit operator StyleTranslate(Translate t) { return new StyleTranslate(t.Css()); }
+        public string Css() { return _css; }
+    }
+
+    public enum AngleUnit { Degree, Gradian, Radian, Turn }
+
+    public struct Angle
+    {
+        public float value; public AngleUnit unit;
+        public Angle(float value, AngleUnit unit) { this.value = value; this.unit = unit; }
+        public override string ToString() { return value.ToString("0.###", CultureInfo.InvariantCulture) + (unit == AngleUnit.Degree ? "deg" : unit == AngleUnit.Radian ? "rad" : unit == AngleUnit.Turn ? "turn" : "grad"); }
+    }
+
+    public struct Scale
+    {
+        public Vector3 value;
+        public Scale(Vector3 value) { this.value = value; }
+    }
+
+    public struct StyleScale : ICss
+    {
+        private readonly string _css;
+        public StyleScale(Scale s) { _css = s.value.x.ToString("0.###", CultureInfo.InvariantCulture) + " " + s.value.y.ToString("0.###", CultureInfo.InvariantCulture); }
+        public static implicit operator StyleScale(Scale s) { return new StyleScale(s); }
+        public string Css() { return _css; }
+    }
+
+    public struct Rotate
+    {
+        public Angle angle;
+        public Rotate(Angle angle) { this.angle = angle; }
+    }
+
+    public struct StyleRotate : ICss
+    {
+        private readonly string _css;
+        public StyleRotate(Rotate r) { _css = r.angle.ToString(); }
+        public static implicit operator StyleRotate(Rotate r) { return new StyleRotate(r); }
         public string Css() { return _css; }
     }
 
@@ -208,6 +246,8 @@ namespace UnityEngine.UIElements
         public StyleColor backgroundColor { get; set; }
         public StyleFloat opacity { get; set; }
         public StyleTranslate translate { get; set; }
+        public StyleScale scale { get; set; }
+        public StyleRotate rotate { get; set; }
         // special cases, written out by Html.cs
         public StyleBackground backgroundImage { get; set; }
         public StyleColor unityBackgroundImageTintColor { get; set; }

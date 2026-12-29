@@ -130,6 +130,8 @@ namespace UiPreview
                     string ta = p[0] == "middle" ? "center" : p[0] == "lower" ? "flex-end" : "flex-start";
                     return "--ta-v:" + ta + ";--ta-h:" + p[1] + ";";
                 case "-unity-background-image-tint-color": return "--tint:" + v + ";";
+                case "-unity-text-outline-width": return "-webkit-text-stroke-width:" + v + ";paint-order:stroke fill;";
+                case "-unity-text-outline-color": return "-webkit-text-stroke-color:" + v + ";";
                 case "-unity-background-scale-mode": return "--bgsize:" + (v == "scale-to-fit" ? "contain" : v == "scale-and-crop" ? "cover" : "100% 100%") + ";";
                 case "-unity-font-style": return (v.Contains("bold") ? "font-weight:700;" : "") + (v.Contains("italic") ? "font-style:italic;" : "");
                 case "white-space": return "white-space:" + (v == "nowrap" ? "pre" : "pre-wrap") + ";";

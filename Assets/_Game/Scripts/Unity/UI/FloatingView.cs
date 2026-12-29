@@ -192,11 +192,18 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ guest card
 
+        /// <summary>A guest's picture: a regular's own, else their model's. A guest who is gone gets the plain one.</summary>
+        internal static VisualElement Portrait(Guest g)
+        {
+            string who = g == null ? "guest_short" : g.Regular != null ? g.Regular.Def.Id : CharacterLook.Of(g).Model.ToLowerInvariant();
+            return Ui.Pic("person_" + who, "pink", "people");
+        }
+
         /// <summary>The same model the street shows, as a portrait.</summary>
         private static VisualElement Face(Guest g)
         {
             VisualElement face = Ui.El("face");
-            VisualElement pic = Ui.Pic("person_" + (g.Regular != null ? g.Regular.Def.Id : CharacterLook.Of(g).Model.ToLowerInvariant()), "pink", "people");
+            VisualElement pic = Portrait(g);
             pic.AddToClassList("face-pic");
             face.Add(pic);
             return face;

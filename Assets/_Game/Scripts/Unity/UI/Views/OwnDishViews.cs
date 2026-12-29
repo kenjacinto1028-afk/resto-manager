@@ -16,7 +16,18 @@ namespace Cafe.Unity
         private static OwnDishDraft _ownDraft;
         private static string _ownName = "";
         private static bool _ownTyped;          // the player wrote a name, so the suggestion stays out
-        private static string _ownSearch = "";
+        private static int _ownStep;            // 0 cuisine, 1 base, 2 main, 3 extras, 4 cooking
+        private static string _ownTaste;        // the taste filter over mains and extras, null = all
+        private static readonly List<string> _ownLayers = new List<string>();   // what the plate showed last, so only a new part drops in
+        private static readonly string[] OwnStepNames = { "Cuisine", "Base", "Main", "Extras", "Cooking" };
+        private static readonly string[] OwnTastes = { "rich", "fresh", "spicy", "sour", "sweet", "savoury", "creamy" };
+        // one well known dish stands for each cuisine
+        private static readonly Dictionary<string, string> OwnCuisineDish = new Dictionary<string, string>
+        {
+            { "italian", "margherita" }, { "mexican", "tacos" }, { "filipino", "adobo" }, { "chinese", "dim_sum" }, { "korean", "bibimbap" },
+            { "indian", "butter_chicken" }, { "japanese", "shoyu_ramen" }, { "pub", "fish_chips" }, { "thai", "pad_thai" }, { "vietnamese", "pho" },
+            { "mideast", "falafel_wrap" }, { "cafe", "pancakes" }
+        };
         private static string _ownEdit, _ownRename, _ownRemove;   // dish id being changed, renamed or asked about
         private static string _ownRenameText = "";
 
@@ -26,6 +37,9 @@ namespace Cafe.Unity
             _ownName = "";
             _ownTyped = false;
             _ownEdit = null;
+            _ownStep = 0;
+            _ownTaste = null;
+            _ownLayers.Clear();
         }
 
         /// <summary>Another game loaded: start again. A dish that is gone is no longer changed or renamed.</summary>
@@ -34,7 +48,6 @@ namespace Cafe.Unity
             if (_ownDraft == null || _ownGame != _ui.Runner.Generation)
             {
                 _ownGame = _ui.Runner.Generation;
-                _ownSearch = "";
                 _ownRename = _ownRemove = null;
                 OwnFreshBench();
             }
@@ -43,12 +56,12 @@ namespace Cafe.Unity
             if (_ownRemove != null && Sim.FindOwnDish(_ownRemove) == null) _ownRemove = null;
         }
 
-        /// <summary>Only what changes the shape: never the search text, the typed name or the picked chips (a rebuild would drop the keyboard).</summary>
+        /// <summary>Only what changes the shape: never the typed name or the picked parts (a rebuild would drop the keyboard).</summary>
         private static string SigOwnDishes()
         {
             OwnSync();
-            string s = _ownGame + "|" + Sim.OwnBenchBlockReason() + "|" + Sim.OwnDishSlots + "|" + _ownEdit + "|" + _ownRename + "|" + _ownRemove;
-            foreach (OwnDish d in Sim.OwnDishes) s += "|" + d.Id;
+            string s = _ownGame + "|" + Sim.OwnBenchBlockReason() + "|" + Sim.OwnDishSlots + "|" + _ownEdit + "|" + _ownRename + "|" + _ownRemove + "|" + _ownStep + "|" + _ownTaste;
+            foreach (OwnDish d in Sim.OwnDishes) s += "|" + d.Id + d.Recipe.Key();   // a new recipe is a new picture
             return s;
         }
 
@@ -73,14 +86,13 @@ namespace Cafe.Unity
             c.Root.Windows.ShowDetail(OwnDishKey(id), (dc, root) => BuildOwnDish(dc, root, id), () => Sim.FindOwnDish(id) != null);
         }
 
-        // the pizza base's id is "dough", which Ui.OwnDishPic does not know as a pizza
-        private static VisualElement OwnPic(string baseId) { return Ui.OwnDishPic(baseId); }
-
         // ------------------------------------------------------------------ your dishes
 
         private static void BuildOwnCards(UiCtx c, VisualElement root)
         {
-            root.Add(Ui.SectionTitle("Your dishes"));
+            Label heading = Ui.SectionTitle("Your dishes");
+            heading.AddToClassList("own-heading");
+            root.Add(heading);
             VisualElement row = Ui.El("own-places");
             int made = 0;
             foreach (OwnDish d in c.Sim.OwnDishes) { row.Add(OwnCard(c, d.Id)); made++; }
@@ -123,7 +135,7 @@ namespace Cafe.Unity
             {
                 _ownRename = _ownRemove = null;
                 OwnShowDish(c, id);
-            }, OwnPic(first.Recipe.Base), first.Name, null);
+            }, Ui.OwnPlate(first.Recipe), first.Name, null);
             VisualElement col = b.Q(className: "own-place-text");
             Label taste = Ui.Text("", "tbl-sub", "t-wrap");
             c.Text(taste, () => { OwnDish d = c.Sim.FindOwnDish(id); return d == null ? "" : OwnDishCatalog.Word(d.Score) + ", taste " + d.Score; });
@@ -162,13 +174,45 @@ namespace Cafe.Unity
             return h;
         }
 
+        /// <summary>The recipe in words, for the plate's tooltip.</summary>
+        private static string OwnPlateTip(OwnDishDraft d)
+        {
+            string parts = OwnRecipeText(d);
+            return Catalog.CuisineName(d.Cuisine) + (parts.Length > 0 ? ": " + parts : ". An empty plate.");
+        }
+
+        /// <summary>Every taste of the main and the extras, once each, as picture and word.</summary>
+        private static void OwnTasteRow(VisualElement row, OwnDishDraft d)
+        {
+            row.Clear();
+            string tags = "";
+            OwnPart m = OwnDishCatalog.MainPart(d.Main);
+            if (m != null) tags += m.Tags;
+            foreach (string e in d.Extras) { OwnPart p = OwnDishCatalog.ExtraPart(e); if (p != null) tags += p.Tags; }
+            List<string> words = OwnDishCatalog.TagWords(tags);
+            for (int i = 0; i < words.Count; i++)
+            {
+                if (words.IndexOf(words[i]) != i) continue;
+                VisualElement one = Ui.Row("own-taste");
+                one.Add(Ui.Pic("food_w_" + words[i]));
+                one.Add(Ui.Text(words[i], "t-small"));
+                row.Add(one);
+            }
+        }
+
         private static void BuildOwnDish(UiCtx c, VisualElement root, string id)
         {
             Func<OwnDish> dish = () => c.Sim.FindOwnDish(id);
             if (dish() == null) return;
             double cost = c.Sim.PreviewOwnDish(dish().Recipe).Cost;
 
-            root.Add(OwnHero(OwnPic(dish().Recipe.Base)));
+            VisualElement made = OwnHero(Ui.OwnPlate(dish().Recipe));
+            made.AddToClassList("own-hero-made");
+            Tooltip.Add(made, () => dish() == null ? "" : OwnPlateTip(dish().Recipe));
+            root.Add(made);
+            VisualElement tastes = Ui.Row("own-tastes");
+            OwnTasteRow(tastes, dish().Recipe);
+            root.Add(tastes);
             Label name = Ui.TitleText(dish().Name, "detail-title");
             c.Text(name, () => dish() == null ? "" : dish().Name);
             root.Add(name);
@@ -180,7 +224,6 @@ namespace Cafe.Unity
             });
             Tooltip.Add(taste, "Taste score out of 100. Better dishes are picked more often, rated higher and have a higher fair price.");
             root.Add(taste);
-            root.Add(Small(OwnRecipeText(dish().Recipe)));
             Label stars = Ui.Text("", "t-small", "t-wrap");
             c.Text(stars, () =>
             {
@@ -253,6 +296,9 @@ namespace Cafe.Unity
                         _ownEdit = id;
                         _ownDraft = d.Recipe.Copy();
                         _ownTyped = false;
+                        _ownStep = 1;
+                        _ownTaste = null;
+                        _ownLayers.Clear();
                         OwnShowPlate(c);
                     }, "primary");
                     Tooltip.Add(change, "New recipe for this dish (" + Ui.Money(Balance.OwnDish.ChangePrice) + " after a test cook). Name, sales and reviews stay.");
@@ -320,7 +366,7 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ the kitchen bench
 
-        /// <summary>The chips, read once per refresh.</summary>
+        /// <summary>The parts and ways of cooking, read once per refresh.</summary>
         private sealed class OwnBench
         {
             public List<OwnPartOption> Bases, Mains, Extras;
@@ -358,133 +404,254 @@ namespace Cafe.Unity
             read();
             c.Add(read);   // first, so every binding below sees fresh numbers
 
-            VisualElement cuisines = OwnStep(root, "1", "Cuisine");
-            foreach (string cuisine in c.Sim.OwnDishCuisines)
-            {
-                string id = cuisine;
-                cuisines.Add(OwnChip(c, Catalog.CuisineName(id), null, () => _ownDraft.Cuisine == id, () => _ownDraft.Cuisine = id, () => null,
-                    () => "The cuisine decides which guests want the dish and what it counts for in \"Known as\"."));
-            }
+            VisualElement bar = Ui.Row("own-steps");
+            for (int i = 0; i < OwnStepNames.Length; i++) bar.Add(OwnStepTab(c, i));
+            root.Add(bar);
 
-            VisualElement bases = OwnStep(root, "2", "Base");
-            for (int i = 0; i < bench.Bases.Count; i++)
+            if (_ownStep == 2 || _ownStep == 3) OwnFilter(c, root);
+            VisualElement tiles = Ui.El("own-tiles");
+            root.Add(tiles);
+            if (_ownStep == 0)
+                foreach (string cuisine in c.Sim.OwnDishCuisines)
+                {
+                    string id = cuisine, dish;
+                    VisualElement pic = OwnCuisineDish.TryGetValue(id, out dish) ? Ui.DishPic(dish) : Ui.Pic("dish_any_food", "gold", "fork");
+                    Button tile = OwnTile(c, pic, Catalog.CuisineName(id), () => _ownDraft.Cuisine == id, () => _ownDraft.Cuisine = id,
+                        () => null, () => "The cuisine decides which guests want the dish and what it counts for in \"Known as\".", null);
+                    tile.AddToClassList("own-tile-cuisine");   // twelve of them: two even rows of six
+                    tiles.Add(tile);
+                }
+            else if (_ownStep == 1)
+                for (int i = 0; i < bench.Bases.Count; i++)
+                {
+                    int at = i;
+                    string id = bench.Bases[i].Id;
+                    Button tile = OwnPartTile(c, "b", () => bench.Bases[at], () => _ownDraft.Base == id, () => _ownDraft.Base = id, () => bench.Bases[at].BlockReason);
+                    tile.AddToClassList("own-tile-base");   // nineteen of them: ten a row keeps it to two rows
+                    tiles.Add(tile);
+                }
+            else if (_ownStep == 2)
+                for (int i = 0; i < bench.Mains.Count; i++)
+                {
+                    int at = i;
+                    string id = bench.Mains[i].Id;
+                    Button tile = OwnPartTile(c, "i", () => bench.Mains[at], () => _ownDraft.Main == id, () => _ownDraft.Main = id, () => bench.Mains[at].BlockReason);
+                    c.Visible(tile, () => _ownDraft.Main == id || OwnHasTaste(bench.Mains[at]));
+                    tiles.Add(tile);
+                }
+            else if (_ownStep == 3)
+                for (int i = 0; i < bench.Extras.Count; i++)
+                {
+                    int at = i;
+                    string id = bench.Extras[i].Id;
+                    Button tile = OwnPartTile(c, "i", () => bench.Extras[at], () => _ownDraft.Extras.Contains(id),
+                        () => { if (!_ownDraft.Extras.Remove(id)) _ownDraft.Extras.Add(id); },
+                        () => bench.Extras[at].BlockReason
+                            ?? (!_ownDraft.Extras.Contains(id) && _ownDraft.Extras.Count >= Balance.OwnDish.MaxExtras ? Simulation.OwnExtrasText : null));
+                    // picked extras stay in sight whatever you filter by
+                    c.Visible(tile, () => _ownDraft.Extras.Contains(id) || OwnHasTaste(bench.Extras[at]));
+                    tiles.Add(tile);
+                }
+            else
             {
-                int at = i;
-                string id = bench.Bases[i].Id;
-                bases.Add(OwnPartChip(c, () => bench.Bases[at], () => _ownDraft.Base == id, () => _ownDraft.Base = id, () => bench.Bases[at].BlockReason));
+                for (int i = 0; i < bench.Styles.Count; i++)
+                {
+                    int at = i;
+                    string id = bench.Styles[i].Id;
+                    Button tile = OwnTile(c, Ui.Pic("item_m_" + bench.Styles[i].Machine, "gold", "fork"), bench.Styles[i].Name, () => _ownDraft.Style == id, () => _ownDraft.Style = id,
+                        () => bench.Styles[at].BlockReason, () => "A way of cooking. It uses that machine in your kitchen.",
+                        () => OwnStyleShort(bench.Styles[at].BlockReason));
+                    tile.AddToClassList("own-tile-style");   // six of them, wide enough for the reason
+                    tiles.Add(tile);
+                }
+                Label hint = Ui.Text("", "why", "t-wrap");
+                c.Text(hint, () => c.Sim.OwnDishMachineHint ?? "");
+                c.Visible(hint, () => c.Sim.OwnDishMachineHint != null);
+                root.Add(hint);
             }
-
-            VisualElement mains = OwnStep(root, "3", "Main ingredient");
-            for (int i = 0; i < bench.Mains.Count; i++)
-            {
-                int at = i;
-                string id = bench.Mains[i].Id;
-                mains.Add(OwnPartChip(c, () => bench.Mains[at], () => _ownDraft.Main == id, () => _ownDraft.Main = id, () => bench.Mains[at].BlockReason));
-            }
-
-            VisualElement extras = OwnStep(root, "4", "Extras", out VisualElement extraHead);
-            Label count = Ui.Text("", "t-small", "t-soft", "own-count");
-            c.Text(count, () => _ownDraft.Extras.Count + " of " + Balance.OwnDish.MaxExtras
-                + (_ownDraft.Extras.Count >= Balance.OwnDish.MaxExtras ? ". Take one off to pick another." : " picked"));
-            extraHead.Add(count);
-            VisualElement box = Ui.Row("tbl-searchbox");
-            box.Add(Ui.Icon("search"));
-            TextField search = OwnTextField(c, _ownSearch, v => _ownSearch = v);
-            search.RemoveFromClassList("build-name");
-            search.AddToClassList("tbl-search");
-            Label hintText = Ui.Text("Search extras", "tbl-search-hint");
-            hintText.pickingMode = PickingMode.Ignore;
-            c.Visible(hintText, () => _ownSearch.Length == 0);
-            search.Add(hintText);
-            Tooltip.Add(search, "Search the extras by name or taste word.");
-            box.Add(search);
-            extraHead.Add(box);
-            for (int i = 0; i < bench.Extras.Count; i++)
-            {
-                int at = i;
-                string id = bench.Extras[i].Id;
-                Button chip = OwnPartChip(c, () => bench.Extras[at], () => _ownDraft.Extras.Contains(id),
-                    () => { if (!_ownDraft.Extras.Remove(id)) _ownDraft.Extras.Add(id); },
-                    () => bench.Extras[at].BlockReason
-                        ?? (!_ownDraft.Extras.Contains(id) && _ownDraft.Extras.Count >= Balance.OwnDish.MaxExtras ? Simulation.OwnExtrasText : null));
-                // picked extras stay in sight whatever you search for
-                c.Visible(chip, () => _ownDraft.Extras.Contains(id) || OwnMatches(bench.Extras[at], _ownSearch));
-                extras.Add(chip);
-            }
-
-            VisualElement styles = OwnStep(root, "5", "Cooking");
-            for (int i = 0; i < bench.Styles.Count; i++)
-            {
-                int at = i;
-                string id = bench.Styles[i].Id;
-                styles.Add(OwnChip(c, bench.Styles[at].Name, () => OwnStyleShort(bench.Styles[at].BlockReason), () => _ownDraft.Style == id, () => _ownDraft.Style = id,
-                    () => bench.Styles[at].BlockReason, () => "A way of cooking. It uses that machine in your kitchen."));
-            }
-            Label hint = Ui.Text("", "why", "t-wrap");
-            c.Text(hint, () => c.Sim.OwnDishMachineHint ?? "");
-            c.Visible(hint, () => c.Sim.OwnDishMachineHint != null);
-            root.Add(hint);
         }
+
+        /// <summary>The picked part of a step: its picture ("" = nothing yet) and its name.</summary>
+        private static string OwnPicked(UiCtx c, int step, out string name)
+        {
+            OwnDishDraft d = _ownDraft;
+            OwnPart part;
+            name = "";
+            if (step == 0)
+            {
+                string dish;
+                name = Catalog.CuisineName(d.Cuisine);
+                return OwnCuisineDish.TryGetValue(d.Cuisine, out dish) ? "dish_" + dish : "dish_any_food";
+            }
+            if (step == 1) { part = OwnDishCatalog.BasePart(d.Base); if (part == null) return ""; name = part.Name; return Ui.FoodArt("b", d.Base); }
+            if (step == 2) { part = OwnDishCatalog.MainPart(d.Main); if (part == null) return ""; name = part.Name; return Ui.FoodArt("i", d.Main); }
+            if (step == 3)
+            {
+                if (d.Extras.Count == 0) return "";
+                part = OwnDishCatalog.ExtraPart(d.Extras[d.Extras.Count - 1]);
+                name = d.Extras.Count == 1 ? part.Name : d.Extras.Count + " picked";
+                return Ui.FoodArt("i", part.Id);
+            }
+            OwnStyle s = OwnDishCatalog.Style(d.Style);
+            if (s == null) return "";
+            name = s.Name;
+            return "item_m_" + s.Machine;
+        }
+
+        /// <summary>One of the five wide tabs: the pick's picture with a tick, or a pale number.</summary>
+        private static Button OwnStepTab(UiCtx c, int step)
+        {
+            Button b = Ui.Btn(null, () => _ownStep = step);
+            b.AddToClassList("own-step-tab");
+            b.EnableInClassList("on", _ownStep == step);
+            VisualElement slot = Ui.El("own-step-pic");
+            slot.pickingMode = PickingMode.Ignore;
+            b.Add(slot);
+            VisualElement words = Ui.Col("own-step-words");
+            words.pickingMode = PickingMode.Ignore;
+            words.Add(Ui.BoldText(OwnStepNames[step], "own-step-word"));
+            Label pick = Ui.Text("", "own-step-pick", "t-wrap");
+            words.Add(pick);
+            b.Add(words);
+            string shown = null;
+            Action draw = () =>
+            {
+                string name, pic = OwnPicked(c, step, out name);
+                if (pick.text != name) pick.text = name;
+                Ui.Show(pick, name.Length > 0);
+                if (pic == shown) return;
+                shown = pic;
+                slot.Clear();
+                if (pic.Length == 0) { slot.Add(Ui.Title(Ui.Text((step + 1).ToString(), "own-step-num"))); return; }
+                slot.Add(Ui.Pic(pic, "gold", "fork"));
+                VisualElement tick = Ui.El("own-tick", "own-tick-small");
+                tick.Add(Ui.Icon("check"));
+                slot.Add(tick);
+            };
+            draw();
+            c.Add(draw);
+            return b;
+        }
+
+        private static void OwnFilter(UiCtx c, VisualElement root)
+        {
+            VisualElement row = Ui.Row("own-filter");
+            for (int i = -1; i < OwnTastes.Length; i++)
+            {
+                string taste = i < 0 ? null : OwnTastes[i];
+                Button b = Ui.Btn(null, () => _ownTaste = taste);
+                b.AddToClassList("own-filter-btn");
+                b.EnableInClassList("on", _ownTaste == taste);
+                if (taste != null) b.Add(Ui.Pic("food_w_" + taste));
+                Label l = new Label(taste == null ? "All" : char.ToUpperInvariant(taste[0]) + taste.Substring(1));
+                l.AddToClassList("btn-label");
+                l.pickingMode = PickingMode.Ignore;
+                b.Add(l);
+                row.Add(b);
+            }
+            root.Add(row);
+        }
+
+        private static bool OwnHasTaste(OwnPartOption o) { return _ownTaste == null || o.TagWords.Contains(_ownTaste); }
 
         private static string OwnStyleShort(string reason)
         {
             if (reason == null) return "";
-            if (reason == Simulation.OwnDoughText) return "not for pizza dough";
-            if (reason == Simulation.OwnCrumbsText) return "not with breadcrumbs";
-            return reason.StartsWith("You need ", StringComparison.Ordinal) ? "needs " + reason.Substring(9).Replace(" here.", "") : reason;
+            if (reason == Simulation.OwnDoughText) return "Not for pizza dough";
+            if (reason == Simulation.OwnPastryText) return "Not for pastry";
+            if (reason == Simulation.OwnCrumbsText) return "Not with breadcrumbs";
+            return reason.StartsWith("You need ", StringComparison.Ordinal) ? "Needs " + reason.Substring(9).Replace(" here.", "") : reason;
         }
 
-        private static bool OwnMatches(OwnPartOption o, string search)
+        /// <summary>A base, main or extra: price and taste pictures, or why not.</summary>
+        private static Button OwnPartTile(UiCtx c, string art, Func<OwnPartOption> part, Func<bool> on, Action pick, Func<string> blocked)
         {
-            string q = (search ?? "").Trim().ToLowerInvariant();
-            return q.Length == 0 || (o.Name + " " + string.Join(" ", o.TagWords.ToArray())).ToLowerInvariant().IndexOf(q, StringComparison.Ordinal) >= 0;
-        }
-
-        private static VisualElement OwnStep(VisualElement root, string number, string title)
-        {
-            VisualElement head;
-            return OwnStep(root, number, title, out head);
-        }
-
-        /// <summary>A numbered step: its heading and the row its chips wrap in.</summary>
-        private static VisualElement OwnStep(VisualElement root, string number, string title, out VisualElement head)
-        {
-            head = Ui.Row("own-step");
-            head.Add(Ui.TitleText(number, "step-num"));
-            head.Add(Ui.BoldText(title, "own-step-name"));
-            root.Add(head);
-            VisualElement chips = Ui.El("own-chips");
-            root.Add(chips);
-            return chips;
-        }
-
-        private static Button OwnPartChip(UiCtx c, Func<OwnPartOption> part, Func<bool> on, Action pick, Func<string> blocked)
-        {
-            return OwnChip(c, part().Name,
-                () => part().BlockReason != null ? "no supplier yet" : (Ui.Money(part().Price) + " " + string.Join(", ", part().TagWords.ToArray())).TrimEnd(),
-                on, pick, blocked,
+            OwnPartOption p = part();
+            Button b = OwnTile(c, Ui.Pic(Ui.FoodArt(art, p.Id), "gold", "fork"), p.Name, on, pick, blocked,
                 () => Ui.Money(part().Price) + " a portion (the cheapest listed pack). "
-                    + (part().TagWords.Count == 0 ? "No taste of its own." : "Tastes " + string.Join(", ", part().TagWords.ToArray()) + "."));
+                    + (part().TagWords.Count == 0 ? "No taste of its own." : "Tastes " + string.Join(", ", part().TagWords.ToArray()) + "."),
+                () => part().BlockReason != null ? "No supplier yet" : "");
+            VisualElement foot = b.Q(className: "own-tile-foot");
+            Label price = Ui.Text("", "own-tile-price");
+            price.pickingMode = PickingMode.Ignore;
+            c.Text(price, () => Ui.Money(part().Price));
+            c.Visible(price, () => part().BlockReason == null);
+            foot.Add(price);
+            foreach (string word in p.TagWords)
+            {
+                VisualElement taste = Ui.Pic("food_w_" + word);
+                taste.AddToClassList("own-tile-taste");
+                taste.pickingMode = PickingMode.Ignore;
+                c.Visible(taste, () => part().BlockReason == null);
+                foot.Add(taste);
+            }
+            return b;
         }
 
-        /// <summary>One chip: the name and a small grey word or price, gold when picked, greyed when it cannot be picked. A pick shows the plate.</summary>
-        private static Button OwnChip(UiCtx c, string name, Func<string> small, Func<bool> on, Action pick, Func<string> blocked, Func<string> tip)
+        /// <summary>
+        /// One tile: picture, name and a foot line; gold with a tick when picked, greyed when it cannot be picked. A pick shows the plate,
+        /// and a cuisine, base or main goes on to the next step while that one is still empty.
+        /// </summary>
+        private static Button OwnTile(UiCtx c, VisualElement pic, string name, Func<bool> on, Action pick, Func<string> blocked, Func<string> tip, Func<string> why)
         {
-            Button b = Ui.Btn(name, () => { pick(); OwnShowPlate(c); });
-            b.AddToClassList("own-chip");
-            if (small != null)
+            Button b = Ui.Btn(null, () =>
             {
-                Label s = new Label(small());
-                s.AddToClassList("own-chip-sub");
-                s.pickingMode = PickingMode.Ignore;
-                c.Text(s, small);
-                c.Visible(s, () => small().Length > 0);
-                b.Add(s);
+                pick();
+                OwnShowPlate(c);
+                if (on() && (_ownStep == 0 && _ownDraft.Base == null || _ownStep == 1 && _ownDraft.Main == null
+                    || _ownStep == 2 && _ownDraft.Extras.Count == 0 && _ownDraft.Style == null)) _ownStep++;
+            });
+            b.AddToClassList("own-tile");
+            if (why == null) b.AddToClassList("own-tile-short");
+            pic.AddToClassList("own-tile-pic");
+            pic.pickingMode = PickingMode.Ignore;
+            b.Add(pic);
+            Label l = new Label(name);   // no "t" class: it takes the button's colour
+            l.AddToClassList("own-tile-name");
+            l.pickingMode = PickingMode.Ignore;
+            b.Add(Ui.Bold(l));
+            if (why != null)
+            {
+                VisualElement foot = Ui.Row("own-tile-foot");
+                foot.pickingMode = PickingMode.Ignore;
+                Label reason = Ui.Text("", "own-tile-why", "t-wrap");
+                reason.pickingMode = PickingMode.Ignore;
+                c.Text(reason, why);
+                c.Visible(reason, () => why().Length > 0);
+                foot.Add(reason);
+                b.Add(foot);
             }
+            VisualElement tick = Ui.El("own-tick");
+            tick.pickingMode = PickingMode.Ignore;
+            tick.Add(Ui.Icon("check"));
+            b.Add(tick);
             c.Class(b, "sel", on);
             c.Enabled(b, () => on() || blocked() == null);   // a picked one can always be taken off again
             Tooltip.Add(b, () => blocked() ?? tip());
             return b;
+        }
+
+        /// <summary>Back and Next under the Food window, only while the kitchen bench is on screen.</summary>
+        private static void BuildOwnSteps(UiCtx c, VisualElement foot)
+        {
+            foot.AddToClassList("own-nav");
+            Button back = Ui.Btn("Back", () => _ownStep = Math.Max(0, _ownStep - 1), "", "arrowleft");
+            Button next = Ui.Btn("Next", () => _ownStep = Math.Min(OwnStepNames.Length - 1, _ownStep + 1), "primary");
+            next.AddToClassList("own-next");
+            next.Add(Ui.Icon("arrowright"));   // the arrow points where it leads, after the word
+            Label where = Ui.Text("", "t-small", "t-soft", "own-nav-where");
+            foot.Add(back);
+            foot.Add(where);
+            foot.Add(next);
+            c.Visible(foot, () => c.Root.Windows.TabId == "mydishes" && c.Sim.OwnBenchBlockReason() == null);
+            c.Text(where, () => _ownStep == 3 && _ownDraft != null
+                ? _ownDraft.Extras.Count + " of " + Balance.OwnDish.MaxExtras + " extras picked" + (_ownDraft.Extras.Count >= Balance.OwnDish.MaxExtras ? ". Take one off to pick another." : "")
+                : "Step " + (_ownStep + 1) + " of " + OwnStepNames.Length);
+            c.Add(() =>
+            {
+                back.style.visibility = _ownStep > 0 ? Visibility.Visible : Visibility.Hidden;
+                next.style.visibility = _ownStep < OwnStepNames.Length - 1 ? Visibility.Visible : Visibility.Hidden;
+            });
         }
 
         // ------------------------------------------------------------------ the plate: result, test cook, add
@@ -496,16 +663,23 @@ namespace Cafe.Unity
             c.Add(() => p = c.Sim.PreviewOwnDish(_ownDraft));
             string edit = _ownEdit;
 
-            VisualElement hero = OwnHero(OwnPic(_ownDraft.Base));
-            string shownBase = _ownDraft.Base;
-            c.Add(() =>
+            VisualElement hero = OwnHero(new VisualElement());
+            VisualElement tasteRow = Ui.Row("own-tastes");
+            string shownPlate = null;
+            Action plate = () =>
             {
-                if (_ownDraft.Base == shownBase) return;
-                shownBase = _ownDraft.Base;
+                string key = _ownDraft.Base + "|" + _ownDraft.Main + "|" + string.Join(",", _ownDraft.Extras.ToArray());
+                if (key == shownPlate) return;
+                shownPlate = key;
                 hero.Clear();
-                hero.Add(OwnPic(shownBase));
-            });
+                hero.Add(OwnDropPlate(_ownDraft));
+                OwnTasteRow(tasteRow, _ownDraft);
+            };
+            plate();
+            c.Add(plate);
+            Tooltip.Add(hero, () => OwnPlateTip(_ownDraft));
             root.Add(hero);
+            root.Add(tasteRow);
 
             TextField name = null;
             if (edit == null)
@@ -527,10 +701,7 @@ namespace Cafe.Unity
             }
             else root.Add(Ui.TitleText(c.Sim.FindOwnDish(edit).Name, "detail-title"));
 
-            Label recipe = Ui.Text("", "t-small", "t-soft", "t-wrap");
-            c.Text(recipe, () => Catalog.CuisineName(_ownDraft.Cuisine) + (OwnRecipeText(_ownDraft).Length > 0 ? ": " + OwnRecipeText(_ownDraft) : ""));
-            root.Add(recipe);
-            Label taste = Ui.BoldText("", "t", "t-wrap");
+            Label taste = Ui.BoldText("", "t", "t-wrap", "own-taste-line");
             c.Text(taste, () => p.TasteText.Length > 0 ? p.TasteText : "Pick a base and a main ingredient.");
             Tooltip.Add(taste, "Good pairs of tastes and a cooking style that suits the main raise it, clashes lower it. A secret part shows only after a test cook.");
             root.Add(taste);
@@ -578,6 +749,24 @@ namespace Cafe.Unity
             Tooltip.Add(act, edit == null ? "Put it on the menu like any other dish." : "The price goes to the new fair price.");
             foot.Add(Ui.Why(c, act, reason));
             if (edit != null) foot.Add(Ui.Btn("Cancel", () => { OwnFreshBench(); OwnShowDish(c, edit); }));
+        }
+
+        /// <summary>The plate on the card: a part that was not on it a moment ago drops in with a small bounce.</summary>
+        private static VisualElement OwnDropPlate(OwnDishDraft d)
+        {
+            VisualElement plate = Ui.OwnPlate(d);
+            List<VisualElement> added = new List<VisualElement>();
+            foreach (VisualElement layer in plate.Children())
+                if (layer.name != "empty" && !_ownLayers.Contains(layer.name)) added.Add(layer);
+            _ownLayers.Clear();
+            foreach (VisualElement layer in plate.Children()) _ownLayers.Add(layer.name);
+            foreach (VisualElement layer in added)
+            {
+                VisualElement fresh = layer;
+                fresh.AddToClassList("drop");
+                fresh.schedule.Execute(() => fresh.RemoveFromClassList("drop")).ExecuteLater(30);   // one frame later, so the move is seen
+            }
+            return plate;
         }
 
         private static Label OwnValue(VisualElement parent, string key, string tip)
