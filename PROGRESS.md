@@ -20,6 +20,12 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **Save and continue later, check in Unity (Kenneth):** branch `claude/project-thread-nqnlds`. Tested by the automatic checks, **not yet run in real Unity**.
+  1. Play to about lunchtime, press **Esc** and **Save and exit**. Start the game again and press **Continue**: same time, money and guests, paused.
+  2. Do the same with **Save, main menu**.
+  3. The game also saves this way by itself every minute, so a crash loses about a minute. After a game update, Continue starts that day from the morning.
+  - **Bellacosta:** no change. The old winter loss (-$57 a day, staff-run) no longer shows in current test games: Marina +$212, Piazza Grande +$76 a day in winter.
+  - **Restaurant-move crash:** not fixed. The cause is unknown; Unity's crash folder on your PC is needed.
 - **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
   1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
   2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.

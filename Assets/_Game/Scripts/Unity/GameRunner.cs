@@ -57,8 +57,13 @@ namespace Cafe.Unity
             }
         }
 
+        private static GameRunner _current;
+
+        private void OnApplicationQuit() { SaveResume(); }
+
         private void Start()
         {
+            _current = this;
             string folder = Path.Combine(Application.persistentDataPath, "saves");
             _store = new FileSaveStore(folder);
             Saves = new SaveService(_store);
@@ -70,9 +75,10 @@ namespace Cafe.Unity
 
         // ---------- the start menu (step 10.1) ----------
 
-        /// <summary>Show the start menu. The game you were in is dropped (its autosave is this morning).</summary>
+        /// <summary>Show the start menu. The game you were in is kept as "continue later" first.</summary>
         public void OpenMenu()
         {
+            SaveResume();
             Unsubscribe();
             Saves.Prefix = "";
             InMenu = true;
@@ -92,9 +98,33 @@ namespace Cafe.Unity
             Generation++;
         }
 
-        /// <summary>Load the newest autosave of any mode. False when there is nothing to load.</summary>
+        /// <summary>Keep the game exactly as it is now, to continue later. Nothing happens in the menu.</summary>
+        public bool SaveResume()
+        {
+            if (InMenu || Sim == null || Saves == null) return false;
+            _resumeTimer = 0f;
+            return Saves.SaveResume(Sim);
+        }
+
+        private float _resumeTimer;
+        private const float ResumeEverySeconds = 60f;   // so a crash loses a minute, not the day
+
+        /// <summary>Load the newest mid-day save or autosave of any mode. False when there is nothing to load.</summary>
         public bool Continue()
         {
+            string mode = Saves.NewestResume();
+            if (mode != null)
+            {
+                bool exact;
+                Simulation kept = Saves.LoadResume(mode, out exact);
+                if (kept != null)
+                {
+                    Attach(kept, false);
+                    Paused = exact;
+                    AddToast(exact ? "Welcome back. Day " + kept.Day + " goes on where you left it (paused)." : "The game was updated, so day " + kept.Day + " starts again from the morning.");
+                    return true;
+                }
+            }
             string newest = Saves.NewestAutosave();   // step 7.1: of any mode
             Simulation loaded = newest != null ? Saves.Load(newest) : null;
             if (loaded == null) return false;
@@ -105,6 +135,8 @@ namespace Cafe.Unity
         /// <summary>What <see cref="Continue"/> would load, or null.</summary>
         public SlotInfo ContinueInfo()
         {
+            string mode = Saves.NewestResume();
+            if (mode != null) { SlotInfo kept = Saves.ResumeInfo(mode); if (kept != null) return kept; }
             string newest = Saves.NewestAutosave();
             if (newest == null) return null;
             List<SlotInfo> all = Saves.ListAll();
@@ -120,6 +152,7 @@ namespace Cafe.Unity
 
         public static void Quit()
         {
+            if (_current != null) _current.SaveResume();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -135,6 +168,8 @@ namespace Cafe.Unity
             {
                 double speed = SpeedMultiplier;
                 if (speed > 0.0) Sim.Advance(Time.unscaledDeltaTime * speed);
+                _resumeTimer += Time.unscaledDeltaTime;
+                if (_resumeTimer >= ResumeEverySeconds) SaveResume();
             }
 
             for (int i = Toasts.Count - 1; i >= 0; i--)
@@ -169,6 +204,7 @@ namespace Cafe.Unity
         public void StartNewGame(string modeId, ModeRules rules)
         {
             uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
+            SaveResume();
             Saves.ClearDaily(modeId);   // only ever a sandbox or challenge ring
             Attach(Simulation.NewGame(seed, modeId, rules), true);
         }
@@ -176,6 +212,7 @@ namespace Cafe.Unity
         public void StartChallenge(ChallengeDef def, string placeId)
         {
             uint seed = (uint)(DateTime.UtcNow.Ticks & 0x7FFFFFFF);
+            SaveResume();
             Saves.ClearDaily(Modes.Challenge);
             Attach(Simulation.NewChallenge(def, seed, placeId), true);
         }
@@ -228,6 +265,7 @@ namespace Cafe.Unity
 
         public bool LoadSlot(string slot)
         {
+            SaveResume();   // the game being left (another mode keeps it)
             Simulation s = Saves.Load(slot);
             if (s == null)
             {
@@ -298,7 +336,8 @@ namespace Cafe.Unity
             Sim.Events.DayStarted += OnDayStarted;
             Sim.Events.Notice += AddToast;
             Paused = false;
-            if (autosaveNow) { Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); Saves.SaveDaily(Sim); }
+            _resumeTimer = 0f;
+            if (autosaveNow) { Saves.DeleteResume(Sim.Mode.Id); Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); Saves.SaveDaily(Sim); }
         }
 
         private void Unsubscribe()
@@ -316,6 +355,7 @@ namespace Cafe.Unity
         {
             Saves.Save(Saves.Slot(Balance.Save.AutoSlot), Sim); // autosave each morning
             Saves.SaveDaily(Sim);                   // step 1.6: and into the rolling daily ring (last 7 mornings)
+            Saves.DeleteResume(Sim.Mode.Id);        // yesterday's "continue later" is used up
             EventDef ev = Sim.TodayEvent;
             AddToast("Day " + day + " starts. " + (ev.Id == Catalog.EventQuiet ? "Doors open at " + GameClock.Format(Sim.Clock.OpenMinute) + "." : ev.TodayTitle + "."));   // step 4.5: the short name
         }
