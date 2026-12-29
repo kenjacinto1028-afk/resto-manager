@@ -431,7 +431,8 @@ namespace Cafe.Unity
             Tutorial t = Sim.Tutorial;
             TutorialStepDef step = t.Current;
             bool show = step != null && Sim.Phase == DayPhase.Open;
-            string key = show ? (t.Step + "|" + t.Hidden) : null;
+            string text = show ? step.TextFor(Sim) : "", target = show ? step.PanelFor(Sim) : null;
+            string key = show ? (t.Step + "|" + t.Hidden + "|" + target + "|" + text) : null;
             if (_tutEndArmed && Time.unscaledTime > _tutEndArmedUntil) { _tutEndArmed = false; _tutDirty = true; }
             if (!_tutDirty && key == _tutShown) return;
             _tutDirty = false;
@@ -472,13 +473,12 @@ namespace Cafe.Unity
             head.Add(hide);
             card.Add(head);
             card.Add(Ui.Bold(Ui.Text(step.Title, "t-big", "t-wrap")));
-            card.Add(Ui.Text(step.Text, "t-soft", "t-wrap"));
+            card.Add(Ui.Text(text, "t-soft", "t-wrap"));
             VisualElement bar = Ui.Bar(t.Step / (float)n, "warm");
             bar.style.marginTop = 8;
             bar.style.marginBottom = 8;
             card.Add(bar);
-            VisualElement btns = Ui.Row();
-            string target = step.Panel;
+            VisualElement btns = Ui.Row("wrap");
             if (target != null && GameWindows.ForTutorial(target) != null)
             {
                 Button go = Ui.Btn("Show me", () => GameWindows.OpenForTutorial(_ui.Windows, target), "primary");

@@ -573,7 +573,9 @@ namespace CoreCheck
             s.Tick(0.6);
             Check("Step 4: using a faster speed ticks it", t.Step == 4, "");
 
+            string byDay = t.Current.TextFor(s);
             RunDay(s, null);
+            Check("Step 5 says to wait by day and what to order at midnight", byDay.Contains("until the stand closes") && t.NightText(s) != null && t.NightText(s).Contains("Confirm restock"), byDay);
             s.ClearOrder();
             s.StartNextDay();
             s.Tick(0.6);
@@ -587,11 +589,12 @@ namespace CoreCheck
             s.RunAd("window");
             s.Tick(0.6);
             Check("Step 6: placing a job ad", t.Step == 6, t.Step + " " + s.AdBlockReason("window"));
+            Check("Step 7 right after the ad: wait for tomorrow, no window to open", t.Current.TextFor(s).Contains("tomorrow morning") && t.Current.PanelFor(s) == null, t.Current.TextFor(s));
 
             Employee hire = new Employee { Id = "e1", Name = "Theo", Quirk = "", Wage = 3, Cook = 3, Service = 3, Charm = 3 };
             s.State.Staff.People.Add(hire);
             s.Tick(0.6);
-            bool notScheduled = t.Step == 6;
+            bool notScheduled = t.Step == 6 && t.Current.PanelFor(s) == "Hours" && t.Current.TextFor(s).Contains("Auto-fill");
             s.SetShiftRun(Stations.Grill, 17, 21, "e1");
             s.Tick(0.6);
             Check("Step 7: hired but not scheduled does not count; with a shift it does", notScheduled && t.Step == 7, t.Step + "");

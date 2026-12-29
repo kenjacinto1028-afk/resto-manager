@@ -73,7 +73,32 @@ namespace Cafe.Unity
         private bool _first = true, _lean;
         private float _slow;
 
-        public void Bind(GameRunner runner) { _runner = runner; }
+        public static StreetPeople Instance { get; private set; }
+
+        public void Bind(GameRunner runner) { _runner = runner; Instance = this; }
+
+        /// <summary>What the person at this spot of the screen is doing (they are no guests, so they have no card), or null.</summary>
+        public string At(Vector2 gui)
+        {
+            if (_cam == null) return null;
+            List<CameraLens.Body> bodies = new List<CameraLens.Body>();
+            List<string> doing = new List<string>();
+            foreach (Group g in _groups)
+                for (int i = 0; i < g.People.Length; i++) Body(g.People[i], g.Kind != Play.Busker ? "They are busy playing." : i == 0 ? "They play music here for coins." : "They are listening to the music.", bodies, doing);
+            foreach (Walker w in _walkers) Body(w.Owner, "They are walking the dog.", bodies, doing);
+            foreach (Bike b in _bikes) if (b.Root != null && b.Root.gameObject.activeSelf) Body(b.Rider, "They are on their way with a delivery.", bodies, doing);
+            int hit = CameraLens.BodyHit(gui.x, gui.y, bodies, 0);
+            return hit < 0 ? null : doing[hit];
+        }
+
+        private void Body(Person p, string what, List<CameraLens.Body> bodies, List<string> doing)
+        {
+            if (p == null || p.Rig == null || !p.Rig.gameObject.activeInHierarchy) return;
+            Vector3 at = p.Rig.transform.position, feet = _cam.WorldToScreenPoint(at + Vector3.up * 0.1f), head = _cam.WorldToScreenPoint(at + Vector3.up * 1.7f * p.Size);
+            if (feet.z <= 0f || head.z <= 0f) return;
+            bodies.Add(new CameraLens.Body(feet.x, Screen.height - feet.y, head.x, Screen.height - head.y, (feet.z + head.z) * 0.5f));
+            doing.Add(what);
+        }
 
         private float Between(float a, float b) { return a + (float)_dice.NextDouble() * (b - a); }
 
@@ -98,7 +123,7 @@ namespace Cafe.Unity
 
             float[] x = { -40f, 25f, 12f, -55f };
             for (int i = 0; i < 4; i++)
-                _bikes.Add(new Bike { Z = i < 2 ? 8.75f : 14.55f, Dir = i < 2 ? 1f : -1f, X = x[i], Extra = i == 1 || i == 3, Late = i == 1 || i == 3, Bell = Between(5f, 30f) });
+                _bikes.Add(new Bike { Z = i < 2 ? 8.55f : 14.75f, Dir = i < 2 ? 1f : -1f, X = x[i], Extra = i == 1 || i == 3, Late = i == 1 || i == 3, Bell = Between(5f, 30f) });
         }
 
         private void Add(Play kind, float x, float z, float face, float walkZ, float from, float to, bool truck, bool extra, int seed)

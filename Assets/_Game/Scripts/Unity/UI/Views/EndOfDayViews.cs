@@ -242,7 +242,7 @@ namespace Cafe.Unity
                     int left;
                     if (kv.Value > most && r.StockLeft.TryGetValue(kv.Key, out left) && left == 0 && Catalog.Item(kv.Key) != null && Catalog.Item(kv.Key).Uses == null) { most = kv.Value; out1 = Catalog.Item(kv.Key).Name; }
                 }
-                tip("crate", out1 != null ? "Order more " + out1.ToLowerInvariant() : "Order more food",
+                tip("crate", out1 != null ? out1 + " sold out: order more" : "Order more food",
                     r.SoldOut + (r.SoldOut == 1 ? " guest wanted" : " guests wanted") + " something you had run out of.", "Restock", "restock");
             }
             if (lost <= r.SoldOut) line();
@@ -566,13 +566,32 @@ namespace Cafe.Unity
         /// </summary>
         private static Button EodGuard(UiCtx c, string text, string kind)
         {
-            return AskBtn(c, kind, () => text, () => "Order " + Ui.Money(c.Sim.OrderTotal()) + " and open?", () =>
+            Func<bool> empty = () => c.Sim.OrderTotal() <= 0 && !c.Sim.FoodLeft();
+            return AskBtn(c, kind, () => text, () => empty() ? "Open with no food?" : "Order " + Ui.Money(c.Sim.OrderTotal()) + " and open?", () =>
             {
                 if (!HoursNotConfirmed(c.Sim)) { c.Sim.StartNextDay(); return; }
                 c.Root.Windows.Open(EndOfDay, "hours");
                 c.Root.Runner.AddToast("Confirm the new hours first, or undo them.");
-            }, () => !HoursNotConfirmed(c.Sim) && OrderUnconfirmed(c.Sim));
+            }, () => !HoursNotConfirmed(c.Sim) && (empty() || OrderUnconfirmed(c.Sim)));
         }
+
+        /// <summary>The tutorial card belongs to the day; at midnight its step shows as a line under the window's title.</summary>
+        private static void AddTutorialLine(UiCtx c, VisualElement foot)
+        {
+            VisualElement card = Ui.Card("card-tip", "eod-tutorial");
+            card.Add(Ui.Icon("help", "icon-mustard"));
+            Label text = Ui.Text("", "t-wrap", "grow");
+            c.Text(text, () => NightStep(c.Sim) == null ? "" : "Tutorial: " + NightStep(c.Sim));
+            card.Add(text);
+            c.Visible(card, () => NightStep(c.Sim) != null);
+            c.Add(() =>
+            {
+                VisualElement window = foot.parent, head = window == null ? null : window.Q(className: "window-head");
+                if (head != null && card.parent == null) head.parent.Insert(head.parent.IndexOf(head) + 1, card);
+            });
+        }
+
+        private static string NightStep(Simulation sim) { return sim.Tutorial.Hidden ? null : sim.Tutorial.NightText(sim); }
 
         private static void BuildEndOfDayFooter(UiCtx c, VisualElement foot)
         {
@@ -582,6 +601,7 @@ namespace Cafe.Unity
             System.Func<string> startTip = () => c.Sim.RescueOpen ? "Choose in Money trouble first (or press I'll manage)." : c.Sim.CanStartNextDay ? "Start the next day." : (c.Sim.OrderBlockReason() ?? "Lower tonight's order in the Restock step so you can pay for it.");
 
             AddHeaderRating(c, foot);
+            AddTutorialLine(c, foot);
             Button back = Ui.Btn("Back", () => wm.OpenGroup(wm.GroupIndex - 1), "", "back");
             c.Visible(back, () => wm.GroupIndex > 0);
             foot.Add(back);

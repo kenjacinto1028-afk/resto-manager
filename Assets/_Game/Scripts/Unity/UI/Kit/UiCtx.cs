@@ -78,8 +78,8 @@ namespace Cafe.Unity.UI
         /// <summary>Adds or removes a USS class.</summary>
         public void Class(VisualElement e, string cls, Func<bool> on)
         {
-            e.EnableInClassList(cls, on());
-            _updaters.Add(() => e.EnableInClassList(cls, on()));
+            Ui.Class(e, cls, on());
+            _updaters.Add(() => Ui.Class(e, cls, on()));
         }
 
         /// <summary>Shows or hides an element.</summary>

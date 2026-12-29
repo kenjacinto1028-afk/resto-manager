@@ -521,12 +521,18 @@ namespace Cafe.Unity
         }
 
         /// <summary>A left click in the 3D world: open the card of the guest nearest the click (within ~40 px).</summary>
+        private float _streetToast;
+
         public void WorldClick(Vector2 guiPos)
         {
             Simulation sim = Sim;
             if (sim == null || sim.Phase != DayPhase.Open || sim.Asking) return;
             int id = WorldOverlay.PickGuest(sim, guiPos);
-            if (id >= 0) { CardGuestId = id; MarkDirty(); }
+            if (id >= 0) { CardGuestId = id; MarkDirty(); return; }
+            string street = StreetPeople.Instance != null ? StreetPeople.Instance.At(guiPos) : null;
+            if (street == null || Time.unscaledTime < _streetToast) return;
+            _streetToast = Time.unscaledTime + 4f;
+            _runner.AddToast(street + " Your guests are the people who walk past the stand or wait in line.");
         }
 
         private void OnDestroy()
