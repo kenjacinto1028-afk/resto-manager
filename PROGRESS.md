@@ -3,9 +3,9 @@
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
 ## Play test: open this version
-**Branch to open: `claude/project-thread-8oegpi`.** It holds everything built so far: all of `claude/project-thread-gwy43x` (Play 5: start menu, cities, rush hour, dish mastery, food trips) and the **six visual upgrades**: cozier nights, cities that look different, fuller streets, livelier guests, the new rush hour screen and My dishes in pictures. You do not need any other branch.
+**Branch to open: `main`.** Since 2026-12-29 it holds everything built so far: Play 5, the six visual upgrades, the fixes of the Play 6 test and the filled town around the street (12.7).
 
-1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `claude/project-thread-8oegpi`. Press **Pull** if it shows.
+1. In GitHub Desktop press **Fetch origin**, then **Current branch**, and pick `main`. Press **Pull** if it shows.
 2. Open the project in Unity and wait until it has finished loading (a few minutes the first time, there are many new models). Press **Play**.
 3. **Camera (6.15):** **Q / E** turn, **R / F** tilt, wheel to zoom until you stand inside the stall, **W A S D** to walk, **Home** to go back.
 4. **People (9.1):** stand close and watch guests walk, queue, sit down, eat and drink, and the crew cook, pour, take money and carry trays.
@@ -20,7 +20,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
-- **12.7 no empty ground, check in Unity (Kenneth):** same branch. Only looks changed. Seen in preview pictures, **not yet run in real Unity**.
+- **12.7 no empty ground, check in Unity (Kenneth):** branch `main`. Only looks changed. Seen in preview pictures, **not yet run in real Unity**.
   1. Hold **Q** and turn all the way round, zoomed in and out, at home and in each city. Is there still a bare spot? Send a screenshot.
   2. When you turn past a row of houses it should sink away and gardens should rise, quickly and without flicker.
   3. Tilt very low (**F**): your place must stay visible.
