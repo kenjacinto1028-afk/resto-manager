@@ -9,10 +9,14 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "world", "worldnight", "mastery", "masterynight", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "rushperfect", "rushmissed", "rushwait", "rushcookhot", "world", "worldnight", "mastery", "masterynight", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
+
+        /// <summary>What happens once the UI has seen the game (step 12.4: a press whose result the view must notice), or null.</summary>
+        public static Action Then;
 
         public static Simulation Make(string name)
         {
+            Then = null;
             switch (name)
             {
                 case "day2": return Day2();
@@ -47,6 +51,10 @@ namespace UiPreview
                 case "rushpour": return Rush(2);
                 case "rushserve": return Rush(3);
                 case "rushresult": return Rush(4);
+                case "rushperfect": return RushMoment(5);
+                case "rushmissed": return RushMoment(6);
+                case "rushwait": return RushMoment(7);
+                case "rushcookhot": return RushMoment(8);
                 case "rushreport": { Simulation s = Rush(4); s.CloseJumpInResult(); ToMidnight(s); return s; }
                 case "trips": return TripGame(0);
                 case "tripbooked": return TripGame(1);
@@ -110,7 +118,7 @@ namespace UiPreview
                 JumpInGame g = s.JumpInGameNow;
                 if (g != null && played >= 4 && what < 4 && (int)g.Kind == what - 1)
                 {
-                    for (int i = 0; i < 12; i++) s.Tick(0.05);
+                    for (int i = 0; i < 20; i++) s.Tick(0.05);   // past the last game's pop
                     if (g.Kind == JumpInKind.Pour) { s.JumpInAct(JumpInKind.Pour, -1); for (int i = 0; i < 16; i++) s.Tick(0.05); }
                     if (s.JumpInGameNow == g) return s;
                 }
@@ -124,6 +132,38 @@ namespace UiPreview
                 s.Tick(0.05);
             }
             if (what < 4) throw new InvalidOperationException("no such game came up");
+            return s;
+        }
+
+        /// <summary>Step 12.4: 5 just after a Perfect cook, 6 just after a miss, 7 between games, 8 a cook with the marker near the target.</summary>
+        private static Simulation RushMoment(int what)
+        {
+            Simulation s = Rush(1);
+            JumpInGame g = s.JumpInGameNow;
+            if (what == 8)
+            {
+                for (int t = 0; t < 400 && s.JumpInGameNow == g && Math.Abs(g.Marker - g.Target) > 0.06; t++) s.Tick(0.02);
+                if (s.JumpInGameNow != g) throw new InvalidOperationException("the cook game ran out");
+                return s;
+            }
+            if (what != 7)
+            {
+                Then = () =>
+                {
+                    s.JumpInAct(JumpInKind.Cook, what == 6 ? (g.Target < 0.5 ? 0.99 : 0.01) : g.Target);
+                    for (int i = 0; i < (what == 6 ? 3 : 6); i++) s.Tick(0.05);
+                };
+                return s;
+            }
+            s.JumpInAct(JumpInKind.Cook, g.Target);
+            for (int t = 0; t < 4000 && s.JumpInRunning && (s.JumpInGameNow != null || s.JumpIn.LastWordAge < 1.3); t++)
+            {
+                JumpInGame next = s.JumpInGameNow;
+                if (next != null && next.Kind != JumpInKind.Pour) s.JumpInAct(next.Kind, next.Kind == JumpInKind.Cook ? next.Target : 0);
+                else if (next != null) { s.JumpInAct(next.Kind, -1); s.JumpInAct(next.Kind, next.Target); }
+                s.Tick(0.05);
+            }
+            if (!s.JumpInRunning || s.JumpInGameNow != null) throw new InvalidOperationException("no quiet moment");
             return s;
         }
 

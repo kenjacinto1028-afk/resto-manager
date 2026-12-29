@@ -111,6 +111,9 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) { return a + (b - a) * Clamp01(t); }
         public static float InverseLerp(float a, float b, float v) { return a == b ? 0f : Clamp01((v - a) / (b - a)); }
         public static float Sin(float v) { return (float)Math.Sin(v); }
+        public static float Cos(float v) { return (float)Math.Cos(v); }
+        public static float Pow(float a, float b) { return (float)Math.Pow(a, b); }
+        public const float PI = (float)Math.PI;
     }
 
     /// <summary>Fake clock: the preview moves it by hand.</summary>

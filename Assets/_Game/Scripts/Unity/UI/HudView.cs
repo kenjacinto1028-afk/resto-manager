@@ -333,6 +333,9 @@ namespace Cafe.Unity
         {
             Button chip = CardButton(() => _ui.Rush.Start(), "rush-chip");
             chip.focusable = false;
+            VisualElement pic = Ui.Pic("food_fx_flame", "orange", "fork");
+            pic.pickingMode = PickingMode.Ignore;
+            chip.Add(pic);
             Label word = Ui.TitleText("Rush hour \u00B7 Jump in", "side-title");
             word.pickingMode = PickingMode.Ignore;
             chip.Add(word);
@@ -340,6 +343,9 @@ namespace Cafe.Unity
             key.pickingMode = PickingMode.Ignore;
             chip.Add(key);
             _ctx.Visible(chip, () => Sim.JumpInOffered && !TruckShown());
+            // beside an open window the top bar has no room for the long chip
+            _ctx.Text(word, () => _ui.Windows.AnyOpen ? "Jump in" : "Rush hour \u00B7 Jump in");
+            _ctx.Add(() => { Ui.Show(pic, _ui.Windows.AnyOpen); Ui.Show(key, !_ui.Windows.AnyOpen); });
             _ctx.Add(() => chip.EnableInClassList("pulse", (int)(Time.unscaledTime / 0.7f) % 2 == 1));
             Tooltip.Add(chip, "Work the window yourself for about a minute: good timing makes orders faster and guests leave tips. Ignore it and nothing changes.");
             return chip;

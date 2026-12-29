@@ -63,7 +63,7 @@ namespace Cafe.Unity
         public static void Register(WindowManager wm, UiRoot ui)
         {
             _ui = ui;
-            Ui.OwnBase = id => { OwnDish own = Sim == null ? null : Sim.FindOwnDish(id); return own == null ? null : own.Recipe.Base; };
+            Ui.OwnRecipe = id => { OwnDish own = Sim == null ? null : Sim.FindOwnDish(id); return own == null ? null : own.Recipe; };
 
             WindowDef food = Area(FoodWin, "Food", "fork", "button_food", "food", "Food: your menu and prices, new recipes, and the kitchen.");
             PageDef menu = food.Page(Menu, "Menu");
@@ -84,6 +84,7 @@ namespace Cafe.Unity
             kitchen.Help = "Kitchen: prep food ahead into the warmer, and turn leftovers into tomorrow's specials.";
             kitchen.Tab("prep", "Prep ahead", BuildPrep, SigPrep);
             kitchen.Tab("specials", "Specials board", BuildSpecials, SigOwnedItems);
+            food.Footer = BuildOwnSteps;   // step 12.5: Back and Next on the kitchen bench
             wm.Register(food);
 
             WindowDef stock = Area(Stock, "Stock", "crate", "button_stock", "stock", "Stock: what you have on hand, and rush deliveries. Overnight orders are placed at midnight.");

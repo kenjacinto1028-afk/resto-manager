@@ -216,6 +216,13 @@ namespace CoreCheck
             Simulation d = JkRushing(11120), d2 = JkRushing(11120);
             JumpInGame a = JkGame(d, JumpInKind.Serve), b = JkGame(d2, JumpInKind.Serve);
             Check("11.1: four different dishes, one of them theirs, from own dice", a.Choices.Length == 4 && a.Choices.Distinct().Count() == 4 && a.Choices.SequenceEqual(b.Choices) && a.Answer == b.Answer && d.State.Rng.State == d2.State.Rng.State, string.Join(",", a.Choices));
+
+            // step 12.4: the view gets the dish of every step, for its picture
+            Simulation p = JkRushing(11120);
+            JumpInGame cook = JkGame(p, JumpInKind.Cook), pour = JkGame(p, JumpInKind.Pour), serve = JkGame(p, JumpInKind.Serve);
+            Check("12.4: DishId: cook the dish, pour the drink, serve the right one of the four",
+                cook.DishId != null && Catalog.Item(cook.DishId) != null && pour.DishId != null && Catalog.Item(pour.DishId).IsDrink && serve.DishId == serve.Choices[serve.Answer],
+                cook.DishId + " " + pour.DishId + " " + serve.DishId);
         }
 
         private static void CheckJumpInNeverSlower()

@@ -101,6 +101,7 @@ namespace UiPreview
             Pump();
             _doc = UIDocument.Last.rootVisualElement;
             Settle();
+            if (Scenario.Then != null) { Scenario.Then(); Pump(); }
         }
 
         private static void Attach(Simulation sim)

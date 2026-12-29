@@ -16,6 +16,8 @@ namespace Cafe.Core
         /// <summary>Who and what, for the left side of the panel.</summary>
         public string GuestName { get; internal set; }
         public string OrderText { get; internal set; }
+        /// <summary>The dish or drink this step is about, for the picture.</summary>
+        public string DishId { get; internal set; }
         /// <summary>Seconds since the game came on screen, and how long it stays.</summary>
         public double Elapsed { get; internal set; }
         public double Window { get; internal set; }
@@ -214,7 +216,8 @@ namespace Cafe.Core
             {
                 Kind = phase == ServicePhase.Cook ? JumpInKind.Cook : phase == ServicePhase.Drink ? JumpInKind.Pour : JumpInKind.Serve,
                 Guest = g, Phase = phase, GuestId = g.Id, Number = ++_jump.Count,
-                GuestName = g.Name ?? "A guest", OrderText = g.Order.Text
+                GuestName = g.Name ?? "A guest", OrderText = g.Order.Text,
+                DishId = phase == ServicePhase.Drink ? g.Order.Drink : MainDish(g.Order)
             });
         }
 
