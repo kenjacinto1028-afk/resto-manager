@@ -20,6 +20,11 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **More satisfying sales, check in Unity (Kenneth):** branch `claude/project-thread-9gpw2l`. Looks only, no money changes. Seen in mock-up pictures, **not yet run in real Unity**.
+  1. Open a stand: each paying guest should show a floating **+$** amount.
+  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (The game only has tips in Rush hour.)
+  3. Beat your best day's profit (from day 2 on) or finish a chapter: confetti and a banner.
+  4. Send the first red Console line if there is one.
 - **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
   1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
   2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.

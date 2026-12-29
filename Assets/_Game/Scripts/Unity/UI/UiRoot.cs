@@ -73,6 +73,7 @@ namespace Cafe.Unity
         private HudView _hud;
         private FloatingView _floating;
         private WorldOverlay _overlay;
+        private SaleFx _saleFx;   // floating money and celebrations
         private VisualElement _rainTint;
         private VisualElement _nightScrim;
         private DayPhase _lastPhase = DayPhase.Open;
@@ -178,6 +179,7 @@ namespace Cafe.Unity
             ToastLayer = Layer("toasts");
             ToastLayer.RemoveFromClassList("layer");
             ModalLayer = Layer("modals");
+            VisualElement celebrate = Layer("celebrate");   // confetti and banners, over the windows
             PhotoLayer = Layer("photo-layer");   // step 1.4: the only UI left in photo mode
             PhotoLayer.style.display = DisplayStyle.None;
             BuildLayer = Layer("build-layer");   // step 3.1: the catalogue, only while building
@@ -192,6 +194,7 @@ namespace Cafe.Unity
             Windows.Changed += () => { if (_hud != null) _hud.Refresh(); };
 
             _overlay = new WorldOverlay(this, OverlayLayer);
+            _saleFx = new SaleFx(this, OverlayLayer, celebrate);
             Find = new FindView(this, ModalLayer);
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
@@ -294,6 +297,7 @@ namespace Cafe.Unity
             {
                 if (!Menu.On) Menu.Open();
                 Menu.Tick();
+                _saleFx.Clear();
                 bool refresh = _dirty;
                 _dirty = false;
                 Windows.Tick(refresh);
@@ -369,6 +373,7 @@ namespace Cafe.Unity
         {
             if (!_built || _failed || Sim == null || _runner.InMenu || _root.style.display == DisplayStyle.None) return;
             _overlay.Tick();   // after the cameras and people have moved this frame
+            _saleFx.Tick();
         }
 
         // ------------------------------------------------------------------ input helpers (used by InputFeeder)
