@@ -3,8 +3,8 @@
 Rules for every model (see README.md):
 - Units are metres, origin on the floor in the middle, front = -Y in Blender (= +z in Unity). Blender +x is Unity -x.
 - One palette picture colours everything (`Art/Own/palette.png`); a colour is just a 0xRRGGBB number. No textures, no materials per model.
-- Three material slots only: `Own` (normal), `Tint` (the part the player's colour choice paints: build it light/white-ish),
-  `Glow` (lamps, fire, screens: shines a little at night).
+- Four material slots only: `Own` (normal), `Tint` (the part the player's colour choice paints: build it light/white-ish),
+  `Glow` (lamps, fire, screens: shines a little at night), `Window` (house windows: warm light after dark, dark again after midnight).
 """
 import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix, Euler
@@ -45,7 +45,7 @@ def clear():
 
 
 _mats = {}
-SLOTS = ('Own', 'Tint', 'Glow')
+SLOTS = ('Own', 'Tint', 'Glow', 'Window')   # Window (step 12.1): glass that is lit from inside after dark
 
 
 def _mat(slot):
@@ -223,7 +223,7 @@ class P:
         bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get()
         objs, slots = [], []
-        for s in range(3):
+        for s in range(len(SLOTS)):
             if any(o['slot'] == s for o in self.parts):
                 slots.append(s)
         for o in self.parts:

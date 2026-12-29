@@ -10,7 +10,7 @@ namespace Cafe.Unity
 namespace Cafe.Unity.UI { }
 namespace Cafe.Unity
 {
-    public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
+    public sealed class IsoCameraRig : MonoBehaviour { public Vector3 Target; public bool Away; public bool AwayAt(Vector3 area) => Away; public void LookAway(Vector3 a, Vector3 t, float z) { Away = true; Program.Look = t; Program.Zoom = z; } public void LookHome() { Away = false; } }
 
     /// <summary>dotnet run -- scene hour out.json [yaw zoom pitch lookX lookZ] [--film seconds] [--fps 15] [--speed 1] [--cache folder]   scene = stand, resto, cafe, own, truck, rain... With --film, out is a folder.</summary>
     internal static partial class Program
@@ -292,7 +292,7 @@ namespace Cafe.Unity
                 {
                     JObject o = new JObject { ["id"] = g.Id, ["name"] = g.name, ["m"] = m, ["shadow"] = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off };
                     if (f != null && f.sharedMesh != null) { Mesh q = f.sharedMesh; o["verts"] = new JArray(q.vertices.Select(V)); o["tris"] = new JArray(q.triangles); if (q.uv != null) o["uv"] = new JArray(q.uv.Select(u => new JArray(u.x, u.y))); } else o["model"] = g.Model;
-                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
+                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["pool"] = x.shader != null && x.shader.name.EndsWith("CafeGlow") ? true : null, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
                     CharacterRig who = g.transform.parent?.GetComponent<CharacterRig>(); if (who != null) o["clip"] = who.Current;
                     if (g.Bones != null) o["bones"] = new JObject(g.Bones.Select((b, i) => new JProperty(Skeleton.Names[i], M(b))));
                     items.Add(o);

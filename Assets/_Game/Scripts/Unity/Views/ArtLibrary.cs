@@ -92,7 +92,7 @@ namespace Cafe.Unity
                 case "Restaurant": return Root + "Restaurant/restaurantbits_texture";
                 case "Furniture": return Root + "Furniture/furniturebits_texture";
                 case "City": case "CityNight": return Root + "City/citybits_texture";
-                case OwnPack: case "OwnGlow": return OwnPalette;
+                case OwnPack: case "OwnGlow": case "OwnWindow": return OwnPalette;
                 default: return null;   // characters get a plain colour instead
             }
         }
@@ -135,12 +135,13 @@ namespace Cafe.Unity
         {
             string name = slot != null ? slot.name : "";
             if (name.StartsWith("Tint")) return tinted;
-            return PackMaterial(name.StartsWith("Glow") ? "OwnGlow" : OwnPack);
+            return PackMaterial(name.StartsWith("Glow") ? "OwnGlow" : name.StartsWith("Window") ? "OwnWindow" : OwnPack);   // Window (step 12.1): warm after dark
         }
 
         /// <summary>The shared material of a painted part in this colour (awning stripes and the like).</summary>
         public static Material OwnPaint(Color colour) { return TintMaterial(OwnPack, "#" + ColorUtility.ToHtmlStringRGB(colour)); }
 
+        private static readonly Color LitGlass = new Color(0.45f, 0.32f, 0.18f);   // the blue of the glass goes when the light behind it is on
         private static float _glow = -1f, _windows = -1f;
 
         /// <summary>What <see cref="SetNight"/> was last told (0 before the first time): for who turns it down for a moment and back.</summary>
@@ -151,14 +152,14 @@ namespace Cafe.Unity
         {
             BrandArt.SetNight(lamps);   // step 6.10: light box menu boards
             if (Mathf.Abs(lamps - _glow) > 0.01f) { _glow = lamps; Shine("OwnGlow", OwnPalette, new Color(lamps, lamps, lamps)); }
-            if (Mathf.Abs(windows - _windows) > 0.01f) { _windows = windows; Shine("CityNight", CityGlow, new Color(windows, windows * 0.92f, windows * 0.8f)); }
+            if (Mathf.Abs(windows - _windows) > 0.01f) { _windows = windows; Shine("CityNight", CityGlow, new Color(windows, windows * 0.92f, windows * 0.8f)); Shine("OwnWindow", null, new Color(windows, windows * 0.72f, windows * 0.30f)); PlaceholderFactory.ApplyColor(PackMaterial("OwnWindow"), Color.Lerp(Color.white, LitGlass, windows)); }
         }
 
         private static void Shine(string pack, string map, Color strength)
         {
             Material m = PackMaterial(pack);
             if (!m.HasProperty("_EmissionColor")) return;
-            if (m.GetTexture("_EmissionMap") == null) m.SetTexture("_EmissionMap", Resources.Load<Texture2D>(map));
+            if (map != null && m.GetTexture("_EmissionMap") == null) m.SetTexture("_EmissionMap", Resources.Load<Texture2D>(map));
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", strength);
         }

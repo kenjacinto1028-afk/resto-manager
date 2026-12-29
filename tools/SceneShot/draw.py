@@ -22,7 +22,7 @@ if (A.eye is None) != (A.target is None): ap.error('--eye and --target go togeth
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; col = sc.collection
-OWN = ['Own', 'Tint', 'Glow']; PEOPLE = ['Skin', 'Hair', 'Top', 'Bottom', 'Shoes', 'Hat', 'Apron', 'Accent', 'Eyes', 'Cheek']
+OWN = ['Own', 'Tint', 'Glow', 'Window']; PEOPLE = ['Skin', 'Hair', 'Top', 'Bottom', 'Shoes', 'Hat', 'Apron', 'Accent', 'Eyes', 'Cheek']
 def lin(c): return tuple((max(0, v) / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in c[:3]) + (1,)
 def sw(v): return Vector((v[0], v[2], v[1]))
 
@@ -33,9 +33,13 @@ ramp = shade.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements.new(.5); 
 
 mats = {}
 def mat(m):
-    key = json.dumps([m['c'], m['tex'], m['glow'], m['map']])
+    key = json.dumps([m['c'], m['tex'], m['glow'], m['map'], m.get('pool')])
     if key in mats: return mats[key]
     M = bpy.data.materials.new('m'); M.use_nodes = True; n = M.node_tree; n.nodes.clear(); N, L = n.nodes.new, n.links.new
+    if m.get('pool'):   # step 12.1: light on the ground (Shaders/CafeGlow.shader): adds the colour, strongest in the middle
+        u = N('ShaderNodeUVMap'); v = N('ShaderNodeVectorMath'); v.operation = 'DISTANCE'; v.inputs[1].default_value = (.5, .5, 0); L(u.outputs[0], v.inputs[0]); q = N('ShaderNodeMapRange'); q.interpolation_type = 'SMOOTHSTEP'
+        q.inputs[1].default_value, q.inputs[2].default_value, q.inputs[3].default_value, q.inputs[4].default_value = 0, .5, 1, 0; L(v.outputs['Value'], q.inputs[0])
+        e = N('ShaderNodeEmission'); e.inputs[0].default_value = lin(m['c']); L(q.outputs[0], e.inputs[1]); t = N('ShaderNodeBsdfTransparent'); a = N('ShaderNodeAddShader'); L(e.outputs[0], a.inputs[0]); L(t.outputs[0], a.inputs[1]); o = N('ShaderNodeOutputMaterial'); L(a.outputs[0], o.inputs[0]); mats[key] = M; return M
     base = N('ShaderNodeRGB'); base.outputs[0].default_value = lin(m['c']); out = base.outputs[0]
     def tex(p):
         q = N('ShaderNodeTexImage'); q.image = bpy.data.images.load(os.path.join(RES, p + '.png'), check_existing=True); q.interpolation = 'Closest' if 'palette' in p else 'Linear'

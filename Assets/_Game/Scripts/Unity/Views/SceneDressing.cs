@@ -22,6 +22,10 @@ namespace Cafe.Unity
             public bool Big;          // a large floor or ground box: never hidden by a hide rectangle
             public bool Hidden;
             public JObject Src;       // step 9.3: its row, to put a city's own tree or ground there
+            public string Dressed;    // step 12.2: what stands there now
+            public Transform Sway;    // step 12.3: a tree or bush that moves in the wind
+            public bool Sways;
+            public float Yaw;
         }
 
         // step 4.7b: the stripes of the stand's roof, painted by the awning you chose
@@ -87,6 +91,7 @@ namespace Cafe.Unity
                 if (model != null && model.StartsWith("City/car_")) return;
 
                 Vector3 pos = ReadVector(it["pos"], Vector3.zero);
+                Transform sway = null;
                 GameObject holder = new GameObject("Item " + i + " " + (model ?? prim));
                 holder.transform.SetParent(transform, false);
 
@@ -98,11 +103,12 @@ namespace Cafe.Unity
                     string tint = (string)it["tint"];
                     GameObject go = ArtLibrary.Spawn(model, holder.transform, pos, yaw, scale, tint);
                     if (go != null) modelsOk++;
+                    if (go != null && (model.StartsWith("Own/Street/tree_") || model.StartsWith("Own/Street/bush_"))) sway = go.transform;
                     if (go != null && model == "Own/Building/stand_awning_a" && tint == null) _stripeA.AddRange(go.GetComponentsInChildren<Renderer>());   // step 6.2
                     if (go != null && model == "Own/Building/stand_awning_b" && tint == null) _stripeB.AddRange(go.GetComponentsInChildren<Renderer>());
                     if (go != null && model == "City/streetlight")   // the lamp hangs at the end of its arm, with a glowing glass under it
                     {
-                        Vector3 head = pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.74f, 4.03f, 0f);
+                        Vector3 head = pos + Quaternion.Euler(0f, yaw, 0f) * LampArm;
                         ArtLibrary.Spawn("Own/Street/lamp_glass", holder.transform, head, yaw, Vector3.one);
                         _lampHeads.Add(head - Vector3.up * 0.25f);
                     }
@@ -120,6 +126,9 @@ namespace Cafe.Unity
                 if (!string.IsNullOrEmpty(when)) item.When = when.Split('|');
                 item.Layer = (string)it["layer"];
                 item.Src = it;
+                item.Sway = sway;
+                item.Sways = sway != null;
+                item.Yaw = it["yaw"] != null ? (float)it["yaw"] : 0f;
                 _items.Add(item);
             }
         }
@@ -151,69 +160,87 @@ namespace Cafe.Unity
 
         // ------------------------------------------------------------------ step 9.3: the look of a city
 
-        /// <summary>What a city changes on the street: its trees, its ground, a wash over the houses behind, one big thing and one small thing.</summary>
-        private sealed class CityLook { public string Tree, GroundTex, Ground, Houses, Big, Bit; }
-
-        private static readonly Dictionary<string, CityLook> CityLooks = new Dictionary<string, CityLook>
-        {
-            { "portsol", new CityLook { Tree = "Own/Street/tree_palm", GroundTex = "plaster", Ground = "#F2DDAE", Houses = "#FFF0D2", Big = "Own/Street/city_portsol", Bit = "Own/Street/bit_portsol" } },
-            { "kirabashi", new CityLook { Tree = "Own/Street/tree_blossom", GroundTex = "paving", Ground = "#B9B4D2", Houses = "#CDBBFF", Big = "Own/Street/city_kirabashi", Bit = "Own/Street/bit_kirabashi" } },
-            { "alpenhof", new CityLook { Tree = "Own/Street/pine_snow", GroundTex = "plaster", Ground = "#F1F7FB", Houses = "#E8F1F8", Big = "Own/Street/city_alpenhof", Bit = "Own/Street/bit_alpenhof" } },
-            { "bellacosta", new CityLook { Tree = "Own/Street/tree_cypress", GroundTex = "plaster", Ground = "#E3CB93", Houses = "#FFD9B8", Big = "Own/Street/city_bellacosta", Bit = "Own/Street/bit_bellacosta" } },
-            { "rivermouth", new CityLook { Ground = "#A9BFAE", Houses = "#C6CED6", Big = "Own/Street/city_rivermouth", Bit = "Own/Street/bit_rivermouth" } }
-        };
-
-        private string _city = "";
+        private string _city;
         private readonly List<Item> _cityItems = new List<Item>();
 
-        /// <summary>Dress the street for a city ("home" = as it is in scene_dressing.json).</summary>
+        /// <summary>Dress the street for a city ("home" = as it is in scene_dressing.json, with the stalls and flower beds of <see cref="StreetLife"/>).</summary>
         public void SetCity(string city)
         {
             if (!Loaded || city == _city) return;
-            bool first = _city == "";
             _city = city;
-            CityLook look;
-            CityLooks.TryGetValue(city, out look);
-            if (first && look == null) return;
+            StreetLife.Look look = StreetLife.For(city);
             for (int i = 0; i < _cityItems.Count; i++) { Destroy(_cityItems[i].Root); _items.Remove(_cityItems[i]); }
             _cityItems.Clear();
-            for (int i = 0; i < _items.Count; i++) Redress(_items[i], look);
-            if (look != null)
-            {
-                AddCityItem(look.Big, new Vector3(15.2f, 0f, -5.2f), 0f);
-                AddCityItem(look.Big, new Vector3(-13.4f, 0f, -5.2f), 0f);
-                AddCityItem(look.Bit, new Vector3(13.9f, 0f, -1.2f), 0f);
-                AddCityItem(look.Bit, new Vector3(-12.4f, 0f, 0.4f), 0f);
-            }
+            int house = 0;
+            for (int i = 0; i < _items.Count; i++) Redress(_items[i], look, ref house);
+            for (int i = 0; i < look.Things.Length; i++) AddCityItem(look.Things[i]);
             _dirty = true;
         }
 
-        private static void Redress(Item it, CityLook look)
+        private void Redress(Item it, StreetLife.Look look, ref int houses)
         {
-            string model = (string)it.Src["model"];
-            bool ground = (string)it.Src["tex"] == "grass", tree = model != null && model.StartsWith("Own/Street/tree_"), house = model != null && model.StartsWith("City/building_");
-            if (!ground && !tree && !house) return;
+            string model = (string)it.Src["model"], tex = (string)it.Src["tex"];
+            bool house = model != null && model.StartsWith("City/building_"), lamp = model == "City/streetlight";
+            string swap = model != null && model.StartsWith("Own/Street/tree_") ? look.Tree : lamp ? look.Lamp : house && look.Houses != null ? look.Houses[houses++ % look.Houses.Length] : null;
+            string colour = tex == "grass" ? look.Ground : tex == "paving" ? look.Paving : tex == "patio" ? look.Patio : null;
+            string want = (swap ?? model) + "|" + colour + "|" + (tex == "grass" ? look.GroundTex : null) + "|" + (lamp ? ColorUtility.ToHtmlStringRGB(look.LampLight) : null);
+            if (it.Dressed == want || it.Dressed == null && swap == null && colour == null && !lamp && !house) return;
+            it.Dressed = want;
             Transform t = it.Root.transform;
             for (int k = t.childCount - 1; k >= 0; k--) { t.GetChild(k).gameObject.SetActive(false); Destroy(t.GetChild(k).gameObject); }
-            if (ground)
+            if (tex != null)
             {
                 JObject row = (JObject)it.Src.DeepClone();
-                if (look != null) { row["color"] = look.Ground; if (look.GroundTex != null) row["tex"] = look.GroundTex; }
+                if (colour != null) row["color"] = colour;
+                if (tex == "grass" && look.GroundTex != null) row["tex"] = look.GroundTex;
                 BuildPrim(row, t, it.Pos, "box");
                 return;
             }
             float yaw = it.Src["yaw"] != null ? (float)it.Src["yaw"] : 0f;
-            ArtLibrary.Spawn(tree && look != null && look.Tree != null ? look.Tree : model, t, it.Pos, yaw, ReadScale(it.Src["scale"]), house && look != null ? look.Houses : (string)it.Src["tint"]);
+            GameObject go = ArtLibrary.Spawn(swap ?? model, t, it.Pos, yaw, ReadScale(it.Src["scale"]), (string)it.Src["tint"]);
+            it.Sway = go != null && it.Sways ? go.transform : null;
+            if (lamp)
+            {
+                Vector3 head = it.Pos + Quaternion.Euler(0f, yaw, 0f) * LampArm;
+                if (swap == null) ArtLibrary.Spawn("Own/Street/lamp_glass", t, head, yaw, Vector3.one);   // a city's own lamp has its glass in the model
+                LightPool.Add(t, new Vector3(head.x, PoolHeight, head.z), 9.5f, 8.5f, look.LampLight * 0.42f, LightPool.Kind.Lamp);
+            }
+            if (house)   // the light of its windows and shops falls on the pavement and the lawn in front
+                LightPool.Add(t, it.Pos + new Vector3(0f, PoolHeight, 5.3f), 11f, 7.5f, new Color(0.40f, 0.25f, 0.11f), LightPool.Kind.Window);
         }
 
-        private void AddCityItem(string model, Vector3 pos, float yaw)
+        private static readonly Vector3 LampArm = new Vector3(0.74f, 4.03f, 0f);   // from the foot of a lamp to its glass
+        private const float PoolHeight = 0.17f;   // just above the kerbs and the pavement of the houses
+
+        private void AddCityItem(StreetLife.Thing thing)
         {
-            GameObject holder = new GameObject("City " + model);
+            Vector3 pos = new Vector3(thing.X, 0f, thing.Z);
+            GameObject holder = new GameObject("Street " + thing.Model);
             holder.transform.SetParent(transform, false);
-            ArtLibrary.Spawn(model, holder.transform, pos, yaw, Vector3.one);
+            ArtLibrary.Spawn(thing.Model, holder.transform, pos, thing.Yaw, Vector3.one, thing.Tint);
+            if (thing.Model.Contains("/stall_") || thing.Model.Contains("/life_") || thing.Model.Contains("/news_"))
+                LightPool.Add(holder.transform, pos + new Vector3(0f, 0.06f, 0f) + Quaternion.Euler(0f, thing.Yaw, 0f) * new Vector3(0f, 0f, 0.7f), 4.6f, 4.2f, new Color(0.42f, 0.27f, 0.12f), LightPool.Kind.Lamp);
             Item it = new Item { Root = holder, Pos = pos, Src = new JObject() };
             _items.Add(it);
             _cityItems.Add(it);
+        }
+
+        // ------------------------------------------------------------------ step 12.3: trees and bushes move in the wind
+
+        /// <summary>How hard it blows: 1 on a normal day, more in the rain. Set by <see cref="RestaurantView"/>.</summary>
+        public float Wind = 1f;
+
+        private void Update()
+        {
+            float t = Time.time;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                Item it = _items[i];
+                if (it.Sway == null || !it.Root.activeSelf) continue;
+                float at = it.Pos.x * 0.35f + it.Pos.z * 0.2f, gust = 0.6f + 0.4f * Mathf.Sin(t * 0.37f - at);   // a gust runs along the street
+                float lean = Wind * gust * (1.5f * Mathf.Sin(t * 1.25f - at) + 0.5f * Mathf.Sin(t * 2.9f + at * 3f));
+                it.Sway.localRotation = Quaternion.Euler(lean * 0.5f, 0f, lean) * Quaternion.Euler(0f, it.Yaw, 0f);
+            }
         }
 
         private static void BuildPrim(JObject it, Transform parent, Vector3 pos, string prim)

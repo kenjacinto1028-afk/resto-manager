@@ -20,6 +20,12 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **12.1 to 12.3 nights, cities and streets, check in Unity (Kenneth):** branch `claude/project-thread-8oegpi` (it holds everything of `claude/project-thread-gwy43x` too). Only looks changed. Seen in test pictures, **not yet run in real Unity**.
+  1. **Night:** play until 21:00. Lamps, windows, stalls and cars should throw warm light on the ground. Is it too dark, too bright or right? Move the camera along the street: no light should jump on or off.
+  2. **Cities:** New game > Sandbox > **Set up** > **Tester**, **All cities open** on, rent a place in each city. Every city has its own houses, lamps and street things.
+  3. **Streets:** look for a stall, bike or flower bed that stands in the way of guests or pokes through your building. Trees should sway a little, more in the rain.
+  4. **Speed:** tell me if the game runs less smoothly than before, and send the first red Console line.
+  - **Guesses:** how dark the night is and how strong the lamps are, which things stand where.
 - **11.1 check in Unity (Kenneth):** New game > Sandbox > **Set up** > **Tester**, press **Play** and wait for lunch (11:30) or dinner (17:00). When 3 or more guests wait, press **Rush hour · Jump in** (or **J**). Try all three games with the mouse and with **Space** and **1 to 4**: stop the marker in the green, hold to fill the glass to the line, pick the guest's dish. Check that the camera moves to the window and comes back, that **Pause**, **Stop** and **Esc** work, and the card at the end. Switch on **Settings > Controls > Easier timing** if it feels too fast. Tell me if it is too fast, too slow or too easy, and send the first red Console line. Only tested with the preview tools so far.
 - **11.2 dish mastery, check in Unity (Kenneth):** branch `claude/project-thread-gwy43x`. Every food you sell now gets better with practice: New, Practised (40 sold), Skilled (150), Expert (400), Mastered (1,000). Better means it cooks a little faster, and from Skilled it also tastes a little better. An old save starts with what it already knows it sold.
   1. **Food > Menu:** there is a new **Mastery** column with four stars and a **Not mastered yet** button. Click a dish: you see a bar, how many more to the next level and what you get.
@@ -175,6 +181,12 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **Checks:** `tools/CoreCheck/MasteryChecks.cs`. Older checks run with mastery off.
 - **Guesses:** a chili dog counts as a hot dog and loaded fries as fries (herb fries count on their own). Sales are still counted while the Sandbox switch is off, not in challenges. A food passing two levels in a day gives two lines. A Mastered signature hot dog, burger or fries is itself picked a bit more often (without the skill). The signature can still only be changed at midnight. It is listed first on the menu board. Plating time of plated-only foods is shortened too; warmer prep and the own dish bench preview are not. No clipping if the first Mastered dish came from an old save.
 - **Not tried:** real Unity, and the star on the menu board was never looked at in a picture.
+## 2026-12-29 · Steps 12.1 to 12.3 Nights, cities and streets (branch `claude/project-thread-8oegpi`)
+- **Nights:** deeper blue, warm windows, soft light on the ground under lamps, in front of shops and cars, bulbs between the street lamps.
+- **Cities:** 20 new houses (4 per city), a street lamp per city, own paving, two new street things per city.
+- **Streets:** stalls, a kiosk, bikes, flower beds, picnics and post boxes at home; trees and bushes sway.
+- Spec: `docs/specs/12.0-nights-cities-streets.md`. All models are our own (`tools/PropMaker/houses.py`, `streetlife.py`).
+
 ## 2026-12-28 · Step 11.3 Food trips (branch `claude/project-thread-gwy43x`, on top of the cities)
 - Team > Trips: send a cook for 3 or 4 days to bring home one of ten rare recipes or a 7 day spice crate. Postcard, homecoming card, scrapbook page, suitcase on the hours grid. Off in challenges.
 - New: `Core/Trips/`, `Core/Sim/Simulation.Trips.cs`, `Unity/UI/Views/TripViews.cs`, `tools/PropMaker/dishes_g.py`, `tools/CoreCheck/TripChecks.cs`, `BalanceSim trips`. Optional save block `trips`, no version bump.

@@ -39,8 +39,8 @@ namespace Cafe.Unity
         private static readonly Moment[] Day =
         {
             //          hour      sun      power  shadow  above     side      below     sky
-            new Moment( 0.0f, 0x98A4F4, 0.56f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1A2140),   // night
-            new Moment( 4.5f, 0x98A4F4, 0.54f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1D2446),
+            new Moment( 0.0f, 0x7F9CF0, 0.40f, 0.55f, 0x4C5C98, 0x445084, 0x342E50, 0x111A38),   // night (step 12.1: a deeper blue, so that the lamps show)
+            new Moment( 4.5f, 0x7F9CF0, 0.40f, 0.55f, 0x4E5E9A, 0x465286, 0x363052, 0x141E3E),
             new Moment( 5.5f, 0xC0A0D8, 0.00f, 0.00f, 0x8A82B0, 0x847296, 0x584A60, 0x6A5C8A),   // first light
             new Moment( 6.5f, 0xFFB488, 0.92f, 0.52f, 0x9A92B4, 0x988294, 0x6E5C64, 0xF2B8A0),   // sunrise, pink
             new Moment( 8.0f, 0xFFCF98, 0.96f, 0.64f, 0x9A9EBA, 0x928C94, 0x746860, 0xC4D6E2),   // golden morning
@@ -50,12 +50,13 @@ namespace Cafe.Unity
             new Moment(17.5f, 0xFFC884, 1.00f, 0.62f, 0x9C98B4, 0x9A8890, 0x786258, 0xE8CFA8),   // late sun, honey
             new Moment(18.8f, 0xFFA468, 1.02f, 0.55f, 0x968CB2, 0x9C7E90, 0x705860, 0xF6A67E),   // sunset, orange and rose
             new Moment(19.75f, 0xE08098, 0.00f, 0.00f, 0x9488B8, 0x907698, 0x604E66, 0x9A6E92),   // the sun is gone
-            new Moment(21.0f, 0x98A4F4, 0.54f, 0.55f, 0x726CA8, 0x665E94, 0x483E5C, 0x2A2C56),   // blue evening
-            new Moment(24.0f, 0x98A4F4, 0.56f, 0.55f, 0x6A66A0, 0x605A8C, 0x443A58, 0x1A2140),
+            new Moment(21.0f, 0x7F9CF0, 0.40f, 0.55f, 0x5462A0, 0x4A558C, 0x383256, 0x1A2450),   // blue evening
+            new Moment(24.0f, 0x7F9CF0, 0.40f, 0.55f, 0x4C5C98, 0x445084, 0x342E50, 0x111A38),
         };
         private static readonly Color RainGrey = new Color(0.68f, 0.71f, 0.75f);
-        private static readonly Color LampColour = new Color(1.0f, 0.80f, 0.54f);
-        private const float LampRange = 9.5f, LampPower = 1.9f, StallPower = 1.35f;
+        private static readonly Color LampColour = new Color(1.0f, 0.74f, 0.44f);
+        private const float LampRange = 9.5f, LampPower = 2.2f, StallPower = 3.0f;
+        private const int RealLamps = 6;   // step 12.1: this many street lamps near the middle of the view are real lights that also shine on people; under all of them lies a light pool
 
         /// <summary>Sets up the lights. lampHeads = where the street lamp lights go (may be empty).</summary>
         public void Bind(GameRunner runner, Light sun, Camera cam, IReadOnlyList<Vector3> lampHeads)
@@ -69,10 +70,13 @@ namespace Cafe.Unity
             QualitySettings.shadowCascades = 4;
             RenderSettings.reflectionIntensity = 0f;   // Unity's own blue sky was mirrored in everything and made the colours pale
             if (cam != null) { _look = cam.GetComponent<PictureLook>(); if (_look == null) _look = cam.gameObject.AddComponent<PictureLook>(); }
-            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 10);   // the lamps at night
+            QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 12);   // the lamps at night
             if (_sun != null) { _sun.shadows = LightShadows.Soft; _sun.shadowBias = 0.04f; _sun.shadowNormalBias = 0.3f; }
             _stall = StallLamp("Stall light", new Vector3(0f, 1.95f, 1.2f));
             _marco = StallLamp("Marco light", new Vector3((float)Balance.Layout.RivalX, 1.95f, 17.8f));
+            // step 12.1: the light of a stall falls out over its counter onto the ground in front
+            LightPool.Add(_stall.transform, new Vector3(0.6f, 0.17f - 1.95f, 1.6f), 10f, 7f, new Color(0.44f, 0.27f, 0.11f), LightPool.Kind.Lamp);
+            LightPool.Add(_marco.transform, new Vector3(0f, 0.17f - 1.95f, -1.4f), 7f, 5.5f, new Color(0.40f, 0.25f, 0.10f), LightPool.Kind.Lamp);
             if (lampHeads != null)
             {
                 for (int i = 0; i < lampHeads.Count; i++)
@@ -100,7 +104,7 @@ namespace Cafe.Unity
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
             l.color = LampColour;
-            l.range = 5.5f;
+            l.range = 6.5f;
             l.shadows = LightShadows.None;
             l.enabled = false;
             return l;
@@ -112,6 +116,21 @@ namespace Cafe.Unity
             if (l.enabled != on) l.enabled = on;
             if (on) l.intensity = power;
         }
+
+        /// <summary>Only the lamps nearest to the middle of the view are real lights. One that drops out of that group has faded before it goes, so nothing jumps.</summary>
+        private void ShineLamps(float power)
+        {
+            if (power <= 0.01f || _cam == null) { for (int i = 0; i < _lamps.Count; i++) Shine(_lamps[i], power); return; }
+            Vector3 eye = _cam.transform.position, f = _cam.transform.forward;
+            Vector3 mid = eye + f * Mathf.Min(60f, eye.y / Mathf.Max(0.15f, -f.y));   // where the middle of the picture meets the ground
+            _far.Clear();
+            for (int i = 0; i < _lamps.Count; i++) { Vector3 p = _lamps[i].transform.position; _far.Add(new Vector2(p.x - mid.x, p.z - mid.z).magnitude); }
+            _sorted.Clear(); _sorted.AddRange(_far); _sorted.Sort();
+            float edge = _sorted.Count > RealLamps ? _sorted[RealLamps] : float.MaxValue;   // the first one that is left out
+            for (int i = 0; i < _lamps.Count; i++) Shine(_lamps[i], power * Mathf.Clamp01((edge - _far[i]) / 4f));
+        }
+
+        private readonly List<float> _far = new List<float>(), _sorted = new List<float>();
 
         /// <summary>The light at this hour (0 to 24), between the two nearest moments.</summary>
         private static Moment At(float h)
@@ -169,12 +188,15 @@ namespace Cafe.Unity
 
             // street lamps: on from 18:45 to 06:15, fading over half an hour
             float lampAmount = h < 12f ? Mathf.Clamp01((6.25f - h) / 0.5f) : Mathf.Clamp01((h - 18.75f) / 0.5f);
-            for (int i = 0; i < _lamps.Count; i++) Shine(_lamps[i], LampPower * lampAmount);
+            ShineLamps(LampPower * lampAmount);
+            if (_stall.gameObject.activeSelf == sim.AtRestaurant) _stall.gameObject.SetActive(!sim.AtRestaurant);   // with its light on the ground
+            if (_marco.gameObject.activeSelf != sim.MarcoHere) _marco.gameObject.SetActive(sim.MarcoHere);
             Shine(_stall, sim.AtRestaurant ? 0f : StallPower * lampAmount);
             Shine(_marco, sim.MarcoHere ? StallPower * lampAmount : 0f);
             // our own lamps and fires, and the windows of the houses (they go dark again after midnight, a few hours before the lamps)
             float windows = lampAmount * (h < 12f ? 0f : 1f);
             ArtLibrary.SetNight(0.25f + 0.65f * lampAmount, windows);
+            LightPool.SetNight(lampAmount, windows);
             NightAmount = lampAmount;
             if (_look != null) _look.Set(lampAmount, sunUp ? Mathf.Clamp01(1f - Mathf.Min(Mathf.Abs(h - 6.8f), Mathf.Abs(h - 18.2f)) / 1.3f) * (1f - rain) : 0f);
         }

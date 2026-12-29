@@ -2197,6 +2197,20 @@
 0.758
 ]
 },
+"Own/Street/bike_lean": {
+"size": [
+0.505,
+1.005,
+1.66
+]
+},
+"Own/Street/bike_rack": {
+"size": [
+2.5,
+1.005,
+1.66
+]
+},
 "Own/Street/bit_alpenhof": {
 "size": [
 1.9,
@@ -2309,11 +2323,32 @@
 3.39
 ]
 },
+"Own/Street/festoon": {
+"size": [
+9.005,
+0.835,
+0.143
+]
+},
 "Own/Street/flag_pole": {
 "size": [
 0.985,
 2.93,
 0.295
+]
+},
+"Own/Street/flower_bed_a": {
+"size": [
+2.26,
+0.97,
+2.26
+]
+},
+"Own/Street/flower_bed_b": {
+"size": [
+2.3,
+0.792,
+0.66
 ]
 },
 "Own/Street/hay": {
@@ -2330,6 +2365,160 @@
 0.43
 ]
 },
+"Own/Street/house_alpenhof_a": {
+"size": [
+9.94,
+7.826,
+9.05
+]
+},
+"Own/Street/house_alpenhof_b": {
+"size": [
+9.0,
+8.864,
+9.05
+]
+},
+"Own/Street/house_alpenhof_c": {
+"size": [
+9.84,
+10.026,
+9.05
+]
+},
+"Own/Street/house_alpenhof_d": {
+"size": [
+9.74,
+7.444,
+9.05
+]
+},
+"Own/Street/house_bellacosta_a": {
+"size": [
+9.25,
+8.82,
+9.02
+]
+},
+"Own/Street/house_bellacosta_b": {
+"size": [
+9.0,
+6.77,
+9.02
+]
+},
+"Own/Street/house_bellacosta_c": {
+"size": [
+9.35,
+8.82,
+9.02
+]
+},
+"Own/Street/house_bellacosta_d": {
+"size": [
+9.35,
+8.82,
+9.02
+]
+},
+"Own/Street/house_kirabashi_a": {
+"size": [
+9.16,
+12.2,
+9.02
+]
+},
+"Own/Street/house_kirabashi_b": {
+"size": [
+9.02,
+12.2,
+9.02
+]
+},
+"Own/Street/house_kirabashi_c": {
+"size": [
+9.16,
+10.2,
+9.02
+]
+},
+"Own/Street/house_kirabashi_d": {
+"size": [
+9.01,
+12.2,
+9.02
+]
+},
+"Own/Street/house_portsol_a": {
+"size": [
+9.04,
+9.82,
+9.02
+]
+},
+"Own/Street/house_portsol_b": {
+"size": [
+9.02,
+8.636,
+9.02
+]
+},
+"Own/Street/house_portsol_c": {
+"size": [
+9.04,
+9.82,
+9.02
+]
+},
+"Own/Street/house_portsol_d": {
+"size": [
+9.04,
+8.636,
+9.02
+]
+},
+"Own/Street/house_rivermouth_a": {
+"size": [
+9.04,
+7.77,
+9.02
+]
+},
+"Own/Street/house_rivermouth_b": {
+"size": [
+9.04,
+10.07,
+9.02
+]
+},
+"Own/Street/house_rivermouth_c": {
+"size": [
+9.04,
+10.07,
+9.02
+]
+},
+"Own/Street/house_rivermouth_d": {
+"size": [
+9.04,
+10.07,
+9.02
+]
+},
+"Own/Street/lamp_alpenhof": {
+"size": [
+1.44,
+4.57,
+0.975
+]
+},
+"Own/Street/lamp_bellacosta": {
+"size": [
+1.254,
+4.523,
+0.596
+]
+},
 "Own/Street/lamp_glass": {
 "size": [
 0.442,
@@ -2337,11 +2526,102 @@
 0.221
 ]
 },
+"Own/Street/lamp_kirabashi": {
+"size": [
+1.205,
+4.52,
+0.54
+]
+},
 "Own/Street/lamp_pole": {
 "size": [
 0.5,
 3.34,
 0.5
+]
+},
+"Own/Street/lamp_portsol": {
+"size": [
+1.15,
+4.624,
+0.42
+]
+},
+"Own/Street/lamp_rivermouth": {
+"size": [
+1.263,
+4.43,
+0.5
+]
+},
+"Own/Street/life_alpenhof_a": {
+"size": [
+3.4,
+3.011,
+3.4
+]
+},
+"Own/Street/life_alpenhof_b": {
+"size": [
+2.8,
+1.61,
+2.757
+]
+},
+"Own/Street/life_bellacosta_a": {
+"size": [
+0.658,
+1.119,
+1.86
+]
+},
+"Own/Street/life_bellacosta_b": {
+"size": [
+2.671,
+2.585,
+1.84
+]
+},
+"Own/Street/life_kirabashi_a": {
+"size": [
+2.43,
+1.9,
+0.805
+]
+},
+"Own/Street/life_kirabashi_b": {
+"size": [
+2.535,
+2.287,
+1.824
+]
+},
+"Own/Street/life_portsol_a": {
+"size": [
+2.1,
+2.149,
+0.537
+]
+},
+"Own/Street/life_portsol_b": {
+"size": [
+2.213,
+2.58,
+2.1
+]
+},
+"Own/Street/life_rivermouth_a": {
+"size": [
+2.88,
+1.1,
+1.09
+]
+},
+"Own/Street/life_rivermouth_b": {
+"size": [
+3.017,
+1.105,
+0.971
 ]
 },
 "Own/Street/litter_bin": {
@@ -2386,6 +2666,20 @@
 2.752
 ]
 },
+"Own/Street/news_kiosk": {
+"size": [
+2.24,
+3.11,
+2.24
+]
+},
+"Own/Street/picnic": {
+"size": [
+1.8,
+0.605,
+1.8
+]
+},
 "Own/Street/pine": {
 "size": [
 1.7,
@@ -2398,6 +2692,13 @@
 1.7,
 2.8,
 1.7
+]
+},
+"Own/Street/post_box": {
+"size": [
+0.5,
+1.117,
+0.42
 ]
 },
 "Own/Street/pumpkins": {
@@ -2496,6 +2797,20 @@
 1.02,
 1.189,
 0.573
+]
+},
+"Own/Street/stall_flower": {
+"size": [
+2.704,
+2.381,
+1.376
+]
+},
+"Own/Street/stall_fruit": {
+"size": [
+2.704,
+2.381,
+1.326
 ]
 },
 "Own/Street/tina_truck": {

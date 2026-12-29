@@ -47,10 +47,10 @@ if __name__ == '__main__':
         for m in r['models']:
             for q, want in ((m[2], 0), (m[3], 1), (m[4], 0)):
                 if q and any(abs(x - want) > 1e-3 for x in q): why.append(f'root is moved, turned or scaled {m[2:]}')
-        if set(r['mats']) - {'Own', 'Tint', 'Glow'}: why.append(f"slots {r['mats']}")
+        if set(r['mats']) - {'Own', 'Tint', 'Glow', 'Window'}: why.append(f"slots {r['mats']}")
         s = r['unit'] / 100
         lo, hi = [x * s for x in r['lo']], [x * s for x in r['hi']]
-        if max(hi[i] - lo[i] for i in range(3)) > 12 or max(hi[i] - lo[i] for i in range(3)) < .03: why.append('size looks wrong')
+        if max(hi[i] - lo[i] for i in range(3)) > 14 or max(hi[i] - lo[i] for i in range(3)) < .03: why.append('size looks wrong')
         if not r['nrm']: why.append('no normals')
         if not r['uv'] or any(abs((u * 256) % 1 - .5) > .02 for u in r['uv']): why.append('UVs not on palette cells')
         sizes['Own/' + os.path.relpath(f, os.path.join(ART, 'Own')).replace(os.sep, '/')[:-4]] = {'size': [round(hi[i] - lo[i], 3) for i in range(3)]}

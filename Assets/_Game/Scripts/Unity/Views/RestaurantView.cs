@@ -126,7 +126,7 @@ namespace Cafe.Unity
                 if (at) TurnWalls();
             }
             if (_window2 != null) _window2.SetActive(at && sim.HasTill2);
-            if (_dressing != null) _dressing.SetCity(sim.CityHere);   // step 9.3
+            if (_dressing != null) { _dressing.SetCity(sim.CityHere); _dressing.Wind = 1f + 1.4f * (float)sim.Weather.Intensity; }   // step 9.3, 12.3
             if (_dressing != null) _dressing.SetHideRects(!at ? null : plan != null ? HideRectsLot : sim.HasWalkIn ? HideRectsWalkIn : HideRects);
         }
 
@@ -542,7 +542,7 @@ namespace Cafe.Unity
             for (int i = 0; i < _lamps.Count; i++)
             {
                 _lamps[i].enabled = night > 0.01f;
-                _lamps[i].intensity = 1.5f * night;
+                _lamps[i].intensity = 2.1f * night;   // step 12.1: a warm room in a blue night
             }
         }
 
@@ -561,7 +561,7 @@ namespace Cafe.Unity
             go.transform.localPosition = new Vector3(x, 2.6f, z);
             Light l = go.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = new Color(1f, 0.80f, 0.56f);
+            l.color = new Color(1f, 0.76f, 0.48f);
             l.range = 7.5f;
             l.shadows = LightShadows.None;
             l.enabled = false;

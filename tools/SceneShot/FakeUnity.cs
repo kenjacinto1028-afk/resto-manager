@@ -99,7 +99,7 @@ namespace UnityEngine
     public class MeshFilter : Component { public Mesh sharedMesh; public Mesh mesh { get => sharedMesh; set => sharedMesh = value; } }
     public class Renderer : Component { public Material[] sharedMaterials = new Material[1]; public Material sharedMaterial { get => sharedMaterials[0]; set { for (int i = 0; i < sharedMaterials.Length; i++) sharedMaterials[i] = value; } } public Material material { get => sharedMaterial; set => sharedMaterial = value; } public Material[] materials { get => sharedMaterials; set => sharedMaterials = value; } public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode; public bool receiveShadows, enabled = true; public Bounds bounds; public int sortingOrder; public void SetPropertyBlock(MaterialPropertyBlock b) { } }
     public class MeshRenderer : Renderer { } public class SkinnedMeshRenderer : Renderer { } public class MaterialPropertyBlock { public void SetColor(string n, Color c) { } }
-    public class Shader : Object { public static Shader Find(string n) => n == "Standard" ? new Shader { name = n } : null; public static int PropertyToID(string n) => n.GetHashCode(); }
+    public class Shader : Object { public bool isSupported => true; public static Shader Find(string n) => n == "Standard" ? new Shader { name = n } : null; public static int PropertyToID(string n) => n.GetHashCode(); }
     public class Material : Object
     {
         public Color color = Color.white; public Texture mainTexture; public Color Shine = Color.black; public Texture ShineMap; public bool Glows; public int renderQueue; public Vector2 mainTextureScale, mainTextureOffset; public Shader shader; public bool enableInstancing;
@@ -146,8 +146,8 @@ namespace UnityEngine
         public static string Root; static readonly Dictionary<string, Object> Seen = new Dictionary<string, Object>();
         public static T Load<T>(string p) where T : Object
         {
-            string key = typeof(T).Name + p; if (Seen.TryGetValue(key, out var o)) return (T)o; string f = Path.Combine(Root, p); Object r = null;
-            if (typeof(T) == typeof(GameObject) && File.Exists(f + ".fbx")) { var g = new GameObject(Path.GetFileName(p)) { Model = p }; GameObject.All.Remove(g); var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = (p.StartsWith("Art/Own/") ? new[] { "Own", "Tint", "Glow" } : p.StartsWith("Art/People/") ? new[] { "Skin", "Hair", "Top", "Bottom", "Shoes", "Hat", "Apron", "Accent", "Eyes", "Cheek" } : new[] { "x" }).Select(n => new Material((Shader)null) { name = n }).ToArray(); if (p.StartsWith("Art/People/")) Skeleton.Give(g); r = g; }
+            string key = typeof(T).Name + p; if (Seen.TryGetValue(key, out var o)) return (T)o; string f = Path.Combine(Root, p); Object r = null; if (typeof(T) == typeof(Shader) && File.Exists(f + ".shader")) r = new Shader { name = p };
+            if (typeof(T) == typeof(GameObject) && File.Exists(f + ".fbx")) { var g = new GameObject(Path.GetFileName(p)) { Model = p }; GameObject.All.Remove(g); var m = g.AddComponent<MeshRenderer>(); m.sharedMaterials = (p.StartsWith("Art/Own/") ? new[] { "Own", "Tint", "Glow", "Window" } : p.StartsWith("Art/People/") ? new[] { "Skin", "Hair", "Top", "Bottom", "Shoes", "Hat", "Apron", "Accent", "Eyes", "Cheek" } : new[] { "x" }).Select(n => new Material((Shader)null) { name = n }).ToArray(); if (p.StartsWith("Art/People/")) Skeleton.Give(g); r = g; }
             else if (typeof(T) == typeof(Texture2D) && File.Exists(f + ".png")) r = new Texture2D { name = p }; else if (typeof(T) == typeof(TextAsset)) foreach (var e in new[] { ".json", ".txt", ".bytes" }) if (File.Exists(f + e)) r = new TextAsset { text = e == ".bytes" ? "" : File.ReadAllText(f + e), bytes = File.ReadAllBytes(f + e) };
             Seen[key] = r; return (T)r;
         }

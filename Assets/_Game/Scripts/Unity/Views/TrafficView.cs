@@ -45,9 +45,17 @@ namespace Cafe.Unity
                 c.Z = z[i];
                 c.Extra = i == 1 || i == 3;
                 c.Go = ArtLibrary.Spawn(models[i], transform, new Vector3(c.X, 0f, c.Z), dir[i] > 0f ? 90f : -90f, Vector3.one);
+                if (c.Go != null)   // step 12.1: headlights on the road, and a little red behind (in the car's own measures: it is a scaled model)
+                {
+                    float k = 1f / ArtLibrary.PackScale("City");
+                    AddLight(c.Go.transform, new Vector3(0f, 0.17f, 4.3f) * k, 3.4f * k, 5.6f * k, new Color(0.50f, 0.44f, 0.30f));
+                    AddLight(c.Go.transform, new Vector3(0f, 0.17f, -2.6f) * k, 2.4f * k, 2.0f * k, new Color(0.42f, 0.06f, 0.04f));
+                }
                 _cars[i] = c;
             }
         }
+
+        private static void AddLight(Transform car, Vector3 at, float width, float depth, Color colour) { LightPool.Add(car, at, width, depth, colour, LightPool.Kind.Lamp); }
 
         private void Update()
         {
