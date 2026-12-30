@@ -981,9 +981,9 @@ namespace Cafe.Core
             public const double HideZ0 = -11.8;                   // street things are hidden from here (the walk-in) to the front, over the whole lot
             // Chapter 7 "Builder"
             public const double ChapterCash = 5000.0;
-            public const int GoalNights = 40, GoalSeats = 50;   // 5.6: 40 nights was 14
+            public const int GoalNights = 25, GoalSeats = 50;   // 5.6: 40 (first 14); whole-story check: 25, nothing else was left to do for weeks
             public const int GoalServed = 140;                    // the spec's 180 was not reachable: 90% of the best day found (161), rounded down
-            public const double GoalProfit = 2500.0;            // 5.6: was 1,000, reached before the chapter began
+            public const double GoalProfit = 1500.0;            // 5.6: 2,500 (first 1,000); whole-story check: 1,500, a relaxed player never got there
 
             /// <summary>The price of the lot on a street (fixed, not moved by step 4.6; raised in 5.6); 0 = no lot there.</summary>
             public static double Price(string place)
@@ -1028,8 +1028,8 @@ namespace Cafe.Core
             public const double MenuChangeCost = 0.2;
             // Chapter 8 "Brand"
             public const double ChapterCash = 10000.0;
-            public const int GoalCount = 3, GoodCount = 3, GoalServed = 22000;   // 5.6: was 25,000
-            public const double GoodStars = 4.0, GoalCash = 100000.0;           // 5.6: cash was 50,000
+            public const int GoalCount = 3, GoodCount = 3, GoalServed = 14000;   // 5.6: 22,000 (first 25,000); whole-story check: 14,000, it was six weeks of waiting after every other goal
+            public const double GoodStars = 4.0, GoalCash = 75000.0;            // 5.6: 100,000 (first 50,000); whole-story check: 75,000 for the relaxed player
         }
 
         /// <summary>Step 3.4: the restaurant shell's door (the gap in the front wall drawn by the 3.2 shell, x 3.0 to 4.6).</summary>
@@ -1946,6 +1946,17 @@ namespace Cafe.Core
             public const double GradeA = 0.80, GradeB = 0.55;   // share of the best possible points
             public const int MoraleForA = 2;                    // once a day
             public const int PendingGames = 1;                  // games that may wait behind the one on screen
+        }
+
+        /// <summary>Tips all day: a guest who loved the visit tips on the way out; a slightly quieter street at the stand pays for it.</summary>
+        public static class Tips
+        {
+            public const double FromScore = 5.0;      // the unrounded rating (Rating.Raw): nothing went wrong
+            public const double FullScore = 6.0;      // the biggest tip from here on
+            public const double LowShare = 0.03;      // share of the bill (menu price) at FromScore...
+            public const double HighShare = 0.06;     // ...and at FullScore
+            public const double RoundTo = 0.05;
+            public const double Walkers = 0.94;       // on the people passing the stand, where most guests tip and margins are thin; restaurants keep theirs
         }
 
         public static class Trips

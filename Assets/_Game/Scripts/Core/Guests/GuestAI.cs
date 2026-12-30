@@ -540,6 +540,7 @@ namespace Cafe.Core
                 RatingReason.Add(why, RatingReason.Other, 1.0, RatingReason.SmoothedText);
             }
             g.RatingGiven = stars;
+            _sim.HappyTip(g);
             g.Why = why;   // step 6.11
             _sim.Stats.CountStarsLost(why);
             _sim.Stats.Ratings.Add(stars);

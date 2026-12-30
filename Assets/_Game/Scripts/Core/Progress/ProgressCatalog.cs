@@ -62,9 +62,9 @@ namespace Cafe.Core
                 Name = "Street stand", RewardText = "+$100", Cash = 100,
                 Goals = new[]
                 {
-                    new GoalDef { Id = "cash500", Text = "Have $500 cash (not counting loans)", Target = 500, Money = true, Value = s => s.CashNotCountingLoans },
+                    new GoalDef { Id = "cash500", Text = "Have $400 cash (not counting loans)", Target = 400, Money = true, Value = s => s.CashNotCountingLoans },
                     new GoalDef { Id = "day40", Text = "Serve 40 guests in one day", Target = 40, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
-                    new GoalDef { Id = "menu3", Text = "Own fries, cheeseburgers and lemonade", Target = 3, Value = s => (s.HasFryer ? 1 : 0) + (s.HasBurger ? 1 : 0) + (s.HasLemonade ? 1 : 0) },
+                    new GoalDef { Id = "mid3", Text = "Stay open until midnight 3 days in a row", Target = 3, Value = s => s.State.Progress.MidStreak },
                     new GoalDef { Id = "crew12", Text = "Have every station staffed for 12 hours in one day", Target = 12, Value = s => Math.Max(s.State.Progress.BestCrewHours, s.Stats.FullCrewMinutes / 60.0) }
                 }
             },
@@ -76,7 +76,7 @@ namespace Cafe.Core
                     new GoalDef { Id = "star45", Text = "Finish a day at 4.5 stars or better with 30+ guests", Target = 1, Value = s => s.State.Progress.Star45 ? 1 : 0 },
                     new GoalDef { Id = "heart5", Text = "Get a regular to 5 hearts", Target = 5, Value = s => s.State.Regulars.MaxHearts },
                     new GoalDef { Id = "profit150", Text = "Make $150 profit in one day", Target = 150, Money = true, Value = s => Math.Max(s.State.Progress.BestProfit, s.ProfitToday) },
-                    new GoalDef { Id = "mid3", Text = "Stay open until midnight 3 days in a row", Target = 3, Value = s => s.State.Progress.MidStreak }
+                    new GoalDef { Id = "menu3", Text = "Own fries, cheeseburgers and lemonade", Target = 3, Value = s => (s.HasFryer ? 1 : 0) + (s.HasBurger ? 1 : 0) + (s.HasLemonade ? 1 : 0) }   // whole-story check: swapped with mid3, so Chapter 2 no longer finishes the same night as Chapter 1
                 }
             },
             new ChapterDef
@@ -86,8 +86,8 @@ namespace Cafe.Core
                 {
                     new GoalDef { Id = "cash2000", Text = "Have $2,000 cash (not counting loans)", Target = 2000, Money = true, Value = s => s.CashNotCountingLoans },
                     new GoalDef { Id = "day70", Text = "Serve 70 guests in one day", Target = 70, Value = s => Math.Max(s.State.BestDayServed, s.Stats.Served) },
-                    new GoalDef { Id = "regs4", Text = "All 5 regulars at 4+ hearts", Target = 5, Value = s => s.State.Regulars.FriendsAt(null) },   // step 4.5b: still the corner five
-                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 5 days in a row", Target = 5, Value = s => s.MarcoBeaten ? 5 : s.State.Rival.BestStreak }
+                    new GoalDef { Id = "regs4", Text = "4 of the 5 corner regulars at 4+ hearts", Target = 4, Value = s => s.State.Regulars.FriendsAt(null) },   // step 4.5b: still the corner five
+                    new GoalDef { Id = "rival5", Text = "Beat the rival stand 3 days in a row", Target = 3, Value = s => s.MarcoBeaten ? 3 : s.State.Rival.BestStreak }
                 }
             },
             // step 4.2 (docs/specs/4.2-chapters-4-5.md): the restaurant chapters

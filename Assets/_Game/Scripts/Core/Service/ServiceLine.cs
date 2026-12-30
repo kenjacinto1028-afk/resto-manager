@@ -1163,6 +1163,7 @@ namespace Cafe.Core
                 string rid = g.Regular.Def.Id;
                 _sim.State.Deals.Stamps[rid] = g.Free ? 0 : Math.Min(Balance.Deals.StampsNeeded - 1, _sim.State.Deals.StampsOf(rid) + 1);
             }
+            g.MenuBill = wouldCost;
             g.FoodPaid = food;
             g.FoodFair = fair;
 

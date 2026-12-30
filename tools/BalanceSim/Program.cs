@@ -56,11 +56,13 @@ namespace BalanceSim
 
         private static int Main(string[] args)
         {
+            ModeRules.ChecksWithoutTips = Environment.GetEnvironmentVariable("TIPS") == "0";   // tips all day: play without them, to compare
             if (args.Length > 0 && args[0] == "city") return CityMain(args.Length > 1 ? int.Parse(args[1]) : 3);   // step 3.2: restaurant arms
             if (args.Length > 0 && args[0] == "truck") return TruckMain(args.Length > 1 ? int.Parse(args[1]) : 20);   // step 4.9: truck trips
             if (args.Length > 0 && args[0] == "sites") return SitesMain(args.Length > 1 ? int.Parse(args[1]) : 2);   // step 5.1: a second restaurant
             if (args.Length > 0 && args[0] == "franchise") return FranchiseMain(args.Length > 1 ? int.Parse(args[1]) : 200);   // step 5.5: the franchise night
             if (args.Length > 0 && args[0] == "empire") return EmpireMain(args.Length > 1 ? int.Parse(args[1]) : 6, args.Length > 2 ? int.Parse(args[2]) : 240);   // step 5.6: the whole game
+            if (args.Length > 0 && args[0] == "story") return StoryMain(int.Parse(args[1]), args.Length > 2 ? int.Parse(args[2]) : 180);   // the whole story as a player meets it, one seed per process
             if (args.Length > 0 && args[0] == "world") return EmpireMain(args.Length > 1 ? int.Parse(args[1]) : 3, args.Length > 2 ? int.Parse(args[2]) : 400, true);   // step 9.5: and on to the five cities
             if (args.Length > 0 && args[0] == "challenge") return ChallengeMain(args.Length > 1 ? int.Parse(args[1]) : 5);   // step 7.3
             if (args.Length > 0 && args[0] == "owndish") { bool all = args.Length > 1 && args[1] == "all"; int at = all ? 2 : 1; return OwnDishMain(args.Length > at ? int.Parse(args[at]) : all ? 12 : 24, all); }   // step 6.14
@@ -74,7 +76,10 @@ namespace BalanceSim
             if (args.Length > 0 && args[0] == "stories") return StoriesMain(args.Length > 1 ? int.Parse(args[1]) : 100, args.Length > 2 ? int.Parse(args[2]) : 56);   // step 8.1
             if (args.Length > 0 && args[0] == "rush") return RushMain(args.Length > 1 ? int.Parse(args[1]) : 8, args.Length > 2 ? int.Parse(args[2]) : 24);   // step 11.1
             if (args.Length > 0 && args[0] == "rush-worker") return RushWorker(args[1], int.Parse(args[2]), int.Parse(args[3]));
+            if (args.Length > 0 && args[0] == "tips") return TipsMain(args.Length > 1 ? int.Parse(args[1]) : 8);   // tips all day
+            if (args.Length > 0 && args[0] == "tips-worker") return TipsWorker(int.Parse(args[1]), int.Parse(args[2]), int.Parse(args[3]));
             if (args.Length > 0 && args[0] == "trips") return TripsMain(args.Length > 1 ? int.Parse(args[1]) : 16, args.Length > 2 ? int.Parse(args[2]) : 28);   // step 11.3
+            if (args.Length > 0 && args[0] == "trips-worker") return TripsWorker(int.Parse(args[1]), args.Length > 2 ? int.Parse(args[2]) : 28);   // one seed, to run side by side
             int days = args.Length > 0 ? int.Parse(args[0]) : 60;
             int seeds = args.Length > 1 ? int.Parse(args[1]) : 8;
             foreach (Style st in new[] { Style.Normal, Style.Deals, Style.Stingy })
@@ -125,7 +130,7 @@ namespace BalanceSim
                 RunDay(sim);
                 DayReport r = sim.LastReport;
                 if (DayProfits != null) { DayProfits.Add(sim.ProfitToday); PickMasterySignature(sim); MasteryMastered = sim.MasteryFoodsAtLeast(MasteryState.MaxLevel); }   // step 11.2
-                _income += r.Sales + r.ExtraIncome + r.TruckSales + r.SiteSales;
+                _income += r.Sales + r.Tips + r.ExtraIncome + r.TruckSales + r.SiteSales;
 
                 s.Served += r.Served;
                 if (MarcoEnding != null && d >= MarcoFromDay) { _marcoServed += r.Served; _marcoSales += r.Sales; _marcoShare += r.MarcoShare; }
@@ -409,6 +414,7 @@ namespace BalanceSim
 
         private static void RunDay(Simulation sim)
         {
+            if (_tipsPaired) TipsDay(sim);
             int ticks = 0;
             double before22 = 0, before15 = 0;
             while (sim.Phase == DayPhase.Open && ticks < 300000)

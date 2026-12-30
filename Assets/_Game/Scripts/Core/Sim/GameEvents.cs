@@ -14,6 +14,8 @@ namespace Cafe.Core
         public event Action<Guest> GuestRemoved;
         /// <summary>A guest was served and paid. Second argument = the bill.</summary>
         public event Action<Guest, double> Served;
+        /// <summary>A guest left a tip. Second argument = the tip.</summary>
+        public event Action<Guest, double> Tipped;
         /// <summary>Closing time just passed.</summary>
         public event Action ClosingTime;
         /// <summary>Midnight: the day report is ready.</summary>
@@ -30,6 +32,7 @@ namespace Cafe.Core
         internal void RaiseGuestSpawned(Guest g) { if (GuestSpawned != null) GuestSpawned(g); }
         internal void RaiseGuestRemoved(Guest g) { if (GuestRemoved != null) GuestRemoved(g); }
         internal void RaiseServed(Guest g, double bill) { if (Served != null) Served(g, bill); }
+        internal void RaiseTipped(Guest g, double tip) { if (Tipped != null) Tipped(g, tip); }
         internal void RaiseClosingTime() { if (ClosingTime != null) ClosingTime(); }
         internal void RaiseDayEnded(DayReport r) { if (DayEnded != null) DayEnded(r); }
         internal void RaiseDayStarted(int day) { if (DayStarted != null) DayStarted(day); }

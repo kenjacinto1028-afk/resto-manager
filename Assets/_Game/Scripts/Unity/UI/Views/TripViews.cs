@@ -91,6 +91,13 @@ namespace Cafe.Unity
             return b;
         }
 
+        /// <summary>The machine this dish needs and you do not have (null = you can cook it).</summary>
+        internal static FurnitureDef MissingMachine(Simulation sim, string dishId)
+        {
+            MenuItemDef d = Catalog.Item(dishId);
+            return d.Machine == null || sim.State.Furniture.MachineCount(d.Machine) > 0 ? null : Catalog.MachineFor(d.Machine);
+        }
+
         private static void BuildTripDetail(UiCtx c, TripDef t, VisualElement root)
         {
             Simulation sim = c.Sim;
@@ -104,7 +111,10 @@ namespace Cafe.Unity
                 VisualElement dish = Ui.Col("world-dish", "trip-dish");
                 dish.Add(Ui.DishPic(id));
                 dish.Add(Ui.Text(Catalog.Item(id).Name, "t-small", "t-wrap"));
-                dish.Add(Ui.Text(sim.Trips.Found.Contains(id) ? "Found" : "Not yet", "tbl-sub"));
+                FurnitureDef missing = MissingMachine(sim, id);
+                if (sim.Trips.Found.Contains(id)) dish.Add(Ui.Text("Found", "tbl-sub"));
+                else if (missing != null) dish.Add(Ui.Text("Needs a " + missing.Name.ToLowerInvariant(), "tbl-sub", "t-warn", "t-wrap"));
+                else dish.Add(Ui.Text("Not yet", "tbl-sub"));
                 dishes.Add(dish);
             }
             root.Add(dishes);
@@ -221,8 +231,7 @@ namespace Cafe.Unity
             VisualElement foot = Ui.Row("trip-foot");
             if (recipe)
             {
-                MenuItemDef d = Catalog.Item(h.Pick);
-                FurnitureDef machine = d.Machine == null || sim.State.Furniture.MachineCount(d.Machine) > 0 ? null : Catalog.MachineFor(d.Machine);
+                FurnitureDef machine = GameWindows.MissingMachine(sim, h.Pick);
                 string why = machine != null ? "You need a " + machine.Name.ToLowerInvariant() + " before you can sell it." : sim.OnMenuBlockReason(h.Pick, true);
                 if (why == null)
                 {

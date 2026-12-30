@@ -664,8 +664,8 @@ namespace CoreCheck
         {
             ChapterDef c = ProgressCatalog.Chapters[6];
             Check("5.4a: Chapter 7 Builder: +$5,000 (and franchising) and its four goals", c.Name == "Builder" && c.Cash == 5000 && c.RewardText == "+$5,000 and franchising" && string.Join(",", c.Goals.Select(g => g.Id)) == "own14,seats50,day180,profit1000"
-                && c.Goals[0].Target == 40      // 5.6: was 14
-                && c.Goals[3].Target == 2500,   // 5.6: was 1,000
+                && c.Goals[0].Target == 25      // 5.6: 40 (first 14); whole-story check: 25
+                && c.Goals[3].Target == 1500,   // 5.6: 2,500 (first 1,000); whole-story check: 1,500
                 "");
             Simulation s = LoOwn(5470);
             s.State.ChaptersCompleted = 6;

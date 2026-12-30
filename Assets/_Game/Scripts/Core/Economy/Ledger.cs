@@ -43,7 +43,7 @@ namespace Cafe.Core
         public double FranchiseFees;   // step 5.5: the franchises' 6% (part of the day's profit)
         public double FriendPlaces;    // step 8.3: what your friends' places paid you tonight
         public double MarcoShare;      // step 8.4: your partner's money
-        public double Tips;            // step 11.1: tips earned in a rush hour (part of the day's profit)
+        public double Tips;            // tips from happy guests and (step 11.1) from a rush hour (part of the day's profit)
         public double FranchiseSigned; // step 5.5: signing prices new owners paid you today (also taken off Property)
 
         public void Reset(double openCash)

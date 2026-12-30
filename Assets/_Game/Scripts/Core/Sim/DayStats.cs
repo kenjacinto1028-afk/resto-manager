@@ -50,6 +50,7 @@ namespace Cafe.Core
         }
         public int Served;
         public int RushRuns;             // step 11.1: rush hours you worked today...
+        public double RushTips;          // ...the tips you earned in them
         public int RushGrade;            // ...and the best grade (1 C, 2 B, 3 A)
         public int LeftInLine;           // ran out of patience ("Left the line")
         public int LineTooLong;          // saw a line of 4 and walked on
@@ -190,7 +191,7 @@ namespace Cafe.Core
         public string Holiday;
         public double OpenCash;
         public double Sales;
-        public double Tips;              // step 11.1
+        public double Tips;              // all tips; the rush hour's own are in RushLine
         public string RushLine = "";     // "Rush hour: grade A, $34 tips" or ""
         public double Wages;
         /// <summary>Step 5B.1: wages were paid with "Lean team", and how many skill points were new at midnight.</summary>

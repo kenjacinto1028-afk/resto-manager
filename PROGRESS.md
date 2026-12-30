@@ -2,6 +2,25 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 The whole story played, Chapters 1 to 8 (branch `claude/whole-story-check`, on top of tips all day)
+- **How:** test players played the whole story side by side, an active one and a relaxed one (closes at 22:00, never raises prices), with the truck, rush hours and tips. Rushes, tips and three food trips were also played in the built Windows app, muted.
+- **Chapters 1 to 3:** Chapter 2 always finished the same night as Chapter 1. Now Chapter 1 asks for $400 (was $500) and three days open until midnight; owning fries, burgers and lemonade moved to Chapter 2. Chapter 3 asks for 4 of the 5 regulars (was all 5) and 3 days in a row better than Marco (was 5). Chapters 1, 2 and 3 now end around day 7, 11 and 22.
+- **Chapters 7 and 8:** weeks of waiting on one goal. Chapter 7: 25 nights and $1,500 in a day (were 40 and $2,500). Chapter 8: 14,000 guests and $75,000 (were 22,000 and $100,000).
+- **Food truck:** an automatic day off no longer keeps the truck home on a booked day; the day off waits until the day after.
+- **Food trips:** five of the ten rare dishes earned back their trip too slowly or never. Better prices or quicker cooking for seven dishes; all ten now pay back within 6 to 25 days. The trip page says when a dish needs a machine you do not have.
+- **Small:** tip sparkles no longer cover the amount; two notices named pages that no longer exist (City is Town, My menu is Menu).
+- Finished goals in a save stay finished.
+- **Still open:** money piles up at the end with nothing big to buy.
+
+## 2026-12-30 Tips all day (branch `claude/project-thread-zl76vn`)
+- **What:** guests who loved their visit now tip when they leave, at any hour: 3% of the bill, up to 6% for the happiest. Rush hour tips are unchanged and come on top. The tip pops up over the guest who gave it, and the day report has one **Tips** line for both kinds.
+- **When a guest tips:** only when nothing went wrong (rating score 5.0 or more before rounding). Short wait, good food, fair price and a friendly server all help. No new luck involved. No tips in challenges, so the medals stay fair.
+- **Money:** 6% fewer people walk past the stand. Restaurants keep their guests. The first try (5 to 10% tips, 3% fewer people everywhere) made the stand about 15% richer, so the tips were cut.
+- **Balance** (`BalanceSim tips 4`, same days without and with, profit a day): stand +1.1%, stand with deals +2.7%, American restaurant +0.7%, Italian restaurant +0.5% (give or take about 1% at the stand). Whole games (24 per player type, 60 days): no bankruptcies, Chapters 1 and 2 about a day earlier, Chapter 3 up to 5 days earlier or later depending on the player, cash on day 60 between 2% less and 2% more.
+- **Guess:** the test players run average restaurants (3.3 to 3.5 stars). A very well run one should earn more from tips, not measured.
+- **Checks:** all 4832 pass, 10 of them new; the Unity scripts compile.
+- **Not checked:** real Unity.
+
 ## 2026-12-30 The six polish updates joined and played in real Unity
 - **Joined:** comfort settings, sales effects, city music, the ending, save and continue later, visible seasons (snow all winter in every city).
 - **Played in the built Windows app, muted:** all four seasons, seven holidays, winter in five cities with their own songs, sales, tips and the record banner, the ending (from Goals and by itself at midnight), save and continue after a real restart, text sizes, picture quality, changed keys, ten restaurant moves at midnight. No errors.
@@ -37,7 +56,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 ## Next up
 - **More satisfying sales, check in Unity (Kenneth):** branch `claude/project-thread-9gpw2l`. Looks only, no money changes. Seen in mock-up pictures, **not yet run in real Unity**.
   1. Open a stand: each paying guest should show a floating **+$** amount.
-  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (The game only has tips in Rush hour.)
+  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (Since tips all day, happy guests also do this at any hour.)
   3. Beat your best day's profit (from day 2 on) or finish a chapter: confetti and a banner.
   4. Send the first red Console line if there is one.
 
@@ -245,7 +264,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 - **5.4b check in Unity (Kenneth):** in your own building, press **Change the building** at midnight (or **B** in the first half hour of a morning) and open **Build**. It now has **Floor / Walls / Rooms**. Pick **Inside wall** and drag a line, leave a gap and put a **Door** in it: that makes a room. Put a **Window** in an outside wall. In **Rooms** type a name and pick a floor and wall style. Then open the Style window, tab **Outside**, for the outside paint. Look for: clean corners where walls meet, room names readable on the floor, B and T not doing anything while you type a name, walls and doors with the Walls switch off, and the next day guests and waiters going through the doors and never through a wall. Tell me if the coloured line does not follow the pointer.
 - **Menu pack 8 (Middle Eastern) check in Unity (Kenneth):** at a rented restaurant (3.2 save edit, `"chaptersCompleted": 3`, `"cash": 8000`), press **B**, Kitchen tab: buy the **Vertical rotisserie** ($750). Shawarma goes on the menu with a **Middle Eastern** chip. In **Recipes** buy Hummus plate, Manakish and Mint tea, and Falafel wrap if you have the fryer (Mixed grill stays grey until the **Mediterranean importer** counts you as Regular). At midnight order flatbread, chickpea mix, tahini, chicken, cheese and za'atar, and mint tea from the Mediterranean importer. Stay open until 24:00: late guests should often ask for it. Look for: the rotisserie (a steel stand with a brown cone and an orange glow behind it) facing the right way, and the fourteen cuisines fitting in the Menu window.
 - **5.5 check in Unity (Kenneth):** use the 3.2 save edit with `"chaptersCompleted": 7` and `"cash": 60000`. Press **C**: under the streets is a new row **Edge of the map** with five grey spots. Open the new **Franchises** tab: the list shows what you still need (two places, 14 days at 4.3 stars, grade A everywhere, a brand). Tick 4 to 10 dishes, pick a price level and a standard, press **Save the brand**. When every line has a tick, click a spot and press **Sell for $5,000**. Look for: the $5,000 in your cash, the spot opening 3 days later, stars and small bars on its card, "Franchises (1): +$.. fees" in the midnight report, **Visit ($150)** with three lines about what you found, and a new **Franchises** tab in the Scrapbook. Tell me if the two tables in the Franchises tab feel cramped.
-- **5.6 check in Unity (Kenneth):** only numbers changed. In the City map the Lower-rent lot now costs $22,000. In Goals, Chapter 6 asks for 21 nights and $20,000, Chapter 7 for 40 nights in your own building and $2,500 in a day, Chapter 8 for 22,000 guests and $100,000.
+- **5.6 check in Unity (Kenneth):** only numbers changed. In the City map the Lower-rent lot now costs $22,000. In Goals, Chapter 6 asks for 21 nights and $20,000, Chapter 7 for 25 nights in your own building and $1,500 in a day, Chapter 8 for 14,000 guests and $75,000 (lowered 2026-12-30).
 - **5B.1 check in Unity (Kenneth):** open **Goals > My skills** (new tab after Chapters; the title shows free points, like "My skills (2)"). Three columns, Chef, Host and Tycoon, five cards each. Learn one: its card gets a teal edge and "Learned". With Signature dish learned, pick a food on its card at midnight. **Start again** at the bottom gives all points back for $250. Tell me if the three columns look cramped or the text is cut off.
 - **5B.3 check in Unity (Kenneth):** at a rented restaurant open **Menu > Needs** (new tab). Look for a table with six kinds of guests, a **Kids' menu** switch and colours in the last column. Turn the switch on, put a waiter on shift and watch the door: now and then a family comes in with a small child. Click guests until one says "Vegetarian" or "Here with a kid". In **Menu > Prices** the dishes have small letters (V, VG, GF, DF) you can point at. Tell me if the child looks odd at a table or the letters make the table cramped.
 - **Idea needed (Kenneth):** after Chapter 8 about $2,400 a day comes in and there is nothing big left to buy.

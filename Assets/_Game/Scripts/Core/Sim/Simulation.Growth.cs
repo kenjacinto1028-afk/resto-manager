@@ -93,6 +93,7 @@ namespace Cafe.Core
                 if (e.IsRelative || e.AtStand || e.OnTruck || e.RestToday != 0) continue;
                 int after = GrowthRules.RestAfter(e.RestSetting);
                 if (after <= 0 || e.Streak < after) continue;
+                if (State.Truck.BookingOn(State.Day) != null && State.Truck.Crew.Contains(e.Id)) continue;   // whole-story check: the truck is booked today, so the day off waits a day
                 if (e.Streak < after + Balance.Growth.MaxPushDays && SomeoneElseRests(e)) continue;
                 e.RestToday = 1;
             }

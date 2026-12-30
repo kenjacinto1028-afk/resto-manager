@@ -33,6 +33,7 @@ namespace CoreCheck
         {
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            ModeRules.ChecksWithoutTips = true;      // the same for tips all day; CheckTips switches them on
             ModeRules.ChecksWithoutMastery = true;   // step 11.2: older games compare numbers; CheckMastery switches it on
 
             if (args.Length > 0)
@@ -414,6 +415,7 @@ namespace CoreCheck
             CheckJumpInCity();
             CheckJumpInSaves();
             CheckResume();
+            CheckTips();
 
             Console.WriteLine();
             Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed.");

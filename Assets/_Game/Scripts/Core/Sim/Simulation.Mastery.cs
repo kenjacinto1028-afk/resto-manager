@@ -91,7 +91,7 @@ namespace Cafe.Core
                     if (level == MasteryState.MaxLevel && !hadMastered && Stats.FirstMastered == null) Stats.FirstMastered = name;
                 }
             }
-            if (lines.Count > Balance.Mastery.MaxLines) Stats.MasteryLines.Add(lines.Count + " new mastery levels today. See Food, My menu.");
+            if (lines.Count > Balance.Mastery.MaxLines) Stats.MasteryLines.Add(lines.Count + " new mastery levels today. See Food, Menu.");
             else Stats.MasteryLines.AddRange(lines);
         }
     }

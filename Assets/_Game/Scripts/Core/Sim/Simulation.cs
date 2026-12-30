@@ -252,6 +252,7 @@ namespace Cafe.Core
             f *= 1.0 + State.Truck.BuzzOn(State.Day);   // step 4.1: a good food truck trip brings people to your place
             f *= Moments2WalkerMultiplier();   // step 4.5: events, moments and upgrades
             f *= Rules.Guests;   // step 7.2
+            if (TipsOn && !AtRestaurant) f *= Balance.Tips.Walkers;
             if (!AtRestaurant && (MarcoDeal == "closed" || MarcoDeal == "fight")) f *= Balance.Stories.CornerShowWalkers;   // step 8.4
             f *= SilogWalkerMultiplier();   // menu pack 2: the early silog crowd
             f *= MatchWalkerMultiplier();   // step 9.1

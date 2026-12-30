@@ -60,6 +60,8 @@ namespace Cafe.Core
         public bool Mastery = true;
         /// <summary>For checks only: CoreCheck's older games compare numbers, so they play (and count) without mastery.</summary>
         public static bool ChecksWithoutMastery;
+        /// <summary>For checks only: the same for tips all day.</summary>
+        public static bool ChecksWithoutTips;
         /// <summary>Step 9.2: every city is open.</summary>
         public bool AllCities;
 

@@ -98,7 +98,7 @@ namespace Cafe.Unity
             add("Other places: sales", r.SiteSales);
             add("Franchise fees", r.FranchiseFees);
             add("Tips and fees", r.ExtraIncome);
-            add("Rush hour tips", r.Tips);            // step 11.1
+            add("Tips", r.Tips);
             add("Friends' places", r.FriendPlaces);   // step 8.3
             add("Marco's share", r.MarcoShare);       // step 8.4
             add("Wages", -r.Wages);
@@ -274,7 +274,7 @@ namespace Cafe.Unity
             bool unlimited = c.Sim.State.Wallet.Unlimited;   // step 7.2
             Kv(money, "Opening cash", unlimited ? "\u221E" : Ui.Money(r.OpenCash), "What you had when the day began.");
             Kv(money, "Sales", "+" + Ui.Money(r.Sales), "Everything guests paid you today.");
-            if (r.Tips > 0) Kv(money, "Rush hour tips", "+" + Ui.Money(r.Tips), "Tips guests left while you worked the window.");   // step 11.1
+            if (r.Tips > 0) Kv(money, "Tips", "+" + Ui.Money(r.Tips), "Guests who loved their visit tip 3 to 6% of the bill. Rush hour tips are in here too.");
             if (r.StandSales > 0) Kv(money, "Stand sales", "+" + Ui.Money(r.StandSales), "What the stand earned by itself while your staff ran it.");
             if (r.TruckSales > 0) Kv(money, "Truck sales", "+" + Ui.Money(r.TruckSales), "What the food truck took in at its event.");
             if (r.TruckCosts > 0) Kv(money, "Truck costs", "-" + Ui.Money(r.TruckCosts), "The event fee and fuel and parking, paid in the morning.");

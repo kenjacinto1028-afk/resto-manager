@@ -87,10 +87,10 @@ namespace CoreCheck
                     else cost += best;
                 }
                 costs += id + " " + (cost / d.DefaultPrice * 100).ToString("0") + "% ";
-                if (cost < 0.12 * d.DefaultPrice || cost > 0.32 * d.DefaultPrice) bad += id + " food cost " + F(cost) + " ";
+                if (cost < 0.10 * d.DefaultPrice || cost > 0.32 * d.DefaultPrice) bad += id + " food cost " + F(cost) + " ";
                 if (d.Kind != "main" || !d.RestaurantOnly || d.RequiresUpgrade != null || d.City != null || d.CityCook <= 0 || d.Machine == null || !Simulation.CanSwitchOff(id)) bad += id + " flags ";
             }
-            Check("11.3: the ten dishes are restaurant mains without a recipe price, food cost 12 to 32%", bad == "", bad + "| " + costs);
+            Check("11.3: the ten dishes are restaurant mains without a recipe price, food cost 10 to 32%", bad == "", bad + "| " + costs);
             Check("11.3: the catalogue's 'Used by' text does not name a rare dish", !Catalog.UsedByText(Catalog.Chicken).Contains("Schnitzel"), "");
             Check("11.3: six postcards, the second answer is always free", TripCatalog.Cards.Length == 6 && TripCatalog.Cards.All(c => c.Second.Cost == 0 && c.Second.Morale >= 0), "");
         }

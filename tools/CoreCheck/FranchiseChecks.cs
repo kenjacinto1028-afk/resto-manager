@@ -312,8 +312,8 @@ namespace CoreCheck
             ChapterDef c = ProgressCatalog.Chapters[7];
             Check("5.5: Chapter 8 Brand: +$10,000, Household Name and its four goals", ProgressCatalog.Chapters.Length == 8 && c.Name == "Brand" && c.Cash == 10000 && c.RewardText == "+$10,000 and the Household Name title"
                 && ProgressCatalog.TitleFor(8) == "Household Name" && ProgressCatalog.TitleFor(7) == "Talk of the Town" && string.Join(",", c.Goals.Select(g => g.Id)) == "franchise3,franchisegood,served25000,cash50000"
-                && c.Goals[2].Target == 22000     // 5.6: was 25,000
-                && c.Goals[3].Target == 100000,   // 5.6: was 50,000
+                && c.Goals[2].Target == 14000     // 5.6: 22,000 (first 25,000); whole-story check: 14,000
+                && c.Goals[3].Target == 75000,   // 5.6: 100,000 (first 50,000); whole-story check: 75,000
                 "");
             Check("5.5: Chapter 7 now also gives franchising", ProgressCatalog.Chapters[6].RewardText == "+$5,000 and franchising", "");
             Simulation s = FrSim(5510);

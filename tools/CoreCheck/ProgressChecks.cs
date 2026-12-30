@@ -36,7 +36,7 @@ namespace CoreCheck
             sim.CheckProgressNow();
             Check("Chapter 2 goals do not tick before chapter 1 is finished", !st.Progress.GoalDone("heart5") && st.ChaptersCompleted == 0, "");
 
-            // a loan does not buy the $500 goal
+            // a loan does not buy the $400 goal
             st.Wallet.Cash = 300;
             st.Bank.Take(Catalog.Loan(Catalog.LoanSmall), st.Day, st.ChaptersCompleted, st.Wallet, st.Ledger);
             double net = sim.CashNotCountingLoans;
@@ -45,11 +45,11 @@ namespace CoreCheck
             st.Bank.PayOff(st.Wallet, st.Ledger);
             st.Wallet.Cash = 700;
             sim.CheckProgressNow();
-            Check("Having $500 of your own cash ticks the goal", st.Progress.GoalDone("cash500") && st.ChaptersCompleted == 0, F(sim.CashNotCountingLoans));
+            Check("Having $400 of your own cash ticks the goal", st.Progress.GoalDone("cash500") && st.ChaptersCompleted == 0, F(sim.CashNotCountingLoans));
 
             // finish the rest of chapter 1
             st.BestDayServed = 40;
-            st.Owned.Add(Catalog.UpFryer); st.Owned.Add(Catalog.UpBurger); st.Owned.Add(Catalog.UpLemonade);
+            st.Progress.MidStreak = 3;
             double before = st.Wallet.Cash;
             sim.Stats.FullCrewMinutes = 12 * 60;
             sim.CheckProgressNow();
@@ -62,10 +62,10 @@ namespace CoreCheck
             Check("Chapter 1 unlocks the expansion loan; chapter 2 the bigger venue", sim.LoanBlockReason(Catalog.LoanExpansion) == null || sim.LoanBlockReason(Catalog.LoanExpansion) != null && !sim.LoanBlockReason(Catalog.LoanExpansion).Contains("Chapter 1"), sim.LoanBlockReason(Catalog.LoanExpansion));
 
             // chapter 2
+            st.Owned.Add(Catalog.UpFryer); st.Owned.Add(Catalog.UpBurger); st.Owned.Add(Catalog.UpLemonade);
             double stopBefore = sim.StopChance();
             st.Progress.Star45 = true;
             st.Progress.BestProfit = 150;
-            st.Progress.MidStreak = 3;
             sim.CheckProgressNow();
             double stopAfter = sim.StopChance();
             Check("Finishing chapter 2 pays $250 and adds +5% guests for good", st.ChaptersCompleted == 2 && Near(stopAfter / stopBefore, 1.05, 1e-9), F(stopAfter / stopBefore));
@@ -75,7 +75,7 @@ namespace CoreCheck
             st.BestDayServed = 70;
             st.Wallet.Cash = 2500;
             for (int i = 0; i < 5; i++) st.Regulars.All[i].Hearts = 4;
-            st.Rival.BestStreak = 5;
+            st.Rival.BestStreak = 3;
             sim.CheckProgressNow();
             Check("Finishing chapter 3 makes you a Street Legend (step 4.2: Chapter 4 is next)", st.ChaptersCompleted == 3 && ProgressCatalog.TitleFor(3) == ProgressCatalog.LegendTitle, "");
             int done = 0;
@@ -102,10 +102,10 @@ namespace CoreCheck
             Check("Borrowed money is not profit", Near(profit.Value(sim), 20, 1e-6), F(profit.Value(sim)));
             GoalDef regs4 = ProgressCatalog.Goal("regs4");
             st.Regulars.All[0].Hearts = 4; st.Regulars.All[1].Hearts = 5; st.Regulars.All[2].Hearts = 3;
-            Check("'All 5 regulars at 4+ hearts' counts friends", Near(regs4.Value(sim), 2, 1e-9), "");
+            Check("'4 of the 5 regulars at 4+ hearts' counts friends", Near(regs4.Value(sim), 2, 1e-9), "");
             GoalDef rival5 = ProgressCatalog.Goal("rival5");
             st.Rival.BestStreak = 3;
-            Check("'Beat the rival 5 days in a row' reads the best streak", Near(rival5.Value(sim), 3, 1e-9), "");
+            Check("'Beat the rival 3 days in a row' reads the best streak", Near(rival5.Value(sim), 3, 1e-9), "");
             GoalDef menu = ProgressCatalog.Goal("menu3");
             st.Owned.Add(Catalog.UpFryer);
             Check("'Own fries, burgers and lemonade' counts upgrades", Near(menu.Value(sim), 1, 1e-9), "");
