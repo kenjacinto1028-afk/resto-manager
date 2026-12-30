@@ -2,6 +2,16 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 Economy pass, first stand to long after Chapter 8 (branch `claude/project-thread-7pt5jd`)
+- **How:** 11 whole games by test players before the changes and 12 after (active, relaxed, and one that sells only one kind of food; four menus), most of them 240 or 280 days, now also opening the five cities. Computer players only, not played in Unity.
+- **Fixed, staff-run restaurants:** on busy days (summer in Port Sol, festivals, weekends) a restaurant without you sold up to $7,100, though it never sold more than about $4,500 with you there. Twice the people gave twice the sales, as if the kitchen had no limit. Where you work yourself, twice the people give about 35% more, so staff-run places now follow that (twice the people = 41% more). Quiet days hurt less too. Average days are the same.
+- **Fixed, Chapter 8:** the $75,000 goal now counts what you paid for cities. Opening cities used to push the end of the story back by up to 12 weeks. Example games with cities: day 206 is now 126, relaxed player day 280+ is now 168.
+- **Fine as it is:** no bankruptcies at the stand in 12 games. The tightest stretch is the first restaurant (Chapter 4, wages about half of sales), which feels right.
+- **Went bankrupt once:** a test player on day 36 that swapped the whole menu overnight without food for the new dishes. A bot mistake, not a price problem.
+- **Worth knowing:** selling only one kind of food (no hot dogs, burgers, fries) earned 40% more in Chapter 5 and about twice as much in Chapters 6 and 7 than a mixed menu (one pair of games, same luck). Not changed: it is a choice the player can make, but the gap is large, so watch it in real play.
+- **Still open, needs Kenneth:** after the fifth city (about day 145 to 230) nothing big is left to buy and $3,000 to $7,000 comes in every day. Prices cannot fix that.
+- **Tool:** `BalanceSim story` has `WORLD=1` (opens cities), `SPEC=1` (one kind of food), `UNTIL=9` (plays on after the story) and prints a money table per chapter.
+
 ## 2026-12-30 The whole story played, Chapters 1 to 8 (branch `claude/whole-story-check`, on top of tips all day)
 - **How:** test players played the whole story side by side, an active one and a relaxed one (closes at 22:00, never raises prices), with the truck, rush hours and tips. Rushes, tips and three food trips were also played in the built Windows app, muted.
 - **Chapters 1 to 3:** Chapter 2 always finished the same night as Chapter 1. Now Chapter 1 asks for $400 (was $500) and three days open until midnight; owning fries, burgers and lemonade moved to Chapter 2. Chapter 3 asks for 4 of the 5 regulars (was all 5) and 3 days in a row better than Marco (was 5). Chapters 1, 2 and 3 now end around day 7, 11 and 22.

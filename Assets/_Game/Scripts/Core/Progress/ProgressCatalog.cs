@@ -146,7 +146,7 @@ namespace Cafe.Core
                     new GoalDef { Id = "franchise3", Text = "Have 3 franchises open", Target = Balance.Franchise.GoalCount, Value = s => s.FranchisesOpen },
                     new GoalDef { Id = "franchisegood", Text = "All franchises at 4 stars or better on the same day (3 or more)", Target = 1, Value = s => s.State.Progress.FranchiseGood ? 1 : 0 },
                     new GoalDef { Id = "served25000", Text = "Serve " + Balance.Franchise.GoalServed.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture) + " guests in total", Target = Balance.Franchise.GoalServed, Value = s => s.State.LifetimeServed },
-                    new GoalDef { Id = "cash50000", Text = "Have " + Simulation.Dollars(Balance.Franchise.GoalCash) + " cash (not counting loans)", Target = Balance.Franchise.GoalCash, Money = true, Value = s => s.CashNotCountingLoans }
+                    new GoalDef { Id = "cash50000", Text = "Have " + Simulation.Dollars(Balance.Franchise.GoalCash) + ", counting what you paid for cities (not loans)", Target = Balance.Franchise.GoalCash, Money = true, Value = s => s.CashNotCountingLoans + s.PaidForCities }   // economy pass: opening cities used to push the ending back by up to 12 weeks
                 }
             }
         };

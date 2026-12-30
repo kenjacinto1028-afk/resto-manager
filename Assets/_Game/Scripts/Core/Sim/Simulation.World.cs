@@ -36,6 +36,17 @@ namespace Cafe.Core
         /// <summary>What opening the next city costs.</summary>
         public double CityPrice { get { return Balance.World.Prices[Math.Min(State.World.Open.Count, Balance.World.Prices.Length - 1)]; } }
 
+        /// <summary>What the cities you have open cost you together (sandbox's "All cities open" cost nothing). For Chapter 8's money goal.</summary>
+        public double PaidForCities
+        {
+            get
+            {
+                double sum = 0;
+                for (int i = 0; i < State.World.Open.Count; i++) sum += Balance.World.Prices[Math.Min(i, Balance.World.Prices.Length - 1)];
+                return sum;
+            }
+        }
+
         /// <summary>Why this city cannot be opened now (null = it can).</summary>
         public string OpenCityReason(string id)
         {

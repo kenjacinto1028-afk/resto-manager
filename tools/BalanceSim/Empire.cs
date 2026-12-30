@@ -328,7 +328,7 @@ namespace BalanceSim
             private void Menus()
             {
                 if (Recipes().Length == 0 || !_sim.Owns(Recipes()[Recipes().Length - 1])) return;
-                bool specialise = Chapters == 3 && !_sim.State.MenuMix.KnownForSomething && _day > _movedDay + 6;
+                bool specialise = Specialist || (Chapters == 3 && !_sim.State.MenuMix.KnownForSomething && _day > _movedDay + 6);
                 if (specialise) foreach (string id in new[] { Catalog.HotDog, Catalog.Burger, Catalog.Fries }) if (!_sim.SwitchedOff(id) && _sim.SetOnMenu(id, false)) Say("took " + id + " off the menu (to get known for something)");
                 if (_worldBot)   // a full menu: the dishes of this city take the place of the ones that sold least
                     foreach (MenuItemDef m in Catalog.Items.Where(x => x.City != null && _sim.InCity(x.City) && _sim.OwnsItem(x.Id) && _sim.SwitchedOff(x.Id)).ToList())
@@ -701,7 +701,7 @@ namespace BalanceSim
                     Console.WriteLine("d" + _day + " " + (_sim.City.HasLease ? _sim.City.Here + (_sim.OwnsHere ? "(own)" : "") : "stand") + " cash " + Num(Cash) + " served " + r.Served + " sales " + Num(r.Sales) + " food " + Num(r.StockUsedAtCost)
                         + " wages " + Num(r.Wages) + " rent " + Num(r.Rent + r.Upkeep) + " rating " + r.AverageRating.ToString("0.00") + " soldout " + r.SoldOut + " tooLong " + r.LineTooLong + " left " + r.LeftInLine + " groups " + r.TableGroups + "/noTable " + r.GroupsNoTable + "/gaveUp " + r.GroupsGaveUp + " w2 " + r.Window2Served + " stars " + string.Join("", Enumerable.Range(1,5).Select(k => r.StarCounts[k] + ",")) + " tiles " + r.TilesWalked + " team " + _sim.TeamCount + "/" + _sim.TeamMax
                         + " crew " + (_sim.City.HasLease ? _sim.CrewNeed("") : 0) + " | seats " + _sim.State.Furniture.SeatCount + " spoiled " + Num(r.SpoiledCost) + " parked " + string.Join(" ", r.Sites.Select(s => s.Place + ":" + Num(s.Net) + "(crew " + _sim.CrewCount(s.Place) + "/" + _sim.CrewNeed(s.Place) + ",sales " + Num(s.Sales) + ",r " + s.Rating.ToString("0.0") + ")"))
-                        + " fr " + string.Join(",", _sim.State.Franchise.List.Select(f => f.Quality.ToString("0.0"))) + " grade " + _sim.State.Inspector.Grade + " clean " + Num(_sim.Cleanliness) + " known " + _sim.State.MenuMix.Label + " ch " + Chapters);
+                        + " fr " + string.Join(",", _sim.State.Franchise.List.Select(f => f.Quality.ToString("0.0"))) + " grade " + _sim.State.Inspector.Grade + " clean " + Num(_sim.Cleanliness) + " known " + _sim.State.MenuMix.Label + " ch " + Chapters + " factor " + (_sim.State.Sites.Active.Count > 0 ? _sim.State.Sites.Active[_sim.State.Sites.Active.Count - 1].Factor.ToString("0.00") : "-"));
             }
 
             private double _visitsToday()

@@ -844,6 +844,7 @@ namespace Cafe.Core
             public const double RainFactor = 0.8;         // rain or snow
             public const double WeekendFactor = 1.25;
             public const double Swing = 0.05;             // sales x 0.95 to 1.05
+            public const double CrowdPower = 0.5;         // economy pass: sales = people ^ this (measured in places you run yourself: about 0.45)
             public const double CleanManaged = 88.0;      // cleanliness moves toward this with a manager: grade A (85), or franchising would refuse the place (5.6, was 80)...
             public const double CleanUnmanaged = 55.0;    // ...and toward this without
             public const double CleanStep = 5.0;

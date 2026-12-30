@@ -11,13 +11,15 @@ namespace BalanceSim
     /// are played, and every goal is timed. One seed per process (games in one process wait for each other's memory clean-up).
     /// Run: dotnet run -c Release --project tools/BalanceSim -- story seed [days]
     /// RUSH=good|perfect plays Jump in (default good, RUSH=none ignores it), STORIES=on answers story cards, CASUAL=1 is a player who closes at 22:00,
-    /// never raises prices and only uses the cheap ads, UNTIL=n stops when chapter n is done.
+    /// never raises prices and only uses the cheap ads, UNTIL=n stops when chapter n is done (9 = never).
+    /// WORLD=1 also opens the five cities. The money table at the end shows each stretch of the game: earned, spent on things, left over.
     /// </summary>
     internal static partial class Program
     {
         private static bool _storyBot;
         private static readonly string RushStyle = Environment.GetEnvironmentVariable("RUSH") ?? "good";
         private static readonly bool Casual = Environment.GetEnvironmentVariable("CASUAL") == "1";
+        private static readonly bool Specialist = Environment.GetEnvironmentVariable("SPEC") == "1";   // economy pass: takes hot dogs, burgers and fries off the menu in every restaurant
         private static readonly int Until = int.Parse(Environment.GetEnvironmentVariable("UNTIL") ?? "8", CultureInfo.InvariantCulture);
 
         private static readonly int[] SaveDays = (Environment.GetEnvironmentVariable("SAVEDAYS") ?? "").Split(',').Where(d => d != "").Select(int.Parse).ToArray();   // writes these mornings as save files
@@ -28,6 +30,7 @@ namespace BalanceSim
             Full = true; Tidy = true; WalkIn = true;
             if (Environment.GetEnvironmentVariable("CITYMENU") == null) Menu = "indian";
             _storyBot = true;
+            _worldBot = Environment.GetEnvironmentVariable("WORLD") == "1";
             EmpireGame g = new EmpireGame(seed, days, Environment.GetEnvironmentVariable("DAYTRACE") != null);
             g.Play();
             Console.Write(g.Out.ToString());
@@ -143,8 +146,27 @@ namespace BalanceSim
                 Console.WriteLine("  lowest cash " + Num(_low) + " on day " + _lowDay + "; longest stretch without a finished goal " + Math.Max(_longestQuiet, _quiet) + " days from day " + _quietFrom);
                 Console.WriteLine("  rushes " + _rushes + " (dinner " + _dinner + "), tips " + Num(_tips) + " = " + (100 * _tips / Math.Max(1, _sales)).ToString("0.0") + "% of sales; truck trips " + _tripsOut + ", stayed home " + _stayedHome);
                 foreach (string t in _trips) Console.WriteLine("  trip " + t);
+                MoneyTable();
                 for (int c = 0; c < ProgressCatalog.Chapters.Length; c++)
                     Console.WriteLine("  ch" + (c + 1) + ": " + string.Join(", ", ProgressCatalog.Chapters[c].Goals.Select(g => g.Id + " " + At(_ticked, g.Id) + (At(_firstMet, g.Id) != At(_ticked, g.Id) ? " (could be " + At(_firstMet, g.Id) + ")" : ""))));
+            }
+
+            /// <summary>Economy pass 2026-12-30: per chapter, and per 30 days after the last one, what a day earns and where the money goes.</summary>
+            private void MoneyTable()
+            {
+                Console.WriteLine("  MONEY days | profit a day: you, staff-run, franchises | sales a day, wages %, | bought in all, cash at the end, cash in days of profit");
+                int from = 1;
+                for (int c = 1; from <= Rows.Count; c++)
+                {
+                    int to = c <= 8 && ChapterDay[c] > 0 ? ChapterDay[c] : c <= 8 ? Rows.Count : Math.Min(Rows.Count, from + 29);
+                    if (to < from) continue;
+                    List<EmpireRow> b = Rows.Skip(from - 1).Take(to - from + 1).ToList();
+                    double start = from == 1 ? 0 : Rows[from - 2].Cash, end = b[b.Count - 1].Cash, day = b.Average(r => r.Operating);
+                    Console.WriteLine("  MONEY " + (c <= 8 ? "ch" + c : "after") + " " + from + "-" + to + " | " + Num(b.Average(r => r.Active)) + ", " + Num(b.Average(r => r.Parked)) + ", " + Num(b.Average(r => r.Fees - r.Visits)) + " | "
+                        + Num(b.Average(r => r.Sales)) + ", " + Num(100 * b.Sum(r => r.Wages) / Math.Max(1, b.Sum(r => r.Sales))) + "% | " + Num(b.Sum(r => r.OneTime)) + ", " + Num(end) + ", " + (day > 0 ? (end / day).ToString("0.0") : "-") + " | cash change " + Num(end - start) + " of profit " + Num(b.Sum(r => r.Operating)));
+                    from = to + 1;
+                    if (c <= 8 && to == Rows.Count) break;
+                }
             }
 
             private static string At(Dictionary<string, int> d, string id) { int v; return d.TryGetValue(id, out v) ? v.ToString() : "-"; }

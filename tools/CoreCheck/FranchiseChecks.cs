@@ -328,6 +328,9 @@ namespace CoreCheck
             Check("5.5: Chapter 8 waits for every goal", s.State.ChaptersCompleted == 7 && s.State.Progress.GoalDone("franchise3") && !s.State.Progress.GoalDone("served25000") && !s.State.Progress.GoalDone("cash50000"), "");
             s.State.Progress.FranchiseGood = true;
             s.State.LifetimeServed = Balance.Franchise.GoalServed;
+            s.State.World.Open.Add(World.PortSol);
+            Check("Economy: a city you paid for counts for the $75,000", Near(c.Goals[3].Value(s), s.CashNotCountingLoans + 50000, 1e-9), F(c.Goals[3].Value(s)));
+            s.State.World.Open.Clear();
             s.State.Wallet.Cash = Balance.Franchise.GoalCash;
             s.State.Progress.Check(s);
             Check("5.5: ...then pays $10,000", s.State.ChaptersCompleted == 8 && Near(s.Cash, Balance.Franchise.GoalCash + 10000, 1e-9), F(s.Cash));
