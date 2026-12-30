@@ -16,7 +16,7 @@ namespace Cafe.Core
         public int DaysPlayed { get { return State.DaysPlayed; } }
 
         /// <summary>Your title, "" when there is none. Only Story gives titles.</summary>
-        public string PlayerTitle { get { return Mode.IsStory ? ProgressCatalog.TitleFor(State.ChaptersCompleted) : ""; } }
+        public string PlayerTitle { get { return !Mode.IsStory ? "" : LandmarkComplete ? ProgressCatalog.LandmarkTitle : ProgressCatalog.TitleFor(State.ChaptersCompleted); } }
 
         // ---------- goals a switched-off rule makes impossible ----------
 

@@ -45,6 +45,7 @@ namespace Cafe.Core
         /// <summary>Step 5.5: the title for finishing Chapter 8.</summary>
         public const string BrandTitle = "Household Name";
         public const int BrandChapter = 8;
+        public const string LandmarkTitle = "Living Legend";   // step 14.0: the landmark is finished
 
         /// <summary>The title earned so far ("" before Chapter 3 is done).</summary>
         public static string TitleFor(int chaptersDone)
@@ -187,7 +188,11 @@ namespace Cafe.Core
             new AchievementDef { Id = "trophies", Name = "Three trophies", Description = "Win three cook-offs.", Story = "has three cook-off trophies", Check = s => s.State.CookOff.History.FindAll(r => r.Place == 1).Count >= 3 },
             new AchievementDef { Id = "ownwin", Name = "Won with my own dish", Description = "Win a cook-off with a dish you made up.", Story = "won a cook-off with its own invention", Check = s => s.State.CookOff.History.Exists(r => r.Place == 1 && OwnDishState.IsOwnId(r.Dish)) },
             // step 9.1
-            new AchievementDef { Id = "wholetown", Name = "Know the whole town", Description = "Meet all " + Balance.Places.HomeRegulars + " regulars at home.", Story = "knows the whole town by name", Check = s => s.State.Regulars.MetIn(0, Balance.Places.HomeRegulars) }
+            new AchievementDef { Id = "wholetown", Name = "Know the whole town", Description = "Meet all " + Balance.Places.HomeRegulars + " regulars at home.", Story = "knows the whole town by name", Check = s => s.State.Regulars.MetIn(0, Balance.Places.HomeRegulars) },
+            // step 14.0 the landmark
+            new AchievementDef { Id = "grandopening", Name = "Grand opening", Description = "Finish the first stage of the landmark.", Story = "opened a great hall of its own", Check = s => s.State.Landmark.Stage >= 1 },
+            new AchievementDef { Id = "legend", Name = "Living legend", Description = "Finish the landmark.", Story = "has a golden roof the whole town can see", Check = s => s.LandmarkComplete },
+            new AchievementDef { Id = "guestbook", Name = "Full guest book", Description = "Have all ten famous guests sign.", Story = "has a guest book full of famous names", Check = s => s.State.Landmark.Signed.Count >= LandmarkCatalog.Guests.Length }
         };
 
         public static AchievementDef Achievement(string id)

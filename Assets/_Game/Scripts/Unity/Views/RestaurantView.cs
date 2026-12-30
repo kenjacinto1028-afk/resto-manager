@@ -129,6 +129,8 @@ namespace Cafe.Unity
             SeasonLook.Set(sim);
             if (_dressing != null) { _dressing.SetCity(sim.CityHere); _dressing.Wind = 1f + 1.4f * (float)sim.Weather.Intensity; }   // step 9.3, 12.6
             if (_dressing != null) _dressing.SetDecor(sim);   // holidays, leaf piles, snowmen
+            if (_dressing != null) _dressing.SetLandmark(sim.Landmark.Stage, sim.Landmark.Building, !sim.Mode.IsChallenge && sim.State.UnlockChapters >= Balance.Landmark.UnlockChapters);   // step 14.0
+            if (_dressing != null) _dressing.SetFireworks(sim.GalaFireworks);
             if (_dressing != null) _dressing.SetHideRects(!at ? null : plan != null ? HideRectsLot : sim.HasWalkIn ? HideRectsWalkIn : HideRects);
         }
 

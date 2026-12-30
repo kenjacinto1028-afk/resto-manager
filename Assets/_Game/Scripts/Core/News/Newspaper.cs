@@ -229,6 +229,7 @@ namespace Cafe.Core
             if (sim.ChapterDoneTonight(r, Balance.Places.SecondChapters))
                 paper.Add(new NewsStory { Section = "Around town", Headline = "Three new streets open up", Text = "The Harbour market is up before dawn, the Stadium district waits for match day and the Suburb mall for its families. See Town." });
             sim.CityNews(paper);   // step 9.2
+            sim.LandmarkNews(paper);   // step 14.0
             string match = sim.MatchStory();
             if (match != null) paper.Add(new NewsStory { Section = "Around town", Headline = match, Text = "Four times as many people from 11:00 in the Stadium district, and they come in groups. Book extra hands." });
             for (int i = 0; i < sim.StreetChanges.All.Count; i++)

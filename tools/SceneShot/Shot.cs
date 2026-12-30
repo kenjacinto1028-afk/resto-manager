@@ -107,6 +107,8 @@ namespace Cafe.Unity
         /// <summary>DAY=n: the game day, so season, holiday and its decorations follow; SNOW=1 makes it a snow day.</summary>
         private static void SetDay(Simulation s)
         {
+            if (int.TryParse(Environment.GetEnvironmentVariable("LANDMARK"), out int stage)) s.State.Landmark.Stage = stage;   // step 14.0: LANDMARK=0..5, BUILD=1 has the builders on it
+            if (Environment.GetEnvironmentVariable("BUILD") == "1") s.State.Landmark.ReadyDay = s.State.Day + 3;
             bool snow = Environment.GetEnvironmentVariable("SNOW") == "1";
             if (!int.TryParse(Environment.GetEnvironmentVariable("DAY"), out int day) && !snow) return;
             if (day > 0) s.State.Day = day;

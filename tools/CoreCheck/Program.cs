@@ -105,6 +105,7 @@ namespace CoreCheck
             CheckProgressFlow();
             CheckProgressSaves();
             CheckEnding();   // step 13.4
+            CheckLandmark();   // step 14.0
 
             Console.WriteLine();
             Console.WriteLine("=== Newspaper and critic checks (Phase 0.3) ===");
