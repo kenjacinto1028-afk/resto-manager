@@ -14,7 +14,7 @@ namespace Cafe.Unity
         {
             Simulation sim = Sim;
             StringBuilder sb = new StringBuilder();
-            sb.Append(_chapterOpen).Append(sim.State.ChaptersCompleted).Append('|').Append(_ui.Runner.Generation).Append(sim.Challenge != null).Append(sim.GoalSkipReason("rival5")).Append(sim.GoalSkipReason("franchise3")).Append('|');
+            sb.Append(_chapterOpen).Append(sim.State.ChaptersCompleted).Append(sim.CanReplayEnding).Append(sim.EndingTonight).Append('|').Append(_ui.Runner.Generation).Append(sim.Challenge != null).Append(sim.GoalSkipReason("rival5")).Append(sim.GoalSkipReason("franchise3")).Append('|');
             for (int ci = 0; ci < ProgressCatalog.Chapters.Length; ci++)
             {
                 GoalDef[] gs = ProgressCatalog.Chapters[ci].Goals;
@@ -63,6 +63,13 @@ namespace Cafe.Unity
                 Tooltip.Add(chip, "Chapters unlock one after another. Finish every goal in a chapter to collect its reward. Goals stay ticked once reached. Chapter 2 also brings 5% more guests for good and is what the bigger venue needs.");
                 root.Add(chip);
             }
+            if (sim.CanReplayEnding)   // step 13.4
+            {
+                VisualElement row = Ui.Row();
+                row.Add(Ui.Btn(sim.Progress.EndingDay > 0 ? "Watch the ending again" : "Watch the ending", () => _ui.Ending.Replay(), "warm", "trophy"));
+                root.Add(row);
+            }
+            else if (sim.EndingTonight) root.Add(Ui.Note("Your ending plays tonight, after closing."));
             int now = sim.State.ChaptersCompleted;
             int count = ProgressCatalog.Chapters.Length;
             if (now >= count) root.Add(Ui.Note("You have finished every chapter. The city is yours."));   // step 5.5

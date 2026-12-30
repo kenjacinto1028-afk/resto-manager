@@ -139,7 +139,7 @@ namespace UiPreview
             string[] t = target.Split('/');
             bool shop = t[0] == "shop";
             ShopMode.Active = shop;
-            _ui.SetShopUi(shop);
+            if (shop || !_ui.Ending.On) _ui.SetShopUi(shop);   // the ending keeps the other layers hidden
             if (_guest)
             {
                 Guest g = _ui.Sim.Guests.FirstOrDefault(x => x.IsRegular) ?? _ui.Sim.Guests.FirstOrDefault();
@@ -163,7 +163,8 @@ namespace UiPreview
 
         private static void Picture(string label, string png)
         {
-            double scale = Math.Sqrt(_width / 1600.0 * (_height / 900.0));   // PanelSettings: match width or height, 0.5
+            var reference = UIDocument.Last.panelSettings.referenceResolution;
+            double scale = Math.Sqrt(_width / (double)reference.x * (_height / (double)reference.y));   // PanelSettings: match width or height, 0.5
             int w = (int)Math.Round(_width / scale), h = (int)Math.Round(_height / scale);
             Screen.width = w; Screen.height = h;
             var order = new List<VisualElement>();

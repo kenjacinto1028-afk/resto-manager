@@ -15,7 +15,7 @@ namespace Cafe.Unity
 
         private void Awake()
         {
-            QualitySettings.antiAliasing = 4;
+            Comfort.ApplyPicture();
             GetComponent<Camera>().allowMSAA = true;
             Shader s = PlayerPrefs.GetInt("picture_look", 1) == 0 ? null : Resources.Load<Shader>("Shaders/CafeLook");
             if (s != null && s.isSupported) _mat = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
@@ -29,7 +29,7 @@ namespace Cafe.Unity
 
         private void OnRenderImage(RenderTexture src, RenderTexture dst)
         {
-            if (_mat == null) { Graphics.Blit(src, dst); return; }
+            if (_mat == null || Comfort.Picture == 0) { Graphics.Blit(src, dst); return; }
             int w = Mathf.Max(8, src.width / 4), h = Mathf.Max(8, src.height / 4);
             RenderTexture a = RenderTexture.GetTemporary(w, h, 0, src.format), b = RenderTexture.GetTemporary(w, h, 0, src.format);
             a.filterMode = b.filterMode = FilterMode.Bilinear;

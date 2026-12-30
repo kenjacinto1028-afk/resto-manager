@@ -15,6 +15,7 @@ namespace Cafe.Unity
         public void Follow(Func<Vector3?> where) { Following = true; }
         public void StopFollow() { Following = false; }
         public void BeginCinema() { }
+        public void Cinema(Vector3 target, float yaw, float pitch, float zoom) { }
         public void EndCinema() { }
         public void LookAway(Vector3 area, Vector3 target, float zoom) { }
         public void LookHome() { }
@@ -37,6 +38,18 @@ namespace Cafe.Unity
     {
         public static GuestView Instance { get { return null; } }
         public bool TryGetPosition(int id, out Vector3 pos) { pos = default; return false; }
+        public static Vector3 Over(Guest g, float height) { return new Vector3((float)g.Pos.X, height, (float)g.Pos.Z); }
+    }
+
+    public static class OutfitArt
+    {
+        public static readonly string[] Patterns = { "stripes", "pinstripes", "dots", "gingham", "plaid", "flowers", "hearts", "zigzag" };
+    }
+
+    public sealed class StreetPeople : MonoBehaviour
+    {
+        public static StreetPeople Instance { get { return null; } }
+        public string At(Vector2 gui) { return null; }
     }
 
     public sealed class AudioDirector : MonoBehaviour
@@ -125,6 +138,7 @@ namespace Cafe.Unity
 
     public static class PhotoStore
     {
+        public static bool Exists(string file) { return true; }
         public static Texture2D Thumb(string file) { return null; }
         public static Texture2D Big(string file) { return null; }
         public static void Delete(string file) { }

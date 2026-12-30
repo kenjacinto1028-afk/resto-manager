@@ -147,6 +147,127 @@ namespace Cafe.Core
             return null;
         }
 
+        // ---------- save and continue later (the middle of a day) ----------
+
+        private const string ResumeFormat = "cafe-resume";
+        private string ResumeName(string modeId) { return Modes.Prefix(modeId) + "resume"; }
+
+        /// <summary>Keep the running game exactly as it is now, one per mode. False when there is nothing to keep or it failed.</summary>
+        public bool SaveResume(Simulation sim)
+        {
+            if (sim == null || sim.MorningSnapshot == null) return false;
+            if (sim.IsGameOver) { DeleteResume(Modes.IdOf(sim.MorningSnapshot)); return false; }
+            try
+            {
+                SaveFile morning = CreateFile(sim.MorningSnapshot);
+                JObject root = new JObject
+                {
+                    ["format"] = ResumeFormat,
+                    ["savedAt"] = morning.SavedAtUtc,
+                    ["day"] = sim.Day,
+                    ["cash"] = sim.Cash,
+                    ["morning"] = ToJson(morning),
+                    ["data"] = ResumeCodec.Write(sim)
+                };
+                _store.Write(ResumeName(Modes.IdOf(sim.MorningSnapshot)), root.ToString(Formatting.None));
+                return true;
+            }
+            catch (Exception e)
+            {
+                LastError = "Could not save: " + e.Message;
+                return false;
+            }
+        }
+
+        private JObject ReadResume(string modeId)
+        {
+            try
+            {
+                string name = ResumeName(modeId);
+                if (!_store.Exists(name)) return null;
+                return ParseResume(() => _store.Read(name)) ?? ParseResume(() => _store.ReadBackup(name));
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static JObject ParseResume(Func<string> read)
+        {
+            try
+            {
+                string text = read();
+                JObject root = text == null ? null : JObject.Parse(text);
+                return root != null && (string)root["format"] == ResumeFormat ? root : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// Load the mid-day save of a mode. If the game was updated since (or the file is damaged) this gives that day's
+        /// morning instead, with <paramref name="exact"/> false. Null when there is no usable file.
+        /// </summary>
+        public Simulation LoadResume(string modeId, out bool exact)
+        {
+            exact = false;
+            JObject root = ReadResume(modeId);
+            if (root == null) return null;
+            SaveFile morning = FromJson((string)root["morning"]);
+            if (morning == null) return null;
+            Simulation fromMorning = Simulation.FromSave(morning.State);   // also readies anything the rules fill in on loading
+            try
+            {
+                Simulation sim = (Simulation)ResumeCodec.Read((string)root["data"]);
+                exact = true;
+                return sim;
+            }
+            catch (Exception e)
+            {
+                LastError = "The middle of the day could not be restored (" + e.Message + ").";
+                return fromMorning;
+            }
+        }
+
+        /// <summary>The Continue button's line for a mid-day save, or null.</summary>
+        public SlotInfo ResumeInfo(string modeId)
+        {
+            JObject root = ReadResume(modeId);
+            SaveFile f = root == null ? null : FromJson((string)root["morning"]);
+            if (f == null) return null;
+            double cash = (double?)root["cash"] ?? f.Summary.Cash;
+            int day = (int?)root["day"] ?? f.Summary.Day;
+            return new SlotInfo
+            {
+                Name = ResumeName(modeId), Mode = modeId, Exists = true, BrandName = BrandCatalog.CleanName(f.State.Brand == null ? null : f.State.Brand.Name), Day = day, Cash = cash, Chapter = f.Summary.Chapter,
+                Label = "Day " + day.ToString(CultureInfo.InvariantCulture) + " · $" + Math.Round(cash).ToString("0", CultureInfo.InvariantCulture),
+                Unlimited = modeId != Modes.Story && cash == Balance.Modes.UnlimitedCash, SavedAtUtc = (string)root["savedAt"] ?? ""
+            };
+        }
+
+        public void DeleteResume(string modeId)
+        {
+            try { _store.Delete(ResumeName(modeId)); } catch (Exception) { }
+        }
+
+        /// <summary>The mode whose mid-day save is newer than every other save, or null when Continue should open a morning.</summary>
+        public string NewestResume()
+        {
+            string best = null, when = null;
+            for (int m = 0; m < Modes.All.Length; m++)
+            {
+                JObject root = ReadResume(Modes.All[m]);
+                if (root == null) continue;
+                string at = (string)root["savedAt"] ?? "";
+                if (best == null || string.CompareOrdinal(at, when) > 0) { best = Modes.All[m]; when = at; }
+            }
+            if (best == null) return null;
+            string auto = NewestAutosave();
+            if (auto == null) return best;
+            string mode = PrefixOf(auto).Length == 0 ? Modes.Story : PrefixOf(auto).TrimEnd('-');
+            SlotInfo last = Info(auto);
+            // the same mode: a mid-day save from an earlier day than the autosave is a leftover that could not be deleted
+            if (mode == best) return (int?)ReadResume(best)["day"] >= last.Day ? best : null;
+            return string.CompareOrdinal(when, last.SavedAtUtc ?? "") >= 0 ? best : null;
+        }
+
         // ---------- converting ----------
 
         /// <summary>Wrap a morning snapshot into a save file with header and summary.</summary>

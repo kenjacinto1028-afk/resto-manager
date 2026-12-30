@@ -8,9 +8,32 @@ namespace CoreCheck
     /// <summary>Step 1.2: seasons, seasonal menu and holidays (spec docs/specs/1.2-seasons-holidays.md).</summary>
     internal static partial class Program
     {
+        private static void CheckHolidayDecor()
+        {
+            bool own = true, second = true;
+            foreach (EventDef h in Catalog.Holidays)
+                if (Calendar.HolidayDecorOn(h.HolidayDay) != h) own = false;
+            var want = new Dictionary<int, string>();
+            void Window(string id, int from, int to) { for (int d = from; d <= to; d++) want[d] = id; }
+            Window(Catalog.HolSpringFair, 7, 9); Window(Catalog.HolSummerNight, 21, 23); Window(Catalog.HolDiwali, 31, 33); Window(Catalog.HolHarvest, 36, 40);
+            Window(Catalog.HolLunar, 45, 47); Window(Catalog.HolWinter, 48, 54); Window(Catalog.HolNewYear, 55, 56);
+            var wrong = new List<int>();
+            for (int d = 1; d <= Calendar.DaysPerYear; d++)
+            {
+                EventDef on = Calendar.HolidayDecorOn(d);
+                if ((on == null ? null : on.Id) != (want.ContainsKey(d) ? want[d] : null)) wrong.Add(d);
+                if (Calendar.HolidayDecorOn(d + Calendar.DaysPerYear) != on) second = false;
+            }
+            Check("Every holiday is decorated on its own day", own, "");
+            Check("Decorations are up exactly in their windows", wrong.Count == 0, "wrong days " + string.Join(",", wrong));
+            Check("Decorations are the same in the second year", second, "");
+            Check("No decorations on day 1", Calendar.HolidayDecorOn(1) == null, "");
+        }
+
         private static void CheckSeasons()
         {
             CheckCalendar();
+            CheckHolidayDecor();
             CheckSeasonEvents();
             CheckSeasonDemand();
             CheckSeasonalMenuRules();

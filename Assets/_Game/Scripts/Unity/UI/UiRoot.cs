@@ -55,6 +55,8 @@ namespace Cafe.Unity
         public VisualElement MenuLayer { get; private set; }      // step 10.1: the start menu, under the windows
         public VisualElement CurtainLayer { get; private set; }   // step 10.1: over everything
         public MenuView Menu { get; private set; }
+        public VisualElement EndingLayer { get; private set; }     // step 13.4: the ending, over the game's own layers
+        public EndingView Ending { get; private set; }
         public GameRunner Runner { get { return _runner; } }
         public StandView Stand { get { return _stand; } }
         public Simulation Sim { get { return _runner != null ? _runner.Sim : null; } }
@@ -73,6 +75,7 @@ namespace Cafe.Unity
         private HudView _hud;
         private FloatingView _floating;
         private WorldOverlay _overlay;
+        private SaleFx _saleFx;   // floating money and celebrations
         private VisualElement _rainTint;
         private VisualElement _nightScrim;
         private DayPhase _lastPhase = DayPhase.Open;
@@ -124,6 +127,17 @@ namespace Cafe.Unity
             Tooltip.Hide();
         }
 
+        /// <summary>Settings, Display: larger text draws the whole window design bigger.</summary>
+        public void ApplyTextSize()
+        {
+            if (_settings == null) return;
+            // the brand screen is laid out to fill the window, so it stays at the normal size
+            float scale = Windows != null && Windows.AnyOpen && Windows.Look == "brand" ? 1f : Comfort.TextScale;
+            Vector2Int size = new Vector2Int(Mathf.RoundToInt(1600f / scale), Mathf.RoundToInt(900f / scale));
+            if (_settings.referenceResolution.x != size.x) _settings.referenceResolution = size;
+            if (_root != null) _root.EnableInClassList("big-text", scale > 1f);   // the top bar drops its pictures to fit
+        }
+
         // ------------------------------------------------------------------ building
 
         private void Build()
@@ -131,7 +145,7 @@ namespace Cafe.Unity
             _settings = ScriptableObject.CreateInstance<PanelSettings>();
             _settings.name = "CafePanelSettings";
             _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            _settings.referenceResolution = new Vector2Int(1600, 900);
+            ApplyTextSize();
             _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             _settings.match = 0.5f;
             _settings.sortingOrder = 10;
@@ -178,6 +192,7 @@ namespace Cafe.Unity
             ToastLayer = Layer("toasts");
             ToastLayer.RemoveFromClassList("layer");
             ModalLayer = Layer("modals");
+            VisualElement celebrate = Layer("celebrate");   // confetti and banners, over the windows
             PhotoLayer = Layer("photo-layer");   // step 1.4: the only UI left in photo mode
             PhotoLayer.style.display = DisplayStyle.None;
             BuildLayer = Layer("build-layer");   // step 3.1: the catalogue, only while building
@@ -185,6 +200,8 @@ namespace Cafe.Unity
             HeatLayer = Layer("heat-layer");     // step 3.3: stays on in the Shop and in play
             TooltipLayer = Layer("tooltips");
             Tooltip.Init(TooltipLayer);
+            EndingLayer = Layer("ending-layer");
+            EndingLayer.style.display = DisplayStyle.None;
             CurtainLayer = Layer("curtain");
 
             Windows = new WindowManager(WindowLayer, CenterLayer, _runner, this);
@@ -192,6 +209,7 @@ namespace Cafe.Unity
             Windows.Changed += () => { if (_hud != null) _hud.Refresh(); };
 
             _overlay = new WorldOverlay(this, OverlayLayer);
+            _saleFx = new SaleFx(this, OverlayLayer, celebrate);
             Find = new FindView(this, ModalLayer);
             _hud = new HudView(this, HudLayer);
             _floating = new FloatingView(this, CardLayer, ToastLayer, ModalLayer);
@@ -200,6 +218,7 @@ namespace Cafe.Unity
             ShopUi = new ShopPanel(this, BuildLayer);
             _heatLegend = new HeatLegend(this, HeatLayer);
             Menu = new MenuView(this, MenuLayer, CurtainLayer);
+            Ending = new EndingView(this, EndingLayer);
         }
 
         /// <summary>Photo mode on: hide every layer but the photo bar. Off: show them again.</summary>
@@ -237,6 +256,22 @@ namespace Cafe.Unity
                 ToastLayer.EnableInClassList("toasts-brand", false);
                 _rainTint.style.backgroundColor = Color.clear;
             }
+            Tooltip.Hide();
+        }
+
+        /// <summary>Step 13.4. The ending on: only the ending. Off: the game's layers again.</summary>
+        public void SetEndingUi(bool on)
+        {
+            Ui.Show(OverlayLayer, !on);
+            Ui.Show(HudLayer, !on);
+            Ui.Show(WindowLayer, !on);
+            Ui.Show(CenterLayer, !on);
+            Ui.Show(CardLayer, !on);
+            Ui.Show(ToastLayer, !on);
+            Ui.Show(ModalLayer, !on);
+            Ui.Show(HeatLayer, !on);
+            Ui.Show(EndingLayer, on);
+            if (on) Ui.Show(_nightScrim, false);
             Tooltip.Hide();
         }
 
@@ -294,6 +329,7 @@ namespace Cafe.Unity
             {
                 if (!Menu.On) Menu.Open();
                 Menu.Tick();
+                _saleFx.Clear();
                 bool refresh = _dirty;
                 _dirty = false;
                 Windows.Tick(refresh);
@@ -302,6 +338,9 @@ namespace Cafe.Unity
                 return;
             }
             if (Menu.On) Menu.Shut();
+
+            // step 13.4: the ending comes before the day report and has the screen to itself
+            if (Ending.Tick()) { _dirty = false; StopFollow(); return; }
 
             // midnight: the end-of-day window opens by itself and stays until "Open tomorrow"
             if (sim.Phase != _lastPhase)
@@ -355,6 +394,7 @@ namespace Cafe.Unity
             ToastLayer.EnableInClassList("toasts-window", docked && !brand && !Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-detail", docked && !brand && Windows.DetailOpen);
             ToastLayer.EnableInClassList("toasts-brand", brand);
+            ApplyTextSize();
             ToastLayer.EnableInClassList("toasts-rush", sim.JumpInRunning && !docked);   // step 11.1: above the rush panel
             double k = sim.Weather.Intensity;
             _rainTint.style.backgroundColor = new Color(0.35f, 0.42f, 0.52f, k < 0.02 ? 0f : 0.16f * (float)k);
@@ -367,8 +407,9 @@ namespace Cafe.Unity
 
         private void LateUpdate()
         {
-            if (!_built || _failed || Sim == null || _runner.InMenu || _root.style.display == DisplayStyle.None) return;
+            if (!_built || _failed || Sim == null || _runner.InMenu || Ending.On || _root.style.display == DisplayStyle.None) return;
             _overlay.Tick();   // after the cameras and people have moved this frame
+            _saleFx.Tick();
         }
 
         // ------------------------------------------------------------------ input helpers (used by InputFeeder)

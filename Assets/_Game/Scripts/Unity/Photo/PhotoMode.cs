@@ -114,7 +114,7 @@ namespace Cafe.Unity
         public void HandleKey(Event e)
         {
             if (e.type != EventType.KeyDown) return;
-            switch (e.keyCode)
+            switch (e.keyCode == KeyCode.Space ? KeyCode.Space : KeyBinds.Canon(e.keyCode, KeyAction.Photo))   // Space always takes the photo
             {
                 case KeyCode.Escape: case KeyCode.P: Exit(); e.Use(); break;
                 case KeyCode.Space: case KeyCode.Return: case KeyCode.KeypadEnter: TakePhoto(); e.Use(); break;

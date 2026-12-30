@@ -40,6 +40,17 @@ namespace Cafe.Core
             return null;
         }
 
+        // the days of the year the decorations hang, in the order of Catalog.Holidays
+        private static readonly int[] DecorFrom = { 7, 21, 31, 36, 45, 48, 55 }, DecorTo = { 9, 23, 33, 40, 47, 54, 56 };
+
+        /// <summary>The holiday whose decorations are up on this game day (some days before it, and a little after the winter one), or null.</summary>
+        public static EventDef HolidayDecorOn(int day)
+        {
+            int d = DayOfYear(day);
+            for (int i = 0; i < Catalog.Holidays.Length; i++) if (d >= DecorFrom[i] && d <= DecorTo[i]) return Catalog.Holidays[i];
+            return null;
+        }
+
         /// <summary>The next holiday from this day on (today counts), and how many days until it (0 = today).</summary>
         public static EventDef NextHoliday(int day, out int daysUntil)
         {

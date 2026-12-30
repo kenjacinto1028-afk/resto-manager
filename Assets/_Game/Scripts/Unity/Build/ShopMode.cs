@@ -875,7 +875,7 @@ namespace Cafe.Unity
             if (e.type == EventType.KeyDown)
             {
                 bool ctrl = e.control || e.command;
-                switch (e.keyCode)
+                switch (KeyBinds.Canon(e.keyCode, KeyAction.TurnFurniture, KeyAction.Shop))
                 {
                     case KeyCode.Escape:
                         if (_dragging) FinishDrag(sim, true);

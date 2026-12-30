@@ -189,10 +189,10 @@ namespace Cafe.Unity
             Vector3 right = Quaternion.Euler(0f, Yaw, 0f) * Vector3.right;
             Vector3 fwd = Quaternion.Euler(0f, Yaw, 0f) * Vector3.forward;
             Vector3 move = Vector3.zero;
-            if (InputRouter.IsHeld(KeyCode.LeftArrow) || InputRouter.IsHeld(KeyCode.A)) move -= right;
-            if (InputRouter.IsHeld(KeyCode.RightArrow) || InputRouter.IsHeld(KeyCode.D)) move += right;
-            if (InputRouter.IsHeld(KeyCode.UpArrow) || InputRouter.IsHeld(KeyCode.W)) move += fwd;
-            if (InputRouter.IsHeld(KeyCode.DownArrow) || InputRouter.IsHeld(KeyCode.S)) move -= fwd;
+            if (InputRouter.IsHeld(KeyCode.LeftArrow) || InputRouter.IsHeld(KeyBinds.Key(KeyAction.Left))) move -= right;
+            if (InputRouter.IsHeld(KeyCode.RightArrow) || InputRouter.IsHeld(KeyBinds.Key(KeyAction.Right))) move += right;
+            if (InputRouter.IsHeld(KeyCode.UpArrow) || InputRouter.IsHeld(KeyBinds.Key(KeyAction.Forward))) move += fwd;
+            if (InputRouter.IsHeld(KeyCode.DownArrow) || InputRouter.IsHeld(KeyBinds.Key(KeyAction.Back))) move -= fwd;
             if (move.sqrMagnitude > 0.0001f) _target += move.normalized * (PanSpeed * (Mathf.Max(_zoom, 2f) / 9f) * dt);
 
             // right-drag pans (in photo mode it turns), middle-drag turns and tilts
@@ -210,12 +210,12 @@ namespace Cafe.Unity
             // Q and E turn, R and F tilt, as long as they are held
             _targetYaw += turn.x * 0.25f;
             _targetPitch += turn.y * 0.2f;
-            if (InputRouter.IsHeld(KeyCode.Q)) _targetYaw -= TurnSpeed * dt;
-            if (InputRouter.IsHeld(KeyCode.E)) _targetYaw += TurnSpeed * dt;
-            if (InputRouter.IsHeld(KeyCode.R)) _targetPitch += TiltSpeed * dt;
-            if (InputRouter.IsHeld(KeyCode.F)) _targetPitch -= TiltSpeed * dt;
+            if (InputRouter.IsHeld(KeyBinds.Key(KeyAction.TurnLeft))) _targetYaw -= TurnSpeed * dt;
+            if (InputRouter.IsHeld(KeyBinds.Key(KeyAction.TurnRight))) _targetYaw += TurnSpeed * dt;
+            if (InputRouter.IsHeld(KeyBinds.Key(KeyAction.TiltUp))) _targetPitch += TiltSpeed * dt;
+            if (InputRouter.IsHeld(KeyBinds.Key(KeyAction.TiltDown))) _targetPitch -= TiltSpeed * dt;
             _targetPitch = Mathf.Clamp(_targetPitch, (float)CameraLens.MinPitch, (float)CameraLens.MaxPitch);
-            if (InputRouter.IsHeld(KeyCode.Home)) GoHome();
+            if (InputRouter.IsHeld(KeyBinds.Key(KeyAction.Home))) GoHome();
 
             float k = 1f - Mathf.Exp(-Ease * dt);
             Yaw = Mathf.Lerp(Yaw, _targetYaw, k);   // a plain Lerp: the two never differ by a whole turn the short way round

@@ -29,12 +29,21 @@ namespace Cafe.Unity
             if (e == null) return;
             UiRoot ui = UiRoot.Instance;
             bool newUi = ui != null && ui.Active;
+            // Settings, Controls: the next key press is the new key
+            if (KeyBinds.Waiting != null && (!newUi || !ui.Windows.AnyOpen)) KeyBinds.Waiting = null;
+            if (KeyBinds.Capture(e)) { InputRouter.ReleaseAll(); UiRoot.MarkDirty(); return; }
             if (ui != null && (e.isMouse || e.type == EventType.Repaint)) { ui.MouseGui = e.mousePosition; ui.MouseKnown = true; }
             if (newUi && e.type == EventType.MouseDown) UI.Tooltip.OnClick();
             // step 10.1: in the start menu only the menu's own keys do anything (no camera, shortcuts or world clicks)
             if (_runner.InMenu)
             {
                 if (newUi && e.type == EventType.KeyDown && !ui.TextFocused) ui.Menu.HandleKey(e);
+                return;
+            }
+            // step 13.4: during the ending only its own keys do anything
+            if (newUi && ui.Ending.On)
+            {
+                if (e.type == EventType.KeyDown) ui.Ending.HandleKey(e);
                 return;
             }
             bool overUi = newUi && e.isMouse && ui.IsPointerOverUi(e.mousePosition);
@@ -61,7 +70,7 @@ namespace Cafe.Unity
             if (e.type == EventType.MouseUp && e.button == 0) { ui.Rush.Release(); return false; }
             if (e.type != EventType.KeyDown && e.type != EventType.KeyUp) return false;
             bool down = e.type == EventType.KeyDown && !repeat, up = e.type == EventType.KeyUp;
-            switch (e.keyCode)
+            switch (e.keyCode == KeyCode.Space ? KeyCode.Space : KeyBinds.CanonGame(e.keyCode))
             {
                 case KeyCode.Space: if (down) ui.Rush.Press(); else if (up) ui.Rush.Release(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: if (down) ui.Rush.Pick(0); break;
@@ -79,11 +88,12 @@ namespace Cafe.Unity
         {
             if (e.type != EventType.KeyDown) return;
             if (PhotoMode.Active) { PhotoMode.Instance.HandleKey(e); return; }   // photo mode has its own keys
-            if (ShopMode.Active && (e.keyCode == KeyCode.T || e.keyCode == KeyCode.P || e.keyCode == KeyCode.Space)) return;   // the Shop owns these while it is open
-            if (newUi && ui.Find.IsOpen && e.keyCode != KeyCode.Escape) return;
+            KeyCode key = KeyBinds.CanonGame(e.keyCode);
+            if (ShopMode.Active && (KeyBinds.Canon(e.keyCode, KeyAction.TurnFurniture) == KeyCode.T || key == KeyCode.P || key == KeyCode.Space)) return;   // the Shop owns these while it is open
+            if (newUi && ui.Find.IsOpen && key != KeyCode.Escape) return;
             // step 11.1: a timing key pressed just after the rush ends must not pause the game or change the speed
-            if (_runner.Sim != null && _runner.Sim.JumpInResultNow != null && (e.keyCode == KeyCode.Space || (e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha5) || (e.keyCode >= KeyCode.Keypad1 && e.keyCode <= KeyCode.Keypad5))) { e.Use(); return; }
-            switch (e.keyCode)
+            if (_runner.Sim != null && _runner.Sim.JumpInResultNow != null && (key == KeyCode.Space || e.keyCode == KeyCode.Space || (e.keyCode >= KeyCode.Alpha1 && e.keyCode <= KeyCode.Alpha5) || (e.keyCode >= KeyCode.Keypad1 && e.keyCode <= KeyCode.Keypad5))) { e.Use(); return; }
+            switch (key)
             {
                 case KeyCode.G:   // follow the person on the card, else Find anything
                     if (newUi && !ShopMode.Active) { if (ui.CardGuestId >= 0) ui.ToggleFollow(); else ui.Find.Open(); }

@@ -88,6 +88,10 @@ namespace Cafe.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
             PlayerSettings.SplashScreen.show = false;
+            // Unity crashed once inside its DirectX 12 graphics jobs (GfxTaskExecutorD3D12 waiting for a job, no game code). Without the jobs
+            // that wait is gone. DirectX 11 would avoid it too, but was about half as fast on busy streets (67 against 128 fps).
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, true);
+            PlayerSettings.graphicsJobs = false;
             QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
 
             Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Editor/AppIcon.png");

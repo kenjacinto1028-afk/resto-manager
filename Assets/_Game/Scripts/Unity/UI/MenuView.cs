@@ -145,7 +145,7 @@ namespace Cafe.Unity
         public void HandleKey(Event e)
         {
             if (!On) return;
-            switch (e.keyCode)
+            switch (KeyBinds.Canon(e.keyCode, KeyAction.Mute))
             {
                 case KeyCode.Escape:
                     Tooltip.Hide();

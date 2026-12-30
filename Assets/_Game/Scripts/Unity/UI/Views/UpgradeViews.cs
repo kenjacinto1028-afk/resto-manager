@@ -113,7 +113,7 @@ namespace Cafe.Unity
             t.Dim = u => (RareDish(u) != null && !HasRecipe(c.Sim, u)) || !c.Sim.Owns(u.Id) && u.NeedsSupplier != null && (!c.Sim.SupplierUnlocked(u.NeedsSupplier) || c.Sim.SupplierLevel(u.NeedsSupplier) < u.NeedsSupplierLevel);   // menu pack 1: family recipes
             t.Detail(u => u.Id, BuildRecipeDetail);
             root.Add(t.Build(c, () => RecipeRows(c.Sim, recipes)));
-            Label note = Ui.Note("New food can be ordered at midnight. Equipment and decor are in the Shop (B).");
+            Label note = Ui.Note("New food can be ordered at midnight. Equipment and decor are in the Shop (" + KeyBinds.Label(KeyAction.Shop) + ").");
             Tooltip.Add(note, "Recipes put new food on your menu. Equipment, tables, benches and decor are bought in the Shop (under Build, or the B key).");
             root.Add(note);
         }

@@ -19,6 +19,7 @@
     <Compile Include="..\..\Assets\_Game\Scripts\Core\**\*.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\UI\**\*.cs" Exclude="..\..\Assets\_Game\Scripts\Unity\UI\DebugHud.cs;..\..\Assets\_Game\Scripts\Unity\UI\InputFeeder.cs;..\..\Assets\_Game\Scripts\Unity\UI\InputRouter.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\GameRunner.cs" />
+    <Compile Include="..\..\Assets\_Game\Scripts\Unity\Comfort.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Menu\MenuShow.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Save\FileSaveStore.cs" />
     <Compile Include="..\..\Assets\_Game\Scripts\Unity\Views\StyleLooks.cs" />

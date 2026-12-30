@@ -98,6 +98,7 @@ Why a separate `tools/CoreCheck`: Unity ignores anything outside `Assets/` and `
 - **When:** like the demo (RULES §20): a save is the state at the *start of the current day*. Autosave each morning + 3 manual slots. Loading restarts that morning. This keeps the save small and avoids saving half-walked guests.
 - **Where:** `Application.persistentDataPath/saves/` → `autosave.json`, `slot1.json`, `slot2.json`, `slot3.json`.
 - **How it's written:** to `name.json.tmp` first, then the old file is kept as `name.json.bak` and the tmp is renamed. A crash mid-save never destroys a save.
+- **Continue later (mid-day):** `ResumeCodec` copies every field of the running `Simulation` into `resume.json` (one per mode); static rule data is stored by name and delegates are skipped. It loads only into the same field layout, else that day's morning is used. New state is included by itself; a new delegate field must be rebuilt lazily.
 - **Library:** Newtonsoft JSON (`com.unity.nuget.newtonsoft-json`), because Unity's built-in JsonUtility can't do dictionaries.
 - **Shape:**
 

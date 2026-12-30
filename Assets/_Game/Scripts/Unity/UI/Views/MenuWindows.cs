@@ -55,6 +55,18 @@ namespace Cafe.Unity
             }
             card.Add(Ui.Switch(c, "Smooth motion (VSync)", () => QualitySettings.vSyncCount > 0, ToggleVSync));
             root.Add(card);
+
+            root.Add(Ui.SectionTitle("Text size"));
+            VisualElement text = Ui.Card();
+            text.Add(Ui.Segmented(c, Comfort.TextNames, i => Comfort.TextSize == i, i => { Comfort.TextSize = i; c.Root.ApplyTextSize(); }));
+            text.Add(Ui.Note("Makes the words, buttons and icons on screen bigger."));
+            root.Add(text);
+
+            root.Add(Ui.SectionTitle("Picture quality"));
+            VisualElement picture = Ui.Card();
+            picture.Add(Ui.Segmented(c, Comfort.PictureNames, i => Comfort.Picture == i, i => Comfort.Picture = i));
+            picture.Add(Ui.Note("High is the full look. Medium has softer-edged shadows. Low turns off shadows, lamp glow and edge smoothing, for slower computers."));
+            root.Add(picture);
         }
 
         private static void ToggleFullScreen()
@@ -81,7 +93,7 @@ namespace Cafe.Unity
             top.Add(Ui.Lead("A game by Kenneth"));
             root.Add(top);
             Credit(root, "3D models and animation", "Kay Lousberg, KayKit (CC0). People, dishes, props and pictures made for this game in Blender.");
-            Credit(root, "Music", "HoliznaCC0, from the album Chill Beats, via OpenGameArt (CC0).");
+            Credit(root, "Music", "HoliznaCC0, from the album Chill Beats, via OpenGameArt (CC0). City songs by Kevin MacLeod, Komiku, CinematicWaves, Tarush Singhal, Kistol, Zane Little Music and Pro Sensory, via FreePD and OpenGameArt (CC0).");
             Credit(root, "Sounds", "Kenney, kenney.nl (CC0). City recordings by many people on freesound.org (CC0). Home street, rain, grill and soda sounds made for this game.");
             Credit(root, "Fonts", "Nunito by Vernon Adams, Cyreal and Jacques Le Bailly. Fredoka by The Fredoka Project Authors. Both SIL Open Font License 1.1.");
             Credit(root, "Icons", "Lucide (ISC, some from Feather, MIT). Phosphor Icons for brand logos (MIT). The rest made for this game.");

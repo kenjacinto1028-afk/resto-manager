@@ -10,6 +10,7 @@ One picture:
 Scenes: `stand`, `stand-rain`, `stand-styled`, `stand-crew` (three hired people at work), `resto`, `resto-styled`, `own` (own building), `rival-office` (or any street), `truck-farmers`, `truck-night`, `truck-festival`, `truck-stadium`, `owndishes` (four player-made dishes in a row), `brand` (logos and name plates, step 6.10), `brand-props` (menu boards, cup, bag; hour 21 lights the light box) and `brand-close` (cup, bag and a badge from the side). Pictures made in code are saved in `<out>.json_tex/`.
 
 More scenes: `guests` (two rows of passers-by with every face; draw it with `EYE=0,1.9,8.5 AT=0,1.1,0 FOV=62`), `stand-fresh` (first day of a Story game), `stand-marco`, `furniture` (everything the Shop sells, in rows).
+`DAY=47` sets the game day, so the season, the holiday (its event and decorations) and the snow follow; `SNOW=1` makes it a snow day (the snow builds up from 07:00 to 12:00 where none lies anyway).
 `view_roof=0 view_walls=0` in front of the first command hides roofs and walls. `EYE=x,y,z AT=x,y,z FOV=60` in front of draw.py stands somewhere and looks (close-ups). `PLAIN=1` leaves out the finishing touch.
 
 - `python3 tools/SceneShot/floating.py /tmp/a.json`: lists everything that hangs in the air. Run it after adding or moving models, with roofs and walls on and off.

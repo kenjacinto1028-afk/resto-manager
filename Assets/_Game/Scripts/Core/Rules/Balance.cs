@@ -428,6 +428,16 @@ namespace Cafe.Core
             public const int PhotoUnlockDay = 3;                 // photo mode: tutorial finished or skipped, or from day 3
         }
 
+        /// <summary>Step 13.4 the ending (spec docs/specs/13.4-ending.md): how much fits on its pages.</summary>
+        public static class Ending
+        {
+            public const int Clippings = 3;
+            public const int Photos = 6;
+            public const int People = 5;
+            public const int Team = 3;
+            public const int Stats = 8;
+        }
+
         /// <summary>Step 1.5 seated-guest moments (looks only, spec 1.5-seated-moments.md).</summary>
         public static class Seated
         {

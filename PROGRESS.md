@@ -2,6 +2,21 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 The six polish updates joined and played in real Unity
+- **Joined:** comfort settings, sales effects, city music, the ending, save and continue later, visible seasons (snow all winter in every city).
+- **Played in the built Windows app, muted:** all four seasons, seven holidays, winter in five cities with their own songs, sales, tips and the record banner, the ending (from Goals and by itself at midnight), save and continue after a real restart, text sizes, picture quality, changed keys, ten restaurant moves at midnight. No errors.
+- **The Unity crash while moving restaurants:** the crash file shows a fault inside Unity's own DirectX 12 drawing jobs, with no game code on that thread. The app is now built without those jobs (`Editor/BuildApp.cs`). It was rare, so this should avoid that fault but cannot prove it is gone. Busy winter streets at 1080p: 128 to 187 fps (203 to 278 with the jobs, 67 to 111 with DirectX 11). The Unity editor itself is unchanged.
+- **Fixed on the way:** the ending follows a changed mute key; at large text, messages no longer slide off the screen; continuing from the day report no longer starts the next day paused.
+- **Checks:** 4820 pass. `CheckOwnerUnchanged` and `CheckJumpInUnchanged` fail on Kenneth's PC with the same numbers as before these updates.
+- **Not checked:** the songs by ear (all runs were muted), and a tip in a real Rush hour (the tip effect was set off by hand).
+
+## 2026-12-29 Comfort settings (polish item 5, branch `claude/project-thread-sbzfeg`)
+- **Built:** Settings > Display: text size (Normal, Large, Extra large) and picture quality (Low, Medium, High). Settings > Controls: click a key to change it, Reset keys. New files `Unity/Comfort.cs`, `Unity/UI/KeyBinds.cs`.
+- **Fixed keys:** 1-5, arrows, Enter, Esc, Backspace, F12, and Space during a rush.
+- **At large text:** top bar drops its icons and day bar; the brand screen stays at normal size.
+- **Tested:** `dotnet build tools/UnityTypeCheck` passes; screens checked with UiPreview. Not played in Unity; picture quality not seen.
+- **Note:** UiPreview does not build on main (missing fake Unity names).
+
 ## Play test: open this version
 **Branch to open: `main`.** Since 2026-12-29 it holds everything built so far: Play 5, the six visual upgrades, the fixes of the Play 6 test and the filled town around the street (12.7).
 
@@ -20,6 +35,41 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 The lines under "Next up" are extra checks per feature. **Where one asks you to edit a save, use New game > Sandbox instead:** Tester, or set the chapter and money yourself.
 
 ## Next up
+- **More satisfying sales, check in Unity (Kenneth):** branch `claude/project-thread-9gpw2l`. Looks only, no money changes. Seen in mock-up pictures, **not yet run in real Unity**.
+  1. Open a stand: each paying guest should show a floating **+$** amount.
+  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (The game only has tips in Rush hour.)
+  3. Beat your best day's profit (from day 2 on) or finish a chapter: confetti and a banner.
+  4. Send the first red Console line if there is one.
+
+- **Music for each city, listen in Unity (Kenneth):** branch `claude/project-thread-3y3knq`. Opus picked, Sonnet built. **Nobody has heard it yet and it has not run in real Unity:** the songs were chosen by title, maker's notes and measured instruments and tempo.
+  1. Quickest: the listening page "City music to listen to" has all 15 songs and 10 spares.
+  2. In the game: New game > Sandbox > **Set up** > **Tester**, **All cities open** on. In each city there are two songs by day (they take turns) and one from 17:00 to 6:00. Home keeps its five songs.
+  3. Travel between cities: the song should slide over in about 3 seconds, without a click.
+  4. Tell me which songs to swap. The songs are listed in `tools/SoundMaker/music.py`.
+  - **Guesses:** that each song suits its city.
+  - **Also:** songs now play from disk instead of filling the memory (`Editor/MusicImport.cs`). Unity imports the music again once.
+
+- **13.4 a proper ending, check in Unity (Kenneth):** branch `claude/project-thread-dlvyzf`. Seen in preview pictures and tests, **not yet run in real Unity**.
+  1. New game > Sandbox > **Set up**, **Start at chapter 8** > **Start**, then Goals > **Watch the ending**. (In Story mode it plays by itself the night you finish Chapter 8.)
+  2. Turn the pages with Next / Back or the arrow keys; **Esc** skips. Is the camera behind it showing your place, and is it too fast or too dark?
+  3. Take a few photos first and watch again: they should be on the photos page and on the last page.
+  4. Send the first red Console line and a screenshot of anything that looks wrong.
+  - **Guesses:** the camera's place and speed, how dark the scene is, the confetti, the goodbye lines.
+
+- **Save and continue later, check in Unity (Kenneth):** branch `claude/project-thread-nqnlds`. Tested by the automatic checks, **not yet run in real Unity**.
+  1. Play to about lunchtime, press **Esc** and **Save and exit**. Start the game again and press **Continue**: same time, money and guests, paused.
+  2. Do the same with **Save, main menu**.
+  3. The game also saves this way by itself every minute, so a crash loses about a minute. After a game update, Continue starts that day from the morning.
+  - **Bellacosta:** no change. The old winter loss (-$57 a day, staff-run) no longer shows in current test games: Marina +$212, Piazza Grande +$76 a day in winter.
+  - **Restaurant-move crash:** not fixed. The cause is unknown; Unity's crash folder on your PC is needed.
+
+- **Seasons you can see, check in Unity (Kenneth):** branch `claude/project-thread-6mhehs`. Looks only. Opus designed, Sonnet built, Haiku reviewed. Seen in preview pictures (`seasons/` in the project files), **not yet run in real Unity**.
+  1. **Spring** (days 1-14): pink trees, flowers in the grass. **Summer** (15-28): green. **Autumn** (29-42): orange, red and gold trees, leaves on the lawn, leaf piles. **Winter** (43-56): snow on roofs, trees, benches and lawns, patches on your awning, snowmen.
+  2. **Decorations** go up some days before each holiday: spring fair 7-9, summer night 21-23, Diwali 31-33, harvest 36-40, Lunar New Year 45-47, winter holidays 48-54, New Year's Eve 55-56.
+  3. Snow lies all winter in every city, Port Sol and Bella Costa too (decided by Kenneth 2026-12-30).
+  4. **Look first at winter:** the snow is a new shader. If everything is pink or there is no snow at all, send a screenshot and the first red Console line.
+  - **Checked:** all 4781 game checks pass, the Unity scripts type-check. **My guesses:** the decoration days.
+  - Files: `SeasonLook.cs`, `HolidayDecor.cs`, `CafeSnow.shader`, `tools/PropMaker/seasons.py`. `tools/UiPreview` does not build on `main` either (older problem, not touched).
 - **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
   1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
   2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.

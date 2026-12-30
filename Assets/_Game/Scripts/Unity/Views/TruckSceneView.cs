@@ -390,8 +390,9 @@ namespace Cafe.Unity
             }
             string scene = day.Event.Scene;
             bool lawn = scene == "park" || scene == "festival", paved = scene == "night" || scene == "stadium";
-            if (lawn || paved) PlaceholderFactory.TexBox("Ground", _root, new Vector3(0f, -0.1f, 3f), GroundSize, lawn ? "grass" : "paving", lawn ? Color.white : Color.Lerp(ground, Color.white, 0.25f), lawn ? 8f : 2f);
-            else Box("Ground", 0f, -0.1f, 3f, GroundSize.x, GroundSize.y, GroundSize.z, ground);
+            GameObject floor = lawn || paved ? PlaceholderFactory.TexBox("Ground", _root, new Vector3(0f, -0.1f, 3f), GroundSize, lawn ? "grass" : "paving", lawn ? Color.white : Color.Lerp(ground, Color.white, 0.25f), lawn ? 8f : 2f) : null;
+            if (lawn) floor.GetComponent<Renderer>().sharedMaterial = SeasonLook.Ground("grass", Color.white, true);   // the season, as in town
+            if (floor == null) Box("Ground", 0f, -0.1f, 3f, GroundSize.x, GroundSize.y, GroundSize.z, ground);
             BuildAround(day.Event.Scene);
 
             switch (day.Event.Scene)

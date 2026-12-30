@@ -386,7 +386,7 @@ namespace Cafe.Unity
             if (!string.IsNullOrEmpty(r.KitchenLine))   // step 3.3: restaurant only
             {
                 Label kw = Ui.Text(r.KitchenLine, "t-wrap");
-                Tooltip.Add(kw, "Staff walk between the counter and the machines. Each tile past the first two adds 0.3 s to an order. Move the machines closer to the counter in the Shop (B), Kitchen tab.");
+                Tooltip.Add(kw, "Staff walk between the counter and the machines. Each tile past the first two adds 0.3 s to an order. Move the machines closer to the counter in the Shop (" + KeyBinds.Label(KeyAction.Shop) + "), Kitchen tab.");
                 kit.Add(kw);
             }
             if (!string.IsNullOrEmpty(r.DeliveryLine))   // step 4.3

@@ -92,7 +92,7 @@ namespace Cafe.Unity
                 case "Restaurant": return Root + "Restaurant/restaurantbits_texture";
                 case "Furniture": return Root + "Furniture/furniturebits_texture";
                 case "City": case "CityNight": return Root + "City/citybits_texture";
-                case OwnPack: case "OwnGlow": case "OwnWindow": return OwnPalette;
+                case OwnPack: case "OwnGlow": case "OwnWindow": case SeasonLook.Nature: case SeasonLook.Street: case SeasonLook.Awning: return OwnPalette;
                 default: return null;   // characters get a plain colour instead
             }
         }
@@ -131,15 +131,31 @@ namespace Cafe.Unity
         }
 
         /// <summary>The material for one part of our own model, by the name of its slot in the file: "Tint" takes the colour choice, "Glow" shines at night, the rest is plain.</summary>
-        private static Material OwnPart(Material slot, Material tinted)
+        private static Material OwnPart(Material slot, Material tinted, string plain)
         {
             string name = slot != null ? slot.name : "";
             if (name.StartsWith("Tint")) return tinted;
-            return PackMaterial(name.StartsWith("Glow") ? "OwnGlow" : name.StartsWith("Window") ? "OwnWindow" : OwnPack);   // Window (step 12.1): warm after dark
+            return PackMaterial(name.StartsWith("Glow") ? "OwnGlow" : name.StartsWith("Window") ? "OwnWindow" : plain);   // Window (step 12.1): warm after dark
         }
 
         /// <summary>The shared material of a painted part in this colour (awning stripes and the like).</summary>
         public static Material OwnPaint(Color colour) { return TintMaterial(OwnPack, "#" + ColorUtility.ToHtmlStringRGB(colour)); }
+
+        /// <summary>The paint of the stand's own awning: like <see cref="OwnPaint"/>, but snow lies on it in winter.</summary>
+        public static Material AwningPaint(Color colour) { return TintMaterial(SeasonLook.Awning, "#" + ColorUtility.ToHtmlStringRGB(colour)); }
+
+        /// <summary>A bench or the like that stands on the street: its plain parts carry snow, unlike the same model indoors.</summary>
+        public static void Outdoors(GameObject go)
+        {
+            Material indoors = PackMaterial(OwnPack), outdoors = PackMaterial(SeasonLook.Street);
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material[] mats = renderers[i].sharedMaterials;
+                for (int k = 0; k < mats.Length; k++) if (mats[k] == indoors) mats[k] = outdoors;
+                renderers[i].sharedMaterials = mats;
+            }
+        }
 
         private static readonly Color LitGlass = new Color(0.45f, 0.32f, 0.18f);   // the blue of the glass goes when the light behind it is on
         private static float _glow = -1f, _windows = -1f;
@@ -195,6 +211,7 @@ namespace Cafe.Unity
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.1f);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            SeasonLook.Track(m, pack);
             return m;
         }
 
@@ -259,7 +276,7 @@ namespace Cafe.Unity
             go.transform.localScale = scale;
 
             // one shared material per pack (a tint gets its own shared material); our own models have up to three parts, see OwnPart
-            string matPack = pack == "City" && model.StartsWith("City/building_") ? "CityNight" : pack;
+            string matPack = pack == "City" && model.StartsWith("City/building_") ? "CityNight" : pack == OwnPack && !ghost ? SeasonLook.PackFor(model) : pack;
             Material mat = string.IsNullOrEmpty(tintHex) ? PackMaterial(matPack) : TintMaterial(matPack, tintHex);
             Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
             for (int i = 0; i < renderers.Length; i++)
@@ -267,7 +284,7 @@ namespace Cafe.Unity
                 Renderer r = renderers[i];
                 Material[] src = r.sharedMaterials;
                 Material[] mats = new Material[src.Length > 0 ? src.Length : 1];
-                for (int k = 0; k < mats.Length; k++) mats[k] = pack == OwnPack && !ghost ? OwnPart(k < src.Length ? src[k] : null, mat) : mat;
+                for (int k = 0; k < mats.Length; k++) mats[k] = pack == OwnPack && !ghost ? OwnPart(k < src.Length ? src[k] : null, mat, matPack) : mat;
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 r.receiveShadows = true;

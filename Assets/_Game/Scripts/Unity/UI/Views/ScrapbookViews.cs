@@ -145,7 +145,7 @@ namespace Cafe.Unity
 
             page.Add(Ui.SectionTitle("Photos"));
             List<PhotoRecord> pinned = sim.PinnedPhotos(reg.Def.Id);
-            if (pinned.Count == 0) page.Add(Ui.Note("No photos pinned yet. Take a photo (P) and pin it from the Photos tab."));
+            if (pinned.Count == 0) page.Add(Ui.Note("No photos pinned yet. Take a photo (" + KeyBinds.Label(KeyAction.Photo) + ") and pin it from the Photos tab."));
             else
             {
                 VisualElement thumbs = Ui.El("sb-thumbs");
@@ -228,7 +228,7 @@ namespace Cafe.Unity
 
         private static Button TakePhotosButton()
         {
-            return Ui.Btn("Take photos (P)", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
+            return Ui.Btn("Take photos (" + KeyBinds.Label(KeyAction.Photo) + ")", () => { if (PhotoMode.Instance != null) PhotoMode.Instance.Enter(); }, "primary", "camera");
         }
 
         private static string PhotoBlockReason(Simulation sim)

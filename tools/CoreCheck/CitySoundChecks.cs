@@ -37,6 +37,18 @@ namespace CoreCheck
                 && CitySounds.Water(port, 28) > CitySounds.Water(port, 4.5) && CitySounds.Water(port, 4.5) > CitySounds.Water(port, -5) && Near(CitySounds.Water(port, -14), 0.3) && Near(CitySounds.Water(river, 26), 1), "");
             Check("12.8: music is softer only at night in a city", Near(CitySounds.Music(port, 23), 0.75) && Near(CitySounds.Music(port, 12), 1) && Near(CitySounds.Music(home, 23), 1), "");
             Check("12.8: a missing busker falls back to one that is listed", CitySounds.Spots.Contains(CitySounds.BuskerFallback), "");
+
+            Func<CitySound, double, string> songs = (s, h) => string.Join(",", CitySounds.Tracks(s, CitySounds.MusicPeriod(s, h)));
+            Check("Music: home keeps its periods and songs", songs(home, 5.9) == "night_dream_pop" && songs(home, 6) == "morning_families" && songs(home, 11) == "day_opinions,day_autumn"
+                && songs(home, 17) == "evening_city_in_the_rearview" && songs(home, 21) == "night_dream_pop", "");
+            foreach (CitySound s in CitySounds.All.Skip(1))
+                Check("Music: " + s.City + " has two day songs and one for the evening and night", songs(s, 12) == s.City + "_day," + s.City + "_day_2"
+                    && new double[] { 17, 23, 3 }.All(h => songs(s, h) == s.City + "_evening" && CitySounds.MusicPeriod(s, h) == "evening"), songs(s, 12) + " / " + songs(s, 23));
+            string[][] owned = CitySounds.All.Select(s => new double[] { 6, 11, 17, 21 }.SelectMany(h => CitySounds.Tracks(s, CitySounds.MusicPeriod(s, h))).Distinct().ToArray()).ToArray();
+            string[] named = owned.SelectMany(n => n).ToArray();
+            Check("Music: no two cities share a song", named.Distinct().Count() == named.Length, "");
+            string[] missing = named.Where(n => !System.IO.File.Exists(System.IO.Path.Combine(ScRepo(), "Assets/_Game/Resources/Audio/Music", n + ".ogg"))).ToArray();
+            Check("Music: every song has its file", missing.Length == 0, string.Join(" ", missing));
         }
     }
 }
