@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "rushperfect", "rushmissed", "rushwait", "rushcookhot", "world", "worldnight", "mastery", "masterynight", "ending", "endingbare", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "rushperfect", "rushmissed", "rushwait", "rushcookhot", "world", "worldnight", "mastery", "masterynight", "ending", "endingbare", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway", "landmarknew", "landmark" };
 
         /// <summary>What happens once the UI has seen the game (step 12.4: a press whose result the view must notice), or null.</summary>
         public static Action Then;
@@ -64,6 +64,8 @@ namespace UiPreview
                 case "triphome": return TripGame(3);
                 case "tripfound": return TripGame(4);
                 case "tripaway": return TripGame(5);
+                case "landmarknew": return LandmarkGame(0);
+                case "landmark": return LandmarkGame(4);
                 default: throw new ArgumentException("unknown scenario " + name + " (" + string.Join(", ", Names) + ")");
             }
         }
@@ -191,6 +193,20 @@ namespace UiPreview
             if (night) { s.State.Mastery.Sold[Catalog.HotDog] = 999; s.State.Mastery.Sold[Catalog.Fries] = 399; }
             if (night) ToMidnight(s);
             else s.SkipStory();   // no story card over the pictures
+            return s;
+        }
+
+        /// <summary>Step 14.0: the tester's restaurant with the landmark at this stage, one gala held and food to choose from.</summary>
+        private static Simulation LandmarkGame(int stage)
+        {
+            Simulation s = Mid();
+            s.State.ChaptersCompleted = 8;
+            s.State.Wallet.Cash = 400000;
+            s.State.Mastery.Add(Catalog.HotDog, 900);
+            s.State.Mastery.Add(Catalog.Burger, 300);
+            s.State.Mastery.Add(Catalog.Fries, 40);
+            s.State.Landmark.Stage = stage;
+            if (stage > 0) { s.PlanGala(Catalog.HotDog, 1); ToMidnight(s); }
             return s;
         }
 

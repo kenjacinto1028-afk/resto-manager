@@ -28,6 +28,7 @@ namespace Cafe.Unity
             w.Subtitle = () => Sim.AtRestaurant ? (TwoPlaces(Sim) ? "You run " + Sim.SiteCount + " restaurants. You are in " : "You work in ") + Sim.HerePlace.TheName : (Sim.City.HasLease ? Sim.MovingText : "You work at your stand on the corner street");
             w.Tab("map", "Map", BuildCityMap, SigCity);
             w.Tab("world", "World", BuildWorldMap, SigCity);   // step 9.2
+            w.Tab("landmark", "Landmark", BuildLandmark, SigCity);   // step 14.0
             w.Tab("listings", "Listings", BuildCityListings, SigCity);
             w.Tab("changes", "Changes", BuildCityChanges, SigCity);
             w.Tab("mine", "Your places", BuildCityMine, SigCity);
@@ -50,6 +51,7 @@ namespace Cafe.Unity
             sb.Append('|').Append(sim.State.UnlockChapters).Append(sim.TeamCount).Append(Mathf.FloorToInt((float)sim.Cash / 100f));
             SigSites(sb);   // step 5.1
             SigWorld(sb);   // step 9.2
+            SigLandmark(sb);   // step 14.0
             SigFranchise(sb);   // step 5.5
             sb.Append(sim.Bonds.Places.Count);   // step 8.3
             sb.Append(sim.OwnerHas(OwnerCatalog.Ty3)).Append(sim.OwnerHas(OwnerCatalog.Ty4));   // step 5B.1: rent and wages shown

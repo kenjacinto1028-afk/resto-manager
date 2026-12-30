@@ -189,6 +189,20 @@ namespace BalanceSim
                 Expand();
                 Franchises();
                 if (_worldBot) Cities();
+                if (Environment.GetEnvironmentVariable("LANDMARK") == "1") LandmarkNight();
+            }
+
+            // ---------- step 14.0: the landmark ----------
+
+            private int _stages;
+
+            /// <summary>Buys the next stage as soon as it can pay with $10,000 to spare, and holds a Fine gala whenever one may be held.</summary>
+            private void LandmarkNight()
+            {
+                if (_stages < _sim.Landmark.Stage) { _stages = _sim.Landmark.Stage; Say("landmark stage " + _stages + " finished"); }
+                if (_sim.BuyStageReason() == null && Cash >= _sim.NextStage.Price + 10000) { double price = _sim.NextStage.Price; _sim.BuyStage(); Say("landmark: paid " + Num(price) + ", cash after " + Num(Cash)); }
+                string dish = _sim.GalaDishes().OrderByDescending(d => _sim.GalaScore(d, 1)).FirstOrDefault();
+                if (dish != null && Cash > 10000) _sim.PlanGala(dish, 1);
             }
 
             // ---------- step 9.5: the five cities ----------

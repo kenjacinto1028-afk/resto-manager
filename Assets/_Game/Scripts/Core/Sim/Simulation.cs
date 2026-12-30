@@ -577,6 +577,7 @@ namespace Cafe.Core
             CityMidnight();   // step 3.2: the stand's day, the stand earning by itself, rent from the 8th night
             FranchiseMidnight();   // step 5.5: after the other places' ratings and history, before the bankrupt check and the chapters
             WorldMidnight();   // step 9.2: half pay on the road, and the goals (a reward counts before the bankrupt check)
+            LandmarkMidnight();   // step 14.0: ticket money counts before the bankrupt check
             StaffMoneyMidnight();
             TownStoriesMidnight();   // steps 8.4 to 8.6   // step 8.3: loans come back and friends' places pay, before the bankrupt check
             PetMidnight();   // step 8.8
@@ -769,6 +770,7 @@ namespace Cafe.Core
             r.Comments.AddRange(Stats.Comments);
             r.NewStories.AddRange(Stats.NewStories);
             r.MasteryLines.AddRange(Stats.MasteryLines);   // step 11.2
+            r.LandmarkLines.AddRange(Stats.LandmarkLines);   // step 14.0
             r.FreeMeals = Stats.FreeMeals; r.FreeWorth = Stats.FreeWorth;
             foreach (KeyValuePair<string, int> kv in Stats.CombosSold) r.CombosSold[kv.Key] = kv.Value;
             r.SupplierLines.AddRange(Stats.SupplierLines);

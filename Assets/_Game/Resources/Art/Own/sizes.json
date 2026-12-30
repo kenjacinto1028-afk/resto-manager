@@ -2820,6 +2820,55 @@
 0.5
 ]
 },
+"Own/Street/landmark_1": {
+"size": [
+7.5,
+5.43,
+10.075
+]
+},
+"Own/Street/landmark_2": {
+"size": [
+4.2,
+6.14,
+9.923
+]
+},
+"Own/Street/landmark_3": {
+"size": [
+4.2,
+5.32,
+8.9
+]
+},
+"Own/Street/landmark_4": {
+"size": [
+6.1,
+4.91,
+8.644
+]
+},
+"Own/Street/landmark_5": {
+"size": [
+6.54,
+4.22,
+7.6
+]
+},
+"Own/Street/landmark_sale": {
+"size": [
+2.75,
+2.16,
+0.246
+]
+},
+"Own/Street/landmark_scaffold": {
+"size": [
+12.25,
+13.221,
+11.175
+]
+},
 "Own/Street/leaf_pile_a": {
 "size": [
 2.192,

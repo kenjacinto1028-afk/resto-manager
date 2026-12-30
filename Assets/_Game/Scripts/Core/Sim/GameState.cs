@@ -253,6 +253,7 @@ namespace Cafe.Core
             s.JumpIn = JumpIn.Write();   // step 11.1
             s.World = World.Write();   // step 9.2
             s.Trips = Trips.Write();   // step 11.3
+            s.Landmark = Landmark.Write();   // step 14.0
             Truck.Save(s);
             Delivery.Save(s);
             Style.Save(s);   // step 4.7b
@@ -296,6 +297,7 @@ namespace Cafe.Core
             g.Bonds.Load(s.Bonds, g.Staff, g.Day);   // step 8.3
             g.CookOff.Load(s.CookOff, g.Day);   // step 8.7
             g.LoadTrips(s.Trips);   // step 11.3 (after the staff)
+            g.Landmark.Load(s.Landmark, g.Day);   // step 14.0
             g.Pet.Load(s.Pet, g.Day);   // step 8.8
             g.JumpIn.Load(s.JumpIn, g.Day);   // step 11.1
             g.Rival.Load(s);

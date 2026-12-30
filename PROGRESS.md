@@ -2,6 +2,15 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 The landmark, something big to buy after the story (step 14.0, branch `claude/project-thread-mh2vd3`, on top of the economy pass)
+- **What:** after Chapter 8, one grand building at home, beside your street, in five stages: $40k, $60k, $90k, $130k, $180k ($500,000 together), 3 to 7 nights each. Town > City > Landmark.
+- **Galas:** from stage 1, one a week. Pick a dish and a style ($1,500, $3,500, $7,000). You see the score before you pay. Tickets give back 50 to 90%, so a gala never earns money. Stage 2 adds 100 to the dish's mastery, stage 3 gives a regular a heart, stage 4 brings ten famous guests for a guest book, stage 5 adds fireworks and the title Living Legend.
+- **Balance** (computer players, 320 days): a strong player had all five stages about 110 days after Chapter 8, with all five cities open. An average player reaches stage 4 around day 320. Once everything is bought, money piles up again (a strong player ended with $666,000 on day 320).
+- **Checks:** all 4857 pass, the Unity scripts compile. Screen and building pictures were made without Unity.
+- **Not checked:** real Unity on the PC. Must be tried there before it goes into main: all stages from the stand, a rented place and your own lot; the houses are back in another city; save and load while building; fireworks on a gala night.
+- **Spec:** `docs/specs/14.0-landmark.md`. Try it fast: `BalanceSim story` has `LANDMARK=1`, SceneShot has `LANDMARK=0..5` and `BUILD=1`.
+- **Checked in real Unity on Kenneth's PC, 2026-12-30:** all stages from the stand, a rented place and an own lot, all five cities, buying, saving while building, galas. Fixed: other cities showed a blank view (the two houses under the landmark were swapped while switched off and grew 100x, `ArtLibrary.UnitGuard`), the crane stood through the west wing (now behind it), a tree and a flower bed at the sale board, fireworks that did not glow. **Open:** the fireworks run at midnight behind the day report, so the player hardly sees them.
+
 ## 2026-12-30 Economy pass, first stand to long after Chapter 8 (branch `claude/project-thread-7pt5jd`)
 - **How:** 11 whole games by test players before the changes and 12 after (active, relaxed, and one that sells only one kind of food; four menus), most of them 240 or 280 days, now also opening the five cities. Computer players only, not played in Unity.
 - **Fixed, staff-run restaurants:** on busy days (summer in Port Sol, festivals, weekends) a restaurant without you sold up to $7,100, though it never sold more than about $4,500 with you there. Twice the people gave twice the sales, as if the kitchen had no limit. Where you work yourself, twice the people give about 35% more, so staff-run places now follow that (twice the people = 41% more). Quiet days hurt less too. Average days are the same.

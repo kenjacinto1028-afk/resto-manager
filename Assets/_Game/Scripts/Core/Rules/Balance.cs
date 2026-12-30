@@ -1960,6 +1960,14 @@ namespace Cafe.Core
             public const double Walkers = 0.94;       // on the people passing the stand, where most guests tip and margins are thin; restaurants keep theirs
         }
 
+        /// <summary>Step 14.0, docs/specs/14.0-landmark.md (stages, styles and guests: LandmarkCatalog).</summary>
+        public static class Landmark
+        {
+            public const int UnlockChapters = 8, GalaEvery = 7, FreshGalas = 3;
+            public const int MasteryStage = 2, HeartStage = 3, GuestStage = 4, GalaSold = 100;
+            public const double BackBase = 0.5, BackPerPoint = 0.004, HeartStars = 4.0;
+        }
+
         public static class Trips
         {
             // step 11.3, docs/specs/11.3-food-trips.md (days and prices per city: TripCatalog)
