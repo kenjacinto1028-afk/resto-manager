@@ -2449,6 +2449,188 @@
 0.43
 ]
 },
+"Own/Street/holi_arch": {
+"size": [
+2.874,
+2.94,
+0.762
+]
+},
+"Own/Street/holi_balloons": {
+"size": [
+2.441,
+3.156,
+1.617
+]
+},
+"Own/Street/holi_diyas": {
+"size": [
+2.399,
+1.18,
+2.404
+]
+},
+"Own/Street/holi_gifts": {
+"size": [
+2.149,
+1.104,
+1.608
+]
+},
+"Own/Street/holi_jack": {
+"size": [
+2.386,
+1.098,
+1.511
+]
+},
+"Own/Street/holi_kumquat": {
+"size": [
+1.619,
+2.53,
+1.495
+]
+},
+"Own/Street/holi_lamp_diwali": {
+"size": [
+0.721,
+1.065,
+0.715
+]
+},
+"Own/Street/holi_lamp_fair": {
+"size": [
+0.897,
+0.791,
+0.889
+]
+},
+"Own/Street/holi_lamp_harvest": {
+"size": [
+0.615,
+1.068,
+0.779
+]
+},
+"Own/Street/holi_lamp_lunar": {
+"size": [
+0.457,
+0.873,
+0.565
+]
+},
+"Own/Street/holi_lamp_newyear": {
+"size": [
+0.647,
+1.092,
+0.422
+]
+},
+"Own/Street/holi_lamp_summer": {
+"size": [
+0.418,
+0.822,
+0.554
+]
+},
+"Own/Street/holi_lamp_winter": {
+"size": [
+0.704,
+0.965,
+0.725
+]
+},
+"Own/Street/holi_lantern_stand": {
+"size": [
+2.4,
+2.46,
+0.8
+]
+},
+"Own/Street/holi_lunar_gate": {
+"size": [
+2.991,
+3.59,
+0.7
+]
+},
+"Own/Street/holi_maypole": {
+"size": [
+2.286,
+3.47,
+2.273
+]
+},
+"Own/Street/holi_rangoli": {
+"size": [
+2.36,
+0.268,
+2.36
+]
+},
+"Own/Street/holi_scarecrow": {
+"size": [
+2.119,
+2.43,
+1.16
+]
+},
+"Own/Street/holi_string_diwali": {
+"size": [
+9.005,
+1.307,
+0.28
+]
+},
+"Own/Street/holi_string_fair": {
+"size": [
+9.005,
+1.15,
+0.03
+]
+},
+"Own/Street/holi_string_harvest": {
+"size": [
+9.005,
+1.068,
+0.412
+]
+},
+"Own/Street/holi_string_lunar": {
+"size": [
+9.005,
+1.472,
+0.507
+]
+},
+"Own/Street/holi_string_newyear": {
+"size": [
+9.005,
+1.507,
+0.06
+]
+},
+"Own/Street/holi_string_summer": {
+"size": [
+9.005,
+1.166,
+0.434
+]
+},
+"Own/Street/holi_string_winter": {
+"size": [
+9.005,
+0.986,
+0.223
+]
+},
+"Own/Street/holi_tree": {
+"size": [
+2.376,
+4.54,
+2.398
+]
+},
 "Own/Street/house_alpenhof_a": {
 "size": [
 9.94,
@@ -2636,6 +2818,20 @@
 1.263,
 4.43,
 0.5
+]
+},
+"Own/Street/leaf_pile_a": {
+"size": [
+2.192,
+0.568,
+2.133
+]
+},
+"Own/Street/leaf_pile_b": {
+"size": [
+2.002,
+1.253,
+1.672
 ]
 },
 "Own/Street/life_alpenhof_a": {
@@ -3028,6 +3224,20 @@
 4.02,
 2.3,
 1.34
+]
+},
+"Own/Street/snowman_a": {
+"size": [
+1.474,
+2.24,
+1.055
+]
+},
+"Own/Street/snowman_b": {
+"size": [
+1.575,
+1.763,
+0.823
 ]
 },
 "Own/Street/specials_board": {

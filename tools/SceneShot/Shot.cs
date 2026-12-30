@@ -104,6 +104,17 @@ namespace Cafe.Unity
             return s;
         }
 
+        /// <summary>DAY=n: the game day, so season, holiday and its decorations follow; SNOW=1 makes it a snow day.</summary>
+        private static void SetDay(Simulation s)
+        {
+            bool snow = Environment.GetEnvironmentVariable("SNOW") == "1";
+            if (!int.TryParse(Environment.GetEnvironmentVariable("DAY"), out int day) && !snow) return;
+            if (day > 0) s.State.Day = day;
+            EventDef holiday = Calendar.HolidayOn(s.State.Day);
+            s.State.TodayEventId = snow ? Catalog.EventSnow : holiday != null ? holiday.Id : Catalog.EventQuiet;
+            s.State.Weather.Clear();
+        }
+
         private static void Hire(Simulation s, string id, string station)
         {
             s.State.Staff.People.Add(new Employee { Id = id, Name = "Pat " + id, Role = "Cook", Personality = "Calm", Cook = 4, Service = 4, Charm = 3, Quirk = "", Wage = 8 });
@@ -125,6 +136,7 @@ namespace Cafe.Unity
             bool branded = scene.EndsWith("-brand"); if (branded) scene = scene.Substring(0, scene.Length - 6);
             Simulation sim = Game(scene);
             Cosmetics(sim);
+            SetDay(sim);
             if (branded) Console.WriteLine("brand " + sim.UseBrand(Draft()));
             GameObject root = new GameObject("GameRoot"), world = new GameObject("World"); world.transform.SetParent(root.transform, false);
             GameRunner runner = root.AddComponent<GameRunner>(); runner.Sim = sim;
@@ -160,10 +172,11 @@ namespace Cafe.Unity
             TruckSceneView truck = Add<TruckSceneView>(world); truck.Bind(runner, rig);
             KeepsakeView keep = Add<KeepsakeView>(world); keep.Bind(runner); keep.Build();
             Add<PetView>(world).Bind(runner);
+            SeasonView season = Add<SeasonView>(world); season.Bind(runner); season.Build();
             Add<DayNightLight>(world).Bind(runner, sun, Camera.main, dressing.StreetlightHeads);
             sim.Clock.Minute = Math.Max(sim.Clock.Minute, (hour - 1.5) * 60.0);
             int frames = 0;
-            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.5 || frames % 40 == 0) Frame(root); }
+            while (sim.Clock.Hour < hour && frames < 400000) { if (sim.PendingMoment != null) sim.ChooseMoment(0); if (sim.StoryCardNow != null) { sim.SkipStory(); sim.CloseStory(); } sim.Advance(0.05); Serve(sim); frames++; if (sim.Clock.Hour > hour - 0.5 || frames % 40 == 0) Frame(root); }
             string wait = Environment.GetEnvironmentVariable("WAIT");   // step 6.10: WAIT=togo, togo-bag (food only) or togo-cup (with a drink) or courier (one carries your food)
             if (wait != null)
             {
@@ -307,7 +320,7 @@ namespace Cafe.Unity
                 {
                     JObject o = new JObject { ["id"] = g.Id, ["name"] = g.name, ["m"] = m, ["shadow"] = r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off };
                     if (f != null && f.sharedMesh != null) { Mesh q = f.sharedMesh; o["verts"] = new JArray(q.vertices.Select(V)); o["tris"] = new JArray(q.triangles); if (q.uv != null) o["uv"] = new JArray(q.uv.Select(u => new JArray(u.x, u.y))); } else o["model"] = g.Model;
-                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["pool"] = x.shader != null && x.shader.name.EndsWith("CafeGlow") ? true : null, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap) }));
+                    o["mats"] = new JArray(r.sharedMaterials.Where(x => x != null).Select(x => new JObject { ["part"] = x.name, ["pool"] = x.shader != null && x.shader.name.EndsWith("CafeGlow") ? true : null, ["c"] = C(x.color), ["tex"] = Tex(x.mainTexture), ["glow"] = x.Glows ? C(x.Shine) : null, ["map"] = Tex(x.ShineMap), ["snow"] = x.shader != null && x.shader.name.EndsWith("CafeSnow") ? Math.Round(x.SnowCover * Shader.Global("_CafeSnow"), 3) : (double?)null }));
                     CharacterRig who = g.transform.parent?.GetComponent<CharacterRig>(); if (who != null) o["clip"] = who.Current;
                     if (g.Bones != null) o["bones"] = new JObject(g.Bones.Select((b, i) => new JProperty(Skeleton.Names[i], M(b))));
                     items.Add(o);

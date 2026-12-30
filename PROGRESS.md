@@ -54,6 +54,14 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   3. The game also saves this way by itself every minute, so a crash loses about a minute. After a game update, Continue starts that day from the morning.
   - **Bellacosta:** no change. The old winter loss (-$57 a day, staff-run) no longer shows in current test games: Marina +$212, Piazza Grande +$76 a day in winter.
   - **Restaurant-move crash:** not fixed. The cause is unknown; Unity's crash folder on your PC is needed.
+
+- **Seasons you can see, check in Unity (Kenneth):** branch `claude/project-thread-6mhehs`. Looks only. Opus designed, Sonnet built, Haiku reviewed. Seen in preview pictures (`seasons/` in the project files), **not yet run in real Unity**.
+  1. **Spring** (days 1-14): pink trees, flowers in the grass. **Summer** (15-28): green. **Autumn** (29-42): orange, red and gold trees, leaves on the lawn, leaf piles. **Winter** (43-56): snow on roofs, trees, benches and lawns, patches on your awning, snowmen.
+  2. **Decorations** go up some days before each holiday: spring fair 7-9, summer night 21-23, Diwali 31-33, harvest 36-40, Lunar New Year 45-47, winter holidays 48-54, New Year's Eve 55-56.
+  3. Snow lies all winter in every city, Port Sol and Bella Costa too (decided by Kenneth 2026-12-30).
+  4. **Look first at winter:** the snow is a new shader. If everything is pink or there is no snow at all, send a screenshot and the first red Console line.
+  - **Checked:** all 4781 game checks pass, the Unity scripts type-check. **My guesses:** the decoration days.
+  - Files: `SeasonLook.cs`, `HolidayDecor.cs`, `CafeSnow.shader`, `tools/PropMaker/seasons.py`. `tools/UiPreview` does not build on `main` either (older problem, not touched).
 - **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
   1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
   2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.

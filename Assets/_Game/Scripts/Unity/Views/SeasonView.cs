@@ -63,6 +63,7 @@ namespace Cafe.Unity
             Simulation sim = _runner.Sim;
             count = 0;
             if (sim.Snowing) { count = Count; return Mode.Snow; }
+            if (sim.CityHere == World.PortSol && sim.Season == Season.Autumn) return Mode.None;   // only palms there: no leaves fall
             switch (sim.Season)
             {
                 case Season.Spring: count = 45; return Mode.Petals;
