@@ -397,10 +397,10 @@ namespace CoreCheck
 
             s.State.Weather.Start = 600; s.State.Weather.End = 700;
             r = SiNight(s);
-            Check("5.1: rain: x0.8 (320 -> 256)", Near(r.Sales, Math.Round(256 * s.SiteSwing("park"), 2), 1e-9), F(r.Sales));
+            Check("5.1: rain: x0.8 people, so x0.89 sales (320 -> 286)", Near(r.Sales, Math.Round(320 * Math.Sqrt(0.8) * s.SiteSwing("park"), 2), 1e-9), F(r.Sales));
             SiQuiet(s, 20);   // day 20 is a Saturday
             r = SiNight(s);
-            Check("5.1: weekend: x1.25 (320 -> 400)", Demand.IsWeekend(20) && Near(r.Sales, Math.Round(400 * s.SiteSwing("park"), 2), 1e-9), F(r.Sales));
+            Check("5.1: weekend: x1.25 people, so x1.12 sales (320 -> 358)", Demand.IsWeekend(20) && Near(r.Sales, Math.Round(320 * Math.Sqrt(1.25) * s.SiteSwing("park"), 2), 1e-9), F(r.Sales));
             SiQuiet(s);
             s.State.TodayEventId = Catalog.EventRoadWorks;
             r = SiNight(s);

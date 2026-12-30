@@ -109,7 +109,7 @@ namespace CoreCheck
                 s.State.TodayEventId = Catalog.EventQuiet;
                 s.State.Weather.Clear();
                 s.SitesMidnight();
-                return s.Stats.SiteRows[0].Sales / s.SiteSwing(street) / (Demand.IsWeekend(day) ? 1.25 : 1.0);
+                return Math.Pow(s.Stats.SiteRows[0].Sales / s.SiteSwing(street), 1.0 / Balance.Sites.CrowdPower) / (Demand.IsWeekend(day) ? 1.25 : 1.0);   // economy pass: back from sales to people
             };
             double plain = night("office", 3);
             int match = Simulation.NextMatchDay(8);

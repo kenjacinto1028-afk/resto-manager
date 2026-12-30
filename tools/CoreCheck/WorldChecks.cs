@@ -217,9 +217,9 @@ namespace CoreCheck
                 s.State.Weather.Clear();
                 s.State.TodayEventId = ev;
                 s.SitesMidnight();
-                return s.Stats.SiteRows[0].Sales / s.SiteSwing(street) / (Demand.IsWeekend(day) ? 1.25 : 1.0);
+                return Math.Pow(s.Stats.SiteRows[0].Sales / s.SiteSwing(street), 1.0 / Balance.Sites.CrowdPower) / (Demand.IsWeekend(day) ? 1.25 : 1.0);   // economy pass: back from sales to people
             };
-            double home = night("office", 59, "quiet") / Balance.Sites.AwayShare * Balance.World.AwayShare;
+            double home = night("office", 59, "quiet") * Math.Pow(Balance.World.AwayShare / Balance.Sites.AwayShare, 1.0 / Balance.Sites.CrowdPower);
             int summer = WoDay(24), winter = WoDay(45), storm = Enumerable.Range(57, 560).First(World.TyphoonOn);
             Check("9.2: a place in another city earns by its season, not by your weather",
                 Near(night("boardwalk", summer, "rain") / home, 1.9, 0.02) && Near(night("boardwalk", winter, "quiet") / home, 0.55, 0.02) && Near(night("village", winter, "snow") / home, 1.9, 0.02), night("boardwalk", summer, "rain") / home + "");

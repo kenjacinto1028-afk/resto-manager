@@ -396,7 +396,8 @@ namespace CoreCheck
 
         // worked out on the code as it was before step 5B.1 (commit b911045), and again in step 9.1: money, guests and dice are the same day by day,
         // but the town now plans its street change among two more streets (Theatre row instead of Station square)
-        private const ulong OwTwentyHash = 10408952611611613650UL;
+        // economy pass: again, staff-run places sell people ^ 0.5 on busy and quiet days (was 10408952611611613650)
+        private const ulong OwTwentyHash = 5129794709725082017UL;
 
         private static void CheckOwnerUnchanged()
         {

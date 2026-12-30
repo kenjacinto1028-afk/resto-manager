@@ -138,14 +138,20 @@ namespace Cafe.Core
             return n == 0 ? Balance.Start.StartReputation : sum / n;
         }
 
+        /// <summary>
+        /// What a street with this many times the usual people sells: less than that many times more, because the kitchen is busy already
+        /// (economy pass: straight times gave a place without you up to twice what it ever sold with you there).
+        /// </summary>
+        private static double CrowdSales(double factor) { return Math.Pow(factor, Balance.Sites.CrowdPower); }
+
         /// <summary>Sales and food of a day without you: the average day, times today's factor, the crew, the manager and the away share.</summary>
         private void EstimateDay(List<SiteDay> h, double factor, double crew, int need, bool manager, double swing, double share, out double sales, out double food)
         {
             double bases = 0, total = 0, cost = 0;
-            for (int i = 0; i < h.Count; i++) { bases += h[i].Sales / h[i].Factor; total += h[i].Sales; cost += h[i].Cost; }
+            for (int i = 0; i < h.Count; i++) { bases += h[i].Sales / CrowdSales(h[i].Factor); total += h[i].Sales; cost += h[i].Cost; }
             double b = h.Count == 0 ? 0 : bases / h.Count;
             double staffing = crew <= 0 ? 0.0 : Math.Min(1.0, crew / need);
-            sales = Math.Round(b * factor * staffing * (manager ? 1.0 : Balance.Sites.NoManagerFactor) * share * swing, 2);
+            sales = Math.Round(b * CrowdSales(factor) * staffing * (manager ? 1.0 : Balance.Sites.NoManagerFactor) * share * swing, 2);
             food = total <= 0 ? 0.0 : Math.Round(sales * cost / total, 2);
         }
 
