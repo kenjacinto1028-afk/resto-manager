@@ -263,6 +263,7 @@ namespace Cafe.Core
         internal bool ToGo;
         /// <summary>Some of the food had sat too long in the warmer ("Tasted like it sat in a warmer").</summary>
         internal bool Stale;
+        internal double MenuBill;         // the whole order at menu prices, also when the meal was free (for the tip)
         internal double FoodPaid;         // food part of the bill (for the price rating)
         internal double FoodFair;         // fair price of the same food
         internal double LingerTimer;      // seconds left at the table

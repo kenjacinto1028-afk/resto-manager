@@ -2,6 +2,15 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 Tips all day (branch `claude/project-thread-zl76vn`)
+- **What:** guests who loved their visit now tip when they leave, at any hour: 3% of the bill, up to 6% for the happiest. Rush hour tips are unchanged and come on top. The tip pops up over the guest who gave it, and the day report has one **Tips** line for both kinds.
+- **When a guest tips:** only when nothing went wrong (rating score 5.0 or more before rounding). Short wait, good food, fair price and a friendly server all help. No new luck involved. No tips in challenges, so the medals stay fair.
+- **Money:** 6% fewer people walk past the stand. Restaurants keep their guests. The first try (5 to 10% tips, 3% fewer people everywhere) made the stand about 15% richer, so the tips were cut.
+- **Balance** (`BalanceSim tips 4`, same days without and with, profit a day): stand +1.1%, stand with deals +2.7%, American restaurant +0.7%, Italian restaurant +0.5% (give or take about 1% at the stand). Whole games (24 per player type, 60 days): no bankruptcies, Chapters 1 and 2 about a day earlier, Chapter 3 up to 5 days earlier or later depending on the player, cash on day 60 between 2% less and 2% more.
+- **Guess:** the test players run average restaurants (3.3 to 3.5 stars). A very well run one should earn more from tips, not measured.
+- **Checks:** all 4832 pass, 10 of them new; the Unity scripts compile.
+- **Not checked:** real Unity.
+
 ## 2026-12-30 The six polish updates joined and played in real Unity
 - **Joined:** comfort settings, sales effects, city music, the ending, save and continue later, visible seasons (snow all winter in every city).
 - **Played in the built Windows app, muted:** all four seasons, seven holidays, winter in five cities with their own songs, sales, tips and the record banner, the ending (from Goals and by itself at midnight), save and continue after a real restart, text sizes, picture quality, changed keys, ten restaurant moves at midnight. No errors.
@@ -37,7 +46,7 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
 ## Next up
 - **More satisfying sales, check in Unity (Kenneth):** branch `claude/project-thread-9gpw2l`. Looks only, no money changes. Seen in mock-up pictures, **not yet run in real Unity**.
   1. Open a stand: each paying guest should show a floating **+$** amount.
-  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (The game only has tips in Rush hour.)
+  2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (Since tips all day, happy guests also do this at any hour.)
   3. Beat your best day's profit (from day 2 on) or finish a chapter: confetti and a banner.
   4. Send the first red Console line if there is one.
 

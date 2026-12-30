@@ -34,9 +34,7 @@ namespace Cafe.Unity
 
         private GameEvents _events;
         private int _generation = -1, _chapters, _recordsVersion;
-        private double _tips, _best;
-        private bool _sold;   // a sale was seen since loading, so there is a spot for a tip
-        private Vector3 _lastSale, _aboveSale;   // where a tip pops up
+        private double _best;
 
         public SaleFx(UiRoot ui, VisualElement world, VisualElement screen)
         {
@@ -78,37 +76,32 @@ namespace Cafe.Unity
         private void Bind(Simulation sim)
         {
             Clear();
-            if (_events != null) _events.Served -= OnServed;
+            if (_events != null) { _events.Served -= OnServed; _events.Tipped -= OnTipped; }
             _events = sim.Events;
             _events.Served += OnServed;
-            _sold = false;
+            _events.Tipped += OnTipped;
             _generation = _ui.Runner.Generation;
             // count from what is true now, so loading a game celebrates nothing
             _chapters = sim.State.ChaptersCompleted;
             _best = sim.State.Progress.BestProfit;
-            _tips = sim.State.Ledger.Tips;
             _recordsVersion = _ui.Runner.Records.Version;
         }
 
         private void OnServed(Guest g, double bill)
         {
             if (_ui.Runner.InMenu || bill < 0.005) return;
-            _sold = true;
-            _lastSale = GuestView.Over(g, 1.9f);
-            _aboveSale = GuestView.Over(g, 2.35f);
-            Money("+" + Short(bill), "fx-money", _lastSale);
+            Money("+" + Short(bill), "fx-money", GuestView.Over(g, 1.9f));
+        }
+
+        private void OnTipped(Guest g, double tip)
+        {
+            if (_ui.Runner.InMenu || tip < 0.005) return;
+            Money("+" + Short(tip) + " tip!", "fx-tip", GuestView.Over(g, 2.35f));
+            Sparkle(GuestView.Over(g, 1.9f));
         }
 
         private void Watch(Simulation sim)
         {
-            double tips = sim.State.Ledger.Tips;
-            if (tips > _tips + 0.005 && _sold)
-            {
-                Money("+" + Short(tips - _tips) + " tip!", "fx-tip", _aboveSale);
-                Sparkle(_lastSale);
-            }
-            _tips = tips;
-
             // a day's record first counts at midnight; the first day ever has nothing to beat
             double best = sim.State.Progress.BestProfit;
             if (best > _best + 0.005 && _best > 0.005) Celebrate("New record!", "Your best day so far: " + Short(best) + " profit", "achievement");

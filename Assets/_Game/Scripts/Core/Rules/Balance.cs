@@ -1948,6 +1948,17 @@ namespace Cafe.Core
             public const int PendingGames = 1;                  // games that may wait behind the one on screen
         }
 
+        /// <summary>Tips all day: a guest who loved the visit tips on the way out; a slightly quieter street at the stand pays for it.</summary>
+        public static class Tips
+        {
+            public const double FromScore = 5.0;      // the unrounded rating (Rating.Raw): nothing went wrong
+            public const double FullScore = 6.0;      // the biggest tip from here on
+            public const double LowShare = 0.03;      // share of the bill (menu price) at FromScore...
+            public const double HighShare = 0.06;     // ...and at FullScore
+            public const double RoundTo = 0.05;
+            public const double Walkers = 0.94;       // on the people passing the stand, where most guests tip and margins are thin; restaurants keep theirs
+        }
+
         public static class Trips
         {
             // step 11.3, docs/specs/11.3-food-trips.md (days and prices per city: TripCatalog)

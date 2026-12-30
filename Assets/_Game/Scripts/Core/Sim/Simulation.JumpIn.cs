@@ -331,15 +331,15 @@ namespace Cafe.Core
             }
             run.LastWord = grade == JumpInGrade.Perfect ? "Perfect!" : grade == JumpInGrade.Good ? "Good" : "Missed";
             run.LastWordAge = 0;
-            TryTip(o);
+            TryTip(q.Guest);
         }
 
         private void DropGame(int i)
         {
-            JumpInOrder o = _jumpQueue[i].Guest.Jump;
+            Guest g = _jumpQueue[i].Guest;
             _jumpQueue.RemoveAt(i);
-            o.Pending--;
-            TryTip(o);
+            g.Jump.Pending--;
+            TryTip(g);
         }
 
         /// <summary>The order was paid: the tip is on this amount.</summary>
@@ -347,19 +347,20 @@ namespace Cafe.Core
         {
             g.Jump.Paid = true;
             g.Jump.Base = amount;
-            TryTip(g.Jump);
+            TryTip(g);
         }
 
         /// <summary>Pay the tip once the order is paid and none of its games is still open.</summary>
-        private void TryTip(JumpInOrder o)
+        private void TryTip(Guest g)
         {
+            JumpInOrder o = g.Jump;
             if (o.Tipped || !o.Paid || o.Pending > 0) return;
             o.Tipped = true;
             if (o.Games == 0 || o.Share <= 0) return;
             double tip = o.Base * (o.Share / o.Games) * (1.0 + Math.Min(Balance.JumpIn.StreakMax, Balance.JumpIn.StreakStep * o.Run.Streak));
             tip = Math.Round(tip, 2);
-            State.Wallet.Add(tip);
-            State.Ledger.Tips += tip;
+            AddTip(g, tip);
+            Stats.RushTips += tip;
             o.Run.Tips += tip;
         }
 
@@ -401,7 +402,7 @@ namespace Cafe.Core
 
         private string JumpInReportLine()
         {
-            return Stats.RushRuns == 0 ? "" : "Rush hour: grade " + GradeLetter(Stats.RushGrade) + ", " + Dollars(State.Ledger.Tips) + " tips";
+            return Stats.RushRuns == 0 ? "" : "Rush hour: grade " + GradeLetter(Stats.RushGrade) + ", " + Dollars(Stats.RushTips) + " tips";
         }
     }
 }
