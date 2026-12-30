@@ -118,7 +118,7 @@ namespace Cafe.Unity
         public void HandleKey(Event e)
         {
             if (!On) return;
-            switch (e.keyCode)
+            switch (KeyBinds.Canon(e.keyCode, KeyAction.Mute))   // the mute key can be changed
             {
                 case KeyCode.Escape: Close(); break;
                 case KeyCode.RightArrow: case KeyCode.Space: case KeyCode.Return: case KeyCode.KeypadEnter:

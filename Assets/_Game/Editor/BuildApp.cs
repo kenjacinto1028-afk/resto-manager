@@ -88,6 +88,9 @@ namespace Cafe.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
             PlayerSettings.SplashScreen.show = false;
+            // Unity's DirectX 12 graphics jobs crashed once (GfxTaskExecutorD3D12, inside Unity itself), so the app uses DirectX 11
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
             QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
 
             Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Editor/AppIcon.png");
