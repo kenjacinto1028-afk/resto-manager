@@ -76,19 +76,17 @@ namespace Cafe.Unity
             return m;
         }
 
-        /// <summary>Today's season, climate and snow. Cheap when nothing changed.</summary>
+        /// <summary>Today's season and snow. Cheap when nothing changed.</summary>
         public static void Set(Simulation sim)
         {
             Season season = sim.Season;
-            bool warm = sim.CityHere == World.PortSol || sim.CityHere == World.Bellacosta;
             float snow = 0f;
-            if (season == Season.Winter && !warm) snow = 1f;
+            if (season == Season.Winter) snow = 1f;   // in every city, the warm ones too (Kenneth)
             else if (sim.Snowing) snow = Mathf.Clamp01((float)(sim.Clock.Minute % 1440.0 / 60.0 - 7.0) / 5f);   // it builds up from 7 to 12
             snow = Mathf.Round(snow * 50f) / 50f;
-            Season look = season == Season.Winter && warm && !sim.Snowing ? Season.Summer : season;   // a mild winter stays green
-            if (_set && look == _look && snow == _snow) return;
+            if (_set && season == _look && snow == _snow) return;
             _set = true;
-            _look = look;
+            _look = season;
             _snow = snow;
             Shader.SetGlobalFloat("_CafeSnow", snow);
             for (int i = All.Count - 1; i >= 0; i--)
