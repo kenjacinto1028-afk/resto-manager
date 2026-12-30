@@ -143,7 +143,7 @@ def landmark_sale():
 
 
 def landmark_scaffold():
-    """Builders: scaffolding with planks across the front and a tall yellow crane."""
+    """Builders: scaffolding with planks across the front and a tall yellow crane behind the west wing, clear of every stage."""
     p = P(); Y = 0xF2C230
     for x in (-3.6, -1.8, 0, 1.8, 3.6):
         for y in (-4.55, -3.95): p.cyl(x, y, 0, .045, 4.6, 0x9AA6B0, n=8, bev=0)
@@ -151,7 +151,7 @@ def landmark_scaffold():
         p.box(0, -4.25, z, 7.4, .75, .09, DECK, bev=.02)
         for y in (-4.55,): p.box(0, y, z + .6, 7.3, .05, .05, 0x9AA6B0, bev=0)
     for i, x in enumerate((-2.7, -.9, .9, 2.7)): p.tube([(x - .85, -4.57, 0), (x + .85, -4.57, 1.5)] if i % 2 else [(x + .85, -4.57, 0), (x - .85, -4.57, 1.5)], .03, 0x9AA6B0, m=6)
-    X, Yc = 6.6, -3.6
+    X, Yc = 6.6, 5.9
     p.box(X, Yc, 0, 1.3, 1.3, .35, 0x8A8F98, bev=.08)
     for s in (-1, 1):
         for t in (-1, 1): p.box(X + s * .25, Yc + t * .25, .3, .09, .09, 11.5, Y, bev=0)

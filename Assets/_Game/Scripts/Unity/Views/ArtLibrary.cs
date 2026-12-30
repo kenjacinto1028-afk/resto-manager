@@ -304,7 +304,7 @@ namespace Cafe.Unity
         /// </summary>
         private static void UnitGuard(GameObject go, string model, Vector3 scale, Renderer[] renderers)
         {
-            if (renderers.Length == 0) return;
+            if (renderers.Length == 0 || !go.activeInHierarchy) return;   // switched off (a house under the landmark): Unity gives no true bounds, it would grow 100x
             float expected = ExpectedHeight(model) * scale.y;
             if (expected <= 0.0001f) return;
             Bounds b = renderers[0].bounds;

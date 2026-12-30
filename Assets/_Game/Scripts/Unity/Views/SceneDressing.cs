@@ -240,9 +240,10 @@ namespace Cafe.Unity
 
         private const float LandmarkX = 27f, LandmarkZ = -9.5f;
         private static readonly Vector4 LandmarkPlot = new Vector4(19f, -15f, 35.5f, -1f);   // what stands here makes room
+        private static readonly Vector4 SalePlot = new Vector4(23.5f, -5f, 30.5f, -1.5f);   // the same for the board: no tree in front of it
         private readonly List<Item> _landmark = new List<Item>();
         private int _landmarkKey = -1;
-        private bool _plotTaken;
+        private Vector4? _plot;   // the ground the landmark needs now
 
         /// <summary>Stages finished, one being built, and whether the plot is on offer. Nothing shows outside the home town.</summary>
         public void SetLandmark(int stage, bool building, bool forSale)
@@ -255,7 +256,7 @@ namespace Cafe.Unity
             _landmarkKey = key;
             for (int i = 0; i < _landmark.Count; i++) { Destroy(_landmark[i].Root); _items.Remove(_landmark[i]); }
             _landmark.Clear();
-            _plotTaken = home && (stage > 0 || building);
+            _plot = sale ? SalePlot : home && (stage > 0 || building) ? LandmarkPlot : (Vector4?)null;
             if (home)
             {
                 for (int i = 1; i <= stage; i++) AddLandmark("landmark_" + i, LandmarkX, LandmarkZ);
@@ -289,12 +290,18 @@ namespace Cafe.Unity
                 _fireworks = Holder("Fireworks");
                 string[] colours = { "#FFD25E", "#FF7A8A", "#7FD8DC" };
                 for (int b = 0; b < Bursts; b++)
+                {
+                    Color colour = ArtLibrary.ParseHex(colours[b], Color.white);
+                    Material glow = PlaceholderFactory.MakeUniqueMaterial(colour);   // its own: the shared one also paints other things
+                    glow.EnableKeyword("_EMISSION");
+                    if (glow.HasProperty("_EmissionColor")) glow.SetColor("_EmissionColor", colour);
                     for (int k = 0; k < Sparks; k++)
                     {
-                        GameObject go = PlaceholderFactory.Box("Spark", _fireworks.transform, Vector3.zero, Vector3.one * 0.22f, ArtLibrary.ParseHex(colours[b], Color.white));
+                        GameObject go = PlaceholderFactory.Box("Spark", _fireworks.transform, Vector3.zero, Vector3.one * 0.22f, colour);
                         Renderer r = go.GetComponent<Renderer>();
-                        if (r != null) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
+                        if (r != null) { r.sharedMaterial = glow; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; }
                     }
+                }
             }
             if (_fireworks != null && _fireworks.activeSelf != on) _fireworks.SetActive(on);
         }
@@ -503,7 +510,11 @@ namespace Cafe.Unity
         private bool IsHidden(Item it)
         {
             if (it.Big) return false;
-            if (_plotTaken && !_landmark.Contains(it) && it.Pos.x >= LandmarkPlot.x && it.Pos.x <= LandmarkPlot.z && it.Pos.z >= LandmarkPlot.y && it.Pos.z <= LandmarkPlot.w) return true;
+            if (_plot != null && !_landmark.Contains(it))
+            {
+                Vector4 p = _plot.Value;
+                if (it.Pos.x >= p.x && it.Pos.x <= p.z && it.Pos.z >= p.y && it.Pos.z <= p.w) return true;
+            }
             if (_hideRects == null) return false;
             for (int i = 0; i < _hideRects.Length; i++)
             {

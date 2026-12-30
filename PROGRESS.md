@@ -9,6 +9,7 @@ Plain-language log. Newest at the top. Model rule: Opus plans (newest version, m
 - **Checks:** all 4857 pass, the Unity scripts compile. Screen and building pictures were made without Unity.
 - **Not checked:** real Unity on the PC. Must be tried there before it goes into main: all stages from the stand, a rented place and your own lot; the houses are back in another city; save and load while building; fireworks on a gala night.
 - **Spec:** `docs/specs/14.0-landmark.md`. Try it fast: `BalanceSim story` has `LANDMARK=1`, SceneShot has `LANDMARK=0..5` and `BUILD=1`.
+- **Checked in real Unity on Kenneth's PC, 2026-12-30:** all stages from the stand, a rented place and an own lot, all five cities, buying, saving while building, galas. Fixed: other cities showed a blank view (the two houses under the landmark were swapped while switched off and grew 100x, `ArtLibrary.UnitGuard`), the crane stood through the west wing (now behind it), a tree and a flower bed at the sale board, fireworks that did not glow. **Open:** the fireworks run at midnight behind the day report, so the player hardly sees them.
 
 ## 2026-12-30 Economy pass, first stand to long after Chapter 8 (branch `claude/project-thread-7pt5jd`)
 - **How:** 11 whole games by test players before the changes and 12 after (active, relaxed, and one that sells only one kind of food; four menus), most of them 240 or 280 days, now also opening the five cities. Computer players only, not played in Unity.
