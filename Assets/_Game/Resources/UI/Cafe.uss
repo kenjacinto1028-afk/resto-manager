@@ -1412,6 +1412,8 @@
 .big-text .top-card .top-day { display: none; }
 /* less height at large text: the card beside a window stops above the bottom bar (and scrolls) */
 .big-text .detail { max-height: 506px; }
+/* no room beside the card or the day report: messages go in the free corner right of the bottom bar */
+.big-text .toasts.toasts-detail, .big-text .toasts.toasts-night { left: auto; right: 10px; width: 200px; top: auto; bottom: 8px; }
 
 /* ---------- sales and celebrations (SaleFx.cs) ---------- */
 .fx-money, .fx-tip { border-radius: 12px; padding: 1px 10px 2px 10px; border-width: 2px; border-color: #FFFFFF; font-size: 19px; white-space: nowrap; }

@@ -2,6 +2,14 @@
 
 Plain-language log. Newest at the top. Model rule: Opus plans (newest version, medium effort at most), Sonnet builds (newest version), Haiku reviews. Updated by Kenneth 2026-12-22.
 
+## 2026-12-30 The six polish updates joined and played in real Unity
+- **Joined:** comfort settings, sales effects, city music, the ending, save and continue later, visible seasons (snow all winter in every city).
+- **Played in the built Windows app, muted:** all four seasons, seven holidays, winter in five cities with their own songs, sales, tips and the record banner, the ending (from Goals and by itself at midnight), save and continue after a real restart, text sizes, picture quality, changed keys, ten restaurant moves at midnight. No errors.
+- **The Unity crash while moving restaurants:** the crash file shows a fault inside Unity's own DirectX 12 drawing jobs, with no game code on that thread. The app now uses DirectX 11 (`Editor/BuildApp.cs`). It was rare, so this avoids that fault rather than proves it is gone. The Unity editor itself still uses DirectX 12.
+- **Fixed on the way:** the ending follows a changed mute key; at large text, messages no longer slide off the screen; continuing from the day report no longer starts the next day paused.
+- **Checks:** 4820 pass. `CheckOwnerUnchanged` and `CheckJumpInUnchanged` fail on Kenneth's PC with the same numbers as before these updates.
+- **Not checked:** the songs by ear (all runs were muted), and a tip in a real Rush hour (the tip effect was set off by hand).
+
 ## 2026-12-29 Comfort settings (polish item 5, branch `claude/project-thread-sbzfeg`)
 - **Built:** Settings > Display: text size (Normal, Large, Extra large) and picture quality (Low, Medium, High). Settings > Controls: click a key to change it, Reset keys. New files `Unity/Comfort.cs`, `Unity/UI/KeyBinds.cs`.
 - **Fixed keys:** 1-5, arrows, Enter, Esc, Backspace, F12, and Space during a rush.

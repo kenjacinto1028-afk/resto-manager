@@ -120,8 +120,8 @@ namespace Cafe.Unity
                 if (kept != null)
                 {
                     Attach(kept, false);
-                    Paused = exact;
-                    AddToast(exact ? "Welcome back. Day " + kept.Day + " goes on where you left it (paused)." : "The game was updated, so day " + kept.Day + " starts again from the morning.");
+                    Paused = exact && kept.Phase != DayPhase.Midnight;   // at the day report nothing runs, and the next day must not start paused
+                    AddToast(exact ? "Welcome back. Day " + kept.Day + " goes on where you left it" + (Paused ? " (paused)." : ".") : "The game was updated, so day " + kept.Day + " starts again from the morning.");
                     return true;
                 }
             }
