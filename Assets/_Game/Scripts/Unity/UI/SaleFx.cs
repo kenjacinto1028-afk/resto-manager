@@ -146,6 +146,7 @@ namespace Cafe.Unity
                 VisualElement e = Ui.El("fx-spark");
                 if (i % 2 == 1) e.AddToClassList("fx-spark-white");
                 Add(_world, _sparks, e, at, Vector2.zero, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Rand(60f, 130f), SparkLife, 260f);
+                e.SendToBack();   // the amount stays readable
             }
         }
 

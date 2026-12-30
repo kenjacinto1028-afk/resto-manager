@@ -117,7 +117,7 @@ namespace BalanceSim
             public double Operating { get { return Active + Parked + Fees - Visits; } }
         }
 
-        private sealed class EmpireGame
+        private sealed partial class EmpireGame
         {
             private const double Cushion = 400, PriceCap = 1.3;
             private static readonly int WaiterCount = int.Parse(Environment.GetEnvironmentVariable("WAITERS") ?? "0", CultureInfo.InvariantCulture);
@@ -152,10 +152,12 @@ namespace BalanceSim
                 for (_day = 1; _day <= _days; _day++)
                 {
                     Morning();
-                    RunDay(_sim);
+                    if (_storyBot) { StoryMorning(); StoryDay(); } else RunDay(_sim);
                     DayReport r = _sim.LastReport;
                     Record(r);
+                    if (_storyBot) StoryRecord(r);
                     if (_sim.IsGameOver) { Say("GAME OVER (bankrupt)"); break; }
+                    if (_until) break;
                     Night(r);
                     if (!_sim.StartNextDay()) { _sim.ClearOrder(); if (!_sim.StartNextDay()) { Say("cannot start the next day"); break; } }
                 }
@@ -235,7 +237,7 @@ namespace BalanceSim
             {
                 bool needManager = Chapters >= 4 && _sim.ManagerOf("") == null && Candidate() == null;
                 if (needManager && Cash > 3000 && _sim.RunAd(StaffCatalog.AdAgency)) return;
-                if (Cash > 1500 && _sim.RunAd(StaffCatalog.AdFair)) return;
+                if (Cash > 1500 && !Casual && _sim.RunAd(StaffCatalog.AdFair)) return;
                 if (Cash > 220 && _sim.RunAd(StaffCatalog.AdPaper)) return;
                 _sim.RunAd(StaffCatalog.AdWindow);
             }
@@ -340,6 +342,7 @@ namespace BalanceSim
 
             private void Truck()
             {
+                if (_storyBot) { StoryTruckBuy(); return; }
                 if (Chapters != 4) return;
                 if (_truckDay == 0)
                 {
@@ -493,9 +496,10 @@ namespace BalanceSim
                 StaffParked();
                 Floor();
                 Roster();
-                _sim.SetCloseHour(24);
-                Prices(r);
+                _sim.SetCloseHour(Casual ? 22 : 24);
+                if (!Casual) Prices(r);
                 Order(r);
+                if (_storyBot) StoryNight();
             }
 
             private int TeamTarget()

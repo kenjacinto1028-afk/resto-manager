@@ -82,7 +82,7 @@ namespace CoreCheck
             lines = MaNight(s, Catalog.Burger, 400);
             Check("11.2: three lines are still shown", lines.Count == 3, string.Join("|", lines));
             lines = MaNight(s, Catalog.Margherita, 1000);
-            Check("11.2: more than three: one line with the number", lines.Count == 1 && lines[0] == "4 new mastery levels today. See Food, My menu.", string.Join("|", lines));
+            Check("11.2: more than three: one line with the number", lines.Count == 1 && lines[0] == "4 new mastery levels today. See Food, Menu.", string.Join("|", lines));
             Check("11.2: text for the dish card", s.MasteryProgressText(Catalog.Fries) == "150 of 400 to Expert" && s.MasteryProgressText(Catalog.Margherita) == "1,000 sold", s.MasteryProgressText(Catalog.Fries));
 
             MaNight(s, Catalog.Soda, 50);

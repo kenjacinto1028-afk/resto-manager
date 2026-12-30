@@ -111,8 +111,9 @@ namespace CoreCheck
             // chapter story
             Simulation ch = FreshSim(1262);
             ch.State.Wallet.Cash = 700; ch.State.BestDayServed = 40;
-            ch.State.Owned.Add(Catalog.UpFryer); ch.State.Owned.Add(Catalog.UpBurger); ch.State.Owned.Add(Catalog.UpLemonade);
+            ch.State.Progress.MidStreak = 3;
             ch.Stats.FullCrewMinutes = 720;
+            ch.CheckProgressNow();
             ch.Clock.Minute = Balance.Time.MidnightMinute - 0.05;
             ch.Tick(0.1);
             Check("Finishing a chapter prints a story", ch.LastReport.ChaptersDone.Count == 1 && Story(ch.LastReport, "Milestones") != null && Story(ch.LastReport, "Milestones").Headline.Contains("Street stand"), "");

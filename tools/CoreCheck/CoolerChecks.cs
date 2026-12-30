@@ -441,8 +441,8 @@ namespace CoreCheck
 
         private static void CheckCoolerStandUnchanged()
         {
-            // recorded by running HStandRun on the step 3.5 code
-            string[] before = { "524 served, cash 174.53, team 5", "414 served, cash 214.50, team 5", "399 served, cash 166.00, team 5" };
+            // recorded by running HStandRun on the step 3.5 code; the first one again after the whole-story check (Chapter 1 ends sooner there, so its reward and brioche buns come sooner)
+            string[] before = { "507 served, cash 474.01, team 5", "414 served, cash 214.50, team 5", "399 served, cash 166.00, team 5" };
             for (int i = 0; i < before.Length; i++)
             {
                 int ch;

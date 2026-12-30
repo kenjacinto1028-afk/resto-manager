@@ -244,6 +244,14 @@ namespace CoreCheck
             Check("Stays home: festival needs reputation 3.8", rep.TruckToday == null && rep.TruckNeedProblem(TruckEvents.Get("festival")).StartsWith("Needs reputation 3.8"), rep.TruckNeedProblem(TruckEvents.Get("festival")));
             Simulation grade = TMorning(9808, 10, "stadium", "quiet", x => x.State.Inspector.Grade = "B");
             Check("Stays home: stadium needs grade A", grade.TruckToday == null && grade.TruckNeedProblem(TruckEvents.Get("stadium")) == "Needs health grade A (you have B).", grade.TruckNeedProblem(TruckEvents.Get("stadium")));
+            // the whole-story check: an automatic day off waits when the truck is booked, and comes the morning after
+            Simulation due = TMorning(9811, 10, "stadium", "quiet", x => { Employee t = x.State.Staff.Find("t2"); t.RestSetting = Balance.Growth.RestFive; t.Streak = Balance.Growth.RestAfterFive; });
+            Employee tired = due.State.Staff.Find("t2");
+            Check("An automatic day off does not keep the truck at home", due.TruckOut && !tired.Resting, "");
+            RunDay(due, null);
+            due.ClearOrder();
+            due.StartNextDay();
+            Check("...and is taken the day after the event", tired.Resting && tired.RestToday == 1, "rest " + tired.RestToday + ", streak " + tired.Streak);
             Simulation ok = TMorning(9809, 10, "stadium");
             Check("No health sticker yet is fine for the stadium", ok.TruckOut, "");
         }

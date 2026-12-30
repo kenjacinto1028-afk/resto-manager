@@ -644,7 +644,7 @@ namespace CoreCheck
             // reach chapter 1 in the middle of day 1
             st.Wallet.Cash = 700;
             st.BestDayServed = 40;
-            st.Owned.Add(Catalog.UpFryer); st.Owned.Add(Catalog.UpBurger); st.Owned.Add(Catalog.UpLemonade);
+            st.Progress.MidStreak = 3;
             sim.Stats.FullCrewMinutes = 12 * 60;
             sim.CheckProgressNow();
             Check("Chapter 1 done: toast says Rosa's Bakery now delivers brioche buns", st.ChaptersCompleted == 1 && notes.Contains("Rosa's Bakery now delivers: brioche buns."), string.Join(" / ", notes.ToArray()));
@@ -671,7 +671,8 @@ namespace CoreCheck
             sim.StartNextDay();
             notes.Clear();
             st.Regulars.All[0].Hearts = 5;
-            st.Progress.Star45 = true; st.Progress.BestProfit = 150; st.Progress.MidStreak = 3;
+            st.Progress.Star45 = true; st.Progress.BestProfit = 150;
+            st.Owned.Add(Catalog.UpFryer); st.Owned.Add(Catalog.UpBurger); st.Owned.Add(Catalog.UpLemonade);
             sim.CheckProgressNow();
             Check("Chapter 2 done: toast says the Dairy co-op now delivers", st.ChaptersCompleted == 2 && notes.Exists(n => n.StartsWith("Dairy co-op now delivers")), st.ChaptersCompleted.ToString());
             RunDay(sim, null);

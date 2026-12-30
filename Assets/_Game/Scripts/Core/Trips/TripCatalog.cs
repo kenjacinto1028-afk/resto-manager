@@ -62,15 +62,15 @@ namespace Cafe.Core
             return new[]
             {
                 Dish(World.PortSol, "coconut_shrimp", "Coconut shrimp", Catalog.Local, 14, fryer, 1.1, Catalog.Shrimp, Catalog.CoconutMilk, Catalog.Panko),
-                Dish(World.PortSol, "jerk_chicken", "Jerk chicken", Catalog.Local, 11.5, grill, 1.4, Catalog.Chicken, Catalog.CurrySpices, Catalog.JasmineRice),
-                Dish(World.Kirabashi, "omurice", "Omurice", Catalog.Japanese, 11.5, grill, 1.1, Catalog.Eggs, Catalog.JasmineRice, Catalog.Chicken),
-                Dish(World.Kirabashi, "chicken_nanban", "Chicken nanban", Catalog.Japanese, 11.5, fryer, 1.2, Catalog.Chicken, Catalog.Eggs, Catalog.JasmineRice),
+                Dish(World.PortSol, "jerk_chicken", "Jerk chicken", Catalog.Local, 13, grill, 1.2, Catalog.Chicken, Catalog.CurrySpices, Catalog.JasmineRice),
+                Dish(World.Kirabashi, "omurice", "Omurice", Catalog.Japanese, 12, grill, 1.1, Catalog.Eggs, Catalog.JasmineRice, Catalog.Chicken),
+                Dish(World.Kirabashi, "chicken_nanban", "Chicken nanban", Catalog.Japanese, 13, fryer, 1.1, Catalog.Chicken, Catalog.Eggs, Catalog.JasmineRice),
                 Dish(World.Alpenhof, "schnitzel", "Schnitzel", Catalog.Local, 12, fryer, 1.3, Catalog.Chicken, Catalog.Panko, Catalog.MashPotatoes),
-                Dish(World.Alpenhof, "spaetzle", "Cheese sp\u00e4tzle", Catalog.Local, 12, pasta, 1.1, Catalog.Eggs, Catalog.Mozzarella, Catalog.Cream),
-                Dish(World.Bellacosta, "gnocchi", "Gnocchi", Catalog.Italian, 13, pasta, 1.2, Catalog.MashPotatoes, Catalog.TomatoSauce, Catalog.Mozzarella),
+                Dish(World.Alpenhof, "spaetzle", "Cheese sp\u00e4tzle", Catalog.Local, 12.5, pasta, 1.1, Catalog.Eggs, Catalog.Mozzarella, Catalog.Cream),
+                Dish(World.Bellacosta, "gnocchi", "Gnocchi", Catalog.Italian, 13.5, pasta, 1.2, Catalog.MashPotatoes, Catalog.TomatoSauce, Catalog.Mozzarella),
                 Dish(World.Bellacosta, "cacciatore", "Chicken cacciatore", Catalog.Italian, 14, oven, 1.8, Catalog.Chicken, Catalog.TomatoSauce, Catalog.Vegetables),
-                Dish(World.Rivermouth, "fishcakes", "Fishcakes", Catalog.Pub, 12, fryer, 1.1, Catalog.WhiteFish, Catalog.MashPotatoes, Catalog.Panko),
-                Dish(World.Rivermouth, "shepherds_pie", "Shepherd's pie", Catalog.Pub, 14, oven, 1.8, Catalog.Lamb, Catalog.MashPotatoes, Catalog.Vegetables)
+                Dish(World.Rivermouth, "fishcakes", "Fishcakes", Catalog.Pub, 14, fryer, 1.0, Catalog.WhiteFish, Catalog.MashPotatoes, Catalog.Panko),
+                Dish(World.Rivermouth, "shepherds_pie", "Shepherd's pie", Catalog.Pub, 15, oven, 1.6, Catalog.Lamb, Catalog.MashPotatoes, Catalog.Vegetables)
             };
         }
 

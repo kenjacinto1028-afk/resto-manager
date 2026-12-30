@@ -42,6 +42,20 @@ namespace BalanceSim
             return 0;
         }
 
+        /// <summary>One seed: every rare dish against staying at home, the extra a day once home. Prints TRIP lines to average.</summary>
+        private static int TripsWorker(int i, int days)
+        {
+            double[] home = TripGame((uint)i * 7919 + 3, null, null, days);
+            foreach (TripDef t in TripCatalog.Trips)
+                foreach (string d in t.Dishes)
+                {
+                    double[] gone = TripGame((uint)i * 7919 + 3, t, d, days);
+                    double aDay = ((gone[days - 1] - home[days - 1]) - (gone[t.Days] - home[t.Days])) / (days - 1 - t.Days);
+                    Console.WriteLine("TRIP " + t.City + " " + d + " " + t.Price + " " + aDay.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                }
+            return 0;
+        }
+
         /// <summary>Money made so far, at the end of every day. trip null = nobody travels.</summary>
         private static double[] TripGame(uint seed, TripDef trip, string dish, int days)
         {
