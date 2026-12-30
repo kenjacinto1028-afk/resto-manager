@@ -139,7 +139,7 @@ namespace UiPreview
             string[] t = target.Split('/');
             bool shop = t[0] == "shop";
             ShopMode.Active = shop;
-            _ui.SetShopUi(shop);
+            if (shop || !_ui.Ending.On) _ui.SetShopUi(shop);   // the ending keeps the other layers hidden
             if (_guest)
             {
                 Guest g = _ui.Sim.Guests.FirstOrDefault(x => x.IsRegular) ?? _ui.Sim.Guests.FirstOrDefault();

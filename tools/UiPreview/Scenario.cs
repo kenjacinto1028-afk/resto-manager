@@ -9,7 +9,7 @@ namespace UiPreview
 {
     internal static class Scenario
     {
-        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "rushperfect", "rushmissed", "rushwait", "rushcookhot", "world", "worldnight", "mastery", "masterynight", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
+        public static readonly string[] Names = { "day2", "mid", "midnight", "late", "stories", "story", "story2", "reply", "team", "paircard", "onecard", "rivalcard", "familycard", "towncard", "partner", "cookoff", "cookcard", "cookproblem", "cookpast", "petcard", "petname", "petpage", "petnone", "rushchip", "rushcook", "rushpour", "rushserve", "rushresult", "rushreport", "rushperfect", "rushmissed", "rushwait", "rushcookhot", "world", "worldnight", "mastery", "masterynight", "ending", "endingbare", "trips", "tripbooked", "postcard", "triphome", "tripfound", "tripaway" };
 
         /// <summary>What happens once the UI has seen the game (step 12.4: a press whose result the view must notice), or null.</summary>
         public static Action Then;
@@ -56,6 +56,8 @@ namespace UiPreview
                 case "rushwait": return RushMoment(7);
                 case "rushcookhot": return RushMoment(8);
                 case "rushreport": { Simulation s = Rush(4); s.CloseJumpInResult(); ToMidnight(s); return s; }
+                case "ending": return Ending(true);
+                case "endingbare": return Ending(false);
                 case "trips": return TripGame(0);
                 case "tripbooked": return TripGame(1);
                 case "postcard": return TripGame(2);
@@ -485,6 +487,32 @@ namespace UiPreview
         }
 
         /// <summary>The balance bot plays the whole game from day 1: chapters 7 and 8, more places, truck, franchises.</summary>
+        /// <summary>Step 13.4: the midnight the ending plays, with a lived-in scrapbook or with nothing in it.</summary>
+        private static Simulation Ending(bool full)
+        {
+            Simulation s = Simulation.NewGame(7);
+            GameState st = s.State;
+            st.ChaptersCompleted = 8;
+            if (full)
+            {
+                st.Day = 212; st.LifetimeServed = 26480; st.BestDayServed = 214;
+                st.Rescue.TotalEarned = 412350;
+                foreach (string id in new[] { "okafor", "dev", "pip", "sal", "nina" })
+                {
+                    Regular r = st.Regulars.Get(id);
+                    Set(r, "Met", true); Set(r, "Hearts", 5);
+                }
+                foreach (var c in new[] { (9, "Milestones", "Corner stand serves its 100th guest"), (31, "Grand opening", "A new restaurant opens downtown"),
+                                          (96, "Critic's corner", "Four stars: \"I came back twice\""), (150, "Cook-off", "Gold at the harbour cook-off") })
+                    st.Scrapbook.Clips.Add(new Clipping { Day = c.Item1, Section = c.Item2, Headline = c.Item3, Text = "" });
+                for (int i = 0; i < 9; i++) st.Scrapbook.Photos.Add(new PhotoRecord { File = "p" + i + ".png", Day = 4 + i * 23, Minute = 720 + i * 37, Filter = "none" });
+            }
+            ToMidnight(s);
+            return s;
+        }
+
+        private static void Set(object o, string prop, object v) { o.GetType().GetProperty(prop).SetValue(o, v); }
+
         private static Simulation Late()
         {
             BotSet("Full", true); BotSet("Tidy", true); BotSet("WalkIn", true); BotSet("Menu", "indian");

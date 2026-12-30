@@ -248,6 +248,7 @@ namespace Cafe.Core
         // step 5.5: left out while empty
         [JsonProperty("rating14", NullValueHandling = NullValueHandling.Ignore)] public List<double> Rating14;
         [JsonProperty("franchiseGood", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool FranchiseGood;
+        [JsonProperty("endingDay", DefaultValueHandling = DefaultValueHandling.Ignore)] public int EndingDay;   // step 13.4
     }
 
     /// <summary>Step 1.2: this year's running totals for the New Year's Eve "year in review".</summary>

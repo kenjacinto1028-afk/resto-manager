@@ -92,6 +92,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
+        public static float Sqrt(float a) { return (float)System.Math.Sqrt(a); }
         public static float Abs(float v) { return Math.Abs(v); }
         public static float MoveTowards(float a, float b, float d) { return Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d; }
         public static int Abs(int v) { return Math.Abs(v); }
