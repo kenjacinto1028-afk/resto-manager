@@ -32,6 +32,14 @@ The lines under "Next up" are extra checks per feature. **Where one asks you to 
   2. Play a **Rush hour**: a tip shows **+$ tip!** with sparkles. (The game only has tips in Rush hour.)
   3. Beat your best day's profit (from day 2 on) or finish a chapter: confetti and a banner.
   4. Send the first red Console line if there is one.
+
+- **Music for each city, listen in Unity (Kenneth):** branch `claude/project-thread-3y3knq`. Opus picked, Sonnet built. **Nobody has heard it yet and it has not run in real Unity:** the songs were chosen by title, maker's notes and measured instruments and tempo.
+  1. Quickest: the listening page "City music to listen to" has all 15 songs and 10 spares.
+  2. In the game: New game > Sandbox > **Set up** > **Tester**, **All cities open** on. In each city there are two songs by day (they take turns) and one from 17:00 to 6:00. Home keeps its five songs.
+  3. Travel between cities: the song should slide over in about 3 seconds, without a click.
+  4. Tell me which songs to swap. The songs are listed in `tools/SoundMaker/music.py`.
+  - **Guesses:** that each song suits its city.
+  - **Also:** songs now play from disk instead of filling the memory (`Editor/MusicImport.cs`). Unity imports the music again once.
 - **12.9 busier streets, check in Unity (Kenneth):** branch `claude/project-thread-97hqeb`. Looks only. Seen in preview pictures, **not yet run in real Unity**.
   1. At lunch time look along the street: a busker with two listeners on each side, children with a ball, children playing tag, dog walkers, delivery bikes on the road.
   2. Go to each city (New game > Sandbox > **Set up** > **Tester**, **All cities open** on) and take the food truck to an event.
