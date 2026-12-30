@@ -413,6 +413,7 @@ namespace CoreCheck
             CheckJumpInRestaurant();
             CheckJumpInCity();
             CheckJumpInSaves();
+            CheckResume();
 
             Console.WriteLine();
             Console.WriteLine("Result: " + _pass + " passed, " + _fail + " failed.");

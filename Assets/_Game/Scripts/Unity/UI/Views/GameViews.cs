@@ -17,10 +17,11 @@ namespace Cafe.Unity
         /// <summary>Step 10.1: on every tab of the Paused window.</summary>
         private static void BuildPausedFooter(UiCtx c, VisualElement root)
         {
-            const string tip = "A save is the morning, so you come back to this morning.";
+            const string tip = "Saved just as it is now. Continue brings you back here.";
             root.Add(Ui.Spacer());
-            root.Add(ConfirmBtn(c, "Main menu", "Lose today's progress?", "", () => c.Runner.OpenMenu(), null, tip));
-            root.Add(ConfirmBtn(c, "Exit game", "Lose today's progress?", "", GameRunner.Quit, null, tip));
+            root.Add(Ui.Text(tip, "t-small", "t-wrap"));
+            root.Add(Ui.Btn("Save, main menu", () => c.Runner.OpenMenu()));
+            root.Add(Ui.Btn("Save and exit", GameRunner.Quit));
         }
 
         private static string SigSaves()
